@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f4ef">
+<title>Design system / 设计规范 — Awesome Code World Model</title>
+<script src="theme.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="identity.css"><link rel="icon" href="icon.svg">
+</head>
+<body class="document-page">
+<a class="skip-link" href="#document-content">Skip to content</a>
+<header class="header wrap">
+<a class="brand" href="index.html" aria-label="Awesome Code World Model home"><img src="icon.svg" width="32" height="32" alt=""><span>Code World Model</span></a>
+<nav aria-label="Main navigation"><a href="index.html">Home</a><a href="papers.html">Papers</a><a href="taxonomy.html" class="nav-secondary">Taxonomy</a><a href="research.html" class="nav-secondary">Research notes</a><a href="contributing.html" class="nav-secondary">Contribute</a><a href="readme.html" id="source-link" class="source-link">Repository guide</a></nav>
+</header>
+<main class="document">
+<nav class="document-context" aria-label="Breadcrumb"><a class="document-back" href="papers.html">← Research library</a><span aria-hidden="true">/</span><a class="document-current" href="design.html" aria-current="page">Design system</a></nav>
+
+<article class="prose" id="document-content"><h1>Design system</h1>
+<p>Awesome Code World Model 以论文清单为核心。结构与阅读密度参考 <a href="https://easontut.github.io/Awesome-Interactive-World-Model/">Awesome Interactive World Model</a> 及其 <a href="https://github.com/EasonTuT/Awesome-Interactive-World-Model">README</a>。研究内容保持英文，论文与分类数据保持原样。</p>
+<h2 id="页面结构">页面结构</h2>
+<p>居中项目名和两行介绍，随后是搜索框、常用标签、分类下拉框与论文列表。搜索区域随滚动固定；宽屏右侧显示月份导航，窄屏隐藏。详情、对比与引用放在条目底部，避免影响连续阅读。</p>
+<p>首页与 <code>papers.html</code> 使用同一模板。README 沿用用户指定原工程的研究图、更新区、资源标记和双栏分类目录，研究图与浏览按钮同步使用藏青、白色和亮粉。网页仍为论文清单。</p>
+<h2 id="配色与字型">配色与字型</h2>
+<p>配色采用参考图中的藏青、白色与亮粉。</p>
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>用途</th><th>颜色</th></tr></thead><tbody>
+<tr><td>页头、主要文字</td><td><code>#0F183D</code></td></tr>
+<tr><td>卡片与页头文字</td><td><code>#FFFFFF</code></td></tr>
+<tr><td>页面浅背景</td><td><code>#F6F7FB</code></td></tr>
+<tr><td>分隔线</td><td><code>#DDE2EE</code></td></tr>
+<tr><td>辅助文字</td><td><code>#5D657C</code></td></tr>
+<tr><td>主按钮、强调线与代表作标记</td><td><code>#FF3D8B</code></td></tr>
+<tr><td>白底链接文字</td><td><code>#B31355</code></td></tr>
+</tbody></table></div>
+<p>亮粉用于强调，不大面积铺底。亮粉按钮配藏青文字；浅底链接采用深粉，深色页头采用浅粉，保持文字对比度。深色主题使用藏青层次，提供 System / Light / Dark 偏好。</p>
+<p>标题和正文采用系统无衬线字体；代码采用系统等宽字体，无运行时字体下载。桌面标题 32px、条目标题 17px、摘要 13px；手机标题 24px、条目标题 16px。清单最大宽度 960px，使用细边框、小圆角和轻阴影。条目摘要最多显示两行，完整摘要可在详情中阅读。</p>
+<h2 id="维护边界">维护边界</h2>
+<ul>
+<li><code>docs/index.template.html</code> 生成 <code>site/index.html</code> 和 <code>site/papers.html</code>。</li>
+<li><code>site/app.js</code> 管理查询、筛选、五种视图、详情、引用和对比。</li>
+<li><code>site/identity.css</code> 定义清单与文档的字型、主题和间距，覆盖公共基础样式。</li>
+<li><code>site/icon.svg</code>、<code>site/banner.svg</code> 与 <code>site/browse.svg</code> 分别提供图标、README 研究图和浏览按钮。</li>
+<li><code>docs/README.template.md</code> 定义仓库说明结构，文献条目从 <code>data/</code> 生成。</li>
+</ul>
+<p>运行 <code>python3 scripts/build.py</code> 同步生成结果；文献核验日期继续使用数据中的记录，不因界面更新而改变。验收覆盖查询语法、分类筛选、链接、详情、深浅主题与 320–1440px 布局。</p></article>
+</main>
+</body></html>

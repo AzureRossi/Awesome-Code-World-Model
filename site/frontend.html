@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f4ef">
+<title>Web frontend maintenance / 前端维护 — Awesome Code World Model</title>
+<script src="theme.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="identity.css"><link rel="icon" href="icon.svg">
+</head>
+<body class="document-page">
+<a class="skip-link" href="#document-content">Skip to content</a>
+<header class="header wrap">
+<a class="brand" href="index.html" aria-label="Awesome Code World Model home"><img src="icon.svg" width="32" height="32" alt=""><span>Code World Model</span></a>
+<nav aria-label="Main navigation"><a href="index.html">Home</a><a href="papers.html">Papers</a><a href="taxonomy.html" class="nav-secondary">Taxonomy</a><a href="research.html" class="nav-secondary">Research notes</a><a href="contributing.html" class="nav-secondary">Contribute</a><a href="readme.html" id="source-link" class="source-link">Repository guide</a></nav>
+</header>
+<main class="document">
+<nav class="document-context" aria-label="Breadcrumb"><a class="document-back" href="papers.html">← Research library</a><span aria-hidden="true">/</span><a class="document-current" href="frontend.html" aria-current="page">Web frontend maintenance</a></nav>
+
+<article class="prose" id="document-content"><h1>Web 前端维护</h1>
+<p>项目采用纯静态 HTML、CSS、JavaScript；构建只依赖 Python 标准库。</p>
+<h2 id="页面分工">页面分工</h2>
+<ul>
+<li><code>docs/index.template.html</code> 同时生成 <code>site/index.html</code> 与 <code>site/papers.html</code>，两个入口都是论文清单。</li>
+<li><code>site/app.js</code> 提供搜索、自动补全、标签和分类筛选、五种视图、详情、引用、对比及查询历史。</li>
+<li><code>site/style.css</code>、<code>site/theme.css</code>、<code>site/home.css</code> 提供基础布局与控件；最后加载的 <code>site/identity.css</code> 统一藏青、白色、亮粉与系统字体。</li>
+<li><code>site/theme.js</code> 管理 System / Light / Dark 偏好。</li>
+<li><code>site/icon.svg</code> 是清单图标，<code>site/browse.svg</code> 是 README 浏览按钮，<code>site/banner.svg</code> 保留原版研究图并同步主题颜色。</li>
+<li><code>DESIGN.md</code> 定义当前设计；网页版本为 <code>site/design.html</code>。</li>
+</ul>
+<p>清单页不含视频、官网展示分区或运行时字体请求；README 研究图的像素字体嵌入 SVG 内，无外部依赖。<code>site/pages.css</code> 和本地字体留存供历史样式参考，当前入口不使用它们。</p>
+<h2 id="内容与链接">内容与链接</h2>
+<p>清单加载本地 <code>catalog.js</code>，可从 <code>file://</code> 打开。JavaScript 关闭时，页面提供静态 README 和 CSV 入口。README 保留完整条目，不依赖前端筛选。</p>
+<p>两个清单入口都支持查询参数、论文详情链接和阅读路径。阅读路径中的“全部路径”链接指向 README 的阅读指南。<code>data/site.json</code> 的 <code>repository</code> 用于默认构建链接；部署可用 <code>--repository OWNER/REPO</code> 覆盖。</p>
+<h2 id="验证">验证</h2>
+<pre><code>python3 scripts/build.py
+python3 scripts/build.py --check
+python3 -m unittest discover -s tests -v
+node --check site/app.js
+node --check site/theme.js
+node --test tests/home.test.cjs
+python3 -m http.server 8000 --directory site</code></pre>
+<p>浏览器验收需要单独安装 Playwright 及 Chromium，站点本身不依赖它们：</p>
+<pre><code>python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tests/browser_home.py
+python3 tests/browser_smoke.py</code></pre>
+<p>可用 <code>CWM_TEST_URL</code> 指定本地服务，用 <code>CWM_BROWSER_PATH</code> 指定浏览器。<code>browser_home.py</code> 检查完整检索、历史、五视图、详情、引用、对比及主题；<code>browser_smoke.py</code> 检查清单入口、分类选择、手机导航、文档、资源加载、无脚本入口及宽度适配。截图和报告写入 Git 忽略的 <code>test-results/</code>。<code>tests/legacy/</code> 保存旧界面测试，不作为当前验收入口。</p></article>
+</main>
+</body></html>
