@@ -163,6 +163,8 @@ def run():
         for theme in ['light', 'dark']:
             page.evaluate('theme => localStorage.setItem("cwm-theme",theme)', theme)
             page.reload()
+            # 站点只提供浅色主题，旧的深色偏好应被忽略。
+            assert page.locator('html').get_attribute('data-theme') == 'light', theme
             colors = page.evaluate('''() => Object.fromEntries(['ink','paper','muted','surface','green','blue',
                 'on-green','light-green','surface-soft','warning','warning-soft'].map(key =>
                 [key,getComputedStyle(document.documentElement).getPropertyValue('--'+key)]))''')

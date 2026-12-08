@@ -6,7 +6,7 @@ README 为方便阅读，只将每篇论文放在一个最能代表其主要贡�
 
 ## 主题表
 
-词表与 ID 以 [data/taxonomy.json](https://github.com/awesome-cwm/Awesome-Code-World-Model/blob/main/data/taxonomy.json) 的 `topics` 为准。
+词表与 ID 以 [data/taxonomy.json](https://github.com/AzureRossi/Awesome-Code-World-Model/blob/main/data/taxonomy.json) 的 `topics` 为准。
 
 | 主题 | 中文 | 何时使用 |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ README 为方便阅读，只将每篇论文放在一个最能代表其主要贡�
 
 `sources[].basis` 仅使用 `primary_abstract`、`official_project` 或 `full_text`。`note` 写明实际读到的部分，例如“摘要”“官方 README 的训练与速度表”“正文第 4 节”。正文只读了部分时应注明，不写成通读全文。英文说明应转述证据，避免大段复制原文。
 
-本轮 58 条记录均已逐条检索并核对原始来源；30 条包含相关正文段落的定向核对，共记录 90 次来源引用。来源核对不代表独立复现或通过质量认证。逐篇依据见生成的 [Topic review](https://github.com/awesome-cwm/Awesome-Code-World-Model/blob/main/docs/TOPIC_REVIEW.md)，网站对应页面为 [topic-review.html](https://awesome-cwm.github.io/Awesome-Code-World-Model/topic-review.html)。
+本轮 58 条记录均已逐条检索并核对原始来源；30 条包含相关正文段落的定向核对，共记录 90 次来源引用。来源核对不代表独立复现或通过质量认证。逐篇依据见生成的 [Topic review](https://github.com/AzureRossi/Awesome-Code-World-Model/blob/main/docs/TOPIC_REVIEW.md)，网站对应页面为 [topic-review.html](https://azurerossi.github.io/Awesome-Code-World-Model/topic-review.html)。
 
 ## 网站筛选
 

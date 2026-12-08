@@ -158,7 +158,7 @@ def render_readme(catalog, taxonomy, repository):
     site_url = 'site/index.html'
     if repository:
         owner, repo = repository.split('/')
-        site_url = f'https://{owner}.github.io/{repo}/'
+        site_url = f'https://{owner.lower()}.github.io/{repo}/'  # GitHub Pages 域名统一用小写
     benchmarks = sum(len(p['benchmarks']) for p in papers)
     intro = (ROOT / 'docs/README.template.md').read_text()
     intro = intro.replace('{{SITE_URL}}', site_url)
@@ -275,7 +275,8 @@ Repository code and original editorial content: [MIT](LICENSE). Papers and exter
 def render_home(catalog, taxonomy, repository):
     """生成轻量论文清单首页，所有条目仍从 catalog.js 加载。"""
     options = ''.join(f'<option value="{c["id"]}">{html.escape(c["name"])}</option>' for c in taxonomy['categories'])
-    values = {'GITHUB': 'https://github.com/' + repository if repository else 'readme.html', 'PAPERS': str(len(catalog['papers'])), 'BENCHMARKS': str(sum(len(p['benchmarks']) for p in catalog['papers'])), 'CATEGORIES': options}
+    values = {'GITHUB': 'https://github.com/' + repository if repository else 'readme.html', 'PAPERS': str(len(catalog['papers'])), 'BENCHMARKS': str(sum(len(p['benchmarks']) for p in catalog['papers'])), 'CATEGORIES': options,
+              'CATEGORY_COUNT': str(len(taxonomy['categories'])), 'CODE': str(sum(any(r['kind'] == 'code' for r in p['resources']) for p in catalog['papers'])), 'UPDATED': html.escape(catalog['curated_at'])}
     template = (ROOT/'docs/index.template.html').read_text()
     for key, value in values.items(): template = template.replace('{{' + key + '}}', value)
     return template

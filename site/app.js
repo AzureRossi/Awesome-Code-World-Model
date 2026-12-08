@@ -445,10 +445,10 @@
     if(current&&(current.offsetTop<container.scrollTop||current.offsetTop+current.offsetHeight>container.scrollTop+container.clientHeight))container.scrollTop=current.offsetTop-container.clientHeight/2;
   }
   function initCommandHome() {
-    $('#catalog-count').textContent=`${papers.length} papers & projects`;
-    $('#checked-date').textContent=`Collection updated ${curated_at}`;
+    $('#catalog-count').textContent=String(papers.length);
+    $('#checked-date').textContent=`Updated ${curated_at}`;
     if(window.CWM_CATALOG.repository) {
-      for(const link of document.querySelectorAll('#github-link, #github-home-link'))link.href=`https://github.com/${window.CWM_CATALOG.repository}`;
+      for(const link of document.querySelectorAll('#github-link, #github-home-link, #github-star-link, #github-end-link'))link.href=`https://github.com/${window.CWM_CATALOG.repository}`;
     }
     // Keep the curated track/category hierarchy; expose other facets in Filters.
     const groups=[
