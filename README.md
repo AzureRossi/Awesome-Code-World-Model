@@ -3,7 +3,7 @@
 <p><b>Executable worlds, organized by the research questions they answer.</b></p>
 <img src="site/banner.svg" width="100%" alt="Awesome Code World Model research map: generation builds executable worlds; understanding infers and tests world programs. Scenes, physics, rendering, interaction, reasoning and verification surround a shared program representation.">
 <p><b>Code builds worlds. Code explains worlds.</b></p>
-<p><a href="https://awesome-cwm.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
+<p><a href="https://AzureRossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Filter mechanisms · Compare work · Explore benchmarks</p>
 <p><b>261 papers &amp; projects</b> · <b>81 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-08</p>
 <p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
@@ -1138,21 +1138,11 @@ Streaming delivery does not establish real-time control. Public resources do not
 - **Code as teacher**: [World-Time Compute](https://arxiv.org/abs/2609.09163) → [PhysEvolve](https://arxiv.org/abs/2610.34921) → [Spatial-Zero](https://arxiv.org/abs/2611.30424) → [PhysOPSD](https://arxiv.org/abs/2611.12411) → [CodingDINO](https://arxiv.org/abs/2611.40817)
 - **From previs to pixels and back**: [VideoCoCo](https://arxiv.org/abs/2607.27380) → [VibePrevisBench](https://arxiv.org/abs/2611.15789) → [PrevisWorld](https://arxiv.org/abs/2612.02018) → [ClayBench](https://arxiv.org/abs/2611.40848) → [MAVE](https://arxiv.org/abs/2611.22464)
 
+
 <a id="citation"></a>
 
 ## 📝 Citation
 
-If you find this repository useful, please consider citing this list:
-
-```bibtex
-@misc{yang2026awesomecodewm,
-    title = {Awesome-Code-World-Model},
-    author = {Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang},
-    journal = {GitHub repository},
-    url = {[https://github.com/AzureRossi/Awesome-Code-World-Model](https://github.com/AzureRossi/Awesome-Code-World-Model)},
-    year = {2026},
-}
-```
 Please cite the original papers. Download [all BibTeX entries](site/papers.bib), or copy individual citations from the website.
 
 ## Contributing & Maintenance
@@ -1174,6 +1164,8 @@ Open `http://localhost:8000`, or open `site/index.html` directly. [GitHub Pages 
 
 </details>
 
-## 🙏 Acknowledgements
+## Acknowledgments & License
 
-The format and structure of this repository are inspired by [Awesome-Interactive-World-Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). Special thanks to the authors for their fantastic work and well-curated list—be sure to check out their repository as well!
+Visual hierarchy and paper-list conventions take inspiration from [Awesome Interactive World Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). The research taxonomy, editorial notes, vector artwork and implementation are maintained independently.
+
+Repository code and original editorial content: [MIT](LICENSE). Papers and external resources belong to their respective authors and providers.
