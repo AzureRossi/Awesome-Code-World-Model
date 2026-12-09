@@ -364,7 +364,7 @@ Can an agent plan layout, motion, physics and camera as an executable program be
 
 <a id="g-game"></a>
 
-### 🕹️ Game & interactive world authoring
+### 🕹️ Games & interactive world authoring
 
 Does the generated program actually play, persist and respond as designed, beyond compiling?
 
