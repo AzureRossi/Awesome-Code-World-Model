@@ -5,7 +5,7 @@
 <p><b>Code builds worlds. Code explains worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Filter mechanisms · Compare work · Explore benchmarks</p>
-<p><b>261 papers &amp; projects</b> · <b>81 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-08</p>
+<p><b>262 papers &amp; projects</b> · <b>81 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-15</p>
 <p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -57,6 +57,8 @@
 
 ## 🔥 Recent Paper Updates
 
+[2026-12-10] ✅ [3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications](https://arxiv.org/abs/2612.17181)
+
 [2026-12-07] ✅ [WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling](https://arxiv.org/abs/2612.11702)
 
 [2026-12-07] ❌ [UniGameBench: Unified Benchmark for Diverse Game Generation with Fine-Grained Vision-Grounded Verification](https://arxiv.org/abs/2612.10323)
@@ -67,10 +69,10 @@
 
 [2026-12-07] ✅ [ProxyEditor: Learning Task-Agnostic Video Editing via Edit-Local Executable 3D Proxies](https://arxiv.org/abs/2612.10888)
 
-[2026-12-07] ✅ [PAGen: Policy-Aware Agentic 3D Scene Generation for Embodied Navigation](https://arxiv.org/abs/2612.10313)
-
 <details>
 <summary>More recent papers & projects with unconfirmed dates</summary>
+
+[2026-12-07] ✅ [PAGen: Policy-Aware Agentic 3D Scene Generation for Embodied Navigation](https://arxiv.org/abs/2612.10313)
 
 [2026-12-07] ✅ [HoloCode: A Code-Centric Multi-Agent Framework for Image-to-3D Scene Generation](https://arxiv.org/abs/2612.11499)
 
@@ -97,8 +99,6 @@
 [2026-12-03] ✅ [MemCWM: Memory for Revisits in Code World Models](https://arxiv.org/abs/2612.06486)
 
 [2026-12-03] ✅ [InterPlay: Bridging Physical Simulation and Flexible Video Generation](https://arxiv.org/abs/2612.05419)
-
-[2026-12-02] ✅ [UnboundRun: Real-Time Endless Parkour Worlds with 3D Visibility-Guided Memory](https://arxiv.org/abs/2612.02942)
 
 **Official projects with unconfirmed first-release dates**
 
@@ -1039,6 +1039,8 @@ Surveys map the field; neighboring work clarifies the scope: software execution,
 How do reviews organize the responsibilities assigned to code and to generative models?
 
 **[2026-12] ❌ 🌟 (Organizes code world models by six responsibilities assigned to code versus learned generators) [Code World Models: Architectures, Capabilities, and Evaluation](https://arxiv.org/abs/2612.01249)**
+
+[2026-12] ✅ [3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications](https://arxiv.org/abs/2612.17181) · [Project](https://halley-lab.github.io/3d-coding/)
 
 [2026-12] ✅ [Video Models as Generative Renderers: Foundations, Interfaces, Systems, and Beyond](https://arxiv.org/abs/2612.02428) · [Project](https://genrender-hub.github.io/) · [Project](https://github.com/GenRender-Hub/Awesome-Generative-Renderers)
 
