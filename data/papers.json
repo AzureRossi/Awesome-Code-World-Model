@@ -24605,7 +24605,7 @@
       "abstract": "Modern 3D generative models produce realistic meshes, radiance fields, and Gaussian splats, yet many such outputs do not directly expose construction history or parameter dependencies for editing, simulation, and manufacturing. 3D coding instead represents spatial and dynamic content as executable programs that host software turns into geometry, appearance, and behavior. The field is growing quickly yet remains scattered across communities, with no shared formulation or evaluation standard. This paper places 3D coding under a unified formulation and taxonomy covering sketches, parametric CAD, procedural geometry, shaders, articulated physics, interactive scenes, animation scripts, and world-state transitions. For generation, reconstruction, editing, and library learning, we relate code pretraining, supervised fine-tuning, execution-guided reinforcement learning, and differentiable or symbolic search to multi-turn coding agents and Code World Models. We catalog 50 curated corpora and datasets and 71 benchmarks, identify four confounders that make reported scores hard to compare (execution filtering, extra target cues, shared procedural templates, and geometric normalization), and propose a counterfactual protocol that tests whether generated programs keep their design intent after edits. Finally, we analyze applications in engineering, BIM, robotics and autonomous driving, Web 3D and games, and visual media, and discuss open problems in frontier models, fast and deliberative inference, data scaling, evaluation, and links to native 3D generation, video world models, and embodied AI.",
       "short_title": "3D Coding Survey",
       "category": "a_survey",
-      "summary": "Reviews how executable programs describe 3D geometry, articulated objects and interactive worlds. It examines how benchmark design affects comparisons and proposes testing whether edits preserve the intended behavior of a generated program.",
+      "summary": "Surveys executable representations of 3D geometry, articulated assets and world transitions. Its editability protocol tests whether a program preserves design intent when a parameter changes, even if several programs reproduce the original shape.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -24616,7 +24616,8 @@
         ],
         "representation": [
           "scene_program",
-          "physics_program"
+          "physics_program",
+          "state_program"
         ],
         "dynamics": [
           "hybrid"
@@ -24656,9 +24657,10 @@
       ],
       "verification": {
         "status": "verified",
-        "basis": "primary_abstract",
+        "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2612.17181"
+        "source": "https://arxiv.org/abs/2612.17181",
+        "reading_scope": "Abstract and selected passages in v2, §§2.8, 5.5, 6.6, 7.3 and 9.6."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -24696,7 +24698,7 @@
       "abstract": "Compositional 3D indoor scene generation is a long-standing problem and a rapidly evolving area of research spanning computer graphics, 3D computer vision, and machine learning. The goal is to model the complex relationships among objects and their spatial and functional arrangements within a scene, enabling the creation of rich, diverse, and useful 3D environments for a wide range of applications. This survey offers a comprehensive overview of the state of the art, formulating a unifying framework for analyzing scene generation systems and systematically categorizing existing methods according to their approaches to key components. We review recent progress, analyze the strengths and limitations of different paradigms, and highlight both major advances and open challenges. Our survey aims to serve as a resource for researchers and practitioners, offering insights into the current landscape and inspiring new ideas for future work in this area.",
       "short_title": "Compositional Indoor Scenes Survey",
       "category": "a_survey",
-      "summary": "Compares two ways to build indoor scenes from programs. Declarative systems specify spatial constraints for a solver, while imperative systems execute placement or editing steps. Page 20 relates this choice to how agents revise a layout.",
+      "summary": "Reviews how indoor scene generators represent objects and spatial relations. Programmatic approaches can specify constraints for a layout solver or execute a sequence of placement and editing operations.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -24714,7 +24716,7 @@
           "none"
         ],
         "interaction": [
-          "editable"
+          "unknown"
         ],
         "evaluation": [
           "visual",
@@ -24745,7 +24747,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2612.21639"
+        "source": "https://arxiv.org/abs/2612.21639",
+        "reading_scope": "Abstract and selected passages in v1, pp. 4 and 18–20."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -24779,7 +24782,7 @@
       "abstract": "Recent advances have reframed Artificial Intelligence (AI) around world models, internal simulators that predict environmental dynamics and support general intelligence. This review surveys Large Language Models (LLMs) and Vision-Language Models (VLMs) not merely as text or vision processors, but as predictive systems capable of modeling state, causality, and dynamics. We organize the literature with a dual taxonomy: a theoretical taxonomy covering pixel-space generative simulators, latent-space predictive architectures, neuro-symbolic and code-coupled models, autoregressive foundation models, and hybrid mixtures of world models; and an application taxonomy covering autonomous driving, embodied robotics, interactive simulation and gaming, and social and agentic simulation. Synthesizing recent works, we conclude that although autoregressive transformers exhibit emergent topological and causal reasoning, robust physical world modeling requires moving beyond next-token prediction toward hybrid architectures that integrate generative diffusion models with symbolic grounding.",
       "short_title": "LLMs and VLMs as World Models",
       "category": "a_survey",
-      "summary": "Section 4.3 and Table 5 compare symbolic, neuro-symbolic and programmatic world models by how they represent state and compute transitions. WorldCoder and GIF-MCTS illustrate how executable rules support planning.",
+      "summary": "Compares language and vision-language world models by how they represent state and predict change. In programmatic approaches such as WorldCoder and GIF-MCTS, a planner can run synthesized transition rules to explore the consequences of actions.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -24828,7 +24831,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2612.00190"
+        "source": "https://arxiv.org/abs/2612.00190",
+        "reading_scope": "Abstract and selected passages in v1, §4.3 and Table 5, also checked against the ACL Anthology version."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -24870,7 +24874,7 @@
       "abstract": "Computer graphics is built on code. Large language model (LLM) agents can now generate graphics code and iteratively refine it through various feedback. This capability opens the door to a potentially new paradigm of computer graphics, with graphics algorithms increasingly built around agentic systems to automate progressively complex tasks. Over the past years, research on agentic graphics has expanded rapidly across a diverse range of tasks. This rapid growth makes it increasingly difficult for manual literature reviews to keep pace with new developments. At the same time, similar ideas are often described using different terminology across these tasks, further complicating efforts to develop a systematic understanding of the field. In this report, we address these challenges through two contributions. First, we introduce a unified taxonomy for characterizing agentic systems across diverse computer graphics tasks. Second, we develop an agentic literature system that can assist human researchers in analyzing existing and newly published papers at scale. Building on these contributions, we analyze emerging research trends and discuss open challenges in coordinating agents and tools across graphics tasks, designing interfaces and representations for human-agent collaboration, sustaining long-horizon planning and refinement, and reliably evaluating interactive graphics systems.",
       "short_title": "Agentic Computer Graphics",
       "category": "a_survey",
-      "summary": "Contrasts checks on graphics programs, such as joint limits, with tests that run a simulation to observe stability or motion. The discussion of 4DCodeBench on page 19 explains why reproducing a trajectory leaves the underlying mechanism uncertain.",
+      "summary": "Reviews how graphics agents create, inspect and revise assets and scenes. A program can check joint limits directly, while a simulation can test stability under gravity. The 4DCodeBench discussion explains why different mechanisms can reproduce similar motion.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -24886,9 +24890,7 @@
           "hybrid"
         ],
         "feedback": [
-          "execution",
-          "visual",
-          "physical"
+          "none"
         ],
         "interaction": [
           "unknown"
@@ -24919,7 +24921,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2611.01860"
+        "source": "https://arxiv.org/abs/2611.01860",
+        "reading_scope": "Abstract and selected passages in v1, pp. 5, 8 and 19."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -24968,7 +24971,7 @@
       "abstract": "Video generation is shifting from end-to-end synthesis toward agentic generation, where planning, tool use, and feedback enable coherent, controllable multi-shot videos. In parallel, video world models provide action-conditioned observations and predicted futures, serving as interactive environments for agents. We study their intersection through the agent harness: an executable runtime that constructs context, exposes tools, maintains state, routes feedback, and manages budgets around video models. This report examines three directions. First, agentic video generation, where harnesses coordinate scripting, shot planning, asset management, production, and editing, alongside the evaluation challenges of these systems. Second, agentic world modeling, where harnesses mediate observation, control, execution, and state. We discuss hybrid designs in which game engines or agent-written programs maintain world state while video models render observations, and how agents and world models can mutually evaluate and improve one another. Third, recursive self-improvement (RSI) in video model development, distinguishing output revisions, updates to harness state, generator parameters, and evaluators, and changes to the improvement procedure itself. We identify how these improvements feed back into subsequent development. Across these directions, we analyze essential agent capabilities, including audiovisual perception, long-horizon planning, memory, code-based interaction, feedback-guided control, skill reuse, and multi-agent coordination. We conclude with challenges in autonomous video production, lifelong memory, programmable hybrid control, autonomous model development, provenance, cost accounting, and evaluation linking video quality and task performance to sustained improvements in models and harnesses.",
       "short_title": "Video Generation Meets Agent Harness",
       "category": "a_survey",
-      "summary": "Sections 4.3–4.4 trace how agents author world rules, how engines update state between agent calls and what information reaches the video renderer. They discuss how to test persistence, sensitivity to actions and compliance with rules separately.",
+      "summary": "Surveys agent workflows for video production, interactive worlds and self-improvement. In systems with explicit world state, agents can author rules that an engine executes between calls, while a video model renders the resulting observations.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -24985,11 +24988,10 @@
           "hybrid"
         ],
         "feedback": [
-          "visual",
-          "execution"
+          "none"
         ],
         "interaction": [
-          "action"
+          "unknown"
         ],
         "evaluation": [
           "functional",
@@ -25026,7 +25028,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2610.40191"
+        "source": "https://arxiv.org/abs/2610.40191",
+        "reading_scope": "Abstract and selected passages in v1, §§4.3–4.4."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -25072,7 +25075,7 @@
       "abstract": "Environments serve as interactive systems for large language model (LLM) based agents across diverse scenarios and play a crucial role in driving the continual evolution of model capabilities. Despite this importance, existing work lacks a systematic categorization and deep analysis. This paper systematically studies current researches on agentic environments from the perspective of the environment engineering lifecycle, covering their modeling, synthesis, evaluation and application. Specifically, the paper first introduces representative environments from the perspectives of eight attributes and eight domains, providing detailed analyses of their development paths and highlighting their core capabilities. Second, for automated environment synthesis, two paradigms are introduced, such as symbolic synthesis and neural synthesis. This paper also shows different environment evaluation methods in each paradigm. Thirdly, the corresponding environment applications from the perspective of agent-environment co-evolution are discussed. In specific, the paper characterizes the primary pathways for agent evolution in dynamic environments from four complementary perspectives: memory-centric experience evolution, orchestration-centric workflow evolution, trajectory-centric offline evolution, and exploration-centric online evolution. And three paradigms of environment evolution are identified, namely neural-driven, difficulty-driven, and scaling-driven approaches. At last, several promising future directions are discussed, including Environment-as-a-Service, Multi-agent Environments, and Neural-Symbolic Environments.",
       "short_title": "Agentic Environment Engineering",
       "category": "a_survey",
-      "summary": "Section 5 contrasts environments whose transitions and feedback are implemented in code with environments simulated by a learned model. It compares task-driven construction, reconstruction from existing systems and synthesis from scratch, including how generated environments are tested.",
+      "summary": "Reviews how training environments are built and evaluated. It compares explicit transition and feedback rules with learned simulators, and examines how to test environments synthesized from tasks, existing systems or new specifications.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -25090,11 +25093,10 @@
           "learned"
         ],
         "feedback": [
-          "execution",
-          "task"
+          "none"
         ],
         "interaction": [
-          "action"
+          "unknown"
         ],
         "evaluation": [
           "functional",
@@ -25121,7 +25123,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2606.12191"
+        "source": "https://arxiv.org/abs/2606.12191",
+        "reading_scope": "Abstract and selected passages in v1, pp. 8 and 20–24, especially §5.1."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -25165,13 +25168,14 @@
       "abstract": "Large language model (LLM)-based agents are increasingly used for web navigation, code editing, tool use, and long-horizon dialogue. Yet many remain largely reactive, mapping observations to actions without an explicit model of environment structure and dynamics. This motivates language world models (LWMs), which use natural or formal language to represent world knowledge and predict the consequences of candidate actions given an agent-visible interaction history. Language serves as a modeling medium and can be combined with multimodal observations and outputs, including webpages, terminal outputs, API responses, user replies, and screenshots. These predictions support planning, efficient learning, and principled evaluation. This survey systematically reviews language world models for LLM-based agents through a formal framework organized around the agent lifecycle. It covers (1)Foundations, introducing a transition-centric formulation of language world models; (2)Construction, reviewing learning-based and prompt-based LLM-as-WM approaches alongside programmatic Code-as-WM methods; (3)Application, examining how world models support agents during training through experience synthesis and during inference through planning, verification, and adaptation; and (4)Evaluation, addressing both assessment of the world model itself and its use as an evaluation environment for agents. We aim to consolidate this rapidly developing area, clarify its design space, and identify open challenges for future research.",
       "short_title": "Bridging the Agent-World Gap",
       "category": "a_survey",
-      "summary": "Section III-C distinguishes programs that render a predicted interface from programs that compute the next state. Examples include game rules compiled to OpenSpiel and TheoryCoder’s combination of planning operators with Python transitions. Section VI discusses how to validate simulated evaluations of agents.",
+      "summary": "Surveys language world models for agent training, planning and evaluation. It distinguishes code that renders a predicted interface from code that computes transitions, such as game rules implemented through the OpenSpiel API.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
         "code_role": [
           "transition",
-          "environment"
+          "environment",
+          "proxy"
         ],
         "representation": [
           "program_model",
@@ -25186,7 +25190,7 @@
           "none"
         ],
         "interaction": [
-          "action"
+          "unknown"
         ],
         "evaluation": [
           "functional",
@@ -25218,7 +25222,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2606.09032"
+        "source": "https://arxiv.org/abs/2606.09032",
+        "reading_scope": "Abstract and selected passages in v2, §§III-C and VI."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -25257,7 +25262,7 @@
       "abstract": "Embodied AI and robotic systems increasingly depend on scalable, diverse, and physically grounded 3D content for simulation-based training and real-world deployment. While 3D generative modeling has advanced rapidly, embodied applications impose requirements far beyond visual realism: generated objects must carry kinematic structure and material properties, scenes must support interaction and task execution, and the resulting content must bridge the gap between simulation and reality. This survey reviews 3D generation for embodied AI and organizes the literature around three roles that 3D generation plays in embodied systems. In Data Generator, 3D generation produces simulation-ready objects and assets, including articulated, physically grounded, and deformable content for downstream interaction; in Simulation Environments, it constructs interactive and task-oriented worlds, spanning structure-aware, controllable, and agentic scene generation; and in Sim2Real Bridge, it supports digital twin reconstruction, data augmentation, and synthetic demonstrations for downstream robot learning and real-world transfer. We also show that the field is shifting from visual realism toward interaction readiness, and we identify the main bottlenecks, including limited physical annotations, the gap between geometric quality and physical validity, fragmented evaluation, and the persistent sim-to-real divide, that must be addressed for 3D generation to become a dependable foundation for embodied intelligence. Our project page is at https://3dgen4robot.github.io.",
       "short_title": "3D Generation for Robotic Simulation",
       "category": "a_survey",
-      "summary": "Reviews how observations become articulated assets and usable simulation scenes. Pages 4–6 connect collision geometry, physical parameters and joint constraints to simulator formats such as URDF and MJCF, including motion programs inferred by Real2Code.",
+      "summary": "Reviews 3D asset and scene generation for robot simulation. Collision geometry, physical parameters, joint constraints and simulator compatibility determine whether a reconstructed object can support interaction.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -25273,7 +25278,7 @@
           "physics"
         ],
         "feedback": [
-          "physical"
+          "none"
         ],
         "interaction": [
           "unknown"
@@ -25308,7 +25313,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2604.26509"
+        "source": "https://arxiv.org/abs/2604.26509",
+        "reading_scope": "Abstract and selected passages in v5, pp. 4–6."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -25353,7 +25359,7 @@
       "abstract": "For autonomous vehicles, safe navigation in complex environments depends on handling a broad range of diverse and rare driving scenarios. Simulation- and scenario-based testing have emerged as key approaches to development and validation of autonomous driving systems. Traditional scenario generation relies on rule-based systems, knowledge-driven models, and data-driven synthesis, often producing limited diversity and unrealistic safety-critical cases. With the emergence of foundation models, which represent a new generation of pre-trained, general-purpose AI models, developers can process heterogeneous inputs (e.g., natural language, sensor data, HD maps, and control actions), enabling the synthesis and interpretation of complex driving scenarios. In this paper, we conduct a survey about the application of foundation models for scenario generation and scenario analysis in autonomous driving (as of May 2025). Our survey presents a unified taxonomy that includes large language models, vision-language models, multimodal large language models, diffusion models, and world models for the generation and analysis of autonomous driving scenarios. In addition, we review the methodologies, open-source datasets, simulation platforms, and benchmark challenges, and we examine the evaluation metrics tailored explicitly to scenario generation and analysis. Finally, the survey concludes by highlighting the open challenges and research questions, and outlining promising future research directions. All reviewed papers are listed in a continuously maintained repository, which contains supplementary materials and is available at https://github.com/TUM-AVS/FM-for-Scenario-Generation-Analysis.",
       "short_title": "Driving Scenario Generation and Analysis",
       "category": "a_survey",
-      "summary": "Reviews how language models turn driving descriptions into executable scenarios, including Scenic scripts for CARLA. Pages 8–10 distinguish scripted or replayed traffic from closed-loop scenarios in which other road users can react to the ego vehicle.",
+      "summary": "Surveys scenario generation and analysis for autonomous driving. Its discussion of executable scenarios covers Scenic scripts for CARLA and distinguishes replayed traffic from closed-loop scenarios in which other vehicles can respond to the ego vehicle.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -25373,8 +25379,7 @@
           "none"
         ],
         "interaction": [
-          "offline",
-          "closed_loop"
+          "unknown"
         ],
         "evaluation": [
           "functional"
@@ -25404,7 +25409,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2506.11526"
+        "source": "https://arxiv.org/abs/2506.11526",
+        "reading_scope": "Abstract and selected passages in v4, pp. 8–10."
       },
       "cross_categories": [],
       "added": "2026-12-15",
@@ -25445,7 +25451,7 @@
       "abstract": "Recent advancements in video generation have witnessed significant progress, especially with the rapid advancement of diffusion models. Despite this, their deficiencies in physical cognition have gradually received widespread attention - generated content often violates the fundamental laws of physics, falling into the dilemma of ''visual realism but physical absurdity\". Researchers began to increasingly recognize the importance of physical fidelity in video generation and attempted to integrate heuristic physical cognition such as motion representations and physical knowledge into generative systems to simulate real-world dynamic scenarios. Considering the lack of a systematic overview in this field, this survey aims to provide a comprehensive summary of architecture designs and their applications to fill this gap. Specifically, we discuss and organize the evolutionary process of physical cognition in video generation from a cognitive science perspective, while proposing a three-tier taxonomy: 1) basic schema perception for generation, 2) passive cognition of physical knowledge for generation, and 3) active cognition for world simulation, encompassing state-of-the-art methods, classical paradigms, and benchmarks. Subsequently, we emphasize the inherent key challenges in this domain and delineate potential pathways for future research, contributing to advancing the frontiers of discussion in both academia and industry. Through structured review and interdisciplinary analysis, this survey aims to provide directional guidance for developing interpretable, controllable, and physically consistent video generation paradigms, thereby propelling generative models from the stage of ''visual mimicry'' towards a new phase of ''human-like physical comprehension''.",
       "short_title": "Physics Cognition in Video Generation",
       "category": "a_survey",
-      "summary": "Section 5.2 compares video pipelines that use simulators to supply motion or geometric conditions. GPT4Motion uses generated Blender scripts to produce depth and edges, while PhysGen uses rigid-body simulation to guide video synthesis.",
+      "summary": "Reviews how video generators incorporate physical information. GPT4Motion uses Blender scripts to produce depth and edge maps, while PhysGen uses rigid-body simulation to guide video synthesis.",
       "track": "adjacent",
       "scope": "adjacent",
       "dimensions": {
@@ -25464,7 +25470,7 @@
           "none"
         ],
         "interaction": [
-          "offline"
+          "unknown"
         ],
         "evaluation": [
           "physical",
@@ -25496,7 +25502,8 @@
         "status": "verified",
         "basis": "full_text",
         "checked": "2026-12-15",
-        "source": "https://arxiv.org/abs/2503.21765"
+        "source": "https://arxiv.org/abs/2503.21765",
+        "reading_scope": "Abstract and selected passages in v1, §§3.3 and 5.2."
       },
       "cross_categories": [],
       "added": "2026-12-15",
