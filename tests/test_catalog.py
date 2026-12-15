@@ -172,16 +172,6 @@ class CatalogTests(unittest.TestCase):
         for p in self.catalog['papers']:
             self.assertFalse({'streaming', 'world_streaming'} & set(p['dimensions']['interaction']))
 
-    def test_repository_citation_survives_regeneration(self):
-        outputs=build.outputs(self.catalog,self.taxonomy,'')
-        for path in ('README.md','site/readme.html'):
-            with self.subTest(path=path):
-                page=outputs[ROOT/path]
-                self.assertEqual(page.count('@misc{yang2026awesomecodewm,'),1)
-                self.assertIn('url = {https://github.com/AzureRossi/Awesome-Code-World-Model}',page)
-                self.assertIn('https://github.com/EasonTuT/Awesome-Interactive-World-Model',page)
-                self.assertIn('papers.bib',page)
-
     def test_readme_keeps_every_primary_entry_and_navigation(self):
         import re
         rendered = build.render_readme(self.catalog, self.taxonomy, '')

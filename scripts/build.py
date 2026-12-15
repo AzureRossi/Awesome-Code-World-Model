@@ -241,23 +241,7 @@ def render_readme(catalog, taxonomy, repository):
 <a id="citation"></a>
 ## 📝 Citation
 
-If you find this repository useful, please consider citing this list:
-
-```bibtex
-@misc{yang2026awesomecodewm,
-    title = {Awesome-Code-World-Model},
-    author = {Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang},
-    howpublished = {GitHub repository},
-    url = {https://github.com/AzureRossi/Awesome-Code-World-Model},
-    year = {2026},
-}
-```
-
-Please cite the original papers when using their results. Download [all BibTeX entries](site/papers.bib), or copy individual citations from the website.
-
-## 🙏 Acknowledgements
-
-The format and structure of this repository are inspired by [Awesome-Interactive-World-Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). Special thanks to the authors for their fantastic work and well-curated list—be sure to check out their repository as well!
+Please cite the original papers. Download [all BibTeX entries](site/papers.bib), or copy individual citations from the website.
 
 ## Contributing & Maintenance
 
@@ -278,7 +262,9 @@ Open `http://localhost:8000`, or open `site/index.html` directly. [GitHub Pages 
 
 </details>
 
-## License
+## Acknowledgments & License
+
+Visual hierarchy and paper-list conventions take inspiration from [Awesome Interactive World Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). The research taxonomy, editorial notes, vector artwork and implementation are maintained independently.
 
 Repository code and original editorial content: [MIT](LICENSE). Papers and external resources belong to their respective authors and providers.
 ''')

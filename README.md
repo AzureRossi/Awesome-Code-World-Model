@@ -57,8 +57,6 @@
 
 ## 🔥 Recent Paper Updates
 
-[2026-12-10] ✅ [3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications](https://arxiv.org/abs/2612.17181)
-
 [2026-12-07] ✅ [WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling](https://arxiv.org/abs/2612.11702)
 
 [2026-12-07] ❌ [UniGameBench: Unified Benchmark for Diverse Game Generation with Fine-Grained Vision-Grounded Verification](https://arxiv.org/abs/2612.10323)
@@ -69,10 +67,10 @@
 
 [2026-12-07] ✅ [ProxyEditor: Learning Task-Agnostic Video Editing via Edit-Local Executable 3D Proxies](https://arxiv.org/abs/2612.10888)
 
+[2026-12-07] ✅ [PAGen: Policy-Aware Agentic 3D Scene Generation for Embodied Navigation](https://arxiv.org/abs/2612.10313)
+
 <details>
 <summary>More recent papers & projects with unconfirmed dates</summary>
-
-[2026-12-07] ✅ [PAGen: Policy-Aware Agentic 3D Scene Generation for Embodied Navigation](https://arxiv.org/abs/2612.10313)
 
 [2026-12-07] ✅ [HoloCode: A Code-Centric Multi-Agent Framework for Image-to-3D Scene Generation](https://arxiv.org/abs/2612.11499)
 
@@ -100,6 +98,8 @@
 
 [2026-12-03] ✅ [InterPlay: Bridging Physical Simulation and Flexible Video Generation](https://arxiv.org/abs/2612.05419)
 
+[2026-12-02] ✅ [UnboundRun: Real-Time Endless Parkour Worlds with 3D Visibility-Guided Memory](https://arxiv.org/abs/2612.02942)
+
 **Official projects with unconfirmed first-release dates**
 
 [Date TBC] ✅ [StreamRender-H3: Interactive Coding Worlds with Real-time Streaming Diffusion Render](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/)
@@ -124,7 +124,7 @@ Two reading directions share one executable representation. Choose a research qu
 
 <table width="100%">
 <tr>
-<td width="50%" valign="top"><b><a href="#code-world-model">💻 Code World Model · Generation</a></b><br>Intent → program → world<br><br><a href="#g-hybrid">🎮 Persistent &amp; playable worlds</a><br><a href="#g-memory">💾 Appearance memory &amp; revisits</a><br><a href="#g-rendering">🎬 Generative rendering of code proxies</a><br><a href="#g-previs">🎥 Code-directed video &amp; previs</a><br><a href="#g-game">🕹️ Games &amp; interactive world authoring</a><br><a href="#g-simulation">⚙️ Physical 4D world synthesis</a><br><a href="#g-scisim">🔬 Scientific &amp; engineering simulation</a><br><a href="#g-scene">🏗️ Scene &amp; asset programs</a><br><a href="#g-learning">🌱 Worlds for agent learning</a><br><a href="#g-supervision">🎓 Code as supervision</a></td>
+<td width="50%" valign="top"><b><a href="#code-world-model">💻 Code World Model · Generation</a></b><br>Intent → program → world<br><br><a href="#g-hybrid">🎮 Persistent &amp; playable worlds</a><br><a href="#g-memory">💾 Appearance memory &amp; revisits</a><br><a href="#g-rendering">🎬 Generative rendering of code proxies</a><br><a href="#g-previs">🎥 Code-directed video &amp; previs</a><br><a href="#g-game">🕹️ Game &amp; interactive world authoring</a><br><a href="#g-simulation">⚙️ Physical 4D world synthesis</a><br><a href="#g-scisim">🔬 Scientific &amp; engineering simulation</a><br><a href="#g-scene">🏗️ Scene &amp; asset programs</a><br><a href="#g-learning">🌱 Worlds for agent learning</a><br><a href="#g-supervision">🎓 Code as supervision</a></td>
 <td width="50%" valign="top"><b><a href="#code-as-model">🧠 Code as Model · Understanding</a></b><br>Observation → program → explanation<br><br><a href="#u-inverse">🔄 Visual inverse graphics</a><br><a href="#u-real2sim">🪞 Real-to-sim &amp; system identification</a><br><a href="#u-reasoning">🧪 Executable reasoning</a><br><a href="#u-planning">🧩 Rule induction &amp; planning</a><br><a href="#u-verification">📏 Executable verification</a></td>
 </tr>
 <tr><td colspan="2" align="center"><a href="#benchmarks">📊 Benchmarks &amp; Evaluation</a> · <a href="#datasets">📦 Datasets &amp; Corpora</a> · <a href="#infrastructure">🛠️ Harnesses &amp; Systems</a> · <a href="#related-perspectives">🔎 Related Perspectives</a><br><a href="#reading-guide">Reading paths &amp; dimensions</a> · <a href="#citation">Citation</a></td></tr>
@@ -1151,13 +1151,11 @@ If you find this repository useful, please consider citing this list:
 @misc{yang2026awesomecodewm,
     title = {Awesome-Code-World-Model},
     author = {Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang},
-    howpublished = {GitHub repository},
-    url = {https://github.com/AzureRossi/Awesome-Code-World-Model},
+    journal = {GitHub repository},
+    url = {[https://github.com/AzureRossi/Awesome-Code-World-Model](https://github.com/AzureRossi/Awesome-Code-World-Model)},
     year = {2026},
 }
 ```
-
-Please cite the original papers when using their results. Download [all BibTeX entries](site/papers.bib), or copy individual citations from the website.
 
 ## 🙏 Acknowledgements
 
@@ -1182,6 +1180,3 @@ Open `http://localhost:8000`, or open `site/index.html` directly. [GitHub Pages 
 
 </details>
 
-## License
-
-Repository code and original editorial content: [MIT](LICENSE). Papers and external resources belong to their respective authors and providers.
