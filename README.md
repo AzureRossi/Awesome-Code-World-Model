@@ -124,7 +124,7 @@ Two reading directions share one executable representation. Choose a research qu
 
 <table width="100%">
 <tr>
-<td width="50%" valign="top"><b><a href="#code-world-model">💻 Code World Model · Generation</a></b><br>Intent → program → world<br><br><a href="#g-hybrid">🎮 Persistent &amp; playable worlds</a><br><a href="#g-memory">💾 Appearance memory &amp; revisits</a><br><a href="#g-rendering">🎬 Generative rendering of code proxies</a><br><a href="#g-previs">🎥 Code-directed video &amp; previs</a><br><a href="#g-game">🕹️ Game &amp; interactive world authoring</a><br><a href="#g-simulation">⚙️ Physical 4D world synthesis</a><br><a href="#g-scisim">🔬 Scientific &amp; engineering simulation</a><br><a href="#g-scene">🏗️ Scene &amp; asset programs</a><br><a href="#g-learning">🌱 Worlds for agent learning</a><br><a href="#g-supervision">🎓 Code as supervision</a></td>
+<td width="50%" valign="top"><b><a href="#code-world-model">💻 Code World Model · Generation</a></b><br>Intent → program → world<br><br><a href="#g-hybrid">🎮 Persistent &amp; playable worlds</a><br><a href="#g-memory">💾 Appearance memory &amp; revisits</a><br><a href="#g-rendering">🎬 Generative rendering of code proxies</a><br><a href="#g-previs">🎥 Code-directed video &amp; previs</a><br><a href="#g-game">🕹️ Games &amp; interactive world authoring</a><br><a href="#g-simulation">⚙️ Physical 4D world synthesis</a><br><a href="#g-scisim">🔬 Scientific &amp; engineering simulation</a><br><a href="#g-scene">🏗️ Scene &amp; asset programs</a><br><a href="#g-learning">🌱 Worlds for agent learning</a><br><a href="#g-supervision">🎓 Code as supervision</a></td>
 <td width="50%" valign="top"><b><a href="#code-as-model">🧠 Code as Model · Understanding</a></b><br>Observation → program → explanation<br><br><a href="#u-inverse">🔄 Visual inverse graphics</a><br><a href="#u-real2sim">🪞 Real-to-sim &amp; system identification</a><br><a href="#u-reasoning">🧪 Executable reasoning</a><br><a href="#u-planning">🧩 Rule induction &amp; planning</a><br><a href="#u-verification">📏 Executable verification</a></td>
 </tr>
 <tr><td colspan="2" align="center"><a href="#benchmarks">📊 Benchmarks &amp; Evaluation</a> · <a href="#datasets">📦 Datasets &amp; Corpora</a> · <a href="#infrastructure">🛠️ Harnesses &amp; Systems</a> · <a href="#related-perspectives">🔎 Related Perspectives</a><br><a href="#reading-guide">Reading paths &amp; dimensions</a> · <a href="#citation">Citation</a></td></tr>
@@ -1149,11 +1149,13 @@ If you find this repository useful, please consider citing this list:
 @misc{yang2026awesomecodewm,
     title = {Awesome-Code-World-Model},
     author = {Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang},
-    journal = {GitHub repository},
-    url = {[https://github.com/AzureRossi/Awesome-Code-World-Model](https://github.com/AzureRossi/Awesome-Code-World-Model)},
+    howpublished = {GitHub repository},
+    url = {https://github.com/AzureRossi/Awesome-Code-World-Model},
     year = {2026},
 }
 ```
+
+Please cite the original papers when using their results. Download [all BibTeX entries](site/papers.bib), or copy individual citations from the website.
 
 ## 🙏 Acknowledgements
 
@@ -1178,3 +1180,6 @@ Open `http://localhost:8000`, or open `site/index.html` directly. [GitHub Pages 
 
 </details>
 
+## License
+
+Repository code and original editorial content: [MIT](LICENSE). Papers and external resources belong to their respective authors and providers.

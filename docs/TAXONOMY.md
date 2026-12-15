@@ -6,7 +6,7 @@
 
 **两条主线和"一个主分类＋交叉类别"的规则不变；原有 12 个类别 ID 与锚点全部保留，其中 5 个过宽的类别按研究瓶颈拆分，另新增"代码作为监督"和综述两类，共 19 类。** 拆分依据是：同一类中的工作如果回答的研究问题不同、成功标准不同，就分开。代码生成只是共同手段，不足以合为一类。
 
-- **可玩世界拆成两类。** `Persistent & playable worlds` 只保留由代码维护状态与规则、交给生成模型出观测的混合世界模型。纯代码构建、由传统引擎渲染的游戏与交互世界移到新类 `Game & interactive world authoring`：Code2Games、CEGame-Bench、OCTAVE、IGMWorld、PlayCraft、Spoken World 等。后一类的瓶颈在于"能编译"和"能玩"之间的差距，与神经渲染无关。
+- **可玩世界拆成两类。** `Persistent & playable worlds` 只保留由代码维护状态与规则、交给生成模型出观测的混合世界模型。纯代码构建、由传统引擎渲染的游戏与交互世界移到新类 `Games & interactive world authoring`：Code2Games、CEGame-Bench、OCTAVE、IGMWorld、PlayCraft、Spoken World 等。后一类的瓶颈在于"能编译"和"能玩"之间的差距，与神经渲染无关。
 - **新增外观记忆类。** 代码能让状态持续存在，却不能保证表面在回访时外观一致。Eidetic CWM、M2R、MemoRenderer、MemCWM、Onto、UnboundRun、DriveBlox 等集中处理这个问题，单列为 `Appearance memory & revisits`。参照 Awesome Interactive World Model 把 Memory 单独成类的做法，但这里只收代码世界里的外观记忆。
 - **代码引导视频拆成两类。** 由 agent 编写可执行场景、作为预演或计划的工作移到新类 `Code-directed video & previs`：VideoCoCo 🌟、PrevisWorld 🌟、CineCoder、VibePrevisBench、FilmFlow、CineU 等。原类改名 `Generative rendering of code proxies`，只保留渲染器本身、训练数据及其保真评测，如 WorldRender 🌟（多保真、多模态的配对 proxy–视频数据集）、SolarRenderer、WorldDraft、ProxyGenBench、PlayRender。前者回答"计划对不对"，后者回答"渲染忠不忠实"；ClayBench、PrevisWorld 正是为分离这两段误差而设计的。
 - **新增 `Code as supervision`（PhysOPSD 🌟）。** 这一类里的代码不是部署时的世界，而是训练时的"老师"：经过验证、可控的程序为视频生成器、VLM 或感知模型提供特权上下文、精确标签、可验证奖励或蒸馏目标。迁入 Spatial-Zero、Tempo-Zero、World-Time-Compute、PhysEvolve；CodingDINO 与 Code as Worlds 交叉列入。它与 `Worlds for agent learning` 的边界按被训练对象划分：训练策略（policy）所用的环境、课程和示范数据归 agent learning；训练生成、感知或推理模型所用的监督信号归本类。
@@ -50,7 +50,7 @@ README 每项只在主研究清单中完整出现一次，网站保留交叉检�
 | 生成 | Appearance memory & revisits | 状态由代码保持，表面回到视野时谁保证外观一致？ | Eidetic CWM 🌟、M2R、MemoRenderer、MemCWM、Onto |
 | 生成 | Generative rendering of code proxies | 渲染器能否忠实实现程序指定的结构，并补全其未指定的外观？ | WorldRender 🌟、SolarRenderer 🌟、Code World Model 2.0 🌟、AnyGameRenderer 🌟、StreamRender-H3 🌟、WorldDraft、ProxyGenBench |
 | 生成 | Code-directed video & previs | agent 能否在生成像素之前，把布局、运动、物理和镜头写成可执行计划？ | VideoCoCo 🌟、PrevisWorld 🌟、CineCoder、VibePrevisBench、ClayBench |
-| 生成 | Game & interactive world authoring | 生成的程序是否真的能玩、能持续并按设计响应，而不只是能编译？ | CEGame-Bench 🌟、Code2Games、OCTAVE、GameAnything、UniGameBench |
+| 生成 | Games & interactive world authoring | 生成的程序是否真的能玩、能持续并按设计响应，而不只是能编译？ | CEGame-Bench 🌟、Code2Games、OCTAVE、GameAnything、UniGameBench |
 | 生成 | Physical 4D world synthesis | 生成的是运动外观，还是可运行的物理机制？ | Code2Worlds 🌟、SimWorlds、Text2Sim、WorldAgent、Code2Worlds-2、CodeHOI |
 | 生成 | Scientific & engineering simulation | 生成的仿真代码是否数值有效、领域正确？ | GPUPhysBench、MechFoundry、ChatAtom、OceanCoder、ChemFlowAgent |
 | 生成 | Scene & asset programs | 场景是否具有可编辑、可组合、可编译的结构？ | SceneCraft 🌟、BlenderGym 🌟、SceneCode、3DCodeVerse、WorldSmith |
