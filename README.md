@@ -5,7 +5,7 @@
 <p><b>Code builds worlds. Code explains worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Filter mechanisms · Compare work · Explore benchmarks</p>
-<p><b>262 papers &amp; projects</b> · <b>81 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-15</p>
+<p><b>271 papers &amp; projects</b> · <b>81 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-15</p>
 <p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -1040,9 +1040,27 @@ How do reviews organize the responsibilities assigned to code and to generative 
 
 **[2026-12] ❌ 🌟 (Organizes code world models by six responsibilities assigned to code versus learned generators) [Code World Models: Architectures, Capabilities, and Evaluation](https://arxiv.org/abs/2612.01249)**
 
+[2026-12] ✅ [Survey on Compositional 3D Indoor Scene Generation](https://arxiv.org/abs/2612.21639) · [Project](https://3dlg-hcvc.github.io/Comp3DSceneGen/)
+
 [2026-12] ✅ [3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications](https://arxiv.org/abs/2612.17181) · [Project](https://halley-lab.github.io/3d-coding/)
 
 [2026-12] ✅ [Video Models as Generative Renderers: Foundations, Interfaces, Systems, and Beyond](https://arxiv.org/abs/2612.02428) · [Project](https://genrender-hub.github.io/) · [Project](https://github.com/GenRender-Hub/Awesome-Generative-Renderers)
+
+[2026-11] ❌ [Large Language and Vision-Language Models as World Models: A Survey](https://arxiv.org/abs/2612.00190)
+
+[2026-11] ❌ [Advances in Agentic Computer Graphics](https://arxiv.org/abs/2611.01860)
+
+[2026-10] ✅ [Video Generation Meets Agent Harness: Agentic Video Generation, Agentic World Modeling and Recursive Self-Improvement](https://arxiv.org/abs/2610.40191) · [Project](https://agentic-videogen.github.io/) · [Project](https://github.com/agentic-videogen/awesome-agentic-videogen)
+
+[2026-06] ❌ [Agentic Environment Engineering for Large Language Models: A Survey of Environment Modeling, Synthesis, Evaluation, and Application](https://arxiv.org/abs/2606.12191)
+
+[2026-06] ✅ [Bridging the Agent-World Gap: Language World Models for LLM-based Agents](https://arxiv.org/abs/2606.09032) · [Project](https://github.com/sustech-nlp/awesome-text-world-models)
+
+[2026-04] ✅ [3D Generation for Embodied AI and Robotic Simulation: A Survey](https://arxiv.org/abs/2604.26509) · [Project](https://3dgen4robot.github.io/)
+
+[2025-06] ✅ [Foundation Models in Autonomous Driving: A Survey on Scenario Generation and Scenario Analysis](https://arxiv.org/abs/2506.11526) · [Project](https://github.com/TUM-AVS/FM-AD-Survey)
+
+[2025-03] ✅ [Exploring the Evolution of Physics Cognition in Video Generation: A Survey](https://arxiv.org/abs/2503.21765) · [Project](https://github.com/minnie-lin/Awesome-Physics-Cognition-based-Video-Generation)
 
 
 <a id="a-software"></a>
