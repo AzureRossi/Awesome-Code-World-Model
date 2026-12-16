@@ -65,6 +65,22 @@ def run():
             actual = page.locator('.paper-card').evaluate_all('els => els.map(el => el.dataset.paper)')
             assert set(actual) == {x['id'] for x in expected}, command
 
+        paper = next(x for x in PAPERS if x.get('arxiv'))
+        link = f"https://arxiv.org/pdf/{paper['arxiv']}v2.pdf#page=3"
+        search(link)
+        expect(page.locator('.paper-card')).to_have_count(1)
+        expect(page.locator('.paper-card')).to_have_attribute('data-paper', paper['id'])
+        page.reload()
+        expect(page.locator('#search')).to_have_value(link)
+        expect(page.locator('.paper-card')).to_have_count(1)
+        opposite = 'no' if any(r['kind'] == 'code' for r in paper['resources']) else 'yes'
+        search(f'{link} code:{opposite}')
+        expect(page.locator('.paper-card')).to_have_count(0)
+        page.locator('[data-home-remove="code"]').click()
+        expect(page.locator('.paper-card')).to_have_count(1)
+        page.locator('[data-home-remove="arxiv"]').click()
+        expect(page.locator('.paper-card')).to_have_count(len(PAPERS))
+
         for d in TAXONOMY['dimensions']:
             value = next(iter(d['values']))
             search(f'dim:{d["id"]}={value}')
