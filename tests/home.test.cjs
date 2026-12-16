@@ -19,6 +19,25 @@ test('free text and quoted phrases stay separate from structured commands', () =
   assert.deepEqual(result.errors,[]);
 });
 
+test('arXiv identifiers and versioned links act as one removable exact filter', () => {
+  for (const input of ['2612.06486','arXiv:2612.06486v2','https://arxiv.org/abs/2612.06486',
+    'https://arxiv.org/pdf/2612.06486v3.pdf#page=2','https://arxiv.org/html/2612.06486v1?ref=home']) {
+    const text = `memory ${input} code:yes`;
+    const {state, terms, errors} = parse(text);
+    assert.deepEqual(errors,[],input);
+    assert.equal(state.arxiv,'2612.06486');
+    assert.equal(state.code,'yes');
+    assert.deepEqual(terms,['memory']);
+    assert.equal(set(text,'arxiv','all'),'memory code:yes');
+  }
+  assert.equal(parse('0704.0001v1').state.arxiv,'0704.0001');
+  assert.equal(parse('2612.06486 arxiv:2612.02942').state.arxiv,'2612.02942');
+  assert.equal(parse('arxiv').state.arxiv,'all');
+  for (const bad of ['arxiv:','arxiv:2612.06486x','https://example.com/abs/2612.06486']) {
+    assert.equal(parse(bad).errors.length,1,bad);
+  }
+});
+
 test('all taxonomy categories, scopes, collections, months and dimension values are queryable', () => {
   for (const c of taxonomy.categories) assert.equal(parse(`cat:${c.id}`).state.category,c.id);
   for (const key of Object.keys(taxonomy.scopes)) assert.equal(parse(`scope:${key}`).state.scope,key);

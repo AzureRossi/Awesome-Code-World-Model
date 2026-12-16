@@ -10,6 +10,13 @@
   const tokenize = text => [...text.matchAll(/(?:[^\s"']+|"[^"\n]*"|'[^'\n]*')+/g)].map(match => ({raw:match[0], start:match.index, end:match.index + match[0].length}));
   const unquote = value => value.replace(/^(["'])(.*)\1$/, '$2');
 
+  // 目录按论文收录，同一论文的不同 arXiv 版本共用一个编号。
+  function arxivId(text) {
+    const url = text.match(/^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf|html)\/([^/?#]+)\/?(?:[?#].*)?$/i);
+    const value = url ? url[1].replace(/\.pdf$/i, '') : text.replace(/^arxiv:/i, '');
+    return value.match(/^(\d{4}\.\d{4,5})(?:v[1-9]\d*)?$/i)?.[1];
+  }
+
   function fields(taxonomy, papers) {
     return {
       track: [{value:'generate', label:taxonomy.tracks.find(t => t.id === 'generation').name}, {value:'understand', label:taxonomy.tracks.find(t => t.id === 'understanding').name}, {value:'related', label:taxonomy.tracks.find(t => t.id === 'adjacent').name}],
@@ -27,10 +34,16 @@
 
   function parse(text, taxonomy, papers) {
     const allowed = fields(taxonomy, papers);
-    const state = {q:'', track:'all', category:'all', scope:'all', collection:'all', month:'all', code:'all', classic:'all', tag:'all', sort:'newest'};
+    const state = {q:'', arxiv:'all', track:'all', category:'all', scope:'all', collection:'all', month:'all', code:'all', classic:'all', tag:'all', sort:'newest'};
     taxonomy.dimensions.forEach(d => { state[d.id] = 'all'; });
     const errors = [], tokens = [], free = [];
     for (const token of tokenize(text)) {
+      const id = arxivId(unquote(token.raw));
+      if (id) {
+        state.arxiv = id;
+        tokens.push({...token, field:'arxiv', value:id});
+        continue;
+      }
       const match = token.raw.match(/^([a-z_]+):(.*)$/i);
       if (!match) { free.push(unquote(token.raw)); continue; }
       let key = match[1].toLowerCase(), value = unquote(match[2]).toLowerCase();
@@ -92,7 +105,7 @@
 
   function fromParams(params, taxonomy, papers) {
     let query = params.get('q') || '';
-    for (const key of ['track','category','cat','scope','collection','month','code','classic','sort',...taxonomy.dimensions.map(d => d.id)]) {
+    for (const key of ['arxiv','track','category','cat','scope','collection','month','code','classic','sort',...taxonomy.dimensions.map(d => d.id)]) {
       if (params.has(key)) query = set(query, key === 'category' ? 'cat' : key, params.get(key), taxonomy, papers);
     }
     const tag = params.get('tag');
@@ -120,7 +133,7 @@
   const inCollection = (p,id) => id==='all' || p.collections.includes(id) || p.collections.some(c=>collection(c).section===id);
   const labels = (p, id) => p.dimensions[id].map(v => dim(id).values[v]);
   const selected = new Set();
-  const defaults = {q:'', track:'all', category:'all', collection:'all', scope:'all', month:'all', tag:'all', code:'all', classic:'all', sort:'newest', view:'list', path:'all'};
+  const defaults = {q:'', arxiv:'all', track:'all', category:'all', collection:'all', scope:'all', month:'all', tag:'all', code:'all', classic:'all', sort:'newest', view:'list', path:'all'};
   taxonomy.dimensions.forEach(d => { defaults[d.id] = 'all'; });
   let state = {...defaults};
   let toastTimer;
@@ -183,6 +196,7 @@
     const terms = commandHome ? queryTerms.map(t=>t.toLocaleLowerCase()) : state.q.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     const path = taxonomy.reading_paths.find(p=>p.id===state.path);
     const result = papers.filter(p=>{
+      if (state.arxiv !== 'all' && p.arxiv !== state.arxiv) return false;
       const haystack = [p.title,p.short_title,...p.authors,p.summary,p.abstract,...p.collections.map(c=>collection(c).name),...p.benchmarks.flatMap(b=>[b.name,b.input,b.artifact,b.checks]),...p.cross_categories.map(c=>cat(c).name),cat(p.category).name,...taxonomy.dimensions.flatMap(d=>labels(p,d.id))].join(' ').toLocaleLowerCase();
       return terms.every(t=>haystack.includes(t)) &&
         (state.track==='all'||p.track===state.track) &&
@@ -469,7 +483,7 @@
     const names={track:'Research track',cat:'Category',scope:'Collection scope',collection:'Research index',month:'Published month',code:'Code resources',classic:'Classic works',resource:'Public resources',sort:'Sort results'};
     const select=(key,label,options)=>`<label>${esc(label)}<select data-facet="${esc(key)}" id="${esc(key)}"><option value="${key==='sort'?'newest':'all'}">${key==='sort'?'Newest first':'Any / all'}</option>${options.filter(o=>key!=='sort'||o.value!=='newest').map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></label>`;
     $('#home-facets').innerHTML=Object.keys(names).map(key=>select(key,names[key],fields[key])).join('')+'<h3>COMPARE MECHANISMS / DIMENSIONS</h3>'+taxonomy.dimensions.map(d=>select(d.id,d.name,Object.entries(d.values).map(([value,label])=>({value,label})))).join('');
-    const descriptions={track:'generate | understand | related',cat:'Category IDs from the taxonomy',scope:'core | foundation | adjacent',dim:'dimension=value, e.g. feedback=training. Each dimension can also be a key.',collection:'Benchmark and infrastructure index IDs',month:'YYYY-MM | unknown',code:'yes | no (requires an actual code resource)',classic:'yes | no',resource:'available | not_found (includes projects, data and weights)',sort:'newest | oldest | title'};
+    const descriptions={arxiv:'Exact paper ID, e.g. 2612.06486. Paste an arXiv abstract, PDF or HTML link to match any version.',track:'generate | understand | related',cat:'Category IDs from the taxonomy',scope:'core | foundation | adjacent',dim:'dimension=value, e.g. feedback=training. Each dimension can also be a key.',collection:'Benchmark and infrastructure index IDs',month:'YYYY-MM | unknown',code:'yes | no (requires an actual code resource)',classic:'yes | no',resource:'available | not_found (includes projects, data and weights)',sort:'newest | oldest | title'};
     $('#syntax-reference').innerHTML=Object.entries(descriptions).map(([key,label])=>`<dt>${key}:</dt><dd>${esc(label)}</dd>`).join('');
     let suggestions={items:[]}, suggestionIndex=0, composing=false;
     const input=$('#search'), popup=$('#completions');
