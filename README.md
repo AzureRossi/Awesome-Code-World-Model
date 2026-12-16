@@ -5,7 +5,7 @@
 <p><b>Code builds worlds. Code explains worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Filter mechanisms · Compare work · Explore benchmarks</p>
-<p><b>287 papers &amp; projects</b> · <b>89 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-16</p>
+<p><b>289 papers &amp; projects</b> · <b>90 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-16</p>
 <p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -59,18 +59,22 @@
 
 [2026-12-15] ✅ [FoamRSI: Dual-level Harness Evolution for Agentic CFD Simulation in OpenFOAM](https://arxiv.org/abs/2612.23954)
 
+[2026-12-15] ✅ [CSVR: Code as a World Simulator, Video Models as Real-Time Renderers](https://arxiv.org/abs/2612.25010)
+
 [2026-12-14] ✅ [PhysAgentGym: Physical-Law Verifiers for Training Small Code-Reasoning Agents](https://arxiv.org/abs/2612.23406)
 
 [2026-12-14] ✅ [Just-in-Time Worlds: An Agentic World Model That Grows Where You Go](https://arxiv.org/abs/2612.22951)
 
+[2026-12-14] ✅ [HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable, and Interactive Worlds](https://arxiv.org/abs/2612.22396)
+
 [2026-12-14] ❌ [4DCodeArena: Benchmarking Coding Agents for Executable 4D World Modeling](https://arxiv.org/abs/2612.22564)
+
+<details>
+<summary>More recent papers & projects with unconfirmed dates</summary>
 
 [2026-12-13] ✅ [EvolveWM: Sustaining Continuous World State Evolution in World Models](https://arxiv.org/abs/2612.20739)
 
 [2026-12-13] ✅ [ArtiLogic: Manual-Grounded Generation of 3D Appliances with Physically Executable Logic](https://arxiv.org/abs/2612.20635)
-
-<details>
-<summary>More recent papers & projects with unconfirmed dates</summary>
 
 [2026-12-12] ✅ [CAESR-Bench: Benchmarking Coding Agents for Executable Scene Replication](https://arxiv.org/abs/2612.19738)
 
@@ -95,10 +99,6 @@
 [2026-12-07] ✅ [ProxyEditor: Learning Task-Agnostic Video Editing via Edit-Local Executable 3D Proxies](https://arxiv.org/abs/2612.10888)
 
 [2026-12-07] ✅ [PAGen: Policy-Aware Agentic 3D Scene Generation for Embodied Navigation](https://arxiv.org/abs/2612.10313)
-
-[2026-12-07] ✅ [HoloCode: A Code-Centric Multi-Agent Framework for Image-to-3D Scene Generation](https://arxiv.org/abs/2612.11499)
-
-[2026-12-07] ❌ [Programmatic Discovery of Physical Dynamics](https://arxiv.org/abs/2612.11280)
 
 **Official projects with unconfirmed first-release dates**
 
@@ -154,7 +154,11 @@ Who owns state, rules and consequences outside the current frame?
 
 **[2026-08] ✅ 🌟 (Persistent world state with proxy-conditioned generative observations) [Code World Model: Coding Agent as World Brain](https://arxiv.org/abs/2608.25927) · [Code](https://github.com/buaacyw/code-world-model) · [Project](https://buaacyw.github.io/cwm/)**
 
+[2026-12] ✅ [CSVR: Code as a World Simulator, Video Models as Real-Time Renderers](https://arxiv.org/abs/2612.25010) · [Project](https://yisuanwang.github.io/CSVR/)
+
 [2026-12] ✅ [Just-in-Time Worlds: An Agentic World Model That Grows Where You Go](https://arxiv.org/abs/2612.22951) · [Project](https://volcverse.github.io/JiT-World/) · [Code](https://github.com/TencentARC/JiT-World) · [Weights](https://huggingface.co/TencentARC/JiT-World)
+
+[2026-12] ✅ [HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable, and Interactive Worlds](https://arxiv.org/abs/2612.22396) · [Code](https://github.com/HiDream-ai/API-World)
 
 [2026-12] ✅ [EvolveWM: Sustaining Continuous World State Evolution in World Models](https://arxiv.org/abs/2612.20739) · [Project](https://sanity2023.github.io/EvolveWM_Webpage/)
 
@@ -1006,7 +1010,7 @@ Can the world complete tasks, preserve state and behave correctly after an edit?
 
 [2026-06] ✅ [GameCraft-Bench: Can Agents Build Playable Games End-to-End in a Real Game Engine?](https://arxiv.org/abs/2606.17861) · [Project](https://tongxuluo.github.io/gamecraft-bench-website/) · [Code](https://github.com/tongxuluo/gamecraft-bench)
 
-Named suites in method papers: [CombatStateBench](https://arxiv.org/abs/2609.10540) · [Code World Models Benchmark (CWMB)](https://arxiv.org/abs/2405.15383) · [TINKER](https://arxiv.org/abs/2612.20635) · [PhysHow-Studio](https://arxiv.org/abs/2612.17324) · [Parkour-Revisit](https://arxiv.org/abs/2612.02942) · [GameAnything-Bench](https://arxiv.org/abs/2611.29238) · [WorldAuditBench](https://arxiv.org/abs/2611.25543) · [PlayerBench](https://arxiv.org/abs/2611.24154) · [EmbedGym-Bench](https://arxiv.org/abs/2611.21845) · [24/7-BENCH](https://arxiv.org/abs/2611.11789) · [WBench](https://arxiv.org/abs/2610.40339) · [RoboWorld](https://arxiv.org/abs/2610.40565) · [PairedStateBench](https://arxiv.org/abs/2610.36371) · [WorldState-Bench](https://arxiv.org/abs/2610.26811) · [SimCode4D](https://arxiv.org/abs/2610.17651) · [GameCode4D](https://arxiv.org/abs/2610.05033)
+Named suites in method papers: [CombatStateBench](https://arxiv.org/abs/2609.10540) · [Code World Models Benchmark (CWMB)](https://arxiv.org/abs/2405.15383) · [API World Bench](https://github.com/HiDream-ai/API-World/tree/main/bench) · [TINKER](https://arxiv.org/abs/2612.20635) · [PhysHow-Studio](https://arxiv.org/abs/2612.17324) · [Parkour-Revisit](https://arxiv.org/abs/2612.02942) · [GameAnything-Bench](https://arxiv.org/abs/2611.29238) · [WorldAuditBench](https://arxiv.org/abs/2611.25543) · [PlayerBench](https://arxiv.org/abs/2611.24154) · [EmbedGym-Bench](https://arxiv.org/abs/2611.21845) · [24/7-BENCH](https://arxiv.org/abs/2611.11789) · [WBench](https://arxiv.org/abs/2610.40339) · [RoboWorld](https://arxiv.org/abs/2610.40565) · [PairedStateBench](https://arxiv.org/abs/2610.36371) · [WorldState-Bench](https://arxiv.org/abs/2610.26811) · [SimCode4D](https://arxiv.org/abs/2610.17651) · [GameCode4D](https://arxiv.org/abs/2610.05033)
 
 
 <a id="b-video"></a>
@@ -1069,8 +1073,8 @@ Construction and verification workflows, and systems that deliver persistent wor
 
 | Research task | Suites / resources |
 | --- | --- |
-| Construction & verification harnesses | [FoamRSI](https://arxiv.org/abs/2612.23954) · [PhysAgentGym](https://arxiv.org/abs/2612.23406) · [RoboCodeVerse](https://arxiv.org/abs/2612.10470) · [Real2SimLab](https://arxiv.org/abs/2611.34849) · [Coda-DaVinci](https://arxiv.org/abs/2611.26595) · [ChatAtom](https://arxiv.org/abs/2611.26782) · [CodeReel](https://arxiv.org/abs/2611.22967) · [BWM-Forge](https://arxiv.org/abs/2611.16221) · [Spatial Harness](https://arxiv.org/abs/2611.11344) · [SimuLean](https://arxiv.org/abs/2611.10602) · [BlenderFORGE](https://arxiv.org/abs/2611.10768) · [Gym-Anything for Robotics](https://arxiv.org/abs/2610.40565) · [3DCodeVerse](https://github.com/gaoypeng/3dcodeverse) · [Code2Worlds-2](https://arxiv.org/abs/2610.17651) · [VETR](https://arxiv.org/abs/2610.13098) · [LLM-IDEA](https://arxiv.org/abs/2610.11253) · [AgentGarten](https://arxiv.org/abs/2610.12374) · [Kepler](https://arxiv.org/abs/2610.00834) · [Text2Sim](https://arxiv.org/abs/2609.36593) · [WorldAgent](https://arxiv.org/abs/2609.33208) · [HARMONY](https://cwchenwang.github.io/harmony/) · [VeriPhy](https://arxiv.org/abs/2609.03153) · [VibeWorlding](https://github.com/usail-hkust/VibeWorlding-Gym) · [SimWorlds](https://arxiv.org/abs/2607.01766) · [ChronoAgentic](https://arxiv.org/abs/2605.14398) · [JutulGPT](https://arxiv.org/abs/2603.00214) · [Spoken World](https://github.com/ryannli/spoken-world) |
-| Streaming worlds, renderers & decoders | [Eidetic Code World Model / Paintress](https://arxiv.org/abs/2611.28878) · [Code World Model 2.0 / Invoker-Render](https://arxiv.org/abs/2611.22925) · [SolarRenderer](https://arxiv.org/abs/2610.28630) · [Matrix-Game 4.0](https://arxiv.org/abs/2610.27999) · [StreamRender-H3](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/) · [JiT-World](https://arxiv.org/abs/2612.22951) · [Zing-1.0](https://arxiv.org/abs/2611.27336) · [ContextRenderer](https://arxiv.org/abs/2611.25838) · [Wizard](https://arxiv.org/abs/2610.40339) · [BoxWorld](https://arxiv.org/abs/2610.36371) · [WorldStream](https://arxiv.org/abs/2610.28827) · [Streaming Code World Model](https://github.com/TingtingLiao/streaming-code-world-model) · [H3 Streaming VAE Decoder](https://solarx-team.github.io/H3-Streaming-VAE-Decoder/) |
+| Construction & verification harnesses | [FoamRSI](https://arxiv.org/abs/2612.23954) · [PhysAgentGym](https://arxiv.org/abs/2612.23406) · [HiDream Video / HiDream-A1](https://arxiv.org/abs/2612.22396) · [RoboCodeVerse](https://arxiv.org/abs/2612.10470) · [Real2SimLab](https://arxiv.org/abs/2611.34849) · [Coda-DaVinci](https://arxiv.org/abs/2611.26595) · [ChatAtom](https://arxiv.org/abs/2611.26782) · [CodeReel](https://arxiv.org/abs/2611.22967) · [BWM-Forge](https://arxiv.org/abs/2611.16221) · [Spatial Harness](https://arxiv.org/abs/2611.11344) · [SimuLean](https://arxiv.org/abs/2611.10602) · [BlenderFORGE](https://arxiv.org/abs/2611.10768) · [Gym-Anything for Robotics](https://arxiv.org/abs/2610.40565) · [3DCodeVerse](https://github.com/gaoypeng/3dcodeverse) · [Code2Worlds-2](https://arxiv.org/abs/2610.17651) · [VETR](https://arxiv.org/abs/2610.13098) · [LLM-IDEA](https://arxiv.org/abs/2610.11253) · [AgentGarten](https://arxiv.org/abs/2610.12374) · [Kepler](https://arxiv.org/abs/2610.00834) · [Text2Sim](https://arxiv.org/abs/2609.36593) · [WorldAgent](https://arxiv.org/abs/2609.33208) · [HARMONY](https://cwchenwang.github.io/harmony/) · [VeriPhy](https://arxiv.org/abs/2609.03153) · [VibeWorlding](https://github.com/usail-hkust/VibeWorlding-Gym) · [SimWorlds](https://arxiv.org/abs/2607.01766) · [ChronoAgentic](https://arxiv.org/abs/2605.14398) · [JutulGPT](https://arxiv.org/abs/2603.00214) · [Spoken World](https://github.com/ryannli/spoken-world) |
+| Streaming worlds, renderers & decoders | [Eidetic Code World Model / Paintress](https://arxiv.org/abs/2611.28878) · [Code World Model 2.0 / Invoker-Render](https://arxiv.org/abs/2611.22925) · [SolarRenderer](https://arxiv.org/abs/2610.28630) · [Matrix-Game 4.0](https://arxiv.org/abs/2610.27999) · [StreamRender-H3](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/) · [CSVR](https://arxiv.org/abs/2612.25010) · [JiT-World](https://arxiv.org/abs/2612.22951) · [Zing-1.0](https://arxiv.org/abs/2611.27336) · [ContextRenderer](https://arxiv.org/abs/2611.25838) · [Wizard](https://arxiv.org/abs/2610.40339) · [BoxWorld](https://arxiv.org/abs/2610.36371) · [WorldStream](https://arxiv.org/abs/2610.28827) · [Streaming Code World Model](https://github.com/TingtingLiao/streaming-code-world-model) · [H3 Streaming VAE Decoder](https://solarx-team.github.io/H3-Streaming-VAE-Decoder/) |
 
 
 ---
