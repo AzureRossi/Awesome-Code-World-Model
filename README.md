@@ -372,7 +372,7 @@ Can an agent plan layout, motion, physics and camera as an executable program be
 
 <a id="g-game"></a>
 
-### 🕹️ Games & interactive world authoring
+### 🕹️ Game & interactive world authoring
 
 Does the generated program actually play, persist and respond as designed, beyond compiling?
 
@@ -1210,10 +1210,12 @@ If you find this repository useful, please consider citing this list:
     title = {Awesome-Code-World-Model},
     author = {Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang},
     journal = {GitHub repository},
-    url = {[https://github.com/AzureRossi/Awesome-Code-World-Model](https://github.com/AzureRossi/Awesome-Code-World-Model)},
+    url = {https://github.com/AzureRossi/Awesome-Code-World-Model},
     year = {2026},
 }
 ```
+
+Please cite the original papers. Download [all BibTeX entries](site/papers.bib), or copy individual citations from the website.
 
 ## 🙏 Acknowledgements
 
@@ -1238,3 +1240,6 @@ Open `http://localhost:8000`, or open `site/index.html` directly. [GitHub Pages 
 
 </details>
 
+## License
+
+Repository code and original editorial content: [MIT](LICENSE). Papers and external resources belong to their respective authors and providers.
