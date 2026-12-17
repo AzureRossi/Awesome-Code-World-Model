@@ -5,7 +5,7 @@
 <p><b>Code builds worlds. Code explains worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Filter mechanisms · Compare work · Explore benchmarks</p>
-<p><b>289 papers &amp; projects</b> · <b>90 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-16</p>
+<p><b>290 papers &amp; projects</b> · <b>90 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-16</p>
 <p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -84,6 +84,8 @@
 
 [2026-12-10] ✅ [3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications](https://arxiv.org/abs/2612.17181)
 
+[2026-12-09] ✅ [Object Anchor: Scaling Instance-Centric Generative Video Rendering](https://arxiv.org/abs/2612.14777)
+
 [2026-12-08] ✅ [Program2Video: Visual Programs as a Unified Vocabulary for Controllable Video Generation](https://arxiv.org/abs/2612.13678)
 
 [2026-12-07] ✅ [WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling](https://arxiv.org/abs/2612.11702)
@@ -97,8 +99,6 @@
 [2026-12-07] ✅ [RoboCodeVerse: Scaling Sim-Verified Articulated Assets as Code for Robot Manipulation](https://arxiv.org/abs/2612.10470)
 
 [2026-12-07] ✅ [ProxyEditor: Learning Task-Agnostic Video Editing via Edit-Local Executable 3D Proxies](https://arxiv.org/abs/2612.10888)
-
-[2026-12-07] ✅ [PAGen: Policy-Aware Agentic 3D Scene Generation for Embodied Navigation](https://arxiv.org/abs/2612.10313)
 
 **Official projects with unconfirmed first-release dates**
 
@@ -251,6 +251,8 @@ Does a neural renderer realize program-specified structure while completing the 
 **[2026-10] ✅ 🌟 (One few-step renderer for arbitrary structural representations, generalizing to unseen proxy types) [SolarRenderer: Few-Step Generative Reference Rendering](https://arxiv.org/abs/2610.28630) · [Project](https://enderfga.cn/SolarRenderer) · [Code](https://github.com/Enderfga/SolarRenderer)**
 
 **[Date TBC] ✅ 🌟 (Fixed-timestep engine state streamed as semantic maps into a two-step causal diffusion renderer) [StreamRender-H3: Interactive Coding Worlds with Real-time Streaming Diffusion Render](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/) · [Code](https://github.com/NVlabs/Sana/tree/sol-engine/models/streamrender_h3)**
+
+[2026-12] ✅ [Object Anchor: Scaling Instance-Centric Generative Video Rendering](https://arxiv.org/abs/2612.14777) · [Project](https://genuxtech.com/research/object-anchor/) · [Code](https://github.com/GenuX-Tech/ObjectAnchor)
 
 [2026-12] ✅ [CodeV: Taming Video Generation via Agentic Coding](https://arxiv.org/abs/2612.07890) · [Project](https://codev-project.github.io/) · [Code](https://github.com/robingg1/CodeV)
 
