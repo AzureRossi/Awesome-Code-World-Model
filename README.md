@@ -5,7 +5,7 @@
 <p><b>Code builds worlds. Code explains worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Filter mechanisms · Compare work · Explore benchmarks</p>
-<p><b>289 papers &amp; projects</b> · <b>90 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-16</p>
+<p><b>290 papers &amp; projects</b> · <b>90 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-16</p>
 <p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -539,6 +539,8 @@ Can a scene be edited, composed and loaded into a simulator?
 
 [2026-10] ✅ [3DCodeVerse: Exploring 3D Worlds as Code](https://arxiv.org/abs/2610.22341) · [Project](https://3dcodeverse.com/) · [Code](https://github.com/gaoypeng/3dcodeverse) · [Data](https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m) · [Data](https://huggingface.co/datasets/3dcodeverse/3dcodeverse-awesome-showcase)
 
+[2026-10] ✅ [Spectral World Renderer: Unified 3D Hyperspectral Unmixing](https://arxiv.org/abs/2610.19520) · [Project](https://ming053l.github.io/Spectral-World-Renderer/) · [Code](https://github.com/ming053l/Spectral-World-Renderer) · [Data](https://huggingface.co/datasets/ming0531/SWR-Bench)
+
 [2026-10] ✅ [BlenderWorld: Benchmarking Visual Agents for 3D Creation from Real-World References](https://arxiv.org/abs/2610.23986) · [Code](https://github.com/QwenLM/BlenderWorld) · [Project](https://blenderworld.github.io/) · [Data](https://huggingface.co/datasets/Qwen/BlenderWorld)
 
 [2026-09] ✅ [Code4Scene: Benchmarking Coding Agents for Constructing and Editing 3D Scenes](https://arxiv.org/abs/2609.36777) · [Code](https://github.com/SimWorld-AI/Code4Scene) · [Project](https://simworld-ai-code4scene.static.hf.space)
@@ -1060,7 +1062,7 @@ Reusable executable programs, simulation-verified assets and paired proxy–obse
 
 [2026-10] ✅ [PhySimCode: A Benchmark and Evaluation Method for Physics Video to Code Generation](https://arxiv.org/abs/2610.15722) · [Code](https://github.com/SourajaKundu/PhySimCode) · [Project](https://sourajakundu.github.io/PhySimCode/) · [Data](https://huggingface.co/datasets/SourajaKundu123/PhySimCode)
 
-Datasets released with methods or benchmarks: [SolarRenderer](https://arxiv.org/abs/2610.28630) · [PhysHow](https://arxiv.org/abs/2612.17324) · [RoboCodeVerse](https://arxiv.org/abs/2612.10470) · [DominoPlanner](https://arxiv.org/abs/2612.02403) · [ContextRenderer](https://arxiv.org/abs/2611.25838) · [Game2Player](https://arxiv.org/abs/2611.24154) · [Solver2System](https://arxiv.org/abs/2611.21964) · [Video-Coder](https://arxiv.org/abs/2611.09894) · [Wizard](https://arxiv.org/abs/2610.40339) · [WildAWM](https://arxiv.org/abs/2610.26828) · [EnvDreamer](https://arxiv.org/abs/2610.04301) · [World-Time Compute](https://arxiv.org/abs/2609.09163) · [3DCodeBench / 3DCodeArena](https://www.3dcodebench.com/)
+Datasets released with methods or benchmarks: [SolarRenderer](https://arxiv.org/abs/2610.28630) · [PhysHow](https://arxiv.org/abs/2612.17324) · [RoboCodeVerse](https://arxiv.org/abs/2612.10470) · [DominoPlanner](https://arxiv.org/abs/2612.02403) · [ContextRenderer](https://arxiv.org/abs/2611.25838) · [Game2Player](https://arxiv.org/abs/2611.24154) · [Solver2System](https://arxiv.org/abs/2611.21964) · [Video-Coder](https://arxiv.org/abs/2611.09894) · [Wizard](https://arxiv.org/abs/2610.40339) · [WildAWM](https://arxiv.org/abs/2610.26828) · [Spectral World Renderer](https://arxiv.org/html/2610.19520v3) · [EnvDreamer](https://arxiv.org/abs/2610.04301) · [World-Time Compute](https://arxiv.org/abs/2609.09163) · [3DCodeBench / 3DCodeArena](https://www.3dcodebench.com/)
 
 
 ---
