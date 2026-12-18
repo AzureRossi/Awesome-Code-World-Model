@@ -2,7 +2,15 @@
 
 这份目录以“代码在认识和构建世界中承担什么职责”为中心。分类单位是研究贡献，不是论文标题里的关键词。参考 Awesome Interactive World Model 的研究问题组织方式，进一步区分目标、机制和验证依据。
 
-## 本轮判断与调整（2026-12-08）
+## 本轮判断与调整（2026-12-19）
+
+- 当前目录共 290 篇、18 个研究类别、七个必填比较维度。原 Streaming decoder infrastructure 类并入 Alternative representations & decoder components；H3 Streaming VAE Decoder 保留相关视角的主分类，仍由 Streaming worlds, renderers & decoders（d_streaming）横向索引。
+- 流式交付原有的明确记录保存在可选 model.inference_acceleration.techniques 中，使用 streaming 和 world_streaming。未知交付方式不再是必填维度。是否存在推理加速仍按来源证据判断；流式交付本身不证明加速或实时交互。旧 delivery 查询继续可用。
+- 科学与工程仿真、可执行验证、软件执行世界、替代表示均补充有具体理由的代表作。🌟 是研究问题的阅读入口。
+- Research direction 是 Generation、Understanding 或 Related perspectives；Collection scope 则独立描述 Core、Earlier foundations 或 Adjacent / peripheral。Related 方向的工作可作为理解边界的对照，生成和理解方向也可以含有外围工作。
+- 数据集索引记录来源可确认的名称、来源类型、公开程度与规模。公开子集与论文描述的完整语料分别记录；未确认访问状态保留 unknown。
+
+## 历史调整（2026-12-08）
 
 **两条主线和"一个主分类＋交叉类别"的规则不变；原有 12 个类别 ID 与锚点全部保留，其中 5 个过宽的类别按研究瓶颈拆分，另新增"代码作为监督"和综述两类，共 19 类。** 拆分依据是：同一类中的工作如果回答的研究问题不同、成功标准不同，就分开。代码生成只是共同手段，不足以合为一类。
 
@@ -52,7 +60,7 @@ README 每项只在主研究清单中完整出现一次，网站保留交叉检�
 | 生成 | Code-directed video & previs | agent 能否在生成像素之前，把布局、运动、物理和镜头写成可执行计划？ | VideoCoCo 🌟、PrevisWorld 🌟、CineCoder、VibePrevisBench、ClayBench |
 | 生成 | Game & interactive world authoring | 生成的程序是否真的能玩、能持续并按设计响应，而不只是能编译？ | CEGame-Bench 🌟、Code2Games、OCTAVE、GameAnything、UniGameBench |
 | 生成 | Physical 4D world synthesis | 生成的是运动外观，还是可运行的物理机制？ | Code2Worlds 🌟、SimWorlds、Text2Sim、WorldAgent、Code2Worlds-2、CodeHOI |
-| 生成 | Scientific & engineering simulation | 生成的仿真代码是否数值有效、领域正确？ | GPUPhysBench、MechFoundry、ChatAtom、OceanCoder、ChemFlowAgent |
+| 生成 | Scientific & engineering simulation | 生成的仿真代码是否数值有效、领域正确？ | GPUPhysBench 🌟、Validated Multi-Physics Simulation 🌟、MechFoundry、ChatAtom、OceanCoder |
 | 生成 | Scene & asset programs | 场景是否具有可编辑、可组合、可编译的结构？ | SceneCraft 🌟、BlenderGym 🌟、SceneCode、3DCodeVerse、WorldSmith |
 | 生成 | Worlds for agent learning | 世界能否作为训练环境，并随智能体能力发展？ | RoboGen 🌟、FactorSim、SimWorld Studio、AgentGarten、RoboUniverse-10K |
 | 生成 | Code as supervision | 经过验证、可控的程序能教给神经模型哪些像素本身教不了的东西？ | PhysOPSD 🌟、Spatial-Zero、PhysEvolve、TellusLoom；交叉关联 CodingDINO、Code as Worlds |
@@ -60,9 +68,9 @@ README 每项只在主研究清单中完整出现一次，网站保留交叉检�
 | 理解 | Real-to-sim & system identification | 什么机制和参数能让重建像真实系统一样运作？ | MPMWorlds 🌟、Video2World 🌟、PhySimCode、NeoWorld-3、Code2RSI、AutoSim |
 | 理解 | Executable reasoning | 运行假设能否支持定量推理、测量与干预？ | Code as Worlds 🌟、WorldSolver、SceneRuler、VideoCoS |
 | 理解 | Rule induction & planning | 归纳出的状态转移模型是否有助于决策？ | World Programs 🌟、GIF-MCTS 🌟、General Game Playing、PlaySmith、CodeWAM |
-| 理解 | Executable verification | 哪些可执行检查能接受、否定或限定一个世界假设？ | VeriPhy、TrajPhysBench；交叉关联 WorldAgent、WorldSolver、PhysCodeGym、Code4Scene |
+| 理解 | Executable verification | 哪些可执行检查能接受、否定或限定一个世界假设？ | VeriPhy 🌟、SimAudit 🌟、TrajPhysBench；交叉关联 WorldAgent、WorldSolver、PhysCodeGym、Code4Scene |
 
-独立的 Related perspectives 保存综述、软件执行世界模型、非可执行代码的物理表示，以及流式视频解码组件。H3 Streaming VAE Decoder 属于最后一类：它支持交互渲染，但自身没有世界状态与动作转移。
+Related perspectives 保存综述、软件执行世界模型（CWM 🌟）及替代表示与解码组件（Holodeck 🌟、H3 Streaming VAE Decoder）。H3 解码器支持流式渲染，但自身不负责世界状态与动作转移。
 
 ### 横向索引：Benchmark、数据与基础组件
 
@@ -80,9 +88,9 @@ README 每项只在主研究清单中完整出现一次，网站保留交叉检�
 
 数据与组件再分为三组：**Executable code & simulation corpora**、**Construction & verification harnesses**、**Streaming worlds, renderers & decoders**。3DCodeVerse 主要是数据与 harness；3DCodeBench 是相关的评测工作。PhySimCode 的 160,614 条完整生成语料与公开的 2,430 条评测子集不能混为一个发布规模。
 
-流式系统尤其需要分层：WorldStream 按需扩展程序化世界，StreamRender-H3 根据引擎条件生成像素，H3 Streaming VAE Decoder 把已生成 latent 解码为帧。前者的空间扩展在 `delivery` 维度记作 `world_streaming`，后两者的因果视频输出记作 `streaming`；不再混入 `interaction`。三者的速度指标对应不同阶段。
+流式系统尤其需要分层：WorldStream 按需扩展程序化世界，StreamRender-H3 根据引擎条件生成像素，H3 Streaming VAE Decoder 把已生成 latent 解码为帧。前者的空间扩展在可选推理／交付信息中记作 `world_streaming`，后两者的因果视频输出记作 `streaming`；均通过 d_streaming 索引，并与 interaction 分开。三者的速度指标对应不同阶段。
 
-## 3. 八个比较维度
+## 3. 七个必填比较维度
 
 | 维度 | 应当回答的问题 | 典型取值 |
 | --- | --- | --- |
@@ -91,7 +99,6 @@ README 每项只在主研究清单中完整出现一次，网站保留交叉检�
 | Dynamics authority | 下一时刻状态由谁决定？ | 显式规则、数值引擎、混合机制、神经预测、无动力学模型、未明确 |
 | Refinement signal | 什么信号用于修正程序或模型？ | 编译执行、视觉批评、物理检查、轨迹拟合、任务成功、训练目标；保留训练与构建时反馈的区别 |
 | Interaction contract | 用户或智能体能改变什么？ | 离线回放、程序编辑、动作条件 rollout、闭环交互、不适用、未明确 |
-| Delivery mode | 世界或观测怎样逐步交付？ | 因果观测流、按需世界扩展、未单独确认 |
 | Evaluation target | 作者选择验证哪些能力？ | 能运行、视觉几何、物理一致、功能任务、延迟吞吐、推理预测 |
 | Domain | 被模拟或解释的是哪类世界？ | 物理现象、具身机器人、游戏、视频、通用世界、计算软件环境 |
 

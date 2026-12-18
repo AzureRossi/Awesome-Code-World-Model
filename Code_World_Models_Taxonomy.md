@@ -1,4 +1,6 @@
-# Code World Models：主题分类
+# Code World Models：主题分类（历史版本）
+
+当前分类规范见 [docs/TAXONOMY.md](docs/TAXONOMY.md)。以下保留早期 22 主题设计记录。
 
 目录采用 **22 个平级主题**。每篇论文可以对应多个主题，网站通过复选组合查找论文。没有主分类、副分类或辅助维度。
 

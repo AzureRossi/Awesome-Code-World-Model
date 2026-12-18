@@ -67,9 +67,14 @@ def test_loader_reports_malformed_yaml_and_filename(tmp_path, catalog_data):
 def test_streaming_delivery_does_not_imply_interaction(catalog_data):
     records = {p['id']:p for p in catalog_data[0]['papers']}
     assert records['h3-streaming-vae']['dimensions']['interaction'] == ['none']
-    assert records['h3-streaming-vae']['dimensions']['delivery'] == ['streaming']
+    assert records['h3-streaming-vae']['category'] == 'a_representation'
+    assert records['h3-streaming-vae']['model']['inference_acceleration']['techniques'] == ['streaming']
+    assert records['h3-streaming-vae']['model']['inference_acceleration']['supported'] is None
     assert records['streaming-cwm']['dimensions']['interaction'] == ['unknown']
-    assert records['streaming-cwm']['dimensions']['delivery'] == ['streaming']
+    assert records['streaming-cwm']['model']['inference_acceleration']['techniques'] == ['streaming']
+    assert all('delivery' not in p['dimensions'] for p in records.values())
+    assert all('d_streaming' in p['collections'] for p in records.values()
+               if p.get('model', {}).get('inference_acceleration', {}).get('techniques'))
     assert all(not {'streaming','world_streaming'} & set(p['dimensions']['interaction']) for p in records.values())
 
 
@@ -83,3 +88,9 @@ def test_curated_date_can_be_overridden(tmp_path):
     (tmp_path/'data/papers'/paper.name).write_text(paper.read_text())
     catalog, _ = load_catalog(tmp_path)
     assert catalog['curated_at'] == '2026-12-01'
+
+
+def test_each_category_has_a_representative(catalog_data):
+    catalog, taxonomy = catalog_data
+    for category in taxonomy['categories']:
+        assert any(p['category']==category['id'] and p['classic'] for p in catalog['papers']), category['id']
