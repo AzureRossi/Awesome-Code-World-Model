@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "curated_at": "2026-12-16",
+  "curated_at": "2026-12-18",
   "description": "Manually curated from primary abstracts and official resources, with selected full-text sections. Per-record review dates and evidence are preserved. No independent reproductions; null first-release dates remain unresolved.",
   "papers": [
     {
@@ -24454,6 +24454,95 @@
       "dataset_paper": false
     },
     {
+      "arxiv": "2612.14777",
+      "title": "Object Anchor: Scaling Instance-Centric Generative Video Rendering",
+      "authors": [
+        "Liujia Ma",
+        "Yiming Hao",
+        "Jiewen Xiao",
+        "Yuantao Chen",
+        "Mutian Xu",
+        "Xiaoguang Han"
+      ],
+      "published": "2026-12-09",
+      "updated": "2026-12-09",
+      "abstract": "Excerpt: By defining a fixed anchor for each object in world coordinates, InstRoPE enables attention to reason about observations in consistent object-centric reference coordinates.",
+      "id": "object-anchor",
+      "short_title": "Object Anchor",
+      "track": "generation",
+      "category": "g_rendering",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "proxy"
+        ],
+        "representation": [
+          "proxy_video"
+        ],
+        "dynamics": [
+          "none"
+        ],
+        "feedback": [
+          "training"
+        ],
+        "interaction": [
+          "offline"
+        ],
+        "evaluation": [
+          "visual"
+        ],
+        "delivery": [
+          "unknown"
+        ],
+        "domain": [
+          "video"
+        ]
+      },
+      "summary": "Uses instance IDs and camera-to-anchor poses to condition a video renderer on 3D scene proxies, preserving object identity across views and motion. The input scene supplies the geometry and motion. The paper introduces HyperScene and reports evaluation on PROWBench.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.14777",
+          "provenance": "https://arxiv.org/abs/2612.14777"
+        },
+        {
+          "kind": "project",
+          "url": "https://genuxtech.com/research/object-anchor/",
+          "provenance": "https://arxiv.org/abs/2612.14777"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/GenuX-Tech/ObjectAnchor",
+          "provenance": "https://github.com/GenuX-Tech/ObjectAnchor"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "primary_abstract",
+        "checked": "2026-12-17",
+        "source": "https://arxiv.org/abs/2612.14777"
+      },
+      "cross_categories": [],
+      "added": "2026-12-17",
+      "classic": false,
+      "classic_note": "",
+      "collections": [],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-17",
+        "evidence": [
+          "https://genuxtech.com/research/object-anchor/",
+          "https://github.com/GenuX-Tech/ObjectAnchor"
+        ],
+        "basis": "Official project linked from arXiv. The authors' repository contains source and inference scripts. No execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
       "arxiv": "2612.11702",
       "title": "WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling",
       "authors": [
@@ -27291,6 +27380,1267 @@
           "https://github.com/HiDream-ai/API-World"
         ],
         "basis": "The repository provides the Godot harness and API World Bench evaluation tools."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "drivemirror",
+      "arxiv": "2612.29442",
+      "title": "DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language",
+      "authors": [
+        "Xin Zhou",
+        "Zongchuang Zhao",
+        "Zhibo Yang",
+        "Zhaohai Li",
+        "Dingkang Liang",
+        "Xiang Bai"
+      ],
+      "published": "2026-12-17",
+      "updated": "2026-12-17",
+      "abstract": "Coding agents can build 3D scenes through executable programs, but their ability to construct dynamic driving scenes from visual and textual inputs has not been systematically evaluated. Unlike static objects or rooms, driving scenes require separating ego and participant motion, preserving traffic interactions, and keeping motion plausible beyond the camera view. We therefore introduce DriveMirror, a benchmark for constructing executable Blender scenes from complex real-world driving clips. Two tasks separate replication from imagination. Video-to-code (V2C) provides a front-camera video, while image-and-text-to-code (IT2C) provides the first frame, a detailed description, and the future ego trajectory. Each agent builds its scene from scratch and is scored by time-windowed fidelity rubrics, bird's-eye-view plausibility rubrics, and reference measures of geometry, appearance, and V2C ego trajectory. Across 15 frontier agents, fidelity rubric pass rates peak at 59.4% in V2C and 71.0% in IT2C, and plausibility at 40.0% and 53.7%. Metric 3D understanding and whole-scene consistency emerge as key bottlenecks for current foundation models. Closed-loop policy tests and fine-tuning further show that edited scenes can serve as controllable testbeds and targeted training data for driving policies. We hope DriveMirror will foster coding agents capable of rebuilding the physical world as executable scenes.",
+      "short_title": "DriveMirror",
+      "track": "understanding",
+      "category": "u_inverse",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "hypothesis",
+          "verifier"
+        ],
+        "representation": [
+          "scene_program"
+        ],
+        "dynamics": [
+          "script"
+        ],
+        "feedback": [
+          "execution",
+          "visual"
+        ],
+        "interaction": [
+          "editable",
+          "offline"
+        ],
+        "evaluation": [
+          "execution",
+          "visual",
+          "physical",
+          "functional"
+        ],
+        "domain": [
+          "video",
+          "embodied",
+          "physical"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Benchmarks coding agents on constructing executable Blender driving scenes from scratch across two 100-clip tasks: video-to-code replication (V2C) and first-frame plus description and ego-trajectory synthesis (IT2C). Scores combine time-windowed fidelity rubrics, bird's-eye-view plausibility rubrics, and reference geometry, appearance and trajectory measures.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.29442",
+          "provenance": "https://arxiv.org/abs/2612.29442"
+        },
+        {
+          "kind": "project",
+          "url": "https://h-embodvis.github.io/DriveMirror/",
+          "provenance": "https://arxiv.org/html/2612.29442"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/H-EmbodVis/DriveMirror",
+          "provenance": "https://arxiv.org/abs/2612.29442"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2612.29442",
+        "reading_scope": "Abstract and selected passages in v1, §§4.1–4.3 and Appendix B.1 on V2C/IT2C task splits, clip counts and rubric evaluation."
+      },
+      "cross_categories": [],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "b_reconstruction",
+        "b_creation"
+      ],
+      "benchmarks": [
+        {
+          "name": "DriveMirror",
+          "input": "200 disjoint 8-second real-world driving clips (100 V2C front-camera videos; 100 IT2C first frames with text descriptions and future ego trajectories) from PhysicalAI-AV, NAVSIM and nuScenes",
+          "artifact": "Executable Blender driving scene script built from scratch",
+          "checks": "Agent-judged time-windowed front-view fidelity rubrics (1,884 V2C / 1,338 IT2C), BEV physical and traffic plausibility rubrics (1,038 V2C / 998 IT2C), plus reference geometry, appearance and V2C ego-trajectory metrics.",
+          "caveat": "Fidelity and plausibility rubrics rely on agentic visual judges alongside reference metrics; closed-loop driving policy tests are downstream demonstrations rather than the primary benchmark score.",
+          "source": "https://arxiv.org/abs/2612.29442"
+        }
+      ],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://h-embodvis.github.io/DriveMirror/",
+          "https://github.com/H-EmbodVis/DriveMirror"
+        ],
+        "basis": "Project page and GitHub repository linked from arXiv. The repository contains benchmark data, prompts, evaluation toolkit and scripts; no code execution or independent reproduction was performed."
+      },
+      "benchmark_paper": true,
+      "dataset_paper": false
+    },
+    {
+      "id": "auraworld",
+      "arxiv": "2612.26709",
+      "title": "AuraWorld: An Agent Harness for Self-Evolving Code to World",
+      "authors": [
+        "Yaqi Zhao",
+        "Zeyue Tian",
+        "Lin Wang",
+        "Mingzhe Zheng",
+        "Mengtian Li",
+        "Weijia Chen",
+        "Ziyu Wan",
+        "Qifeng Chen",
+        "Hongyu Liu"
+      ],
+      "published": "2026-12-16",
+      "updated": "2026-12-16",
+      "abstract": "In code-driven world models, coding agents author a world as an executable program whose coarse proxy videos guide a video diffusion model toward realistic observations. As the creator of this world, the agent should be responsible for observing it, revising it, and making it increasingly realistic and faithful to its intended design. We introduce AuraWorld, an agent harness for self-evolving code world models in which agents leverage their coding and review capabilities to continually improve the video diffusion model that renders code-defined worlds. Specifically, placing the agent at the center of world creation, our harness optimizes a dedicated renderer for each world so that the renderer adapts to the agent's imagination. Starting from a single reference image, agents first build an executable world with validated task proxies, then train a lightweight world-specific adapter over iterative rounds. In each round, the current renderer generates proxy-video pairs, which agents review and repair to curate training data. By tackling increasingly challenging tasks guided by diagnosed weaknesses in each round, the renderer progressively realizes the world as the agent envisions it. Extensive evaluations show that AuraWorld consistently outperforms existing code-driven and interactive video world models in control fidelity, world consistency, and overall quality.",
+      "short_title": "AuraWorld",
+      "track": "generation",
+      "category": "g_rendering",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "proxy",
+          "verifier"
+        ],
+        "representation": [
+          "scene_program",
+          "proxy_video"
+        ],
+        "dynamics": [
+          "hybrid"
+        ],
+        "feedback": [
+          "execution",
+          "visual",
+          "training"
+        ],
+        "interaction": [
+          "editable",
+          "action"
+        ],
+        "evaluation": [
+          "visual",
+          "functional"
+        ],
+        "domain": [
+          "video",
+          "general"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "An agent harness that constructs a Three.js scene program with collision geometry, movable joints and task controls from a reference image, then recursively adapts a dedicated world-specific LoRA video renderer over rounds as agents review rendered videos against proxies and repair generation conditions.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.26709",
+          "provenance": "https://arxiv.org/abs/2612.26709"
+        },
+        {
+          "kind": "project",
+          "url": "https://auraworld-project.github.io/",
+          "provenance": "https://arxiv.org/html/2612.26709"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/NoizAI/AuraWorld",
+          "provenance": "https://auraworld-project.github.io/"
+        },
+        {
+          "kind": "weights",
+          "url": "https://huggingface.co/NoizAI/AuraWorld",
+          "provenance": "https://auraworld-project.github.io/"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2612.26709",
+        "reading_scope": "Abstract and selected passages in v1, §§3.1–3.3 on Three.js proxy construction, candidate review and recursive LoRA renderer training."
+      },
+      "cross_categories": [
+        "g_hybrid"
+      ],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "d_harnesses"
+      ],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://auraworld-project.github.io/",
+          "https://github.com/NoizAI/AuraWorld",
+          "https://huggingface.co/NoizAI/AuraWorld"
+        ],
+        "basis": "Project page linked from arXiv; official GitHub repository (source, configs and scripts) and Hugging Face weights (four world-specific safetensors adapters) linked from the project page. No execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "3dscenebench",
+      "arxiv": "2612.25847",
+      "title": "3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?",
+      "authors": [
+        "Yani Zhang",
+        "Xinyu Wang",
+        "Hanwei Wu",
+        "Jindu Wang",
+        "Evan Sun",
+        "Wenkai Li",
+        "Siyuan Luo",
+        "Xinyuan Fu",
+        "Zonglin Di",
+        "Yiyou Sun",
+        "Yi Zhu"
+      ],
+      "published": "2026-12-16",
+      "updated": "2026-12-16",
+      "abstract": "Can coding agents build one simulated world that supports a scene's many activities? Existing benchmarks often assess appearance or how well a scene reproduces one event. We introduce 3DSceneBench, whose hidden tests act on one submitted world, from single physical interactions to multistage tasks, and compare each outcome with the one in a human-verified reference world. The benchmark covers 49 whole-room scenes in seven categories, with 14219 objects, 471 public tasks, and 36871 object tests. Across ten models, the top performers reach 79.3 on appearance and 62.1 on geometry, but only 42.1 on functionality, and the leading agents complete about a quarter of their tasks in full. About half of what they lose comes from tests that find no object to act on, mostly because the object was never built, and the objects they do build often work in one way and fail in another. Progress should be measured by how reliably one world supports its activities without rebuilding, a prerequisite for training and evaluating policies in it.",
+      "short_title": "3DSceneBench",
+      "track": "generation",
+      "category": "g_simulation",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "solver",
+          "verifier"
+        ],
+        "representation": [
+          "physics_program",
+          "scene_program"
+        ],
+        "dynamics": [
+          "physics"
+        ],
+        "feedback": [
+          "execution",
+          "visual",
+          "physical"
+        ],
+        "interaction": [
+          "editable",
+          "action"
+        ],
+        "evaluation": [
+          "execution",
+          "visual",
+          "physical",
+          "functional"
+        ],
+        "domain": [
+          "physical",
+          "embodied"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Tests whether coding agents can construct a single executable MuJoCo room world from multi-view observations that supports diverse physical activities without rebuilding. Hidden tests act on the submitted world across 49 rooms and 36,871 object checks, using MuJoCo for rigid behavior and Genesis for non-rigid behavior.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.25847",
+          "provenance": "https://arxiv.org/abs/2612.25847"
+        },
+        {
+          "kind": "project",
+          "url": "https://pranalabs.github.io/3DSceneBench/",
+          "provenance": "https://arxiv.org/abs/2612.25847"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/PranaLabs/3DSceneBench",
+          "provenance": "https://arxiv.org/html/2612.25847"
+        },
+        {
+          "kind": "data",
+          "url": "https://hub.harborframework.com/datasets/pranalabs-ai-team/3dscenebench-mini",
+          "provenance": "https://github.com/PranaLabs/3DSceneBench"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2612.25847",
+        "reading_scope": "Abstract and selected passages in v1, §§3.1–3.3 on reference worlds, L0/L1 settings and MuJoCo/Genesis grading."
+      },
+      "cross_categories": [
+        "u_real2sim"
+      ],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "b_physics",
+        "b_interaction"
+      ],
+      "benchmarks": [
+        {
+          "name": "3DSceneBench",
+          "input": "49 whole-room scenes in seven categories (14,219 objects, 471 public tasks) provided as 8 main views plus up to 16 detail views with camera poses and intrinsics (L0), or with added specifications (L1)",
+          "artifact": "One submitted MuJoCo scene file with assets per room",
+          "checks": "One-to-one object matching against a human-verified reference world, held-out appearance and geometry scoring, 36,871 hidden object tests and separate multistage task checks using MuJoCo (rigid) and Genesis (non-rigid).",
+          "caveat": "The paper evaluates 49 rooms; the official repository documents the seven-scene 3DSceneBench-mini release on Harbor Hub and marks the other 42 as coming soon.",
+          "source": "https://arxiv.org/abs/2612.25847"
+        }
+      ],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://pranalabs.github.io/3DSceneBench/",
+          "https://github.com/PranaLabs/3DSceneBench",
+          "https://hub.harborframework.com/datasets/pranalabs-ai-team/3dscenebench-mini"
+        ],
+        "basis": "Official project page and GitHub repository linked from arXiv. The repository includes checker, Docker harness, scripts and tests. The official README links the seven-scene 3DSceneBench-mini release hosted on Harbor Hub; the other 42 scenes are marked coming soon. The Harbor Hub listing was linked by the authors but the download was not independently checked. No execution or reproduction was performed."
+      },
+      "benchmark_paper": true,
+      "dataset_paper": false
+    },
+    {
+      "id": "cevr",
+      "arxiv": "2612.27210",
+      "title": "Image to Code to Image: Bridging the Photorealism Gap with Coding Agent Harness",
+      "authors": [
+        "Jiacheng Cui",
+        "Xinyue Bi",
+        "Jiacheng Liu",
+        "Xiaohan Zhao",
+        "Zhiqiang Shen"
+      ],
+      "published": "2026-12-16",
+      "updated": "2026-12-16",
+      "abstract": "Modern image generation relies on implicit visual representations by GANs, diffusion or autoregressive models, which synthesize pixels without explicit objects, lights or camera, so their output cannot be verified or corrected except by generating again. We explore an alternative paradigm: code as an executable visual representation (CEVR) implemented through an Image-to-Code-to-Image framework, in which coding agents generate images through structured scene construction, physical rendering, and iterative refinement. Despite its interpretability, editability, and verifiability, code-based image generation exhibits a substantial photorealism gap. We argue that much of this realism gap is a harness gap. To bridge it, we introduce a photographic agentic harness integrating three essential components: a physical world, a photographic camera, and a critical eye. The harness enables physically grounded scene construction, photographic rendering, and feedback-driven code refinement, without generative models or external assets. Across four frontier coding agents and 12,790 real photographs from ten ImageNet-1K scene categories, CEVR reduces KD-DINOv2 by 41-61% and CMMD by 4-17% relative to a Canvas2D harness. Although a realism gap remains, our findings highlight the potential of CEVR and establish agentic harness design as a promising direction for photorealistic image generation. Code is available at https://github.com/Jiacheng8/CEVR.",
+      "short_title": "CEVR",
+      "track": "generation",
+      "category": "g_scene",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene"
+        ],
+        "representation": [
+          "scene_program"
+        ],
+        "dynamics": [
+          "none"
+        ],
+        "feedback": [
+          "execution",
+          "visual"
+        ],
+        "interaction": [
+          "editable",
+          "offline"
+        ],
+        "evaluation": [
+          "execution",
+          "visual"
+        ],
+        "domain": [
+          "general"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Studies code as an executable visual representation (CEVR) via an Image-to-Code-to-Image loop in which coding agents author and iteratively refine Blender Python scene programs from photograph captions over up to six turns inside a photographic harness, without generative image models or external assets.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.27210",
+          "provenance": "https://arxiv.org/abs/2612.27210"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/Jiacheng8/CEVR",
+          "provenance": "https://arxiv.org/abs/2612.27210"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2612.27210",
+        "reading_scope": "Abstract and selected passages in v1, §3 and Appendix B on the Blender photographic harness and iterative critique loop."
+      },
+      "cross_categories": [],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "d_harnesses"
+      ],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://github.com/Jiacheng8/CEVR"
+        ],
+        "basis": "Official GitHub repository linked from arXiv containing harness, evaluation, scripts and data directories. No execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "film-world-model",
+      "arxiv": "2612.24488",
+      "title": "Film World Model: Films as Observations of Executable Worlds",
+      "authors": [
+        "Jialong Zuo",
+        "Haotong Zuo",
+        "Yongtai Deng",
+        "Akide Liu",
+        "Ziyun Dai",
+        "Chen Li",
+        "Yujie Wei",
+        "Quanhao Li",
+        "Yuchen Zhong",
+        "Jiyuan Xia",
+        "Nong Sang",
+        "Chenwei Xie",
+        "Chaojie Mao",
+        "Xiang Wang",
+        "Shiwei Zhang",
+        "Changxin Gao"
+      ],
+      "published": "2026-12-15",
+      "updated": "2026-12-15",
+      "abstract": "Existing novel-to-film generation methods coordinate per-shot synthesis via descriptions and references. Lacking an explicit shared world, they reconstruct rather than inherit scene states across cuts. We instead reformulate this task as coupled world execution and observation, evolving a persistent story world and deriving every shot as a camera observation. To realize this paradigm, we propose Film World Model, which grounds film generation in explicit world simulation. From the input novel, our model constructs a dynamic world graph of evolving entity states and relations, and compiles it into global visual designs and scene-level execution-observation schedules. A 3D world simulator then executes these scheduled events along a unified timeline to render camera-specific proxy observations. These proxies govern spatial geometry, motion, and state outcomes, while reference images and text prompts supply appearance and performance cues, anchoring every synthesized shot in the persistent world. To systematically evaluate this capability, we further construct SceneWorldBench, a diagnostic benchmark probing world persistence across six dimensions in continuous multi-shot scenes. Extensive experiments demonstrate that our model substantially outperforms existing methods in maintaining spatiotemporal coherence from single-scene to full-novel adaptation.",
+      "short_title": "Film World Model",
+      "track": "generation",
+      "category": "g_previs",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "transition",
+          "proxy"
+        ],
+        "representation": [
+          "state_program",
+          "proxy_video"
+        ],
+        "dynamics": [
+          "script"
+        ],
+        "feedback": [
+          "execution"
+        ],
+        "interaction": [
+          "offline",
+          "editable"
+        ],
+        "evaluation": [
+          "visual",
+          "functional"
+        ],
+        "domain": [
+          "video",
+          "general"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Compiles a novel into a dynamic world graph of evolving entity states and scene execution–observation schedules, then executes events in a shared 3D proxy simulator along a unified timeline to render camera-specific proxies anchoring multi-shot video synthesis. Introduces SceneWorldBench to diagnose world persistence across cuts.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.24488",
+          "provenance": "https://arxiv.org/abs/2612.24488"
+        },
+        {
+          "kind": "project",
+          "url": "https://filmworldmodel.github.io",
+          "provenance": "https://arxiv.org/abs/2612.24488"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2612.24488",
+        "reading_scope": "Abstract and selected passages in v1, §§3.1, 3.4, 4 and 8.1 on dynamic world graph compilation, proxy simulation and SceneWorldBench."
+      },
+      "cross_categories": [],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "b_video"
+      ],
+      "benchmarks": [
+        {
+          "name": "SceneWorldBench",
+          "input": "20 controlled multi-shot scripts across four diagnostic categories (state evolution, interactions, spatial maneuvering and partial camera observation)",
+          "artifact": "Continuous multi-shot rendered film sequences",
+          "checks": "400 diagnostic questions (10 category-specific, 5 narrative-fidelity and 5 entity-consistency items per script) probing world persistence across cuts.",
+          "caveat": "Diagnoses cross-shot world persistence in generated multi-shot films rather than interactive physics or runtime control.",
+          "source": "https://arxiv.org/abs/2612.24488"
+        }
+      ],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://filmworldmodel.github.io"
+        ],
+        "basis": "Official project page linked from arXiv showing rendered film examples. No public code repository or benchmark download was confirmed during review."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "design2real",
+      "arxiv": "2612.24569",
+      "title": "Design2Real: Programmable Indoor Walkthrough Video Generation from Floor Plans",
+      "authors": [
+        "Chenxi Song",
+        "YuJie Yan",
+        "Jiuyun Zhang",
+        "Zirui Li",
+        "Minghui Hu",
+        "Chi Zhang"
+      ],
+      "published": "2026-12-15",
+      "updated": "2026-12-15",
+      "abstract": "Video generation models show strong potential for architectural visualization and interior design, motivating floor-plan-conditioned indoor walkthrough generation from 2D layouts, style prompts, and optional furniture references. However, existing layout- and reference-conditioned generators rely on sparse 2D cues that suffer 3D layout drift under large viewpoint changes, incur cross-object interference under multi-reference conditioning, and lose historical object appearances beyond finite context windows. To address these challenges jointly, we present Design2Real, coupling a coding agent with a pretrained reference-to-video model around a verifiable, editable 3D scene program. First, to enforce view-consistent 3D geometry, agent-driven 3D scene programming converts 2D floor plans into deterministically verified 3D box programs rendered into Depth-UV-Front (DUVF) proxy videos (depth, surface semantics, and front-face orientations), enabling accurate camera/layout control and localized edits. Second, to customize furniture appearances without cross-object interference, region-routed reference conditioning adapts the backbone via LoRA, keeping reference image tokens globally readable while routing each object's text line and reference binding to its 2D projected region under regional supervision. Third, to prevent cross-clip appearance drift, a training-free object-centric revisit memory caches generated furniture appearances by persistent 3D IDs and re-injects them as references upon revisit. Across real indoor captures and 36 floor-plan designs, Design2Real cuts camera pose errors by 42% to 46% and doubles 3D layout mIoU (0.400 vs. 0.199) over the state-of-the-art layout-conditioned generator LIFT, raises floor-plan layout mIoU by up to 48%, and substantially improves multi-object reference fidelity and revisit consistency.",
+      "short_title": "Design2Real",
+      "track": "generation",
+      "category": "g_previs",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "proxy"
+        ],
+        "representation": [
+          "scene_program",
+          "proxy_video"
+        ],
+        "dynamics": [
+          "script"
+        ],
+        "feedback": [
+          "execution",
+          "training"
+        ],
+        "interaction": [
+          "editable",
+          "offline"
+        ],
+        "evaluation": [
+          "visual",
+          "functional"
+        ],
+        "domain": [
+          "video",
+          "general"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Couples a multimodal coding agent that turns 2D floor plans into deterministically verified 3D box programs and Depth-UV-Front proxy videos with a LoRA-adapted region-routed reference-to-video renderer and a training-free object-centric revisit memory keyed by persistent 3D IDs.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.24569",
+          "provenance": "https://arxiv.org/abs/2612.24569"
+        },
+        {
+          "kind": "project",
+          "url": "https://chenxi-song.github.io/design2real/",
+          "provenance": "https://arxiv.org/abs/2612.24569"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/Westlake-AGI-Lab/Design2Real",
+          "provenance": "https://chenxi-song.github.io/design2real/"
+        },
+        {
+          "kind": "weights",
+          "url": "https://huggingface.co/Chenxis27/Design2Real",
+          "provenance": "https://chenxi-song.github.io/design2real/"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2612.24569",
+        "reading_scope": "Abstract and selected passages in v1, §3.1 and Appendix S1 on 3D scene programming, DUVF proxies, reference routing and revisit evaluation."
+      },
+      "cross_categories": [
+        "g_rendering",
+        "g_memory"
+      ],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://chenxi-song.github.io/design2real/",
+          "https://github.com/Westlake-AGI-Lab/Design2Real",
+          "https://huggingface.co/Chenxis27/Design2Real"
+        ],
+        "basis": "Project page linked from arXiv; official GitHub repository (d2r package, tools and examples) and Hugging Face checkpoint (d2r_ckpt.safetensors) linked from the project page. No execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "rehearsebot",
+      "arxiv": "2612.24939",
+      "title": "RehearseBot: Specification-Grounded Rehearsal in Physical Sandboxes for Agentic Manipulation",
+      "authors": [
+        "Jixin Yan",
+        "Simon Sinong Zhan",
+        "Yiyan Peng",
+        "Feishi Wang",
+        "Changhe Chen",
+        "Xiangyu Shi",
+        "Philip Wang",
+        "Ruohan Zhang",
+        "Manling Li",
+        "Qi Zhu"
+      ],
+      "published": "2026-12-15",
+      "updated": "2026-12-15",
+      "abstract": "Coding agents iterate rapidly by testing programs in cheap, resettable sandboxes. On a robot, trial and error in the real scene can be costly and irreversible. We introduce RehearseBot, a multi-agent framework that reconstructs observed scenes into physical sandboxes, environments isolated from the real world in which a robot rehearses a program, predicts its outcome, and receives feedback before acting. A shared formal task specification unifies task-relevant modeling, deterministic checks of task conditions and safety constraints during rehearsal, and vision-corroborated progress assessment; fast-slow synchronization updates object poses and asynchronously refines physics to curb drift; and repairs that work become skills for later episodes. We evaluate RehearseBot on eight long-horizon tasks and twelve safety tasks across three simulated benchmarks. On the long-horizon tasks, it achieves 75% task success versus 40% for the strongest baseline, while requiring 27% fewer robot executions per completed subtask than a no-sandbox variant. Formal task specifications improve rehearsal feedback and task success over natural-language specifications in these experiments. On ManiGuard, RehearseBot achieves 68.3% safe success versus 11.7% for the best fine-tuned policy.",
+      "short_title": "RehearseBot",
+      "track": "understanding",
+      "category": "u_real2sim",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "hypothesis",
+          "solver",
+          "verifier"
+        ],
+        "representation": [
+          "physics_program"
+        ],
+        "dynamics": [
+          "physics"
+        ],
+        "feedback": [
+          "execution",
+          "physical",
+          "visual",
+          "task"
+        ],
+        "interaction": [
+          "editable",
+          "closed_loop"
+        ],
+        "evaluation": [
+          "physical",
+          "functional"
+        ],
+        "domain": [
+          "embodied",
+          "physical"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "A multi-agent manipulation framework whose coding-agent Reconstructor builds and fast–slow synchronizes MuJoCo/RoboSimStudio physical sandboxes guided by formal BDDL task specifications, letting a Rehearser synthesize and check robot programs against task and safety constraints before physical execution.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.24939",
+          "provenance": "https://arxiv.org/abs/2612.24939"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2612.24939",
+        "reading_scope": "Abstract and selected passages in v1, §§3, 3.3 and 3.4 on BDDL-grounded MuJoCo/RoboSimStudio sandbox reconstruction and rehearsal."
+      },
+      "cross_categories": [
+        "u_verification"
+      ],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "d_harnesses"
+      ],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "not_found",
+        "checked": "2026-12-18",
+        "evidence": [],
+        "basis": "No public code repository or project page link was found in the arXiv record or HTML text during review."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "real2gym",
+      "arxiv": "2609.37089",
+      "title": "Real2Gym: Building Gyms from Videos, Bringing Skills to Robots",
+      "authors": [
+        "Kerui Ren",
+        "Yingxiang Xu",
+        "Kaiwen Song",
+        "Linning Xu",
+        "Mu Huang",
+        "Bo Dai",
+        "Mulin Yu",
+        "Tao Lu"
+      ],
+      "published": "2026-09-29",
+      "updated": "2026-11-26",
+      "abstract": "Real-world videos provide rich demonstrations of manipulation, but turning them into reusable robot skills requires visually aligned environments, executable physical interactions, and mechanisms for learning from experience. We introduce Real2Gym, an agentic Real2Sim2Real framework that turns human and robot demonstrations into interactive simulation gyms and brings skills acquired in simulation to physical robots. The Real2Sim module reconstructs editable scenes, aligns objects and cameras with the input, validates demonstrated or retargeted actions through native physics execution, and generates task-conditioned variations with action-feasibility checks. Within these environments, the agent generates executable code for manipulation stages, observes their outcomes, and distills successful attempts and failures into reusable task procedures, object-relative motions, and recovery strategies. Through a shared perception-and-control interface, these skills guide subsequent execution in simulation and on real robots, with motions adapted to current observations and no updates to the underlying model weights. Extensive evaluations demonstrate that Real2Gym reconstructs high-fidelity simulation environments, where its policy with skills outperforms Agent as Policy by 33.3% in success rate with approximately 44.2% fewer policy-execution tokens. Through Real2Sim2Real experience, it improves real-world success on the same tasks by 55.0% over execution without skills and generalizes to new scenes.",
+      "short_title": "Real2Gym",
+      "track": "understanding",
+      "category": "u_real2sim",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "hypothesis",
+          "environment"
+        ],
+        "representation": [
+          "physics_program",
+          "scene_program"
+        ],
+        "dynamics": [
+          "physics"
+        ],
+        "feedback": [
+          "execution",
+          "physical",
+          "visual",
+          "task"
+        ],
+        "interaction": [
+          "editable",
+          "closed_loop"
+        ],
+        "evaluation": [
+          "visual",
+          "physical",
+          "functional"
+        ],
+        "domain": [
+          "embodied",
+          "physical"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "An agentic Real2Sim2Real framework that reconstructs human or robot demonstration videos into paired Blender and MuJoCo interactive gyms with native physics validation and task variations, then synthesizes and distills executable manipulation skills for real-robot deployment without weight updates.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2609.37089",
+          "provenance": "https://arxiv.org/abs/2609.37089"
+        },
+        {
+          "kind": "project",
+          "url": "https://real2gym.github.io/",
+          "provenance": "https://arxiv.org/abs/2609.37089"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/real2gym/Real2Gym",
+          "provenance": "https://real2gym.github.io/"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/real2gym/R2G_Agent",
+          "provenance": "https://real2gym.github.io/"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2609.37089",
+        "reading_scope": "Abstract and selected passages in v2, §3 and Appendices D–E on Blender/MuJoCo gym construction and skill accumulation."
+      },
+      "cross_categories": [
+        "g_learning"
+      ],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://real2gym.github.io/",
+          "https://github.com/real2gym/Real2Gym",
+          "https://github.com/real2gym/R2G_Agent"
+        ],
+        "basis": "Official project page linked from arXiv; links the official Real2Sim repository (real2gym/Real2Gym) and companion policy-agent repository (real2gym/R2G_Agent), both containing code, docs and tests. No execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "twin",
+      "arxiv": "2608.14490",
+      "title": "Twin: Playing an Unknown Game with a Test-Time Digital Twin",
+      "authors": [
+        "Alexy Skoutnev",
+        "Kirill Acharya",
+        "Gaston Longhitano",
+        "Madeleine Udell",
+        "Kevin Ellis",
+        "Iddo Drori"
+      ],
+      "published": "2026-08-14",
+      "updated": "2026-12-08",
+      "abstract": "We present a Test-time World-model Inference (Twin) system, in which a frontier coding agent writes an executable world model for completing continual learning tasks, such as ARC-AGI-3 games. Traditional approaches hand-engineer such models, one custom design per task. Each game hides its rules and goal, and our system constructs them from simulation and interaction alone. Its inductive prior over grid games is strong enough to recover the true transitions of the game and the goal on nearly all levels. Replay validation happens in a twin world model. The harness enforces that an action is not made until the program reproduces every previous observed game transition. Each mismatch between a world model prediction and the actual action result becomes a counterexample that is used to repair the world model. Twin clears 179 out of 183 levels (97.8%), and does so more efficiently than humans in 158 out of 179 levels (88.3%). The system infers the goal before any reward on 156 of the levels it clears (87.2%), and in the remaining levels automatically discovers the goal by search. The benchmark scores completion and action efficiency, between 0 and 100, against humans playing each game for the first time. Played directly, the base model scores only 7.8%; an off-the-shelf harness increases it to 61.1%, whereas our twin world model increases the same base model to 93.3%, clearing 23 out of 25 games. Building a usable world model is simpler than anticipated, whereas the harder problem is inferring the right goal.",
+      "short_title": "Twin",
+      "track": "understanding",
+      "category": "u_planning",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "transition",
+          "hypothesis"
+        ],
+        "representation": [
+          "program_model"
+        ],
+        "dynamics": [
+          "script"
+        ],
+        "feedback": [
+          "execution",
+          "trajectory",
+          "task"
+        ],
+        "interaction": [
+          "action",
+          "closed_loop"
+        ],
+        "evaluation": [
+          "functional",
+          "reasoning"
+        ],
+        "domain": [
+          "games"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Induces an executable Python digital twin (model.py) at test time for unknown ARC-AGI-3 grid games. Replay validation requires matching every recorded transition before issuing scored actions; prediction mismatches become counterexamples that repair the program while search handles planning and goal discovery.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2608.14490",
+          "provenance": "https://arxiv.org/abs/2608.14490"
+        },
+        {
+          "kind": "project",
+          "url": "https://arc-agi-3-twin.vercel.app/",
+          "provenance": "https://arxiv.org/abs/2608.14490"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3",
+          "provenance": "https://arxiv.org/abs/2608.14490"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2608.14490",
+        "reading_scope": "Abstract and selected passages in v2, The Twin Method and Appendices A, B and G on replay-validated Python world models and planning."
+      },
+      "cross_categories": [],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://arc-agi-3-twin.vercel.app/",
+          "https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3"
+        ],
+        "basis": "Interactive replay website and official GitHub repository linked from arXiv. The repository contains the twin package, scripts and tests; no execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "tycho",
+      "arxiv": "2607.28287",
+      "title": "Tycho: Active Abstraction with Programmatic World Models for ARC-AGI-3",
+      "authors": [
+        "Jens Lehmann",
+        "Andrei Aioanei",
+        "Sahar Vahdati"
+      ],
+      "published": "2026-07-30",
+      "updated": "2026-11-27",
+      "abstract": "ARC-AGI-3 turns abstraction into an interactive problem of skill acquisition. A player must infer an unfamiliar game's rules, hidden state, and goal while maintaining action efficiency. We formalize these environments as parameterized rendered deterministic Moore machines and introduce Tycho, a coding-agent system that constructs and uses game-specific models during interaction. From a structured interaction history, an agent can model, test, plan with, repair, or bypass a free-form executable hypothesis. In one public-set run per policy, we compare four orchestration policies on all 25 public games with Claude Opus 4.8. Actor-requested delegation to a model builder obtains the highest observed mean Relative Human Action Efficiency (RHAE), 88.49. With this policy, GPT-5.6 Sol and Opus 5 both reach 100.00 RHAE; Opus 5 completes all 183 levels in 6,641 actions, 61% fewer than the aggregate official human baselines. Automatic repair produces models that reproduce observed transitions far more accurately, yet reaches only 83.07 RHAE: transition match shows whether a simulator reproduces observed dynamics, not whether it has identified the objective or improves the next action. Strong play also requires deciding when to construct, repair, use, or bypass a model. We call this joint problem active abstraction: generating a testable model from costly interaction and deciding when acquiring or using it is worth its cost. An updated study repeats the comparison three times with GPT-6.2 Sol, GPT-6.2 Astra, Claude Fable 5.2, and Claude Opus 5.5 on a revised harness. Every condition averages at least 98.68 RHAE, so the comparison moves to actions and cost: an executable model reduces actions for the GPT-6.2 models, and automatic repair does so for the Claude models. GPT-6.2 Sol reaches 100.00 RHAE in 6,626 actions for about USD 31 of inference, against USD 2,986 for Opus 5 under four months earlier.",
+      "short_title": "Tycho",
+      "track": "understanding",
+      "category": "u_planning",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "transition",
+          "hypothesis"
+        ],
+        "representation": [
+          "program_model"
+        ],
+        "dynamics": [
+          "script"
+        ],
+        "feedback": [
+          "execution",
+          "trajectory",
+          "task"
+        ],
+        "interaction": [
+          "action",
+          "closed_loop"
+        ],
+        "evaluation": [
+          "functional",
+          "reasoning"
+        ],
+        "domain": [
+          "games"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Formalizes ARC-AGI-3 games as rendered deterministic Moore machines and builds a coding-agent system that constructs, tests, repairs, plans with, or bypasses free-form executable world models during interaction, studying metareasoning policies for when model acquisition improves action efficiency.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2607.28287",
+          "provenance": "https://arxiv.org/abs/2607.28287"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/NIMI-research/Tycho",
+          "provenance": "https://arxiv.org/abs/2607.28287"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2607.28287",
+        "reading_scope": "Abstract and selected passages in v2, §§4–5 on free-form executable hypotheses, verification and metareasoning over model use."
+      },
+      "cross_categories": [],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://github.com/NIMI-research/Tycho"
+        ],
+        "basis": "Official GitHub repository linked from arXiv containing the tycho package, configs, scripts and tests. No execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
+    },
+    {
+      "id": "worldcoder-bench",
+      "arxiv": "2606.01869",
+      "title": "WorldCoder-Bench: Benchmarking Physically Grounded 3D World Synthesis",
+      "authors": [
+        "Shuo Lu",
+        "Yinuo Xu",
+        "Kecheng Yu",
+        "Siru Jiang",
+        "Yongcan Yu",
+        "Yubin Wang",
+        "Haitao Yang",
+        "Yuxiang Zhang",
+        "Bin Wang",
+        "Ran He",
+        "Jian Liang"
+      ],
+      "published": "2026-06-01",
+      "updated": "2026-11-06",
+      "abstract": "Large language models (LLMs) are increasingly asked not only to write static interfaces, but to construct executable interactive worlds from natural language. Browser-native 3D, commonly built with Three.js, is a natural next frontier: generated programs must integrate assets, obey spatial and physical constraints, and keep user-facing controls synchronized with hidden runtime state. Existing web-generation benchmarks and evaluators, however, largely observe only pixels or DOM nodes, while the mechanics of a Three.js world unfold inside an opaque <canvas>. We introduce WorldCoder-Bench, a benchmark for autonomous, physically grounded 3D world synthesis. WorldCoder-Bench contains 2,026 expert-curated tasks across Simulation, Rendering, and Application scenarios, with optional .glb assets and hidden behavioral contracts. We further propose StateProbe, an execution-based protocol that probes generated programs in a controlled browser and verifies hidden, mutation-hardened contracts over runtime states and transitions. Beyond verification coverage, we report Return on Automation and Time Efficiency Multiplier to estimate quality-adjusted cost and time utility. The best verification coverage is 27.8% across nine models on WorldCoder-Benchcore and 19.9% across five on WorldCoder-Benchrob, with failures dominated by state-schema drift and broken interaction chains rather than missing scene elements. Utility metrics further show that cheap or fast models can still provide substantial value on easier domains. WorldCoder-Bench is available at https://github.com/shuolucs/WorldCoder-Bench.",
+      "short_title": "WorldCoder-Bench",
+      "track": "generation",
+      "category": "g_game",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "transition",
+          "verifier"
+        ],
+        "representation": [
+          "scene_program",
+          "state_program"
+        ],
+        "dynamics": [
+          "hybrid"
+        ],
+        "feedback": [
+          "none"
+        ],
+        "interaction": [
+          "action",
+          "closed_loop"
+        ],
+        "evaluation": [
+          "execution",
+          "physical",
+          "functional"
+        ],
+        "domain": [
+          "games",
+          "physical",
+          "general"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "Benchmarks natural-language synthesis of self-contained browser-native Three.js 3D worlds across 2,026 tasks (with a 205-task WorldCoder-Core hard subset). Introduces StateProbe, an execution-based browser protocol that verifies hidden mutation-hardened contracts over runtime state and interaction transitions.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2606.01869",
+          "provenance": "https://arxiv.org/abs/2606.01869"
+        },
+        {
+          "kind": "project",
+          "url": "https://github.com/shuolucs/WorldCoder-Bench",
+          "provenance": "https://arxiv.org/abs/2606.01869"
+        },
+        {
+          "kind": "data",
+          "url": "https://huggingface.co/datasets/shuolucs/WorldCoder-Bench",
+          "provenance": "https://arxiv.org/html/2606.01869"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2606.01869",
+        "reading_scope": "Abstract and selected passages in v3, §§2–3 and Appendix B.1 on task taxonomy, StateProbe contract verification and dataset splits."
+      },
+      "cross_categories": [
+        "g_simulation"
+      ],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "b_interaction",
+        "b_physics"
+      ],
+      "benchmarks": [
+        {
+          "name": "WorldCoder-Bench (StateProbe)",
+          "input": "2,026 natural-language 3D world synthesis tasks across Simulation, Rendering and Application (205-task hard subset WorldCoder-Core) with optional .glb assets",
+          "artifact": "Self-contained interactive browser-native Three.js program",
+          "checks": "Execution-based StateProbe verification in a controlled browser checking hidden mutation-hardened contracts over runtime state, physical constraints and interaction chains, plus Return on Automation and Time Efficiency Multiplier.",
+          "caveat": "Main evaluation reports on the 205-task WorldCoder-Core subset; the GitHub repository currently serves as a project and data-access guide linking the Hugging Face dataset without standalone StateProbe harness code.",
+          "source": "https://arxiv.org/abs/2606.01869"
+        }
+      ],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://github.com/shuolucs/WorldCoder-Bench",
+          "https://huggingface.co/datasets/shuolucs/WorldCoder-Bench"
+        ],
+        "basis": "GitHub repository linked from arXiv serves as a README-only project and data-access guide (not labeled as released code); Hugging Face dataset contains task definitions, metadata and .glb 3D assets. No execution or reproduction was performed."
+      },
+      "benchmark_paper": true,
+      "dataset_paper": false
+    },
+    {
+      "id": "code2world",
+      "arxiv": "2602.09856",
+      "title": "Code2World: A GUI World Model via Renderable Code Generation",
+      "authors": [
+        "Yuhao Zheng",
+        "Li'an Zhong",
+        "Yi Wang",
+        "Rui Dai",
+        "Kaikui Liu",
+        "Xiangxiang Chu",
+        "Linyuan Lv",
+        "Philip Torr",
+        "Kevin Qinghong Lin"
+      ],
+      "published": "2026-02-10",
+      "updated": "2026-12-15",
+      "abstract": "GUI agents interact with environments by perceiving interfaces and executing actions. As a virtual sandbox, the GUI World model empowers agents with human-like foresight by enabling action-conditioned prediction. However, existing text/pixel-based approaches struggle to achieve both high visual fidelity and finegrained structural controllability. To this end, we propose Code2World, a visionlanguage coder that simulates the next visual state via renderable code generation. Specifically, to address the data scarcity problem, we construct AndroidCode by translating GUI trajectories into high-fidelity HTML and refining synthesized code through a visual-feedback revision mechanism, yielding a corpus of over 80K highquality screen-action pairs. To adapt existing VLMs into code prediction, we first perform SFT as a cold start for format layout following, then further apply RenderAware Reinforcement Learning which uses rendered outcome as the reward signal by enforcing visual semantic fidelity and action consistency. Extensive experiments demonstrate that Code2World-8B achieves the top-performing next UI prediction, rivaling the competitive GPT-5 and Gemini-3-Pro-Image. Notably, Code2World significantly enhances downstream navigation success rates in a flexible manner, boosting Gemini-2.5-Flash by +9.5% on AndroidWorld navigation. The data and code are available at https://github.com/AMAP-ML/Code2World.",
+      "short_title": "Code2World",
+      "track": "adjacent",
+      "category": "a_software",
+      "scope": "adjacent",
+      "dimensions": {
+        "code_role": [
+          "proxy"
+        ],
+        "representation": [
+          "scene_program"
+        ],
+        "dynamics": [
+          "learned"
+        ],
+        "feedback": [
+          "visual",
+          "training"
+        ],
+        "interaction": [
+          "action"
+        ],
+        "evaluation": [
+          "visual",
+          "functional"
+        ],
+        "domain": [
+          "software"
+        ],
+        "delivery": [
+          "unknown"
+        ]
+      },
+      "summary": "A GUI world model that predicts the next mobile interface state as renderable HTML code given a screenshot and user action, trained via SFT on the 80K AndroidCode corpus and Render-Aware RL enforcing visual fidelity and action consistency. Distinct from 4D scene works Code2Worlds and Code2Worlds-2.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2602.09856",
+          "provenance": "https://arxiv.org/abs/2602.09856"
+        },
+        {
+          "kind": "project",
+          "url": "https://amap-ml.github.io/Code2World/",
+          "provenance": "https://arxiv.org/abs/2602.09856"
+        },
+        {
+          "kind": "code",
+          "url": "https://github.com/AMAP-ML/Code2World",
+          "provenance": "https://arxiv.org/abs/2602.09856"
+        },
+        {
+          "kind": "weights",
+          "url": "https://huggingface.co/GD-ML/Code2World",
+          "provenance": "https://amap-ml.github.io/Code2World/"
+        },
+        {
+          "kind": "data",
+          "url": "https://huggingface.co/datasets/GD-ML/AndroidCode",
+          "provenance": "https://amap-ml.github.io/Code2World/"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "full_text",
+        "checked": "2026-12-18",
+        "source": "https://arxiv.org/abs/2602.09856",
+        "reading_scope": "Abstract and selected passages in v2, §§3–4 and Appendix C on renderable HTML next-UI prediction, AndroidCode synthesis and evaluation."
+      },
+      "cross_categories": [],
+      "added": "2026-12-18",
+      "classic": false,
+      "classic_note": "",
+      "collections": [
+        "d_corpora"
+      ],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-18",
+        "evidence": [
+          "https://amap-ml.github.io/Code2World/",
+          "https://github.com/AMAP-ML/Code2World",
+          "https://huggingface.co/GD-ML/Code2World",
+          "https://huggingface.co/datasets/GD-ML/AndroidCode"
+        ],
+        "basis": "Project page and official GitHub repository linked from arXiv; Hugging Face model weights (GD-ML/Code2World) and AndroidCode HTML dataset (GD-ML/AndroidCode) linked from the project page and verified. No execution or reproduction was performed."
       },
       "benchmark_paper": false,
       "dataset_paper": false
