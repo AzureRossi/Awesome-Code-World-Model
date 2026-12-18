@@ -25,8 +25,19 @@ def normalized_title(title):
     return re.sub(r'[^\w]+','',unicodedata.normalize('NFKC',title).casefold())
 
 
-def canonical_arxiv(url):
-    match=re.search(r'(\d{4}\.\d{4,5})(?:v\d+)?(?:$|[/?#])',url.strip())
+def canonical_arxiv(value):
+    value = value.strip()
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme in ('http', 'https'):
+        if parsed.hostname not in ('arxiv.org', 'www.arxiv.org', 'export.arxiv.org'):
+            return None
+        match = re.fullmatch(r'/(?:abs|pdf|html)/([^/]+)/?', parsed.path)
+        if not match:
+            return None
+        value = match.group(1).removesuffix('.pdf')
+    else:
+        value = re.sub(r'^arxiv:', '', value, flags=re.I)
+    match = re.fullmatch(r'(\d{4}\.\d{4,5})(?:v\d+)?', value)
     return match.group(1) if match else None
 
 

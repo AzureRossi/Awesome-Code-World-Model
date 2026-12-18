@@ -106,18 +106,19 @@ def view_model(catalog, taxonomy, repository):
                 path_links={path['id']:[paper_link(by_id[i]) for i in path['papers']] for path in taxonomy['reading_paths']})
 
 
-def render_documents(catalog, taxonomy, repository):
-    view = view_model(catalog, taxonomy, repository)
+def render_documents(view):
     return {ROOT/'README.md':env.get_template('README.md.j2').render(**view),
             ROOT/'docs/BENCHMARKS.md':env.get_template('BENCHMARKS.md.j2').render(**view)}
 
 
 def build_site(catalog, taxonomy, repository, out):
     view = view_model(catalog, taxonomy, repository)
-    documents = render_documents(catalog, taxonomy, repository)
+    documents = render_documents(view)
     for path, content in documents.items():
         path.write_text(content)
     shutil.copytree(ROOT/'site', out, dirs_exist_ok=True)
+    for name in ('papers.bib', 'papers.csv'):
+        (out/name).unlink(missing_ok=True)
     home = env.get_template('index.html.j2').render(**view)
     payload = {**catalog, 'taxonomy':taxonomy, 'repository':repository, 'news':view['news']}
     files = {'index.html':home, 'papers.html':home,

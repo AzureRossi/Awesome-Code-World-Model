@@ -8,7 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from catalog import ROOT, load_catalog, validate_catalog
-from render import build_site, render_documents
+from render import build_site, render_documents, view_model
 
 
 def main():
@@ -32,7 +32,7 @@ def main():
     if errors:
         return 1
     if args.check_repo:
-        stale = [str(path.relative_to(ROOT)) for path, content in render_documents(catalog, taxonomy, args.repository).items()
+        stale = [str(path.relative_to(ROOT)) for path, content in render_documents(view_model(catalog, taxonomy, args.repository)).items()
                  if not path.exists() or path.read_text() != content]
         if stale:
             print('Generated documents out of date: '+', '.join(stale))

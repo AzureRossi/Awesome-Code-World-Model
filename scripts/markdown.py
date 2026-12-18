@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 def web_link(url):
     links={'docs/TAXONOMY.md':'taxonomy.html','TAXONOMY.md':'taxonomy.html','docs/TOPIC_REVIEW.md':'topic-review.html','TOPIC_REVIEW.md':'topic-review.html','docs/RESEARCH.md':'research.html','RESEARCH.md':'research.html','CONTRIBUTING.md':'contributing.html',
-           'docs/DEPLOYMENT.md':'deployment.html','docs/FRONTEND.md':'frontend.html','docs/CRAWLER_HANDOFF.md':'crawler.html','docs/AGENT_REVIEW_PROMPT.md':'agent-review.html','scripts/prompts/classify.md':'agent-review.html',
+           'docs/DEPLOYMENT.md':'deployment.html','docs/FRONTEND.md':'frontend.html','FRONTEND.md':'frontend.html','docs/CRAWLER_HANDOFF.md':'crawler.html','CRAWLER_HANDOFF.md':'crawler.html','docs/AGENT_REVIEW_PROMPT.md':'agent-review.html','scripts/prompts/classify.md':'agent-review.html',
            'docs/BENCHMARKS.md':'benchmarks.html','BENCHMARKS.md':'benchmarks.html','DESIGN.md':'design.html','site/index.html':'./','data/papers.json':'papers.json','site/papers.bib':'papers.bib','site/papers.csv':'papers.csv','LICENSE':'LICENSE'}
     return links.get(url, url[8:] if url.startswith('../site/') else url[5:] if url.startswith('site/') else url)
 

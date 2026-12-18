@@ -43,6 +43,9 @@ def load_catalog(root=ROOT):
         if not isinstance(record, dict):
             errors.append(ValidationError(file, '', 'type', 'Expected a paper mapping', 'Use the paper schema.'))
             continue
+        for field in ('track', 'resource_status'):
+            if field in record:
+                errors.append(ValidationError(file, field, 'derived', 'Derived field belongs in the generated catalog', 'Remove it from the YAML source.'))
         if record.get('id') != path.stem:
             errors.append(ValidationError(file, 'id', 'filename', 'ID must match filename', 'Rename the YAML file or correct id.'))
         # Preserve original field types for validation, and derive only from usable inputs.
@@ -103,12 +106,20 @@ def validate_catalog(catalog, taxonomy, allow_draft=False):
         schema_errors = list(validator.iter_errors(raw))
         for error in schema_errors:
             check(False, '.'.join(map(str, error.absolute_path)), 'schema', error.message, 'See schema/paper.schema.json.')
-        if schema_errors:
-            continue
-        for field, value in [('id', p['id']), ('arxiv', p['arxiv']), ('title', re.sub(r'\W+', '', p['title'].casefold()))]:
-            if value is not None:
+        # Check independent constraints even when the same record has malformed fields.
+        for field in ('id', 'arxiv', 'title'):
+            value = p.get(field)
+            if isinstance(value, str):
+                if field == 'title':
+                    value = re.sub(r'\W+', '', value.casefold())
                 check(value not in seen[field], field, 'duplicate', f'Duplicate {field}: {value}')
                 seen[field].add(value)
+        verification = p.get('verification')
+        if not allow_draft and isinstance(verification, dict):
+            check(verification.get('status') != 'draft', 'verification.status', 'draft',
+                  'Draft requires human review before merge', 'Verify evidence and set status to verified.')
+        if schema_errors:
+            continue
         check(p['category'] in categories, 'category', 'taxonomy', 'Unknown category')
         if p['category'] in categories:
             check(p.get('track') == categories[p['category']]['track'], 'track', 'taxonomy', 'Category and track disagree')
@@ -117,7 +128,6 @@ def validate_catalog(catalog, taxonomy, allow_draft=False):
         for key, values in p['dimensions'].items():
             check(key in dimensions and set(values) <= set(dimensions[key]['values']), f'dimensions.{key}', 'taxonomy', 'Unknown dimension or value')
         check(all(c in categories and c != p['category'] for c in p['cross_categories']), 'cross_categories', 'taxonomy', 'Unknown or primary cross-category')
-        check(allow_draft or p['verification']['status'] == 'verified', 'verification.status', 'draft', 'Draft requires human review before merge', 'Verify evidence and set status to verified.')
         checked = p['verification']['checked']
         for field in ('published', 'updated'):
             check(not p[field] or p[field] <= checked, field, 'date', 'Date is later than verification')

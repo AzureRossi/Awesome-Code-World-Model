@@ -10,7 +10,8 @@ def test_curated_schema_and_cross_references(catalog_data):
     catalog, taxonomy = catalog_data
     assert len(catalog['papers']) == len(list((ROOT/'data/papers').glob('*.yaml')))
     assert not validate_catalog(catalog, taxonomy)
-    assert catalog['curated_at'] == max(max(p['added'],p['verification']['checked']) for p in catalog['papers'])
+    site = json.loads((ROOT/'data/site.json').read_text())
+    assert catalog['curated_at'] == (site.get('curated_at') or max(max(p['added'],p['verification']['checked']) for p in catalog['papers']))
     assert all((ROOT/'data/papers'/f"{p['id']}.yaml").exists() for p in catalog['papers'])
 
 
@@ -19,9 +20,12 @@ def test_collects_independent_errors(catalog_data):
     a, b, c, d = catalog['papers'][:4]
     b['arxiv'] = a['arxiv']
     c['resources'][0]['url'] = 'javascript:alert(1)'
+    c['verification']['status'] = 'draft'
+    c['title'] = a['title']
     d['verification']['status'] = 'draft'
     errors = validate_catalog(catalog, taxonomy)
     assert {'duplicate', 'schema', 'draft'} <= {e.code for e in errors}
+    assert {'duplicate', 'schema', 'draft'} <= {e.code for e in errors if e.file.endswith(c['id']+'.yaml')}
     assert all(e.file.endswith('.yaml') and e.field and e.hint for e in errors)
     assert not any(e.code == 'draft' for e in validate_catalog(catalog, taxonomy, allow_draft=True))
 
@@ -54,10 +58,10 @@ def test_loader_reports_malformed_yaml_and_filename(tmp_path, catalog_data):
     for name in ('taxonomy.json','site.json'):
         (tmp_path/'data'/name).write_text((ROOT/'data'/name).read_text())
     (tmp_path/'data/papers/broken.yaml').write_text('title: [')
-    (tmp_path/'data/papers/wrong.yaml').write_text('id: another\n')
+    (tmp_path/'data/papers/wrong.yaml').write_text('id: another\ntrack: wrong\n')
     c,t = load_catalog(tmp_path)
     errors = validate_catalog(c,t)
-    assert {'yaml','filename','schema'} <= {e.code for e in errors}
+    assert {'yaml','filename','schema','derived'} <= {e.code for e in errors}
 
 
 def test_streaming_delivery_does_not_imply_interaction(catalog_data):
@@ -67,3 +71,15 @@ def test_streaming_delivery_does_not_imply_interaction(catalog_data):
     assert records['streaming-cwm']['dimensions']['interaction'] == ['unknown']
     assert records['streaming-cwm']['dimensions']['delivery'] == ['streaming']
     assert all(not {'streaming','world_streaming'} & set(p['dimensions']['interaction']) for p in records.values())
+
+
+def test_curated_date_can_be_overridden(tmp_path):
+    (tmp_path/'data/papers').mkdir(parents=True)
+    (tmp_path/'data/taxonomy.json').write_text((ROOT/'data/taxonomy.json').read_text())
+    site = json.loads((ROOT/'data/site.json').read_text())
+    site['curated_at'] = '2026-12-01'
+    (tmp_path/'data/site.json').write_text(json.dumps(site))
+    paper = next((ROOT/'data/papers').glob('*.yaml'))
+    (tmp_path/'data/papers'/paper.name).write_text(paper.read_text())
+    catalog, _ = load_catalog(tmp_path)
+    assert catalog['curated_at'] == '2026-12-01'

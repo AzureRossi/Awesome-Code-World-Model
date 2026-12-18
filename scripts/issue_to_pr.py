@@ -10,6 +10,7 @@ import socket
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlencode, urljoin, urlsplit
 
 import yaml
@@ -22,7 +23,7 @@ from llm import get_model
 
 
 class Resource(BaseModel):
-    kind: str
+    kind: Literal["paper", "project", "code", "data", "weights", "demo"]
     url: str
     provenance: str
     note: str | None = None
@@ -30,8 +31,8 @@ class Resource(BaseModel):
 
 class Dataset(BaseModel):
     name: str
-    origin: str
-    access: str
+    origin: Literal["new", "existing"]
+    access: Literal["public", "partial", "private", "unknown"]
     scale: str | None = None
     url: str | None = None
 
@@ -201,12 +202,14 @@ def make_draft(issue, root=ROOT, model=None):
     today = date.today().isoformat()
     url = metadata['url']
     resources = [{'kind': 'paper', 'url': url, 'provenance': url}]
+    issue_url = issue.get('html_url', '')
+    provenance = issue_url if secure_url(issue_url) else url
     for kind in ('code', 'project', 'data', 'weights'):
         link = form.get(kind.title() + ' URL')
         if link:
             if not secure_url(link):
                 raise ValueError(f'{kind.title()} URL must be HTTPS.')
-            resources.append({'kind': kind, 'url': link, 'provenance': url,
+            resources.append({'kind': kind, 'url': link, 'provenance': provenance,
                               'note': 'Submitted in issue; verify against the primary source.'})
     paper = {k: metadata[k] for k in ('title', 'authors', 'arxiv', 'published', 'updated', 'abstract')}
     paper.update(id=identifier, short_title=metadata['title'], date_basis='arxiv_first_submission', type='preprint',
@@ -232,7 +235,10 @@ def make_draft(issue, root=ROOT, model=None):
         paper.update({k:v for k,v in details.items() if v is not None})
     else:
         uncertainties.append('LLM_API_KEY unavailable; complete TODO fields manually.')
-    notes = '\n'.join([f'Closes #{issue["number"]}', '', '## Evidence', *['- '+e for e in evidence],
+    submission = [f'- {label}: {form[label]}' for label in (
+        'Main contribution types', 'Suggested category', 'What role does code play?') if label in form]
+    notes = '\n'.join([f'Closes #{issue["number"]}', '', '## Submitter context (unverified)',
+                       *submission, '', '## Evidence', *['- '+e for e in evidence],
                        '', '## Human review', *['- [ ] '+u for u in uncertainties]]) + '\n'
     return paper, notes
 

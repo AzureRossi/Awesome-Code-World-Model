@@ -13,7 +13,7 @@ from llm import get_model
 @pytest.fixture
 def submission(monkeypatch):
     monkeypatch.setattr(issue,'fetch',Mock(return_value=(ROOT/'tests/fixtures/arxiv.xml').read_bytes()))
-    return {'number':42,'title':'A paper','body':'### Primary source URL / arXiv ID\n\n2610.99999v2\n\n### Code URL\n\nhttps://example.com/code\n\n### Main contribution types\n\nMethod'}
+    return {'number':42,'title':'A paper','body':'### Primary source URL / arXiv ID\n\nhttps://arxiv.org/pdf/2610.99999v2.pdf#page=1\n\n### Code URL\n\nhttps://example.com/code\n\n### Main contribution types\n\nMethod'}
 
 
 def test_no_api_key_is_draft(submission, monkeypatch):
@@ -25,10 +25,11 @@ def test_no_api_key_is_draft(submission, monkeypatch):
     assert paper['category']=='TODO'
     assert any(r['kind']=='code' for r in paper['resources'])
     assert 'Closes #42' in notes and 'TODO' in notes
+    assert 'Main contribution types: Method' in notes
 
 
 def test_duplicate_stops_before_network(submission, monkeypatch):
-    submission['body']=submission['body'].replace('2610.99999v2','2608.25927')
+    submission['body']=submission['body'].replace('2610.99999v2','2608.25927v1')
     with pytest.raises(ValueError,match='already curated'):
         issue.make_draft(submission)
     issue.fetch.assert_not_called()

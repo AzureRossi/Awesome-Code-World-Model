@@ -4,13 +4,14 @@ from collections import Counter
 
 from catalog import ROOT
 from markdown import inline_markdown, markdown_body, safe_readme_html
-from render import document_page, env, render_documents
+from render import build_site, document_page, env, render_documents, view_model
 
 
 def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site):
     c,t = catalog_data
-    docs = render_documents(c,t,'AzureRossi/Awesome-Code-World-Model')
-    assert docs == render_documents(c,t,'AzureRossi/Awesome-Code-World-Model')
+    repository = json.loads((ROOT/'data/site.json').read_text())['repository']
+    docs = render_documents(view_model(c,t,repository))
+    assert docs == render_documents(view_model(c,t,repository))
     assert all(path.read_text()==content for path,content in docs.items())
     assert json.loads((built_site/'papers.json').read_text()) == c
     payload = (built_site/'catalog.js').read_text().removeprefix('window.CWM_CATALOG = ').removesuffix(';\n')
@@ -93,3 +94,28 @@ def test_dates_and_safe_markup(catalog_data):
     rendered = safe_readme_html('<div onclick="bad()"><img src="site/banner.svg" onerror="bad()"><a href="javascript:bad()">bad</a></div>')
     assert not any(x in rendered for x in ('onclick','onerror','javascript:'))
     assert 'src="banner.svg"' in rendered
+
+
+def test_generated_local_links_resolve(built_site):
+    from html.parser import HTMLParser
+    from urllib.parse import urlsplit
+
+    class Links(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            for key, value in attrs:
+                if key in ('href', 'src') and value:
+                    url = urlsplit(value)
+                    if not url.scheme and not url.netloc and url.path:
+                        assert (built_site/url.path).exists(), (page.name, value)
+
+    for page in built_site.glob('*.html'):
+        Links().feed(page.read_text())
+
+
+def test_rebuild_removes_obsolete_static_exports(tmp_path, catalog_data):
+    for filename in ('papers.bib', 'papers.csv'):
+        (tmp_path/filename).write_text('stale')
+    repository = json.loads((ROOT/'data/site.json').read_text())['repository']
+    build_site(*catalog_data, repository, tmp_path)
+    assert not (tmp_path/'papers.bib').exists()
+    assert not (tmp_path/'papers.csv').exists()
