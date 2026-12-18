@@ -1,0 +1,65 @@
+arxiv: '2610.38737'
+title: 'RuleForge: Inferring and Instantiating Latent Visual Rules as Executable Programs'
+authors:
+- Weifeng Xu
+- Yaxiong Wang
+- Zhedong Zheng
+published: '2026-10-28'
+updated: '2026-10-28'
+abstract: 'Visual rule reasoning asks whether multimodal models can recover an abstract concept from a few examples. Existing studies either infer rules from visual examples but evaluate only classification or verbalization, or supervise executable generation with rules provided as input. Consequently, the relationship between visual rule understanding and reliable rule instantiation remains insufficiently explored. We present Bongard-Forge100k, a controlled benchmark, together with RuleForge, a backbone-agnostic framework that jointly learns visual rule understanding and rule-conditioned executable generation. The benchmark contains 108,797 problems: 86,000 for training, 19,297 for testing familiar rules, and 3,500 for testing held-out rule compositions. The framework progresses through rule-understanding training, joint understanding and scene-program supervision, and refinement via execution-grounded reinforcement learning with Understanding Replay. Executing generated programs under
+  multiple random seeds provides verifiable feedback on executability, rule satisfaction, diversity, and robustness. With UniLIP as the primary backbone, RuleForge improves multiple-choice accuracy over the base model by 20.93 percentage points on familiar rules and 28.42 percentage points on held-out rule compositions, while increasing scene-level rule satisfaction on familiar rules from 2.91% to 70.99%. Additional experiments on InternVL3.5, Qwen3-VL, and Show-o2 demonstrate the effectiveness of the proposed training data and framework across diverse multimodal architectures.'
+id: ruleforge
+short_title: RuleForge
+category: u_planning
+summary: Learns visual rule understanding and executable scene generation jointly, using repeated program execution to assess rule satisfaction, robustness and diversity on Bongard-Forge100k.
+scope: core
+dimensions:
+  code_role:
+  - hypothesis
+  - scene
+  representation:
+  - program_model
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - training
+  interaction:
+  - offline
+  evaluation:
+  - reasoning
+  - visual
+  delivery:
+  - unknown
+  domain:
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.38737
+  provenance: https://arxiv.org/abs/2610.38737
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.38737
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_creation
+benchmarks:
+- name: Bongard-Forge100k
+  input: 108,797 visual-rule problems with familiar-rule and held-out-composition splits
+  artifact: Inferred rules and executable scene instances
+  checks: Rule inference and executed rule satisfaction, robustness and diversity
+  caveat: Controlled visual rules are not unrestricted physical laws.
+  source: https://arxiv.org/abs/2610.38737
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

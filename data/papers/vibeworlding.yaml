@@ -1,0 +1,88 @@
+arxiv: '2608.15265'
+title: 'VibeWorlding: Can Multimodal Agents Construct 3D Open Worlds End-to-End?'
+authors:
+- Yansong Ning
+- Jingwen Ye
+- Zhongkai Wu
+- Yang Sun
+- Yiqin Zhu
+- Xingyi Li
+- Weidong Zhang
+- Hao Liu
+published: '2026-08-15'
+updated: '2026-08-19'
+abstract: 'Constructing an interactive 3D open world from a user query is important. However, existing methods are primarily evaluated on idealized, simple queries, making it difficult to systematically analyze and compare how multimodal agents understand user intent, use 3D tools, and reason over textual and visual 3D world information. To this end, we propose VibeWorlding, a unified framework for benchmarking and training vibe worlding agents: a multimodal agent that can autonomously infer user intent, plan scene layout, invoke 3D tools, and reflect on the multimodal feedback in a multi-turn agent-environment interaction process. To achieve this, we first build VWE-BENCH, a benchmark of 2,616 high-quality 3D assets, 323 human-annotated seed 3D worlds, and 6,828 reverse-synthesized multimodal user queries, split into verified queries with ground-truth and unverified queries with carefully designed rubrics. Moreover, we develop VibeWorlding-Gym, a joint multimodal RL post-training framework
+  that integrates (1) a sandbox environment unifying asset retrieval, editing, and image rendering as MCP tools, and (2) a rubric-based verifier that combines physical feasibility and intent fulfillment verification, supporting both fair model evaluation and scalable multimodal RL reward service. Our experiments show that current frontier MLLMs are far from solving the vibe worlding agent task, with even GPT-5.5 and Qwen3.8-Max reaching below 60% success rate, and trace the bottleneck to precise 3D world editing. We further find that RL training can ease this weakness and enable open-source MLLMs to even surpass closed-source frontiers: our VibeWorlder-8B is comparable to frontier MLLMs, while our flagship VibeWorlder-30B-A3B attains the best overall Pass@1 among all evaluated models.'
+id: vibeworlding
+short_title: VibeWorlding
+category: g_scene
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - verifier
+  - environment
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  - physical
+  - task
+  - training
+  interaction:
+  - editable
+  - closed_loop
+  evaluation:
+  - physical
+  - functional
+  - reasoning
+  domain:
+  - general
+  delivery:
+  - unknown
+summary: Multimodal agents construct and edit asset-based worlds through MCP tools with visual feedback. The sandbox applies explicit scene edits, while feasibility and intent verifiers support evaluation and RL training; this is not a learned physical transition model.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2608.15265
+  provenance: https://arxiv.org/abs/2608.15265
+- kind: project
+  url: https://usail-hkust.github.io/VibeWorlding-Gym/
+  provenance: https://arxiv.org/html/2608.15265v2
+- kind: code
+  url: https://github.com/usail-hkust/VibeWorlding-Gym
+  provenance: https://arxiv.org/html/2608.15265v2
+- kind: data
+  url: https://huggingface.co/datasets/usail-hkust/VWE-Bench
+  provenance: https://arxiv.org/html/2608.15265v2
+- kind: weights
+  url: https://huggingface.co/collections/usail-hkust/vibeworlder
+  provenance: https://arxiv.org/html/2608.15265v2
+verification:
+  status: verified
+  basis: official_project
+  checked: '2026-10-23'
+  source: https://github.com/usail-hkust/VibeWorlding-Gym
+cross_categories: []
+added: '2026-10-23'
+performance_note: No end-to-end real-time interaction claim is established by this review.
+classic: false
+classic_note: ''
+collections:
+- b_creation
+- d_harnesses
+benchmarks:
+- name: VWE-Bench
+  input: Text construction requests or existing worlds paired with editing instructions; the paper reports 2,616 assets, 323 seed worlds and 6,828 queries.
+  artifact: Edited asset scene map and multiview renders produced through the sandbox tools.
+  checks: Pass@1 with structural checks for verified queries and rubric-based feasibility and intent checks for unverified queries, including height and collisions.
+  caveat: Static feasibility checks do not establish dynamic physical accuracy. Counts refer to the paper protocol; the current public dataset is not independently audited for identical coverage.
+  source: https://arxiv.org/html/2608.15265v2
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-10-23'
+resources_note: 'Public-resource convention: official code, data, weights or project. Code license: Apache-2.0 (https://github.com/usail-hkust/VibeWorlding-Gym/blob/main/LICENSE.md). VWE-Bench card declares Apache-2.0. The linked model collection exposes 8B and embedding models at review time; the paper-reported 30B model was not confirmed in that collection. Third-party resources retain their own terms; no independent reproduction.'

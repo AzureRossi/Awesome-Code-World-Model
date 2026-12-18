@@ -1,0 +1,64 @@
+arxiv: '2611.34237'
+title: 'VibeVideoAgent: Closing the Perceptual Loop for Code-Driven Video Generation'
+authors:
+- Xuanyu Zheng
+- Luoyuan Zhang
+- Yancheng Long
+- Haoyang Xu
+- Muxi Diao
+- Yuzhe Chen
+- Kaiyu Jiang
+- Bin Wen
+- Tingting Gao
+published: '2026-11-25'
+updated: '2026-11-25'
+abstract: 'Code-driven video generation asks a coding agent to write and run rendering programs. This gives exact control over typography, data visualizations, synchronized audio, and multi-shot scenes, and it leaves an editable project behind. A program that exits cleanly can still render overlapping labels, a camera aimed away from its subject, broken object interactions, or narration that drifts out of sync, and none of these raise a runtime error. Feeding rendered frames and audio back into the coding session bloats its long-horizon context, while critiquing only the finished full-resolution render turns early design mistakes into costly rewrites. We introduce VibeVideoAgent, a training-free framework that lets coding agents inspect their drafts throughout production. Multimodal perception runs in short-lived contexts kept apart from the coder and returns compact, grounded Findings. Seven primitives operate on a unified multi-clock representation of assets and drafts: they explore media
+  from coarse to fine, verify quoted requirements with evidence from every required modality, compare a draft with a reference or an earlier revision on separate clocks, and measure stream signals locally. A lightweight staged protocol has the agent test its riskiest decision on a minimal preview first. On all 239 VibeVideoBench tasks, with matched agent runtimes and a fixed perception model, VibeVideoAgent improves holistic audiovisual quality (L3) for Claude Opus 5.5 (4.03 -> 4.43, while L2 rubric compliance rises from 98.87% to 99.35%), GPT-6 Astra (4.03 -> 4.27), and Claude Sonnet 5.5 (3.97 -> 4.10), with the largest gains in audio-visual synchronization (up to +0.56). Controlled ablations show that each component contributes, and trajectory audits show that the granularity of code edits governs the trade-off between rubric adherence and perceptual quality.'
+id: vibevideoagent
+short_title: VibeVideoAgent
+category: g_previs
+summary: Gives a video-writing coding agent short-lived multimodal perception tools that inspect rendered drafts, audio and timing and return compact findings, so layout, camera and sync errors that run without errors are caught before final rendering.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  representation:
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - visual
+  - execution
+  interaction:
+  - offline
+  evaluation:
+  - visual
+  domain:
+  - video
+  delivery:
+  - unknown
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.34237
+  provenance: https://arxiv.org/abs/2611.34237
+- kind: code
+  url: https://github.com/Kling-Keye/VibeVideoAgent
+  provenance: https://github.com/Kling-Keye/VibeVideoAgent
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.34237
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Repository found via GitHub search; its README cites the arXiv paper with the same author list. No project page or code link on the arXiv pages. No code execution or independent reproduction.
+performance_note: ''

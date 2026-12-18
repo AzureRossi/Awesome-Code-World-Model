@@ -1,0 +1,77 @@
+arxiv: '2612.11702'
+title: 'WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling'
+authors:
+- Chaofan Luo
+- Zihao Yang
+- Wangbo Yu
+- Wenbo Hu
+- Xiao-Lei Li
+- Yiran Wang
+- Zhihang Zhong
+- Shaofeng Zhang
+- Ying Shan
+- Yanyong Zhang
+published: '2026-12-07'
+updated: '2026-12-07'
+abstract: Recent advances in LLM-based 3D modeling have made it possible to pair agent-built coarse proxies with video diffusion renderers, enabling a hybrid generation paradigm for interactive video world models. Scaling this paradigm requires models to handle diverse proxy types and varying levels of detail while maintaining consistent appearance across long trajectories and repeated visits. However, existing datasets are limited in scale and cover a narrow range of proxy fidelities and modalities, with short trajectories that lack sufficient loop closures for learning long-term consistency. To address these limitations, we introduce WorldRender, a comprehensive dataset for proxy-conditioned world modeling. It pairs RGB videos with colored and white-box proxies at three levels of detail, covering diverse local revisits and long traversals in both first- and third-person views. Each sequence also includes aligned ground-truth depth, normals, optical flow, and material buffers. To improve
+  long-horizon consistency, we also develop a geometry-guided memory mechanism that retrieves complementary historical views as references for subsequent generation. Trained on WorldRender, the resulting model produces high-quality videos and surpasses state-of-the-art closed-source models in revisit consistency. Finally, we introduce a benchmark to evaluate appearance memory across scenes and revisit intervals, enabling systematic comparisons of how well models retain generated content under proxy control.
+id: worldrender
+short_title: WorldRender
+category: g_rendering
+scope: core
+dimensions:
+  code_role:
+  - proxy
+  representation:
+  - proxy_video
+  dynamics:
+  - none
+  feedback:
+  - training
+  interaction:
+  - offline
+  evaluation:
+  - visual
+  delivery:
+  - unknown
+  domain:
+  - video
+  - general
+summary: Pairs RGB videos with colored and white-box proxies at three levels of detail, plus depth, normals, flow and material buffers, over revisits and long traversals; trains a geometry-guided memory renderer and benchmarks appearance retention under proxy control. Data for renderers, not world dynamics.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.11702
+  provenance: https://arxiv.org/abs/2612.11702
+- kind: project
+  url: https://luocfprime.github.io/WorldRender/
+  provenance: https://arxiv.org/html/2612.11702v1
+- kind: code
+  url: https://github.com/TencentARC/WorldRender
+  provenance: https://luocfprime.github.io/WorldRender/
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.11702
+cross_categories:
+- g_memory
+added: '2026-12-08'
+classic: true
+classic_note: Multi-fidelity, multi-modal paired proxy–video data for training generative renderers
+collections:
+- d_corpora
+- b_video
+benchmarks:
+- name: WorldRender appearance-memory benchmark
+  input: Proxy-conditioned sequences across scenes and revisit intervals
+  artifact: Generated video under proxy control
+  checks: Retention of previously generated appearance on revisits
+  caveat: Measures appearance memory of the renderer, not correctness of the world-generating program.
+  source: https://arxiv.org/abs/2612.11702
+benchmark_paper: false
+dataset_paper: true
+resources_checked: '2026-12-08'
+resources_note: Project page linked from the arXiv HTML; official TencentARC repository (linked from the project page) contains inference code and a benchmark directory. Hugging Face was unreachable, so dataset hosting was not verified. No code execution or independent reproduction.
+performance_note: ''

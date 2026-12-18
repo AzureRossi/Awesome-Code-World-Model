@@ -1,0 +1,65 @@
+arxiv: '2609.35639'
+title: 'GPUPhysBench: Benchmarking Coding Agents for Correct and Efficient GPU Physics Simulation'
+authors:
+- Yuchen Sun
+- Jinjin He
+- Sinan Wang
+- Bo Zhu
+published: '2026-09-28'
+updated: '2026-09-28'
+abstract: 'Writing fast GPU code for physical simulation is difficult: implementations must preserve numerical accuracy while handling irregular data access, synchronization, and iterative solvers. We introduce GPUPhysBench, a benchmark of 50 tasks testing whether coding agents can meet these demands. Tasks cover fluids, deformable solids, and granular materials, from individual simulation operators to complete simulators. Agents write, compile, test, and optimize GPU code with access to a NVIDIA GPU under fixed time budgets. We report pass rates and runtime performance relative to expert-optimized reference implementations. In a single-attempt evaluation of six frontier model-harness pairs, the two strongest pass all 50 tasks, but even the fastest reaches at least 0.9 the reference speed on only 22% of them, and no submission is more than 5% faster than the reference. The largest gaps arise in collision detection, constraint solving, and iterative solvers. GPUPhysBench brings physical simulation
+  workloads to coding-agent evaluation, testing both the ability to implement numerical methods correctly and the ability to make them run efficiently.'
+id: gpuphysbench
+short_title: GPUPhysBench
+category: g_scisim
+scope: core
+dimensions:
+  code_role:
+  - solver
+  representation:
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - execution
+  - physical
+  interaction:
+  - offline
+  evaluation:
+  - execution
+  - physical
+  - latency
+  domain:
+  - physical
+  delivery:
+  - unknown
+summary: 50 GPU physics coding tasks separate numerical correctness from runtime relative to expert implementations. This tests the solver implementation layer, without requiring a model to infer a world from video.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2609.35639
+  provenance: https://arxiv.org/abs/2609.35639
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-10-21'
+  source: https://arxiv.org/html/2609.35639v1
+cross_categories: []
+added: '2026-10-21'
+classic: false
+classic_note: ''
+collections:
+- b_physics
+benchmarks:
+- name: GPUPhysBench
+  input: 50 specified GPU physics operators/simulators
+  artifact: GPU solver implementation
+  checks: Numerical acceptance checks + runtime relative to expert implementations
+  caveat: Measures implementation correctness and efficiency, not physical-law discovery from observations.
+  source: https://arxiv.org/html/2609.35639v1
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+performance_note: ''

@@ -1,0 +1,74 @@
+arxiv: '2612.01144'
+title: 'FastCWM: Streaming Code World Models That Learn from Their Own Renders'
+authors:
+- Hao Wu
+- Fan Zhang
+- Yuqi Li
+- Yizhou Zhao
+- Yingli Tian
+- Linsey Pang
+- Prakhar Mehrotra
+- Qingsong Wen
+- Ming-Hsuan Yang
+published: '2026-12-01'
+updated: '2026-12-04'
+abstract: Code world models combine executable scene programs with video diffusion for physically structured simulation, yet existing pipelines compile full scripts before offline rendering. Consequently, mid-stream user edits take minutes and force full prefix recomputation, while open-loop execution prevents the code policy from learning from rendered frames. We introduce FastCWM, a chunk-synchronized code world model that allows users to steer a simulation in seconds without re-rendering prefix history and learns from its own rendered feedback. At each $17$-frame causal chunk, a code agent emits compact state-transition patches $Δc_t$ over explicit $3$D proxies, while a $4$-step streaming renderer synthesizes matching video frames over a sliding key-value cache so edits branch immediately from cached memory. One-to-one chunk alignment further enables render-in-the-loop learning during offline training, where physical and visual verifiers localize errors to individual patches and resample
+  suffixes from cached states before distilling repairs into single-pass inference. Evaluated on our FastCWM-Bench suite across five rigid-body and articulated domains plus a held-out split, FastCWM runs at $0.38\times$ real-time playback pacing ($1.85$ s per $0.71$ s chunk on five H$100$ GPUs) while keeping interactive edit latency to $3.73$ s ($4.3$ s warm start) and reaching $83.1\%$ task success. We plan to release the model weights and source code.
+id: fastcwm
+short_title: FastCWM
+category: g_hybrid
+summary: Couples per-chunk state-transition code patches over explicit 3D proxies with a few-step KV-cached streaming video renderer, so user edits branch from cached state instead of recompiling, and verifier feedback on renders trains the code policy.
+performance_note: 0.38x real-time playback pacing (1.85 s per 0.71 s chunk on five H100 GPUs) and 3.73 s interactive edit latency (4.3 s warm start), on the FastCWM-Bench suite.
+scope: core
+dimensions:
+  code_role:
+  - transition
+  - proxy
+  representation:
+  - state_program
+  - proxy_video
+  - video_latents
+  dynamics:
+  - hybrid
+  feedback:
+  - visual
+  - physical
+  - training
+  interaction:
+  - editable
+  evaluation:
+  - functional
+  - latency
+  domain:
+  - video
+  - physical
+  delivery:
+  - streaming
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.01144
+  provenance: https://arxiv.org/abs/2612.01144
+- kind: project
+  url: https://alexander-wu.github.io/FastCWM/
+  provenance: https://github.com/Alexander-wu/FastCWM
+- kind: project
+  url: https://github.com/Alexander-wu/FastCWM
+  provenance: https://github.com/Alexander-wu/FastCWM
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.01144
+cross_categories:
+- g_rendering
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Project page and its GitHub repository found via GitHub search; README lists the arXiv paper and states model weights and source code are coming soon. No code execution or independent reproduction.

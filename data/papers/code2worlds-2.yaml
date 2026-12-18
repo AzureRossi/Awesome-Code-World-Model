@@ -1,0 +1,76 @@
+arxiv: '2610.17651'
+title: 'Code2Worlds-2: Physically Plausible Agent Harness for Embodied World Simulation'
+authors:
+- Haoyu Zhang
+- Siming Li
+- Zeyu Zhang
+- Yi Zhang
+- Tat-Seng Chua
+- Hao Tang
+published: '2026-10-13'
+updated: '2026-10-13'
+abstract: 'Recent coding large language models (LLMs) can synthesize dynamic 4D worlds from natural language, but the resulting content remains a visual artifact. It lacks physical semantics such as the collision geometry, mass, friction, inertia, and joint structure, required to enable it to simulate the physical world, and its dynamics are scripted to look plausible rather than designed to execute. What is needed is an executable world: one that a physics engine can load and step, resolving contact physically. We present Code2Worlds-2, an extension of Code2Worlds that turns 4D world generation into an embodied world simulation. We keep the original dual-stream generation pipeline intact and append two modules. First, a SimReady Scene Compiler that turns a generated visual scene into a simulator-compatible representation: it assigns collision meshes via convex decomposition, estimates physical attributes with a vision-language model, infers a lightweight support graph, instantiates the
+  engine''s contact, friction, and dynamics constraints, and applies a gravity settling pass, before exporting the scene as MuJoCo MJCF. Second, a Simulator-in-the-Loop 4D Refiner that implements an automated agent harness-a compile, simulate, critique and refine loop-that converts visual dynamics into executable rigid and articulated dynamics and evolves the physical settings rather than only the code, replacing the purely visual motion critic with a simulator critic that inspects penetration depth, collision pairs, stability, contact forces, joint limits, and robot reachability. We further propose SimCode4D, a state-based benchmark with five task templates for evaluating embodied simulation. Experiments on SimCode4D and across natural, indoor, industrial, urban, and service scenes show that Code2Worlds-2 produces physically plausible, simulator-compatible, and robot-interactable scenes.'
+id: code2worlds-2
+short_title: Code2Worlds-2
+category: g_simulation
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - solver
+  representation:
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - execution
+  - physical
+  interaction:
+  - editable
+  - closed_loop
+  evaluation:
+  - execution
+  - physical
+  - functional
+  domain:
+  - embodied
+  delivery:
+  - unknown
+summary: A compiler and simulator critic turn visual 4D scenes into MuJoCo-loadable worlds with collisions, joints and contact. The key advance is operational physical semantics.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.17651
+  provenance: https://arxiv.org/abs/2610.17651
+- kind: code
+  url: https://github.com/AIGeeksGroup/Code2Worlds-2
+  provenance: https://arxiv.org/abs/2610.17651
+- kind: project
+  url: https://aigeeksgroup.github.io/Code2Worlds-2
+  provenance: https://arxiv.org/abs/2610.17651
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.17651
+cross_categories: []
+added: '2026-10-21'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+- d_harnesses
+benchmarks:
+- name: SimCode4D
+  input: Five embodied task templates
+  artifact: MuJoCo-loadable scene with contacts, joints and physical attributes
+  checks: State-based physical and robot-interaction evaluation
+  caveat: Simulator compatibility should be separated from rendered appearance.
+  source: https://arxiv.org/abs/2610.17651
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+performance_note: ''

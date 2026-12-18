@@ -1,0 +1,67 @@
+arxiv: '2611.25543'
+title: Efficient Multimodal Agents for Auditing 3D Worlds
+authors:
+- Jingbo Yang
+- Ziyan Jiang
+- Li An
+- Jiabao Ji
+- Yujian Liu
+- Tommi Jaakkola
+- Yang Zhang
+- Shiyu Chang
+published: '2026-11-19'
+updated: '2026-11-19'
+abstract: Multimodal agents can now build interactive 3D worlds and games, yet these worlds, like those built by people, often contain glitches such as floating objects, walls that can be walked through, or objects that change when no one is looking. An automatic auditor could check such worlds at scale and provide rewards for agents that build them, but only if it is both accurate and cheap. Auditing requires three abilities, namely navigating to the objects that may contain a glitch, triggering glitches that appear only after a specific behavior, and recognizing what is wrong. Current auditors are either accurate but slow and expensive or cheap but unreliable. We study how much of the audit small models can take on. A 4B vision language model fine-tuned end to end on verified trajectories of a frontier teacher guided by Bayesian search learns to navigate and trigger, and six such explorers together match a frontier model on both, but recognition stays far behind. We therefore build an
+  auditor in which a swarm of small explorers navigates and triggers, and a frontier model reviews what they record and report. On WorldAuditBench, our auditor succeeds on 55.9% of 213 tasks in Unreal Engine 5 and Three.js worlds, 13.6 points above the strongest auditor reported, at less than a quarter of its cost. It matches the frontier reviewer exploring on its own at 4.6 times lower cost and about half the latency. Without further training, it also answers embodied questions about real-world scans, matching the frontier reviewer exploring on its own and surpassing four other frontier models by 6.4 to 16.6 points.
+id: world-audit
+short_title: Efficient 3D World Auditing
+category: u_verification
+summary: Trains small agents to navigate and trigger world defects, then combines their evidence for a stronger reviewer; WorldAuditBench evaluates 213 auditing tasks.
+scope: core
+dimensions:
+  code_role:
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - unknown
+  feedback:
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - functional
+  delivery:
+  - unknown
+  domain:
+  - games
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.25543
+  provenance: https://arxiv.org/abs/2611.25543
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.25543
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+benchmarks:
+- name: WorldAuditBench
+  input: 213 tasks in Unreal Engine 5 and Three.js worlds
+  artifact: Agent exploration traces and defect evidence
+  checks: Success in finding and documenting world defects
+  caveat: The auditor can miss defects outside its exploration; this is not a complete correctness proof.
+  source: https://arxiv.org/abs/2611.25543
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

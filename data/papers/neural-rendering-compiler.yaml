@@ -1,0 +1,76 @@
+arxiv: '2611.34680'
+title: 'Neural Rendering Compiler: Generative Video Models as Programmable Renderers'
+authors:
+- Yuxia Zhu
+- Xinglong Xu
+- Hao Liang
+- Linzhuang Sun
+- Caijun Jia
+- Qifeng Cai
+- Jincen Luo
+- Lei Li
+- Alden Cai
+- Asher Qin
+- Wentao Zhang
+- Cheng Tan
+published: '2026-11-25'
+updated: '2026-11-25'
+abstract: Generative video models are becoming powerful renderers, yet lack the predictable control interfaces of conventional systems such as HTML/CSS engines or Blender. Their capabilities emerge implicitly from training, making it difficult to determine what they can reliably execute. We present Neural Rendering Compiler (NeurCo), which automatically probes frozen video models to construct model-specific capability manuals describing which semantic requirements they can reliably satisfy. NeurCo represents user intent in a model-agnostic intermediate representation of objects, constraints, events, and cameras, then compiles it into model-specific execution strategies. Reliable requirements remain unchanged, while unreliable ones are selectively rewritten or compiled into alternative execution strategies. We introduce VComBench, a benchmark of 380 compositional, multi-requirement tasks spanning text-to-video, image-to-video, and reference-to-video generation. NeurCo improves requirement
+  satisfaction from 46.8% to 52.3% on Wan and from 66.5% to 69.3% on Minimax H3, and achieves further gains when combined with prompt enhancers, including on Seedance 2.5. Our analysis reveals model-specific differences in control capabilities and trade-offs between controllability and photorealism, highlighting capability-guided compilation as a promising approach to programmable generative video rendering.
+id: neural-rendering-compiler
+short_title: NeurCo
+category: g_rendering
+summary: Probes frozen video models to build capability manuals, then compiles a model-agnostic intermediate representation of objects, constraints, events and cameras into model-specific prompting strategies; measured by requirement satisfaction on a 380-task benchmark.
+scope: core
+dimensions:
+  code_role:
+  - proxy
+  representation:
+  - constraints
+  dynamics:
+  - learned
+  feedback:
+  - visual
+  interaction:
+  - offline
+  evaluation:
+  - visual
+  delivery:
+  - unknown
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.34680
+  provenance: https://arxiv.org/abs/2611.34680
+- kind: project
+  url: https://openraiser.github.io/NeurCo
+  provenance: https://arxiv.org/html/2611.34680v1
+- kind: project
+  url: https://github.com/OpenRaiser/NeurCo
+  provenance: https://arxiv.org/html/2611.34680v1
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.34680
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_video
+benchmarks:
+- name: VComBench
+  input: 380 compositional multi-requirement tasks across text-, image- and reference-to-video
+  artifact: Generated video
+  checks: Per-requirement satisfaction, with controllability versus photorealism trade-offs
+  caveat: Measures prompt/IR requirement satisfaction, not a persistent executable world state.
+  source: https://arxiv.org/abs/2611.34680
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Official project page and repository linked from the arXiv HTML; the repository currently holds README/docs/assets only and is recorded as a project placeholder. Linked Hugging Face datasets could not be reached from this environment. No code execution or independent reproduction.
+performance_note: ''

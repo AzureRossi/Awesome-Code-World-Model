@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper record",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "short_title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "arxiv": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}\\.\\d{4,5}$"
+    },
+    "published": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "updated": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "date_basis": {
+      "enum": [
+        "arxiv_first_submission",
+        "unknown",
+        "official_release"
+      ]
+    },
+    "type": {
+      "enum": [
+        "preprint",
+        "report",
+        "project"
+      ]
+    },
+    "abstract": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cross_categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      }
+    },
+    "collections": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "benchmarks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifact": {
+            "type": "string",
+            "minLength": 1
+          },
+          "checks": {
+            "type": "string",
+            "minLength": 1
+          },
+          "caveat": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^https://[^/\\s]+",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "name",
+          "input",
+          "artifact",
+          "checks",
+          "caveat",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "benchmark_paper": {
+      "type": "boolean"
+    },
+    "dataset_paper": {
+      "type": "boolean"
+    },
+    "classic": {
+      "type": "boolean"
+    },
+    "classic_note": {
+      "type": "string"
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "paper",
+              "project",
+              "code",
+              "data",
+              "weights",
+              "demo"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://[^/\\s]+",
+            "format": "uri"
+          },
+          "provenance": {
+            "type": "string",
+            "pattern": "^https://[^/\\s]+",
+            "format": "uri"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "url",
+          "provenance"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "resources_checked": {
+      "type": "string",
+      "format": "date"
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "verified",
+            "draft"
+          ]
+        },
+        "basis": {
+          "enum": [
+            "primary_abstract",
+            "official_project",
+            "full_text"
+          ]
+        },
+        "checked": {
+          "type": "string",
+          "format": "date"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://[^/\\s]+",
+          "format": "uri"
+        },
+        "reading_scope": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "basis",
+        "checked",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "added": {
+      "type": "string",
+      "format": "date"
+    },
+    "performance_note": {
+      "type": "string"
+    },
+    "resources_note": {
+      "type": "string"
+    },
+    "datasets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "enum": [
+              "new",
+              "existing"
+            ]
+          },
+          "access": {
+            "enum": [
+              "public",
+              "partial",
+              "private",
+              "unknown"
+            ]
+          },
+          "scale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^https://[^/\\s]+",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "origin",
+          "access",
+          "scale",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "default": []
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "base_models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "training_methods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inference_acceleration": {
+          "type": "object",
+          "properties": {
+            "supported": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "techniques": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "supported",
+            "techniques",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "engines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "base_models",
+        "training_methods",
+        "inference_acceleration",
+        "engines"
+      ],
+      "additionalProperties": false
+    },
+    "publication": {
+      "type": "object",
+      "properties": {
+        "venue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "badges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://[^/\\s]+",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "label",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "venue",
+        "badges"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "short_title",
+    "authors",
+    "arxiv",
+    "published",
+    "updated",
+    "date_basis",
+    "type",
+    "abstract",
+    "summary",
+    "category",
+    "cross_categories",
+    "scope",
+    "dimensions",
+    "collections",
+    "benchmarks",
+    "benchmark_paper",
+    "dataset_paper",
+    "classic",
+    "classic_note",
+    "resources",
+    "resources_checked",
+    "verification",
+    "added",
+    "performance_note"
+  ],
+  "additionalProperties": false
+}

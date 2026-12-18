@@ -1,0 +1,60 @@
+arxiv: '2610.13098'
+title: 'VETR: Execution-Grounded Self-Improving Agent for Symbolic Graphics Reasoning'
+authors:
+- Yingbo Ma
+- Kuangshi Ai
+- Gordon Dai
+- Chenglong Yu
+- Chaoli Wang
+- Hua Shen
+published: '2026-10-09'
+updated: '2026-10-12'
+abstract: Visual agents for symbolic graphics reasoning depend on executable world representations, yet continued improvement remains bottlenecked by ambiguous supervision from final renders. Recent agentic systems refine scenes through repeated interaction, but they lack mechanisms to recursively extract actionable evidence from execution traces, overlooking which proposed symbolic edits survived, disappeared, or interfered during program execution. To address this, we propose VETR (Verified Execution Trajectories for Refinement), a framework that enables agentic recursive self-improvement over executable world representations for symbolic graphics reasoning. Within each task, VETR retains aligned program/render records with bounded runtime observations and introduces an execution refiner that compiles observed writes and state changes into constrained alternative programs. The refiner validates their endpoints and preservation conditions against captured runtime state; the ordinary visual
+  verifier then assesses goal relevance. Repair construction makes no additional language-model calls, but can require additional executions. Evaluations on BlenderGym (280 tasks) and BlenderBench (27 released tasks) with GPT-5.6-luna and Qwen3.8-27B show that VETR consistently outperforms existing refinement strategies, including BlenderAlchemy and VIGA. Controlled ablations evaluate the contributions of execution refinement and role-asymmetric evidence organization under fixed generator-interaction caps.
+id: vetr
+short_title: VETR
+category: u_verification
+summary: Uses aligned execution and render records to construct and validate targeted scene-program revisions, improving symbolic graphics refinement without extra model calls for repair construction.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  delivery:
+  - unknown
+  domain:
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.13098
+  provenance: https://arxiv.org/abs/2610.13098
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.13098
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- d_harnesses
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

@@ -1,0 +1,60 @@
+arxiv: '2610.19234'
+title: 'Write Once, Plan Many: Building Reusable Visual Planning Systems from One Scene'
+authors:
+- Ruixiao Yang
+- Yilun Hao
+- Mingxin Yu
+- Yang Zhang
+- Chuchu Fan
+published: '2026-10-13'
+updated: '2026-10-13'
+abstract: Vision-language models (VLMs) can reason about visual planning tasks, but querying them for every instance incurs repeated inference cost and latency. Generating reusable planning programs offers an alternative, but constructing reliable planning systems for new problem domains without extensive supervision remains challenging. We present a training-free framework that constructs reusable perception and planning programs from a domain specification and a single practice scene without a paired solution. The central challenge is obtaining useful feedback from the limited input. Our framework addresses it by leveraging VLM's ability to provide a renderer and a dynamic model based on its scene understanding. Rendering detected states enables comparison with the practice scene, while checking simulated action outcomes against the domain specification helps expose errors in rule implementation. Together, these checks guide refinement of the grounding program and planner without requiring
+  solution labels. After refinement and component selection, the programs are frozen and solve new instances without further VLM calls. The same framework constructs systems across domains without manual pipeline redesign. Across fifteen domain variants spanning 2D and 3D scenes with discrete and continuous state, our systems achieve 99.3% average planning success, compared with 80.9% for the strongest domain-level program-generation baseline and 90.7% for the strongest instance-level baseline. Cost analyses show a favorable success-cost trade-off, and ablations confirm the contributions of the executable domain model, execution feedback, and component selection.
+id: rvpa
+short_title: Reusable Visual Planning Systems
+category: u_planning
+summary: Constructs reusable perception, rendering and planning programs from a domain description and one practice scene, refining them through render comparisons and simulated actions.
+scope: core
+dimensions:
+  code_role:
+  - hypothesis
+  - transition
+  representation:
+  - program_model
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - visual
+  - execution
+  interaction:
+  - action
+  evaluation:
+  - functional
+  delivery:
+  - unknown
+  domain:
+  - games
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.19234
+  provenance: https://arxiv.org/abs/2610.19234
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.19234
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

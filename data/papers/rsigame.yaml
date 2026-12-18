@@ -1,0 +1,76 @@
+id: rsigame
+arxiv: '2609.39045'
+title: 'RSIGame: Autonomous Agentic Game Development with Recursive Self-improvement'
+authors:
+- Wenyi Wu
+- Minghao Fu
+- Jieyu You
+- Kun Zhou
+- Siqi Liu
+- Aayush Salvi
+- Yiheng Lin
+- Ce Zhang
+- Xiaohan Lan
+- Jiahui Zhu
+- Yujie Zhong
+- Qi She
+- Biwei Huang
+published: '2026-09-30'
+updated: '2026-09-30'
+abstract: Recent advances in large language models have made automatic game generation increasingly feasible, yet reliably improving generated games beyond a playable version remains challenging. Naive iterative refinement can easily overfit a small set of test cases, producing fragile games with unresolved bugs, missing behaviors, and poor generalization to broader player interactions. We introduce RSIGame, an autonomous agentic game development framework with recursive self-improvement. RSIGame organizes development into complementary local and global loops. Concretely, a local explore-diagnose-improve loop broadly explores the executable game, diagnoses and prioritizes discovered issues, and performs evidence-grounded revision, where an evolving checklist continually accumulates new testing and improvement guidance. A global loop tracks overall quality, preserves the best checkpoint, and detects saturation or regression over long-horizon development. Beyond test-time improvement, RSIGame
+  further internalizes successful development experience into the generator through training. Across 140 GameCraft-Bench tasks, two game engines, and five generators, RSIGame consistently improves game quality under matched development budgets. Notably, experience internalization enables Qwen3.8-27B to reach 61.38 on Godot and 58.53 on Phaser, exceeding GPT-5.5 one-shot scores while reducing Qwen's generation tokens by 11 times.
+short_title: RSIGame
+category: g_game
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - transition
+  - verifier
+  representation:
+  - state_program
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - task
+  - training
+  interaction:
+  - closed_loop
+  evaluation:
+  - execution
+  - functional
+  domain:
+  - games
+  delivery:
+  - unknown
+summary: Agents explore a playable game and turn observed issues into a checklist for code revisions. A separate loop tracks regressions and retains the best version. Successful development traces are also used for training.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2609.39045
+  provenance: https://arxiv.org/abs/2609.39045
+- kind: project
+  url: https://huggingface.co/spaces/RSIGame/rsigame-page
+  provenance: https://arxiv.org/abs/2609.39045
+- kind: code
+  url: https://github.com/WenyiWU0111/RSIGame
+  provenance: https://arxiv.org/pdf/2609.39045v1
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2609.39045
+  reading_scope: Abstract and selected passages in v1, pp. 3–5 on local exploration and global checkpoint selection.
+cross_categories: []
+added: '2026-12-16'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-16'
+resources_note: The author repository links the demonstration page and contains source code, evaluation scripts and tests.
+performance_note: ''

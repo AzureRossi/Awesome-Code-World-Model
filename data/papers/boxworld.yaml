@@ -1,0 +1,75 @@
+arxiv: '2610.36371'
+title: 'BoxWorld: Let World Engines Control and Video Generators Render'
+authors:
+- Zike Wu
+- Ahmed Hatem
+- Chintan Trivedi
+- Wallace Michel Pinto Lira
+- Xuebin Qin
+- Lele Wang
+- Renjie Liao
+published: '2026-10-26'
+updated: '2026-10-26'
+abstract: 'We tackle the challenge of building real-time interactive video worlds with user-defined behaviors. Such worlds must track object states, apply interaction rules, and render the resulting consequences as users act. Yet existing end-to-end video world models typically learn interaction dynamics within the generator, making it difficult to specify object-level rules and reason about their consequences. In this work, we introduce BoxWorld, which separates interaction reasoning from generative rendering. Given user-specified rules, a coding agent creates a Box World Engine that determines interaction outcomes and exposes the resulting object states through a lightweight interface of layout boxes, persistent object attributes, and dynamic status variables, leaving appearance and physical effects to generative rendering. A Box-State Generative Renderer then renders this evolving state stream into video autoregressively, enabling online control over object motion, state switches, and
+  conditional events. Rendering this state stream is non-trivial: the renderer must respond to object-level state updates in real time while remaining coherent with the generated history. To this end, we introduce a three-stage training strategy that learns object grounding from open-domain videos and state transitions from gameplay videos, both annotated automatically, and finally performs rollout distillation on self-generated histories. We further propose PairedStateBench, a paired benchmark for fine-grained interaction control. BoxWorld substantially outperforms end-to-end world models and remains competitive across multiple public benchmarks. Project page: https://boxworld-web.github.io.'
+id: boxworld
+short_title: BoxWorld
+category: g_hybrid
+summary: Combines a coding-agent-built world engine with box-state generative rendering for online rule-based interaction; PairedStateBench tests fine-grained state changes.
+scope: core
+dimensions:
+  code_role:
+  - transition
+  - proxy
+  representation:
+  - state_program
+  - proxy_video
+  dynamics:
+  - hybrid
+  feedback:
+  - execution
+  - training
+  interaction:
+  - closed_loop
+  evaluation:
+  - visual
+  - functional
+  delivery:
+  - streaming
+  domain:
+  - games
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.36371
+  provenance: https://arxiv.org/abs/2610.36371
+- kind: project
+  url: https://boxworld-web.github.io
+  provenance: https://arxiv.org/abs/2610.36371
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.36371
+cross_categories:
+- g_rendering
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- d_streaming
+- b_interaction
+benchmarks:
+- name: PairedStateBench
+  input: Paired fine-grained state-change conditions
+  artifact: Rendered observations of interactive worlds
+  checks: Control of prescribed state changes
+  caveat: Video agreement alone does not establish correctness of every hidden engine rule.
+  source: https://arxiv.org/abs/2610.36371
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

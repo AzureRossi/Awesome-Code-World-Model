@@ -1,0 +1,74 @@
+arxiv: '2607.01766'
+title: 'SimWorlds: A Multi-Agent System for Dynamic 3D Scene Creation'
+authors:
+- Chunjiang Liu
+- Xiaoyuan Wang
+- Haoyu Chen
+- Yizhou Zhao
+- Ming-Hsuan Yang
+- László A. Jeni
+published: '2026-07-02'
+updated: '2026-07-02'
+abstract: 'LLM agents are increasingly used to translate natural language into 3D scenes in a procedural way, but existing systems focus on static output. Dynamic 4D scenes from text alone, in which liquids flow, particles emit, rigid bodies cascade, and articulated mechanisms move, remain largely unexplored despite their value as editable content and as physics-grounded training data for video generation and embodied AI. Two challenges set the dynamic case apart from static text-to-scene work: an agent must jointly coordinate spatial layout, multiple physics solvers, temporal sequencing, camera, and lighting in a single coherent scene, and verifying motion correctness from rendered video is fundamentally harder than judging a single image. We present SimWorlds: a multi-agent framework that produces dynamic, editable 4D scenes from text, with Blender-specific procedural knowledge, a planner-coder-reviewer workflow driving a fixed ordered sequence of construction stages, a layered scene protocol
+  enforced by a deterministic verifier, and a runtime-state inspection tool suite that catches mechanism failures the rendered image cannot reveal. We also introduce 4DBuildBench, a benchmark for assessing both visual fidelity and physical consistency of the procedural dynamic 3D scenes generated from text prompts. Experiments show that SimWorlds outperforms prior dynamic Blender generation baselines.'
+id: simworlds
+short_title: SimWorlds
+category: g_simulation
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - solver
+  - verifier
+  representation:
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - execution
+  - physical
+  - visual
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  - physical
+  domain:
+  - physical
+  delivery:
+  - unknown
+summary: A staged Blender construction protocol and runtime inspection expose mechanism failures that visual review alone can miss.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2607.01766
+  provenance: https://arxiv.org/abs/2607.01766
+- kind: project
+  url: https://dynsimworlds.github.io
+  provenance: https://arxiv.org/abs/2607.01766
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2607.01766
+cross_categories: []
+added: '2026-10-21'
+classic: false
+classic_note: ''
+collections:
+- b_creation
+- b_physics
+- d_harnesses
+benchmarks:
+- name: 4DBuildBench
+  input: Text prompts for dynamic procedural scenes
+  artifact: Editable Blender 4D scene
+  checks: Visual fidelity and physical consistency
+  caveat: Text-to-world construction, not inverse reconstruction from source video.
+  source: https://arxiv.org/abs/2607.01766
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+performance_note: ''

@@ -1,0 +1,75 @@
+arxiv: '2612.02942'
+title: 'UnboundRun: Real-Time Endless Parkour Worlds with 3D Visibility-Guided Memory'
+authors:
+- Xiyao Deng
+- Zhiyang Deng
+- Xingyi Yang
+- Yeying Jin
+published: '2026-12-02'
+updated: '2026-12-02'
+abstract: Playable generative worlds must preserve the appearance of previously rendered surfaces across long-horizon revisits during real-time exploration -- a capability we call interactive appearance persistence. Evaluating this capability under real-time interaction requires trajectories that combine rapid, controllable actions with nonlinear motion and long intervals between visits. Benchmarks based on passive video, short rollouts, or gradual camera motion capture only part of this setting. To generate these conditions reproducibly, we construct a procedural parkour environment that lets us vary scene layouts, control routes, and replay them with exact geometry. We use it to build Parkour-Revisit for geometry-aligned evaluation and UnboundRun-Pairs for synchronized whitebox-RGB supervision. We address this task with UnboundRun, a real-time world model that combines agent-guided course extension with a two-step causal renderer conditioned on whitebox observations and a style frame.
+  Its training-free 3D visibility-guided memory uses exact engine geometry to retrieve historical key-value entries according to occlusion-aware surface visibility and restricts attention within those entries to tokens corresponding to currently visible surfaces. On Parkour-Revisit, UnboundRun reduces revisit LPIPS from 0.380 with FIFO-19 to 0.314 with the renderer and active-history budget held fixed. The full pipeline achieves 40 FPS at 832x480 on three GPUs.
+id: unboundrun
+short_title: UnboundRun
+category: g_memory
+summary: A procedural parkour engine extends courses on demand and supplies whitebox observations to a causal renderer whose visibility-guided memory retrieves cached tokens by exact engine geometry, targeting appearance persistence on revisits.
+performance_note: Abstract reports the full pipeline at 40 FPS at 832x480 on three GPUs.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - proxy
+  representation:
+  - scene_program
+  - proxy_video
+  - video_latents
+  dynamics:
+  - hybrid
+  feedback:
+  - training
+  interaction:
+  - action
+  evaluation:
+  - visual
+  - latency
+  delivery:
+  - streaming
+  - world_streaming
+  domain:
+  - games
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.02942
+  provenance: https://arxiv.org/abs/2612.02942
+- kind: project
+  url: https://yeyinglab.github.io/UnboundRun/
+  provenance: https://arxiv.org/abs/2612.02942
+- kind: code
+  url: https://github.com/YeyingLab/UnboundRun
+  provenance: https://arxiv.org/abs/2612.02942
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.02942
+cross_categories:
+- g_hybrid
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+benchmarks:
+- name: Parkour-Revisit
+  input: Replayable procedural parkour routes with exact geometry and long-interval revisits
+  artifact: Real-time rendered RGB video conditioned on whitebox observations
+  checks: Geometry-aligned appearance persistence on revisits (e.g., revisit LPIPS)
+  caveat: Single procedural parkour domain; measures appearance persistence, not game-rule correctness.
+  source: https://arxiv.org/abs/2612.02942
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Project page and code repository linked from the arXiv comments; README states inference, training and data-preparation code are released and links Hugging Face weights and data, which could not be reached from this environment. No code execution or independent reproduction.

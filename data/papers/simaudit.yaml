@@ -1,0 +1,58 @@
+arxiv: '2611.25179'
+title: 'Phantom Success, Silent Failure: Auditing the Success Checkers of Simulated Manipulation Benchmarks'
+authors:
+- Zirui Song
+- Jiadong Zhang
+- Zheng Lu
+- Xiaosong Ma
+- Xiaojun Chang
+- Xiuying Chen
+published: '2026-11-18'
+updated: '2026-11-18'
+abstract: Simulated manipulation benchmarks measure policy performance using hand-written success checkers that label each episode as a success or failure. Passing an expert demonstration shows that a checker accepts one way of completing the task. Learned policies, however, may stop after partial progress or complete the task in a different way. A checker may then accept an incomplete execution (phantom success) or reject an execution that satisfies the instruction (silent failure). In this paper, we introduce SimAudit, an LLM-based pipeline that audits success checkers against task instructions. SimAudit analyzes the instruction and checker code to identify scenarios where the two may disagree, recreates those scenarios in simulation, and runs the original checker. Multi-view renderings are then used to verify whether the observed behavior satisfies the instruction. Across RoboTwin 2.0, RoboCasa365, and RoboDojo, 183 simulated test cases produced the predicted checker verdict. Visual verification
+  and deduplication yielded 61 distinct defects across 49 tasks, including 40 phantom successes and 21 silent failures. Most defects in RoboCasa365 accepted incomplete executions, most in RoboDojo rejected valid executions, and both error types were common in RoboTwin 2.0. These findings suggest that validating success checkers requires testing both incomplete executions and valid alternatives to expert demonstrations, and motivate more rigorous evaluation protocols for future benchmarks.
+id: simaudit
+short_title: SimAudit
+category: u_verification
+summary: Generates and executes targeted simulation probes to audit manipulation success checkers, distinguishing incomplete actions accepted as success from valid alternatives incorrectly rejected.
+scope: core
+dimensions:
+  code_role:
+  - verifier
+  representation:
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - execution
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - functional
+  delivery:
+  - unknown
+  domain:
+  - embodied
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.25179
+  provenance: https://arxiv.org/abs/2611.25179
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.25179
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

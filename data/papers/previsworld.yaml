@@ -1,0 +1,93 @@
+arxiv: '2612.02018'
+title: 'PrevisWorld: Benchmarking Agentic Video Creation through Multi-Level 3D Previsualization'
+authors:
+- Chenxing Jiang
+- Zihao Yang
+- Zhaohai Li
+- Xinyu Fang
+- Shifeng Liu
+- Songtao Jiang
+- Shuming Liu
+- Xin Zhou
+- Zongchuang Zhao
+- Zichao Nie
+- Sibo Song
+- Sirui Zhao
+- Bang Zhang
+- Yawen Zeng
+- Shaofeng Zhang
+- Dayiheng Liu
+- Fei Huang
+- Yu Cheng
+- Bo Zheng
+- Xiaoyong Zhu
+- Houwen Peng
+- Zhibo Yang
+published: '2026-12-01'
+updated: '2026-12-04'
+abstract: 'Modern video generators produce photorealistic imagery, but often struggle to maintain physical plausibility or follow precise directorial instructions for scene layout, trajectories, interactions, and camera staging. Agentic 3D previsualization bridges this gap by using code agents to construct executable Blender scenes and render proxy animations that guide downstream omni-reference video models. However, current agentic video pipelines combine multiple components, including the code agent, execution harness, proxy granularity, prompt engineering, and generative backend. Evaluating only the final videos makes it difficult to assess the contribution of each component or identify key bottlenecks. To disentangle this pipeline, we introduce PrevisWorld, a benchmark organized around three carefully designed proxy levels: spatial blockouts (L1), articulated actions (L2), and detailed part geometry (L3). The benchmark covers 205 tasks across text, image, and video inputs, varying proxy
+  detail while keeping each task''s creative goal fixed. This design supports a systematic evaluation of component capabilities and failure modes across proxy levels. We use an evidence-grounded evaluation protocol to track task requirements from upstream proxy correctness to downstream conditioning fidelity, perceptual realism, and end-to-end task fulfillment. Experiments with eight frontier code agents and six state-of-the-art omni-reference video models reveals how upstream 3D construction, cross-modal prompting, and downstream reference conditioning interact across proxy levels, providing clear design principles for controllable agentic video generation.'
+id: previsworld
+short_title: PrevisWorld
+category: g_previs
+summary: Benchmarks agentic video creation in which code agents build executable Blender previs at three proxy levels that condition video models, tracing each task requirement from proxy correctness to conditioning fidelity, realism and fulfillment.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - proxy
+  representation:
+  - scene_program
+  - proxy_video
+  dynamics:
+  - script
+  feedback:
+  - execution
+  interaction:
+  - offline
+  evaluation:
+  - visual
+  - functional
+  delivery:
+  - unknown
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.02018
+  provenance: https://arxiv.org/abs/2612.02018
+- kind: project
+  url: https://previsworld.github.io/
+  provenance: https://arxiv.org/abs/2612.02018
+- kind: code
+  url: https://github.com/PrevisWorld/PrevisWorld
+  provenance: https://arxiv.org/abs/2612.02018
+- kind: data
+  url: https://modelscope.cn/datasets/PrevisWorld/PrevisWorld
+  provenance: https://arxiv.org/abs/2612.02018
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.02018
+cross_categories:
+- g_rendering
+added: '2026-12-08'
+classic: true
+classic_note: Multi-level 3D previs benchmark that disentangles agentic video pipelines
+collections:
+- b_video
+benchmarks:
+- name: PrevisWorld
+  input: 205 tasks from text, image or video briefs at three proxy levels (blockout, articulated action, part geometry)
+  artifact: Executable Blender scene, rendered proxy animation and reference-conditioned video
+  checks: Evidence-grounded tracking from proxy correctness through conditioning fidelity and realism to task fulfillment
+  caveat: Video realism does not certify that the scene program is physically correct.
+  source: https://arxiv.org/abs/2612.02018
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Project page, repository and ModelScope dataset linked from the arXiv comments; the repository README states it contains task definitions and evaluators. A linked Hugging Face dataset could not be reached from this environment and is not listed. No code execution or independent reproduction.
+performance_note: ''

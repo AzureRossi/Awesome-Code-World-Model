@@ -1,0 +1,70 @@
+arxiv: '2612.11499'
+title: 'HoloCode: A Code-Centric Multi-Agent Framework for Image-to-3D Scene Generation'
+authors:
+- Hanlin Chen
+- Chung-Ching Lin
+- Yuyang Zhao
+- Dongyue Lu
+- Zhengyuan Yang
+- Xiaofei Wang
+- Kevin Lin
+- Zhendong Wang
+- Yu Yang
+- Lijuan Wang
+published: '2026-12-07'
+updated: '2026-12-07'
+abstract: Image-to-3D scene generation must recover both object geometry and plausible spatial relations. A common diffusion-based pipeline, exemplified by SAM 3D, generates each object separately and assembles the results. This preserves local details, but the lack of strong scene-level constraints often causes floating objects, interpenetrations, missing contacts, or implausible relative scales. Inspired by human designers who plan a layout before placing assets, we introduce HoloCode, a code-centric multi-agent framework. Given a single image and 2D localization cues, a vision-language model (VLM)-based Arranger Agent predicts executable Blender Python layout code with object identities and 3D transforms. A Modeler Agent binds each object to geometry through asset retrieval or image-to-3D object generation, and a Refiner Agent renders the scene and edits the code from visual feedback. The code representation exposes object names, positions, rotations, and scales, making generated scenes
+  editable and interpretable. We train the code-generating agents using Blender Python datasets built from SAGE and 3D-FRONT, then further optimize them with GRPO rewards for executability and spatial alignment. Experiments in in-domain and cross-domain settings show that HoloCode improves scene-level plausibility while preserving object fidelity. Project page is available at https://holocode3d.github.io/ .
+id: holocode
+short_title: HoloCode
+category: u_inverse
+summary: Predicts Blender Python layout code with object identities and 3D transforms from a single image, binds objects to retrieved or generated geometry, and refines the code from rendered feedback; agents are trained on SAGE/3D-FRONT-derived code with GRPO.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  - training
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  - physical
+  delivery:
+  - unknown
+  domain:
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.11499
+  provenance: https://arxiv.org/abs/2612.11499
+- kind: project
+  url: https://holocode3d.github.io/
+  provenance: https://arxiv.org/abs/2612.11499
+- kind: code
+  url: https://github.com/holocode3d/HoloCode
+  provenance: https://holocode3d.github.io/
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.11499
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Official project page stated in the abstract; repository with code, evaluation and reward scripts linked from the project page. No code execution or independent reproduction.
+performance_note: ''

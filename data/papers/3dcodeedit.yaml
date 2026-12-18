@@ -1,0 +1,72 @@
+arxiv: '2610.38231'
+title: '3DCodeEdit: Benchmarking Instruction-Guided 3D Program Editing'
+authors:
+- Binjie Wang
+- Xinran Zhao
+- Shoubin Yu
+- Xiang Li
+- Silong Yong
+- Chenyang Yang
+- Tianyu Chen
+- Ruofei Du
+- He He
+- Chen Zhao
+- Tongshuang Wu
+published: '2026-10-28'
+updated: '2026-10-28'
+abstract: Language models increasingly create 3D content through code, with practical workflows often relying on editing existing programs rather than regenerating them, for speed and precise control. Such edits require understanding what a program builds and foreseeing how a change reshapes it, yet prior benchmarks mostly evaluate generation or simple edits against a reference. In this paper, we introduce 3DCodeEdit, a benchmark of 2,592 instruction-guided editing tasks over 108 Blender programs that construct objects entirely in code. Its edits range from parameter to structural changes, style redesign, and scene composition, and are judged from renders against human-reviewed checklists. Across 17 models, the average success rate is only 37%, and even the strongest models complete fewer than 60% of structural and style edits. As models become more capable, their failures shift to geometric foresight, where the code runs but builds the wrong shape. We therefore study whether multi-turn
+  feedback can compensate for this missing foresight. Feedback from a separate reviewer model that describes how the renders differ from the request helps most, more than maximum reasoning effort or an agent harness, and can let a 27B model surpass the single-shot rate of a 2.8T-parameter model.
+id: 3dcodeedit
+short_title: 3DCodeEdit
+category: g_scene
+summary: Benchmarks 2,592 instruction-guided edits over 108 Blender programs, including parameter changes, structural edits, style redesign and scene composition.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  - functional
+  delivery:
+  - unknown
+  domain:
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.38231
+  provenance: https://arxiv.org/abs/2610.38231
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.38231
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_creation
+benchmarks:
+- name: 3DCodeEdit
+  input: 2,592 editing instructions over 108 Blender programs
+  artifact: Revised executable Blender programs
+  checks: Parameter, structural, style and composition edits
+  caveat: Object-editing tasks do not establish open-ended interactive-world quality.
+  source: https://arxiv.org/abs/2610.38231
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

@@ -1,0 +1,83 @@
+arxiv: '2610.03715'
+title: '4DCodeBench: Benchmarking Agents on Inverse Graphics of Dynamic Scenes'
+authors:
+- Ruihong Shen
+- Žiga Kovačič
+- Peter Kulits
+- Xingrui Wang
+- Zizhang Li
+- Joshua B. Tenenbaum
+- Alan Yuille
+- Jieneng Chen
+- Jiajun Wu
+published: '2026-10-02'
+updated: '2026-10-02'
+abstract: We introduce 4DCodeBench, a benchmark for 4D inverse graphics through code generation, in which agents reconstruct dynamic scenes from video as executable graphics programs. To accomplish this, agents must translate visual observations into compact representations of scene structure and dynamics, by implementing abstractions such as physical simulations to reproduce complex behavior. To evaluate this capability, we curate a set of real-world videos and construct synthetic scenes spanning diverse physical phenomena, including deformation, fluid flow, and fracture. We perform extensive benchmarking of frontier models, finding that strong static reconstruction capabilities do not yet translate into reliable reconstruction of complex dynamics. 4DCodeBench provides a testbed for tracking progress toward agents that can interpret the dynamics of the world through code. Our benchmark is available at https://github.com/4DCodeBench/4DCodeBench
+id: 4dcodebench
+short_title: 4DCodeBench
+category: u_inverse
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - hypothesis
+  representation:
+  - scene_program
+  - physics_program
+  dynamics:
+  - hybrid
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  - offline
+  evaluation:
+  - visual
+  - physical
+  domain:
+  - physical
+  delivery:
+  - unknown
+summary: 200 real and synthetic videos test dynamic inverse graphics through executable programs. Separate geometry and motion metrics expose failures that a convincing static reconstruction can hide.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.03715
+  provenance: https://arxiv.org/abs/2610.03715
+- kind: code
+  url: https://github.com/4DCodeBench/4DCodeBench
+  provenance: https://github.com/4DCodeBench/4DCodeBench
+- kind: project
+  url: https://4dcodebench.com/
+  provenance: https://github.com/4DCodeBench/4DCodeBench
+- kind: data
+  url: https://huggingface.co/datasets/4DCodeBench/Dataset-Real-World
+  provenance: https://github.com/4DCodeBench/4DCodeBench
+- kind: data
+  url: https://huggingface.co/datasets/4DCodeBench/Dataset-Synthetic
+  provenance: https://github.com/4DCodeBench/4DCodeBench
+verification:
+  status: verified
+  basis: official_project
+  checked: '2026-10-21'
+  source: https://github.com/4DCodeBench/4DCodeBench
+cross_categories: []
+added: '2026-10-21'
+classic: false
+classic_note: ''
+collections:
+- b_reconstruction
+benchmarks:
+- name: 4DCodeBench
+  input: 100 real + 100 synthetic videos
+  artifact: Executable dynamic graphics program
+  checks: Appearance, 2D/3D geometry and motion; synthetic reference-world comparisons
+  caveat: Matching observed dynamics does not uniquely identify the governing mechanism.
+  source: https://github.com/4DCodeBench/4DCodeBench
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+performance_note: ''

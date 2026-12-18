@@ -1,0 +1,85 @@
+id: physhow
+arxiv: '2612.17324'
+title: 'PhysHow: Grounding Procedural Knowledge into Physical Experience'
+authors:
+- Jieneng Chen
+- Ruihong Shen
+- Chengxin Qian
+- Evans Han
+- Haowen Zhou
+- Sean Wu
+- Joshua B. Tenenbaum
+- Zhanpeng He
+- James Zou
+- Jiajun Wu
+published: '2026-12-10'
+updated: '2026-12-10'
+abstract: 'Coding agents improve quickly because every software task can be checked by running its tests. Physical procedures, however, have no such check. Over 200,000 online guides tell a person to "rinse the test tube," but not that water enters only beneath the running spout or that a filled tube spills when tilted, details a robot can learn only by trying. We present PhysHow, which grounds written procedures into simulation environments where such details become physical experience. From a guide, a coding agent writes the scene, subgoals with safety constraints, and physical interaction rules, and revises them from simulation diagnostics until the environment passes a physical fail-to-pass check. The goal must stay unmet when the robot stays still, and a closed-loop expert must reach it in every sampled scene, so environments are verified without human inspection. PhysHow achieves over 90% physical validity and produces PhysHow-Studio, a collection of 500 environments. Frontier agentic
+  policies achieve at most 28.9% success on the evaluation set, revealing their limited ability to handle the diverse physical tasks. Practice in PhysHow-Studio raises average success across two models on unseen tasks from 25.0% to 37.5%, while expert demonstrations improve a $π_{0.5}$ policy from 0% to 14.5% without human teleoperation. Surprisingly, PhysHow-derived experience also improves real-world robot execution without live human guidance: on tube insertion, two agentic models each succeed in all five trials, compared with three of five for a human-guided baseline, while more than halving mean trial duration. PhysHow paves a way for robots to turn written procedures into physical experience at scale.'
+short_title: PhysHow
+category: g_learning
+scope: core
+dimensions:
+  code_role:
+  - environment
+  - transition
+  - verifier
+  representation:
+  - state_program
+  - physics_program
+  dynamics:
+  - hybrid
+  feedback:
+  - execution
+  - physical
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - functional
+  - physical
+  domain:
+  - embodied
+  delivery:
+  - unknown
+summary: A coding agent turns written procedures into physical environments, transition rules, goals, constraints and expert policies. On sampled scenes, doing nothing must fail and a closed-loop expert must succeed before the environment is accepted.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.17324
+  provenance: https://arxiv.org/abs/2612.17324
+- kind: project
+  url: https://physhow.github.io/
+  provenance: https://arxiv.org/abs/2612.17324
+- kind: code
+  url: https://github.com/PhysHow/PhysHow
+  provenance: https://physhow.github.io/
+- kind: data
+  url: https://huggingface.co/datasets/PhysHow/PhysHow-Studio
+  provenance: https://physhow.github.io/
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.17324
+  reading_scope: Abstract and selected passages in v1, §§3.2–3.3 and 4.2 on validation and evaluation.
+cross_categories: []
+added: '2026-12-16'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+- d_corpora
+benchmarks:
+- name: PhysHow-Studio
+  input: Written manipulation procedures instantiated as simulated scenes with goals and constraints
+  artifact: Agent actions and the resulting physical trajectories
+  checks: Check initial failure without action and expert success on five scene samples, then measure subgoal and full-task success for evaluated policies.
+  caveat: The paper reports 500 environments and evaluates frontier policies on a 30-task subset.
+  source: https://arxiv.org/abs/2612.17324
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-16'
+resources_note: The project links the environment suite and the generation and evaluation tools. The full suite and the policy evaluation subset have different sizes.
+performance_note: ''
