@@ -349,6 +349,7 @@ def test_phase2_reading_paths_datasets_and_stars(server_url, built_site):
     first, second = payload['papers'][:2]
     first['github_stars'] = [{'repository':'org/one','url':'https://github.com/org/one','stars':0}]
     second['github_stars'] = [{'repository':'org/two','url':'https://github.com/org/two','stars':42}]
+    second['publication']={'venue':'Example Venue','badges':[]}
     with sync_playwright() as p:
         browser=p.chromium.launch()
         page=browser.new_page(viewport={'width':1440,'height':1000})
@@ -369,11 +370,13 @@ def test_phase2_reading_paths_datasets_and_stars(server_url, built_site):
         expect(page.locator('.paper-card').first).to_have_attribute('data-paper',second['id'])
         expect(page.locator('.paper-card').nth(1)).to_have_attribute('data-paper',first['id'])
         expect(page.locator('.paper-card').first.locator('.star-badge')).to_have_text('★ 42')
+        expect(page.locator('.paper-card').first.locator('.impact-badge').filter(has_text='Example Venue')).to_be_visible()
         page.locator('[data-command="public_data"][data-value="yes"]').click()
         expected={x['id'] for x in PAPERS if any(d['access']=='public' for d in x.get('datasets',[]))}
         assert set(page.locator('.paper-card').evaluate_all('els=>els.map(e=>e.dataset.paper)'))==expected
         page.locator('[data-view="datasets"]').click()
         assert set(page.locator('[data-dataset]').evaluate_all('els=>els.map(e=>e.dataset.dataset)'))==expected
+        assert {x.lower() for x in page.locator('.dataset-table tbody .dataset-access').all_text_contents()}=={'public'}
         page.locator('[data-dataset]').first.locator('[data-detail]').click()
         expect(page.locator('.detail-datasets')).to_be_visible()
         page.keyboard.press('Escape')

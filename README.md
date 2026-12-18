@@ -1113,6 +1113,7 @@ Is code the environment being predicted rather than a physical world representat
 
 [2026-02] ✅ [SWE-World: Building Software Engineering Agents in Docker-Free Environments](https://arxiv.org/abs/2602.03419) · [Code](https://github.com/RUCAIBox/SWE-World)
 
+<a id="a-streaming"></a>
 <a id="a-representation"></a>
 
 ### 💬 Alternative representations & decoder components

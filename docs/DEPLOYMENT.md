@@ -16,7 +16,7 @@ python -m http.server 8000 --directory dist
 
 1. 在 GitHub 仓库 Settings → Pages → Build and deployment 选择 **GitHub Actions**。
 2. main 分支更新时或手动执行 Publish research website 工作流。
-3. 工作流按 github.repository 生成正确的网站链接，仅提交 README.md 和 docs/BENCHMARKS.md 的生成变动，然后部署 dist/。发布构建使用 --github-stars 和 GitHub Actions token 批量读取仓库 Star 数，数据只写入 dist/。
+3. 工作流按 github.repository 生成正确的网站链接，仅提交 README.md 和 docs/BENCHMARKS.md 的生成变动，然后部署 dist/。发布构建使用 --github-stars 批量读取仓库 Star 数，数据只写入 dist/。默认使用 GitHub Actions token；如需访问更多公开仓库，可选配置只读 STAR_GITHUB_TOKEN Secret。
 4. 本地构建默认读取 data/site.json 的 repository；--repository OWNER/REPO 可覆盖。
 
 ## 持续维护

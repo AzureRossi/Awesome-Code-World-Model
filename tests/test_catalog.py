@@ -94,3 +94,10 @@ def test_each_category_has_a_representative(catalog_data):
     catalog, taxonomy = catalog_data
     for category in taxonomy['categories']:
         assert any(p['category']==category['id'] and p['classic'] for p in catalog['papers']), category['id']
+
+
+def test_documented_streaming_requires_its_index(catalog_data):
+    catalog, taxonomy = copy.deepcopy(catalog_data)
+    paper = next(p for p in catalog['papers'] if p['id']=='h3-streaming-vae')
+    paper['collections'].remove('d_streaming')
+    assert any(e.code=='delivery' and e.file.endswith('h3-streaming-vae.yaml') for e in validate_catalog(catalog,taxonomy))

@@ -135,6 +135,8 @@ def validate_catalog(catalog, taxonomy, allow_draft=False):
         check(not p['arxiv'] or p['date_basis'] == 'arxiv_first_submission', 'date_basis', 'date', 'arXiv requires first-submission date basis')
         check(bool(p['summary'].strip()), 'summary', 'empty', 'Summary must contain text')
         check(set(p['collections']) <= set(collections), 'collections', 'taxonomy', 'Unknown collection')
+        delivery = {'streaming', 'world_streaming'} & set(p.get('model', {}).get('inference_acceleration', {}).get('techniques', []))
+        check(not delivery or 'd_streaming' in p['collections'], 'collections', 'delivery', 'Documented streaming delivery requires d_streaming')
         indexed = any(collections[c]['section'] == 'benchmarks' for c in p['collections'] if c in collections)
         check(indexed == bool(p['benchmarks']), 'benchmarks', 'benchmark', 'Benchmark protocols and index disagree')
         check(not p['benchmark_paper'] or bool(p['benchmarks']), 'benchmark_paper', 'benchmark', 'Benchmark paper requires a protocol')

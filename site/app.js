@@ -52,6 +52,7 @@
       if (!match) { free.push(unquote(token.raw)); continue; }
       let key = match[1].toLowerCase(), value = unquote(match[2]).toLowerCase();
       if (key === 'category') key = 'cat';
+      if (key === 'scope' && value === 'peripheral') value='adjacent';
       if (key === 'cat' && value === 'a_streaming') { key='collection'; value='d_streaming'; }
       if (key === 'dim') {
         const parts = value.match(/^([a-z_]+)[=:](.+)$/);
@@ -63,7 +64,7 @@
       else if (key === 'track') { value = aliases[value] || value; valid = taxonomy.tracks.some(t => t.id === value); }
       else if (key === 'cat') { field = 'category'; valid = allowed.cat.some(c => c.value === value); }
       else if (key === 'resource') { field = 'tag'; valid = allowed.resource.some(c => c.value === value); }
-      else if (allowed[key] && key !== 'dim') valid = allowed[key].some(c => c.value === value);
+      else if (Array.isArray(allowed[key]) && key !== 'dim') valid = allowed[key].some(c => c.value === value);
       if (!valid) errors.push(`Unknown filter: ${token.raw}. Use the suggestions or Query syntax.`);
       else { state[field] = value; tokens.push({...token, field, value}); }
     }
@@ -101,7 +102,7 @@
       const key = match[1] === 'category' ? 'cat' : match[1];
       const direct = taxonomy.dimensions.find(d => d.id === key);
       const list = direct ? Object.entries(direct.values).map(([value,label]) => ({value,label})) : options[key];
-      if (list) items = list.filter(item => item.value.startsWith(match[2]) || item.label.toLowerCase().includes(match[2])).map(item => ({text:`${key}:${item.value}`, label:item.label}));
+      if (Array.isArray(list)) items = list.filter(item => item.value.startsWith(match[2]) || item.label.toLowerCase().includes(match[2])).map(item => ({text:`${key}:${item.value}`, label:item.label}));
     } else if (fragment && /^[a-z_]+$/.test(fragment)) {
       items = Object.keys(options).filter(key => key.startsWith(fragment)).map(key => ({text:`${key}:`, label:`Filter by ${key}`}));
     }
@@ -253,11 +254,9 @@
   function trackName(p) { return p.track==='generation'?'GENERATION':p.track==='understanding'?'UNDERSTANDING':'RELATED'; }
   function badge(p) {return `<span class="track-label ${esc(p.track)}">${trackName(p)}</span>`;}
   function icon(kind) {return `<svg class="status-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="${{available:'m5 12 4 4L19 6',not_found:'m6 6 12 12M6 18 18 6',classic:'m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z'}[kind]}"/></svg>`;}
-  function resourceBadge(p) {return `<span class="resource-badge ${p.resource_status.status}" title="${esc(p.resource_status.basis)}">${icon(p.resource_status.status)} ${p.resource_status.status==='available'?'Public resources':'Resources not found'}</span>${p.classic?`<span class="classic-badge" title="${esc(p.classic_note)}">${icon('classic')} Representative</span>`:''}`;}
   function resourceLabel(r) {if(r.kind==='paper' && /^https:\/\/(www\.)?arxiv\.org\//.test(r.url)) return 'arXiv'; return {paper:'Paper',code:'Code',project:'Project',data:'Data',weights:'Weights'}[r.kind]||r.kind;}
-  function links(p, all=false, cardLinks=false) {
-    const ordered=cardLinks?query.cardResources(p):p.resources;
-    const list = all?ordered:ordered.slice(0,cardLinks?4:2);
+  function links(p, all=false) {
+    const list = all?p.resources:p.resources.slice(0,2);
     return list.map(r=>`<a href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(resourceLabel(r))} for ${esc(p.short_title)} (opens in a new tab)">${esc(resourceLabel(r))} <span aria-hidden="true">↗</span></a>`).join('');
   }
   function compareButton(p) {return `<button class="compare-toggle" data-compare="${esc(p.id)}" aria-pressed="${selected.has(p.id)}" aria-label="${selected.has(p.id)?'Remove':'Add'} ${esc(p.short_title)} ${selected.has(p.id)?'from':'to'} comparison">${selected.has(p.id)?'✓ Selected':'+ Compare'}</button>`;}
@@ -285,7 +284,7 @@
     $('#copy-citation').onclick=()=>copy(bibtex(p));
     const anchor=$('#detail-content .dimensions-grid');
     if (p.publication?.venue || p.github_stars?.length || p.publication?.badges?.length)
-      anchor.insertAdjacentHTML('beforebegin',`<div class="world-resources"><span>${esc(p.publication?.venue||'')}</span>${impactBadges(p,true)}</div>`);
+      anchor.insertAdjacentHTML('beforebegin',`<div class="world-resources">${impactBadges(p,true)}</div>`);
     if (p.datasets?.length) anchor.insertAdjacentHTML('beforebegin',`<section class="detail-datasets"><h3>Datasets</h3>${p.datasets.map(d=>`<p><strong>${esc(d.name)}</strong> · <span class="dataset-access ${esc(d.access)}">${esc(d.access)}</span> · ${esc(d.origin)}${d.scale?' · '+esc(d.scale):''}${d.url?` · <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Data ↗</a>`:''}</p>`).join('')}</section>`);
     if (p.model?.inference_acceleration) {
       const info=p.model.inference_acceleration;
@@ -334,8 +333,11 @@
   function impactBadges(p, all=false) {
     const stars = p.github_stars || [];
     const visible = all ? stars : stars.slice(0,1);
+    const badges = p.publication?.badges || [];
+    const venue = p.publication?.venue;
+    const venueLabel = venue && !badges.some(b=>b.label.toLowerCase().includes(venue.toLowerCase())) ? `<span class="impact-badge">${esc(venue)}</span>` : '';
     return visible.map(r=>`<a class="impact-badge star-badge" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(r.repository)}: ${r.stars.toLocaleString()} GitHub stars">★ ${r.stars.toLocaleString()}${all?' · '+esc(r.repository):''}</a>`).join('')
-      + (p.publication?.badges || []).map(b=>`<a class="impact-badge" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.label)}</a>`).join('');
+      + venueLabel + badges.map(b=>`<a class="impact-badge" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.label)}</a>`).join('');
   }
 
   function datasetLabel(d) {
@@ -343,16 +345,15 @@
   }
 
   function datasetTable(items) {
-    return `<div class="table-scroll" tabindex="0" aria-label="Dataset comparison"><table class="dataset-table"><thead><tr><th>Dataset / record</th><th>Origin</th><th>Access</th><th>Scale</th><th>Source</th></tr></thead><tbody>${items.flatMap(p=>query.datasetRows(p).map(d=>`<tr data-dataset="${esc(p.id)}"><td><button class="matrix-title" data-detail="${esc(p.id)}">${esc(d.name)}</button><p class="muted">${esc(p.short_title)}</p>${compareButton(p)}</td><td>${esc(d.origin)}</td><td><span class="dataset-access ${esc(d.access)}">${esc(d.access==='unknown'?'Unconfirmed':d.access)}</span></td><td>${esc(d.scale||'Not recorded')}</td><td>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Data ↗</a>`:`<a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Paper ↗</a>`}</td></tr>`)).join('')}</tbody></table></div>`;
+    return `<div class="table-scroll" tabindex="0" aria-label="Dataset comparison"><table class="dataset-table"><thead><tr><th>Dataset / record</th><th>Origin</th><th>Access</th><th>Scale</th><th>Source</th></tr></thead><tbody>${items.flatMap(p=>query.datasetRows(p).filter(d=>state.public_data!=='yes'||d.access==='public').map(d=>`<tr data-dataset="${esc(p.id)}"><td><button class="matrix-title" data-detail="${esc(p.id)}">${esc(d.name)}</button><p class="muted">${esc(p.short_title)}</p>${compareButton(p)}</td><td>${esc(d.origin)}</td><td><span class="dataset-access ${esc(d.access)}">${esc(d.access==='unknown'?'Unconfirmed':d.access)}</span></td><td>${esc(d.scale||'Not recorded')}</td><td>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Data ↗</a>`:`<a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Paper ↗</a>`}</td></tr>`)).join('')}</tbody></table></div>`;
   }
 
   function worldCard(p) {
     const primary = p.resources.find(r=>r.kind==='paper') || p.resources[0];
     const resources = query.cardResources(p);
-    const hasCode=p.resources.some(r=>r.kind==='code');
     const signature = (key,value,label=value) => `<button data-signature="${esc(key)}" data-value="${esc(value)}" aria-pressed="${state[key]===value}" aria-label="Filter ${esc(dim(key).name)}: ${esc(dim(key).values[value])}">${esc(label)}</button>`;
     return `<article class="paper-card${p.classic?' is-classic':''}" data-paper="${esc(p.id)}" data-track="${esc(p.track)}" data-month="${p.published?p.published.slice(0,7):'unknown'}">
-      <div class="record-topline"><div class="record-flags"><span class="track-label ${esc(p.track)}">${esc(trackName(p))}</span><span class="scope-badge" title="Collection scope">${esc(taxonomy.scopes[p.scope])}</span>${p.classic?`<span class="classic-badge" title="${esc(p.classic_note)}">★ Representative</span>`:''}<span class="code-status ${hasCode?'has-code':'no-code'}" data-code-status="${hasCode?'available':'not_found'}" title="${hasCode?'Public code link indexed; license has not been verified.':'No public code link recorded. Other resources may be available.'}">${hasCode?'Code available':'No code link'}</span></div><time${p.published?` datetime="${esc(p.published)}"`:''}>${esc(p.published||'Date TBC')}</time></div>
+      <div class="record-topline"><div class="record-flags"><span class="track-label ${esc(p.track)}">${esc(trackName(p))}</span><span class="scope-badge" title="Collection scope">${esc(taxonomy.scopes[p.scope])}</span>${p.classic?`<span class="classic-badge" title="${esc(p.classic_note)}">★ Representative</span>`:''}</div><time${p.published?` datetime="${esc(p.published)}"`:''}>${esc(p.published||'Date TBC')}</time></div>
       <div class="world-heading"><div class="world-heading-line"><h3><a href="${esc(primary.url)}" target="_blank" rel="noopener noreferrer">${highlighted(p.title)}</a></h3></div></div>
       <p class="paper-summary">${highlighted(p.summary)}</p>
       ${p.datasets?.length?`<div class="dataset-summary">${p.datasets.map(d=>`<span class="dataset-line">${esc(datasetLabel(d))}</span>`).join('')}</div>`:''}

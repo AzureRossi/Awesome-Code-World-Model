@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 
 def repositories(paper):
     urls = [r['url'] for r in paper['resources']]
+    urls.extend(d['url'] for d in paper.get('datasets', []) if d.get('url'))
     result = set()
     for url in urls:
         parsed = urlsplit(url)
@@ -27,7 +28,7 @@ def fetch_stars(papers, token):
         return {}
     aliases = [f'r{i}' for i in range(len(repos))]
     fields = [f'{alias}:repository(owner:{json.dumps(owner)},name:{json.dumps(name)})'
-              '{nameWithOwner url stargazerCount}' for alias, (owner, name) in zip(aliases, repos)]
+              '{nameWithOwner url stargazerCount isPrivate}' for alias, (owner, name) in zip(aliases, repos)]
     request = Request('https://api.github.com/graphql',
                       data=json.dumps({'query':'query { '+' '.join(fields)+' }'}).encode(),
                       headers={'Authorization':'Bearer '+token, 'Content-Type':'application/json',
@@ -41,7 +42,7 @@ def fetch_stars(papers, token):
     result = {}
     for alias, repo in zip(aliases, repos):
         row = data.get(alias)
-        if row is not None:
+        if row is not None and not row['isPrivate']:
             result[repo] = {'repository':row['nameWithOwner'], 'url':row['url'], 'stars':row['stargazerCount']}
     print(f'GitHub stars: {len(result)}/{len(repos)} repositories resolved.', file=sys.stderr)
     return result

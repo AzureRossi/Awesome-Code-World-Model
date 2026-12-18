@@ -142,3 +142,11 @@ test('phase 2 optional filters and old delivery/category links remain queryable'
   assert.equal(query.publicData(papers.find(p=>p.id==='3dcodeverse')),true);
   assert.equal(query.publicData(papers.find(p=>p.id==='worldrender')),false);
 });
+
+
+test('prototype names in query input return a normal validation error', () => {
+  for (const text of ['constructor:yes','__proto__:yes','toString:no']) {
+    assert.equal(parse(text).errors.length,1);
+    assert.deepEqual(query.complete(text,text.length,taxonomy,papers).items,[]);
+  }
+});

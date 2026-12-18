@@ -23,7 +23,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Build website with repository stars
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.STAR_GITHUB_TOKEN || github.token }}
         run: python scripts/build.py --out dist --repository "$GITHUB_REPOSITORY" --github-stars
       - name: Commit generated documents only
         run: |
