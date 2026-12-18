@@ -1,0 +1,6 @@
+{%- macro entry(p, recent=false, star=true, update_date=none) -%}
+{%- set stamp = update_date if recent and update_date else (p.published if recent else p.published[:7]) if p.published else 'Date TBC' -%}
+{%- set primary = p.resources|selectattr('kind', 'equalto', 'paper')|first|default({'url': p.verification.source}) -%}
+{%- set classic = p.classic and star and not recent -%}
+{{ '**' if classic else '' }}[{{ stamp }}] {{ '✅' if p.resource_status.status == 'available' else '❌' }} {% if classic %}🌟 ({{ p.classic_note }}) {% endif %}[{{ p.title|replace('[','\\[')|replace(']','\\]') }}]({{ primary.url }}){% if not recent %}{% for r in p.resources if r.kind != 'paper' and r.url != primary.url %} · [{{ r.kind|title }}]({{ r.url }}){% endfor %}{% endif %}{{ '**' if classic else '' }}
+{%- endmacro -%}

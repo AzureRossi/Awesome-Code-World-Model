@@ -1,13 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Find executable worlds. Search and compare code world models, world programs, physical reasoning and simulation research.">
 <meta name="theme-color" content="#0f183d">
 <title>Awesome Code World Model · Papers & projects</title>
 <link rel="icon" href="icon.svg">
-<script src="theme.js"></script>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="home.css">
 <script src="catalog.js" defer></script><script src="app.js" defer></script>
 </head>
 <body class="command-home">
@@ -65,7 +64,7 @@
 <div id="browse-tags" class="tag-cloud" role="group" aria-label="Browse papers by tag"></div>
 <div id="direction-topics" class="direction-topics tag-cloud" role="group" aria-label="Research subcategories" hidden></div>
 </div>
-<div class="quick-category"><label for="quick-category">Category</label><select id="quick-category" data-facet="cat"><option value="all">All categories</option>{{CATEGORIES}}</select></div>
+<div class="quick-category"><label for="quick-category">Category</label><select id="quick-category" data-facet="cat"><option value="all">All categories</option>{% for c in taxonomy.categories %}<option value="{{ c.id }}">{{ c.name|e }}</option>{% endfor %}</select></div>
 </div>
 </div>
 </section>
@@ -78,11 +77,11 @@
 <div id="active-filters" class="command-active"></div>
 <div id="result-context" class="result-context" hidden></div>
 <div id="paper-list"><p class="loading">Reading the research index...</p></div>
-<noscript><p>Search needs JavaScript. Read the <a href="readme.html">complete static collection</a> or download <a href="papers.csv">CSV</a>.</p></noscript>
+<noscript><p>Search needs JavaScript. Read the <a href="readme.html">complete static collection</a> or download <a href="papers.json">JSON</a>.</p></noscript>
 <aside class="index-end" aria-label="Contribute to the collection"><div><h2>Missing a paper?</h2><p>The list grows through community pull requests. Suggest an addition, or star the repository to follow new releases.</p></div><div class="index-end-actions"><a class="index-end-primary" href="contributing.html">Suggest a paper</a><a id="github-end-link" class="index-end-secondary" href="{{GITHUB}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9Z"/></svg>Star on GitHub</a></div></aside>
 </section></div>
 </main>
-<footer class="command-footer"><div class="command-footer-inner"><div class="footer-brand"><img src="icon.svg" width="22" height="22" alt=""><span>Awesome Code World Model</span><span id="checked-date"></span></div><nav aria-label="More resources"><a href="taxonomy.html">Taxonomy</a><a href="research.html">Research notes</a><a href="contributing.html">Contribute</a><a id="github-link" href="{{GITHUB}}">GitHub</a><a href="papers.bib" download>BibTeX</a><a href="papers.csv" download>CSV</a></nav></div></footer>
+<footer class="command-footer"><div class="command-footer-inner"><div class="footer-brand"><img src="icon.svg" width="22" height="22" alt=""><span>Awesome Code World Model</span><span id="checked-date"></span></div><nav aria-label="More resources"><a href="taxonomy.html">Taxonomy</a><a href="research.html">Research notes</a><a href="contributing.html">Contribute</a><a id="github-link" href="{{GITHUB}}">GitHub</a><a href="#" id="export-bib" download>BibTeX</a><a href="#" id="export-csv" download>CSV</a></nav></div></footer>
 <dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title"><div class="dialog-top"><div><span class="eyebrow">ADVANCED FILTERS</span><h2 id="filter-title">Filter the collection</h2></div><button class="close-dialog" aria-label="Close filters">&times;</button></div>
 <p class="filter-intro">Every selection becomes a command in the search bar.</p>
 <div id="home-facets" class="home-facets"></div>

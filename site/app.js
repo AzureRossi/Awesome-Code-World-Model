@@ -26,6 +26,8 @@
       collection: [...taxonomy.collection_sections, ...taxonomy.collections].map(c => ({value:c.id, label:c.name})),
       month: [...new Set(papers.filter(p => p.published).map(p => p.published.slice(0,7)))].sort().reverse().map(value => ({value,label:value})).concat({value:'unknown',label:'Date unconfirmed'}),
       code: [{value:'yes',label:'Code resource available'}, {value:'no',label:'No code resource found'}],
+      data: [{value:'yes',label:'Data resource available'}, {value:'no',label:'No data resource found'}],
+      weights: [{value:'yes',label:'Weights available'}, {value:'no',label:'No weights found'}],
       classic: [{value:'yes',label:'Representative works'}, {value:'no',label:'Other works'}],
       resource: [{value:'available',label:'Any public resource'}, {value:'not_found',label:'No public resources found'}],
       sort: [{value:'newest',label:'Newest first'}, {value:'oldest',label:'Oldest first'}, {value:'title',label:'Title A-Z'}]
@@ -34,7 +36,7 @@
 
   function parse(text, taxonomy, papers) {
     const allowed = fields(taxonomy, papers);
-    const state = {q:'', arxiv:'all', track:'all', category:'all', scope:'all', collection:'all', month:'all', code:'all', classic:'all', tag:'all', sort:'newest'};
+    const state = {q:'', arxiv:'all', track:'all', category:'all', scope:'all', collection:'all', month:'all', code:'all', data:'all', weights:'all', classic:'all', tag:'all', sort:'newest'};
     taxonomy.dimensions.forEach(d => { state[d.id] = 'all'; });
     const errors = [], tokens = [], free = [];
     for (const token of tokenize(text)) {
@@ -105,7 +107,7 @@
 
   function fromParams(params, taxonomy, papers) {
     let query = params.get('q') || '';
-    for (const key of ['arxiv','track','category','cat','scope','collection','month','code','classic','sort',...taxonomy.dimensions.map(d => d.id)]) {
+    for (const key of ['arxiv','track','category','cat','scope','collection','month','code','data','weights','classic','sort',...taxonomy.dimensions.map(d => d.id)]) {
       if (params.has(key)) query = set(query, key === 'category' ? 'cat' : key, params.get(key), taxonomy, papers);
     }
     const tag = params.get('tag');
@@ -114,7 +116,37 @@
     if (tag === 'available' || tag === 'not_found') query = set(query,'resource',tag,taxonomy,papers);
     return query;
   }
-  return {parse, set, complete, fields, fromParams, tokenize};
+  function bibtex(p) {
+    const tex=s=>String(s).replace(/[\\{}%&#_$]/g,c=>({'\\':'\\textbackslash{}','{':'\\{','}':'\\}','%':'\\%','&':'\\&','#':'\\#','_':'\\_','$':'\\$'}[c]));
+    const r=p.resources.find(r=>r.kind==='paper')||p.resources[0];
+    return `@misc{${p.id.replace(/-/g,'')},\n  title = {${tex(p.title)}},\n${p.authors.length?`  author = {${p.authors.map(tex).join(' and ')}},\n`:''}${p.published?`  year = {${p.published.slice(0,4)}},\n`:''}${p.arxiv?`  eprint = {${p.arxiv}},\n  archivePrefix = {arXiv},\n`:''}  url = {${tex(r.url)}}\n}`;
+  }
+
+  function cardResources(p) {
+    const kinds = ['paper','code','data','weights','project','demo'];
+    return [...p.resources].sort((a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind));
+  }
+
+  function csvCell(value) {
+    const text = String(value ?? '');
+    const safe = /^[=+\-@\t\r\n]/.test(text) ? "'" + text : text;
+    return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g,'""') + '"' : safe;
+  }
+
+  function csv(papers, taxonomy) {
+    const dimensions = taxonomy.dimensions.map(d=>d.id);
+    const header = ['id','title','published','date_basis','type','track','category','scope','collections','benchmark_names','benchmark_protocols',...dimensions,'source','summary'];
+    const rows = papers.map(p=>({
+      ...p,
+      collections:p.collections.join('; '),
+      benchmark_names:p.benchmarks.map(b=>b.name).join('; '),
+      benchmark_protocols:p.benchmarks.length?JSON.stringify(p.benchmarks):'',
+      ...Object.fromEntries(dimensions.map(d=>[d,p.dimensions[d].join('; ')])),
+      source:p.verification.source
+    }));
+    return [header,...rows.map(row=>header.map(key=>row[key]))].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+  }
+  return {parse, set, complete, fields, fromParams, tokenize, bibtex, csv, cardResources};
 });
 
 /* 数据来自统一目录；所有动态文本在插入 HTML 前转义。 */
@@ -133,7 +165,7 @@
   const inCollection = (p,id) => id==='all' || p.collections.includes(id) || p.collections.some(c=>collection(c).section===id);
   const labels = (p, id) => p.dimensions[id].map(v => dim(id).values[v]);
   const selected = new Set();
-  const defaults = {q:'', arxiv:'all', track:'all', category:'all', collection:'all', scope:'all', month:'all', tag:'all', code:'all', classic:'all', sort:'newest', view:'list', path:'all'};
+  const defaults = {q:'', arxiv:'all', track:'all', category:'all', collection:'all', scope:'all', month:'all', tag:'all', code:'all', data:'all', weights:'all', classic:'all', sort:'newest', view:'list', path:'all'};
   taxonomy.dimensions.forEach(d => { defaults[d.id] = 'all'; });
   let state = {...defaults};
   let toastTimer;
@@ -154,7 +186,7 @@
     }
     state = {...defaults};
     for (const key of Object.keys(defaults)) if (params.has(key)) state[key] = params.get(key);
-    const options = {track:['all',...taxonomy.tracks.map(t=>t.id)],category:['all',...taxonomy.categories.map(c=>c.id)],collection:['all',...taxonomy.collections.map(c=>c.id),...taxonomy.collection_sections.map(c=>c.id)],scope:['all',...Object.keys(taxonomy.scopes)],month:['all','unknown',...new Set(papers.filter(p=>p.published).map(p=>p.published.slice(0,7)))],tag:['all','classic','available','not_found'],code:['all','yes','no'],classic:['all','yes','no'],sort:['newest','oldest','title'],view:['list','categories','benchmarks','matrix','timeline'],path:['all',...taxonomy.reading_paths.map(p=>p.id)]};
+    const options = {track:['all',...taxonomy.tracks.map(t=>t.id)],category:['all',...taxonomy.categories.map(c=>c.id)],collection:['all',...taxonomy.collections.map(c=>c.id),...taxonomy.collection_sections.map(c=>c.id)],scope:['all',...Object.keys(taxonomy.scopes)],month:['all','unknown',...new Set(papers.filter(p=>p.published).map(p=>p.published.slice(0,7)))],tag:['all','classic','available','not_found'],code:['all','yes','no'],data:['all','yes','no'],weights:['all','yes','no'],classic:['all','yes','no'],sort:['newest','oldest','title'],view:['list','categories','benchmarks','matrix','timeline'],path:['all',...taxonomy.reading_paths.map(p=>p.id)]};
     taxonomy.dimensions.forEach(d => {options[d.id]=['all',...Object.keys(d.values)];});
     for (const [key, values] of Object.entries(options)) if (!values.includes(state[key])) state[key]=defaults[key];
   }
@@ -204,7 +236,7 @@
         inCollection(p,state.collection) &&
         (state.view!=='benchmarks'||p.benchmarks.length>0) &&
         (state.scope==='all'||p.scope===state.scope) &&
-        (state.code==='all'||p.resources.some(r=>r.kind==='code')===(state.code==='yes')) &&
+        ['code','data','weights'].every(kind=>state[kind]==='all'||p.resources.some(r=>r.kind===kind)===(state[kind]==='yes')) &&
         (state.classic==='all'||p.classic===(state.classic==='yes')) &&
         (state.tag==='all'||(state.tag==='classic'?p.classic:p.resource_status.status===state.tag)) &&
         (state.month==='all'||(p.published?p.published.slice(0,7):'unknown')===state.month) &&
@@ -227,8 +259,8 @@
   function resourceBadge(p) {return `<span class="resource-badge ${p.resource_status.status}" title="${esc(p.resource_status.basis)}">${icon(p.resource_status.status)} ${p.resource_status.status==='available'?'Public resources':'Resources not found'}</span>${p.classic?`<span class="classic-badge" title="${esc(p.classic_note)}">${icon('classic')} Representative</span>`:''}`;}
   function resourceLabel(r) {return {paper:'Paper',code:'Code',project:'Project',data:'Data',weights:'Weights'}[r.kind]||r.kind;}
   function links(p, all=false, cardLinks=false) {
-    const ordered=cardLinks?[...p.resources].sort((a,b)=>(a.kind==='paper'?0:a.kind==='code'?1:2)-(b.kind==='paper'?0:b.kind==='code'?1:2)):p.resources;
-    const list = all?ordered:ordered.slice(0,cardLinks?3:2);
+    const ordered=cardLinks?query.cardResources(p):p.resources;
+    const list = all?ordered:ordered.slice(0,cardLinks?4:2);
     return list.map(r=>`<a href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(resourceLabel(r))} for ${esc(p.short_title)} (opens in a new tab)">${esc(resourceLabel(r))} <span aria-hidden="true">↗</span></a>`).join('');
   }
   function compareButton(p) {return `<button class="compare-toggle" data-compare="${esc(p.id)}" aria-pressed="${selected.has(p.id)}" aria-label="${selected.has(p.id)?'Remove':'Add'} ${esc(p.short_title)} ${selected.has(p.id)?'from':'to'} comparison">${selected.has(p.id)?'✓ Selected':'+ Compare'}</button>`;}
@@ -284,11 +316,7 @@
     $('#compare-count').textContent=`${selected.size} / 4 selected`;
     $('#compare-open').disabled=selected.size<2;
   }
-  function bibtex(p) {
-    const tex=s=>String(s).replace(/[\\{}%&#_$]/g,c=>({'\\':'\\textbackslash{}','{':'\\{','}':'\\}','%':'\\%','&':'\\&','#':'\\#','_':'\\_','$':'\\$'}[c]));
-    const r=p.resources.find(r=>r.kind==='paper')||p.resources[0];
-    return `@misc{${p.id.replace(/-/g,'')},\n  title = {${tex(p.title)}},\n${p.authors.length?`  author = {${p.authors.map(tex).join(' and ')}},\n`:''}${p.published?`  year = {${p.published.slice(0,4)}},\n`:''}${p.arxiv?`  eprint = {${p.arxiv}},\n  archivePrefix = {arXiv},\n`:''}  url = {${tex(r.url)}}\n}`;
-  }
+  const bibtex = query.bibtex;
   function detail(id) {
     const p=byId.get(id);if(!p)return;
     $('#detail-content').innerHTML=`<div class="paper-meta">${badge(p)}<span>${esc(date(p))} · ${esc(p.type)}</span></div><h2 id="dialog-title">${esc(p.title)}</h2><p class="authors">${esc(p.authors.join(', ')||'See the official project for attribution.')}</p><div class="link-group">${links(p,true)}</div><h3>Why this work belongs here</h3><p class="detail-summary">${esc(p.summary)}</p><p class="muted">Primary: ${esc(cat(p.category).name)}${p.cross_categories.length?' · Also relevant to: '+p.cross_categories.map(c=>esc(cat(c).name)).join(', '):''}</p>${p.performance_note?`<p class="detail-note">${esc(p.performance_note)}</p>`:''}<dl class="dimensions-grid">${taxonomy.dimensions.map(d=>`<div><dt>${esc(d.name)}</dt><dd>${esc(labels(p,d.id).join(' · '))}</dd></div>`).join('')}</dl>${p.abstract?`<details><summary>Read the source abstract</summary><p class="abstract">${esc(p.abstract)}</p></details>`:''}<h3>Citation <button class="text-link" id="copy-citation">Copy BibTeX ↗</button></h3><pre class="bibtex" id="citation-text">${esc(bibtex(p))}</pre><p class="provenance">Source checked ${esc(p.verification.checked)} · ${p.verification.basis==='primary_abstract'?'arXiv metadata + abstract reviewed':'Official project reviewed'}. Classification is an editorial reading, not an independent reproduction. ${p.published?'Date = first arXiv submission.':'Publication date is unconfirmed; repository creation is not used as a publication date.'}<br><a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source: ${esc(p.verification.source)}</a><br>Resource links are distinguished by type. A linked project or repository does not certify a runnable or open-source release.</p>`;
@@ -335,7 +363,7 @@
   }
   function worldCard(p) {
     const primary = p.resources.find(r=>r.kind==='paper') || p.resources[0];
-    const resources = ['paper','project','code'].flatMap(kind=>p.resources.filter(r=>r.kind===kind));
+    const resources = query.cardResources(p).slice(0,4);
     const hasCode=p.resources.some(r=>r.kind==='code');
     const signature = (key,value,label=value) => `<button data-signature="${esc(key)}" data-value="${esc(value)}" aria-pressed="${state[key]===value}" aria-label="Filter ${esc(dim(key).name)}: ${esc(dim(key).values[value])}">${esc(label)}</button>`;
     return `<article class="paper-card${p.classic?' is-classic':''}" data-paper="${esc(p.id)}" data-track="${esc(p.track)}" data-month="${p.published?p.published.slice(0,7):'unknown'}">
@@ -480,10 +508,10 @@
     $('#browse-tags').innerHTML=groups.map(group=>`<div class="tag-group" data-tag-group="${esc(group.id)}" role="group" aria-labelledby="tag-group-${esc(group.id)}"><h3 id="tag-group-${esc(group.id)}"${group.id==='resources'?' class="sr-only"':''}>${esc(group.label)}</h3><div class="tag-group-options">${group.tags.map(t=>`<button type="button" class="${esc(t.className||'')}" data-command="${esc(t.key)}" data-value="${esc(t.value)}" aria-pressed="false" title="${esc(t.description)}">${t.emoji?`<span class="filter-emoji" aria-hidden="true">${esc(t.emoji)}</span>`:''}${esc(t.label)}</button>`).join('')}</div></div>`).join('');
     $('#direction-topics').innerHTML='<span class="topic-label">Topics</span>'+taxonomy.categories.map(c=>`<button type="button" data-command="category" data-value="${esc(c.id)}" data-topic-track="${esc(c.track)}" aria-pressed="false" title="${esc(c.question)}" hidden>${esc(c.name)}</button>`).join('');
     const fields=query.fields(taxonomy,papers);
-    const names={track:'Research track',cat:'Category',scope:'Collection scope',collection:'Research index',month:'Published month',code:'Code resources',classic:'Classic works',resource:'Public resources',sort:'Sort results'};
+    const names={track:'Research track',cat:'Category',scope:'Collection scope',collection:'Research index',month:'Published month',code:'Code resources',data:'Data resources',weights:'Model weights',classic:'Classic works',resource:'Public resources',sort:'Sort results'};
     const select=(key,label,options)=>`<label>${esc(label)}<select data-facet="${esc(key)}" id="${esc(key)}"><option value="${key==='sort'?'newest':'all'}">${key==='sort'?'Newest first':'Any / all'}</option>${options.filter(o=>key!=='sort'||o.value!=='newest').map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></label>`;
     $('#home-facets').innerHTML=Object.keys(names).map(key=>select(key,names[key],fields[key])).join('')+'<h3>COMPARE MECHANISMS / DIMENSIONS</h3>'+taxonomy.dimensions.map(d=>select(d.id,d.name,Object.entries(d.values).map(([value,label])=>({value,label})))).join('');
-    const descriptions={arxiv:'Exact paper ID, e.g. 2612.06486. Paste an arXiv abstract, PDF or HTML link to match any version.',track:'generate | understand | related',cat:'Category IDs from the taxonomy',scope:'core | foundation | adjacent',dim:'dimension=value, e.g. feedback=training. Each dimension can also be a key.',collection:'Benchmark and infrastructure index IDs',month:'YYYY-MM | unknown',code:'yes | no (requires an actual code resource)',classic:'yes | no',resource:'available | not_found (includes projects, data and weights)',sort:'newest | oldest | title'};
+    const descriptions={arxiv:'Exact paper ID, e.g. 2612.06486. Paste an arXiv abstract, PDF or HTML link to match any version.',track:'generate | understand | related',cat:'Category IDs from the taxonomy',scope:'core | foundation | adjacent',dim:'dimension=value, e.g. feedback=training. Each dimension can also be a key.',collection:'Benchmark and infrastructure index IDs',month:'YYYY-MM | unknown',code:'yes | no (requires an actual code resource)',data:'yes | no (requires a data resource)',weights:'yes | no (requires a weights resource)',classic:'yes | no',resource:'available | not_found (includes projects, data and weights)',sort:'newest | oldest | title'};
     $('#syntax-reference').innerHTML=Object.entries(descriptions).map(([key,label])=>`<dt>${key}:</dt><dd>${esc(label)}</dd>`).join('');
     let suggestions={items:[]}, suggestionIndex=0, composing=false;
     const input=$('#search'), popup=$('#completions');
@@ -531,6 +559,22 @@
     });
     $('#search-clear').onclick=()=>{update({},true);input.focus();hideSuggestions();};
     $('#filter-open').onclick=()=>{commitCommand(input.value);hideSuggestions();$('#filter-dialog').showModal();};
+    function download(content, name, type) {
+      const url = URL.createObjectURL(new Blob([content], {type}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    }
+    $('#export-bib').onclick = event => {
+      event.preventDefault();
+      download(filtered().map(bibtex).join('\n\n')+'\n', 'papers.bib', 'application/x-bibtex');
+    };
+    $('#export-csv').onclick = event => {
+      event.preventDefault();
+      download(query.csv(filtered(),taxonomy), 'papers.csv', 'text/csv;charset=utf-8');
+    };
     $('#filter-done').onclick=()=>$('#filter-dialog').close();
     $('#syntax-open').onclick=()=>$('#syntax-dialog').showModal();
     $('#detail-dialog').addEventListener('close',()=>{

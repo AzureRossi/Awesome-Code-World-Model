@@ -5,7 +5,7 @@ const path = require('node:path');
 const query = require('../site/app.js');
 const load = name => JSON.parse(fs.readFileSync(path.join(__dirname,'../data',name),'utf8'));
 const taxonomy = load('taxonomy.json');
-const {papers} = load('papers.json');
+const {papers} = JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/papers.json'),'utf8'));
 const parse = text => query.parse(text,taxonomy,papers);
 const set = (text,key,value) => query.set(text,key,value,taxonomy,papers);
 

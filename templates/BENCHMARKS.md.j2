@@ -1,0 +1,27 @@
+# Benchmark Atlas / 基准索引
+
+基准按任务、提交产物、评分证据与适用边界比较。任务设定与评测对象不同，分数不能跨基准直接排名。同一论文的配套 benchmark 作为具名协议索引，不重复计为新论文。
+
+{% for group in taxonomy.collections if group.section == 'benchmarks' %}
+## {{ group.name }}
+
+{{ group.question }}
+
+| Benchmark / Paper | Input | Submitted artifact | Evaluation evidence | Boundary / version |
+| --- | --- | --- | --- | --- |
+{% for p in by_collection[group.id] %}
+{% for b in p.benchmarks %}
+| [{{ b.name|md }}]({{ b.source }}) | {{ b.input|md }} | {{ b.artifact|md }} | {{ b.checks|md }} | {{ b.caveat|md }} |
+{% endfor %}
+{% endfor %}
+
+{% endfor %}
+## 阅读建议
+
+BVB → 4DCodeBench → PhysCodeGym → Video2World：依次关注时空事实、动态几何、物理机制与干预、具身任务。这个顺序是阅读路线，不是作者之间的继承关系。
+
+BlenderGym → 3DCodeBench → BlenderWorld / Code4Scene：从受约束的目标匹配，走向程序化资产、开放创作和原生场景状态检查。3DCodeVerse 在这条线上提供数据与 harness；使用 3DCodeBench 评测不等于二者是同一 benchmark。
+
+WorldSolver 与 GPUPhysBench 关注求解器实现；PhySimCode 还要求从视频识别规律和参数；ExeWorldBench 关注机制组合能否实际运行。
+
+Code4Scene 的 arXiv 论文与仓库 README 当前描述不同版本，表内分别保留。PhySimCode 的完整生成语料规模和公开评测子集规模也分别记录。每项来源链接与核验日期保存在统一文献数据中。
