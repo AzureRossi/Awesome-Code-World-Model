@@ -129,3 +129,16 @@ test('exports preserve citations and CSV escaping and benchmark protocols', () =
   assert.ok(csv.includes('benchmark_protocols'));
   assert.deepEqual(query.cardResources({resources:['project','weights','data','code','paper'].map(kind=>({kind}))}).map(r=>r.kind),['paper','code','data','weights','project']);
 });
+
+test('phase 2 optional filters and old delivery/category links remain queryable', () => {
+  assert.equal(parse('public_data:yes sort:stars').state.public_data,'yes');
+  assert.equal(parse('public_data:yes sort:stars').state.sort,'stars');
+  assert.equal(parse('dim:delivery=streaming').state.delivery,'streaming');
+  assert.equal(parse('cat:a_streaming').state.collection,'d_streaming');
+  assert.equal(query.starCount({github_stars:[{stars:0},{stars:42}]}),42);
+  assert.equal(query.starCount({}),null);
+  const h3=papers.find(p=>p.id==='h3-streaming-vae');
+  assert.deepEqual(query.deliveryModes(h3),['streaming']);
+  assert.equal(query.publicData(papers.find(p=>p.id==='3dcodeverse')),true);
+  assert.equal(query.publicData(papers.find(p=>p.id==='worldrender')),false);
+});

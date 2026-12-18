@@ -27,19 +27,15 @@ def collection_entries(papers, collection_id):
                   key=lambda p:(p['classic'], p['published'] or '', p['id']), reverse=True)
 
 
-def document_page(title, content, filename):
-    navigation = [('index', 'Home'), ('papers', 'Papers'), ('taxonomy', 'Taxonomy'), ('research', 'Research notes'), ('contributing', 'Contribute'), ('readme', 'Repository guide')]
-    links = ''.join(
-        f'<a href="{name}.html"'
-        + (' aria-current="page"' if name == filename else '')
-        + (' id="source-link" class="source-link"' if name == 'readme' else ' class="nav-secondary"' if name not in {'index', 'papers'} else '')
-        + f'>{label}</a>'
-        for name, label in navigation
-    )
+NAVIGATION = [('index', 'Papers'), ('benchmarks', 'Benchmarks'), ('taxonomy', 'Taxonomy'),
+              ('research', 'Research notes'), ('contributing', 'Contribute'), ('readme', 'README')]
+
+
+def document_page(title, content, filename, repository=''):
     # Supplemental documents identify themselves in the breadcrumb, not a changing main menu.
     context_title = html.escape(title.split(' / ')[0])
     current = (f'<a class="document-current" href="{html.escape(filename, quote=True)}.html" aria-current="page">{context_title}</a>'
-               if filename not in {name for name, _ in navigation} else f'<span>{context_title}</span>')
+               if filename not in {name for name, _ in NAVIGATION} else f'<span>{context_title}</span>')
     body = markdown_body(content)
     headings = []
     used_ids = set(re.findall(r'\bid="([^"]+)"', body))
@@ -64,7 +60,8 @@ def document_page(title, content, filename):
 <div class="toc-desktop"><p class="eyebrow">ON THIS PAGE</p><nav aria-label="Sections">{entries}</nav></div>
 <details class="toc-mobile"><summary>On this page</summary><nav aria-label="Sections">{entries}</nav></details>
 </aside>'''
-    return env.get_template('document.html.j2').render(title=title, links=links, current=current, toc=toc, body=body)
+    return env.get_template('document.html.j2').render(title=title, current=current, toc=toc, body=body,
+        navigation=NAVIGATION, current_page=filename, GITHUB='https://github.com/'+repository if repository else 'readme.html')
 
 
 env.filters['md'] = md
@@ -95,7 +92,7 @@ def view_model(catalog, taxonomy, repository):
         suites[key] = [f"[{md(b['name'])}]({b['source']})" for p in by_collection[key]
                        if not p['benchmark_paper'] for b in p['benchmarks']]
     return dict(catalog=catalog, papers=papers, taxonomy=taxonomy, news=news,
-                citation=site['citation'], SITE_URL=site_url, GITHUB='https://github.com/'+repository if repository else 'readme.html',
+                citation=site['citation'], navigation=NAVIGATION, current_page='index', SITE_URL=site_url, GITHUB='https://github.com/'+repository if repository else 'readme.html',
                 PAPERS=len(papers), BENCHMARKS=count, CATEGORY_COUNT=len(taxonomy['categories']),
                 CODE=sum(any(r['kind']=='code' for r in p['resources']) for p in papers), UPDATED=catalog['curated_at'],
                 STATS=f"<b>{len(papers)} papers &amp; projects</b> · <b>{count} benchmark suites</b> · <b>{len(taxonomy['dimensions'])} comparison dimensions</b><br>Collection updated {catalog['curated_at']}",
@@ -138,6 +135,6 @@ def build_site(catalog, taxonomy, repository, out):
                ('readme','Repository guide','README.md'),
                ('benchmarks','Benchmark Atlas / 基准索引','docs/BENCHMARKS.md')]
     for filename, title, source in sources:
-        files[filename+'.html'] = document_page(title, (ROOT/source).read_text(), filename)
+        files[filename+'.html'] = document_page(title, (ROOT/source).read_text(), filename, repository)
     for name, content in files.items():
         (out/name).write_text(content)

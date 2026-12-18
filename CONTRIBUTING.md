@@ -24,7 +24,7 @@ We welcome papers, official projects, classification corrections and missing ear
    node --test tests/home.test.cjs
    ```
 
-Generated files (README, Benchmark Atlas and dist/) are maintained by the build. Submit source changes; the publish workflow regenerates the documents and deploys dist/. Use templates/ for generated page layouts and site/app.js, site/style.css, site/home.css and site/identity.css for frontend changes. See [docs/FRONTEND.md](docs/FRONTEND.md).
+Generated files (README, Benchmark Atlas and dist/) are maintained by the build. Submit source changes; the publish workflow regenerates the documents and deploys dist/. Use templates/ for generated page layouts and site/app.js, site/style.css and site/home.css for frontend changes. See [docs/FRONTEND.md](docs/FRONTEND.md).
 
 Add collection announcements to data/news.json. Categories list representative works first and then other papers by first submission date, including cross-listed contributions.
 

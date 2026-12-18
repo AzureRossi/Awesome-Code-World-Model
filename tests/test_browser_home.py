@@ -51,6 +51,7 @@ def test_command_home(server_url):
         for command, expected in [
             ('code:yes', [x for x in PAPERS if any(r['kind'] == 'code' for r in x['resources'])]),
             ('data:yes', [x for x in PAPERS if any(r['kind'] == 'data' for r in x['resources'])]),
+            ('public_data:yes', [x for x in PAPERS if any(d['access']=='public' for d in x.get('datasets', []))]),
             ('data:no', [x for x in PAPERS if not any(r['kind'] == 'data' for r in x['resources'])]),
             ('weights:yes', [x for x in PAPERS if any(r['kind'] == 'weights' for r in x['resources'])]),
             ('weights:no', [x for x in PAPERS if not any(r['kind'] == 'weights' for r in x['resources'])]),
@@ -135,11 +136,12 @@ def test_command_home(server_url):
                 assert page.evaluate('''() => {const titles=[...document.querySelectorAll('.world-heading h3 a')].map(x=>x.textContent); return titles.every((x,i)=>i===0||titles[i-1].localeCompare(x)<=0)}''')
 
         reset()
-        for view in ['categories', 'benchmarks', 'matrix', 'timeline', 'list']:
+        for view in ['categories', 'benchmarks', 'datasets', 'matrix', 'timeline', 'list']:
             page.locator(f'[data-view="{view}"]').click()
             expect(page.locator(f'[data-view="{view}"]')).to_have_attribute('aria-pressed', 'true')
             if view == 'categories': assert page.locator('.category-block').count() == len(TAXONOMY['categories'])
             if view == 'benchmarks': assert page.locator('[data-benchmark]').count() == sum(len(x['benchmarks']) for x in PAPERS)
+            if view == 'datasets': assert page.locator('[data-dataset]').count() >= sum(len(x.get('datasets', [])) for x in PAPERS)
             if view == 'matrix': assert page.locator('tbody tr').count() == len(PAPERS)
             if view == 'timeline': assert page.locator('.timeline-heading').count() > 10
             if view in ['list', 'timeline']: expect(page.locator('.paper-card')).to_have_count(len(PAPERS))
@@ -205,7 +207,7 @@ def test_command_home(server_url):
                 page.screenshot(path=str(OUT / f'command-filters-{theme}-{width}.png'))
                 page.locator('#filter-done').click()
                 reset()
-                for view in ['matrix','benchmarks','categories','timeline','list']:
+                for view in ['matrix','benchmarks','datasets','categories','timeline','list']:
                     page.locator(f'[data-view="{view}"]').click()
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (width,view)
                     page.evaluate('scrollTo(0,0)')
@@ -238,7 +240,7 @@ def test_command_home(server_url):
         assert page.locator('tbody tr').count() == len(PAPERS)
         assert not errors, errors
         browser.close()
-    print('Command-home checks passed: query grammar, taxonomy filters, five views, history, autocomplete, dialogs, clipboard, compare, themes, file://, 1440/768/375px.')
+    print('Command-home checks passed: query grammar, taxonomy filters, six views, history, autocomplete, dialogs, clipboard, compare, themes, file://, 1440/768/375px.')
 
 
 def test_collection_and_documents(server_url):
@@ -333,10 +335,49 @@ def test_downloads_and_resource_links(server_url):
                 assert {row['id'] for row in csv.DictReader(stream)}=={x['id'] for x in expected}
         page.goto(server_url+'/?q=data:yes')
         for item in (x for x in PAPERS if any(r['kind']=='data' for r in x['resources'])):
-            links=page.locator(f'[data-paper="{item["id"]}"] .world-resources a')
-            assert links.count()<=4
+            links=page.locator(f'[data-paper="{item["id"]}"] .world-resources a[data-resource]')
+            assert links.count()==len(item['resources'])
             assert page.locator(f'[data-paper="{item["id"]}"] .world-resources [data-resource="data"]').count()>=1
         page.locator('#filter-open').click()
         page.select_option('#weights','yes')
         assert 'weights:yes' in page.locator('#search').input_value()
+        browser.close()
+
+
+def test_phase2_reading_paths_datasets_and_stars(server_url, built_site):
+    payload = json.loads((built_site/'catalog.js').read_text().removeprefix('window.CWM_CATALOG = ').removesuffix(';\n'))
+    first, second = payload['papers'][:2]
+    first['github_stars'] = [{'repository':'org/one','url':'https://github.com/org/one','stars':0}]
+    second['github_stars'] = [{'repository':'org/two','url':'https://github.com/org/two','stars':42}]
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        page=browser.new_page(viewport={'width':1440,'height':1000})
+        page.route('**/catalog.js',lambda route:route.fulfill(content_type='application/javascript',
+                   body='window.CWM_CATALOG = '+json.dumps(payload)+';'))
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        page.goto(server_url)
+        expect(page.locator('#reading-paths button')).to_have_count(len(TAXONOMY['reading_paths']))
+        path=TAXONOMY['reading_paths'][0]
+        button=page.locator(f'[data-command="path"][data-value="{path["id"]}"]')
+        button.click()
+        expect(button).to_have_attribute('aria-pressed','true')
+        assert set(page.locator('.paper-card').evaluate_all('els=>els.map(e=>e.dataset.paper)'))==set(path['papers'])
+        button.click()
+        expect(page.locator('.paper-card')).to_have_count(len(PAPERS))
+        page.locator('#result-sort').select_option('stars')
+        expect(page.locator('.paper-card').first).to_have_attribute('data-paper',second['id'])
+        expect(page.locator('.paper-card').nth(1)).to_have_attribute('data-paper',first['id'])
+        expect(page.locator('.paper-card').first.locator('.star-badge')).to_have_text('★ 42')
+        page.locator('[data-command="public_data"][data-value="yes"]').click()
+        expected={x['id'] for x in PAPERS if any(d['access']=='public' for d in x.get('datasets',[]))}
+        assert set(page.locator('.paper-card').evaluate_all('els=>els.map(e=>e.dataset.paper)'))==expected
+        page.locator('[data-view="datasets"]').click()
+        assert set(page.locator('[data-dataset]').evaluate_all('els=>els.map(e=>e.dataset.dataset)'))==expected
+        page.locator('[data-dataset]').first.locator('[data-detail]').click()
+        expect(page.locator('.detail-datasets')).to_be_visible()
+        page.keyboard.press('Escape')
+        page.goto(server_url+'/?paper=cwm-meta')
+        expect(page.locator('#detail-content .impact-badge').filter(has_text='HF Daily')).to_be_visible()
+        assert not errors,errors
         browser.close()

@@ -31,8 +31,8 @@ Awesome Code World Model 以论文清单为核心。结构与阅读密度参考 
 ## 维护边界
 
 - `templates/index.html.j2` 生成 `dist/index.html` 和 `dist/papers.html`。
-- `site/app.js` 管理查询、筛选、五种视图、详情、引用和对比。
-- `site/identity.css` 定义全站配色令牌与文档页样式；`site/home.css` 定义首页清单的全部样式。
+- `site/app.js` 管理查询、筛选、六种视图、详情、引用和对比。
+- `site/style.css` 定义全站配色令牌与文档页样式；`site/home.css` 定义首页清单的全部样式。
 - `site/icon.svg`、`site/banner.svg` 与 `site/browse.svg` 分别提供图标、README 研究图和浏览按钮。
 - `docs/README.template.md` 定义仓库说明结构，文献条目从 `data/` 生成。
 

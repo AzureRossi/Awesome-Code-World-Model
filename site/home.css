@@ -110,7 +110,7 @@
   align-items:center;
   max-width:var(--content);
   margin:0 auto;
-  padding:52px 0 44px;
+  padding:44px 0 36px;
 }
 .hero-art { position:absolute; top:58px; width:230px; height:230px; pointer-events:none; }
 .hero-art-left { left:0; }
@@ -571,7 +571,7 @@
   .command-home .collection-links::-webkit-scrollbar { display:none; }
   .command-home .command-header .collection-links a, .command-home .command-header .collection-links a:not(.github-link) { height:32px; padding:0 8px; font-size:13px; }
   .command-home .command-header .collection-links .github-link { order:-1; margin:0 4px 0 0; padding:0 10px; }
-  .command-home .hero-main { padding:26px 0 24px; }
+  .command-home .hero-main { padding:20px 0 18px; }
   .hero-logo { width:44px; height:44px; border-radius:12px; box-shadow:0 0 0 4px #ffffff,0 0 0 5px var(--line); }
   .hero-kicker { display:none; }
   .command-home .command-header h1 { margin-top:16px; font-size:32px; letter-spacing:-.03em; }
@@ -656,3 +656,55 @@
   .command-home .command-layout { display:block; }
   .command-home .paper-card { break-inside:avoid; }
 }
+
+/* Reading paths and optional research metadata. */
+.command-home .reading-path-bar {
+  display:flex; align-items:center; gap:12px; max-width:var(--content);
+  margin:0 auto; padding:5px 0 7px; overflow-x:auto;
+  color:var(--muted); font:600 12px var(--font); scrollbar-width:thin;
+}
+.command-home .reading-path-bar > span { flex-shrink:0; }
+#reading-paths { display:flex; align-items:center; gap:5px; flex-wrap:nowrap; }
+.command-home #reading-paths button {
+  flex-shrink:0; padding:3px 6px; font-size:11px; border:1px solid var(--line);
+  background:var(--surface); border-radius:6px; white-space:nowrap;
+}
+.command-home #reading-paths button[aria-pressed=true] { color:var(--accent-text); background:var(--pink-soft); border-color:var(--accent-text); }
+.command-home .record-flags { flex-wrap:wrap; }
+.command-home .scope-badge { color:var(--muted); font-size:11px; font-weight:600; }
+.command-home .world-resources { flex-wrap:wrap; gap:6px; }
+.command-home .world-resources a,
+.command-home .world-resources a[data-resource=code] {
+  display:inline-flex; align-items:center; gap:4px; padding:3px 8px;
+  border:1px solid var(--line); border-radius:6px; background:var(--surface);
+  color:var(--ink); line-height:1.35;
+}
+.command-home .world-resources .impact-badge { color:var(--accent-text); background:var(--surface-soft); }
+.command-home .world-resources a:hover { border-color:var(--accent-text); text-decoration:none; }
+.command-home .dataset-summary { display:flex; flex-wrap:wrap; gap:4px 12px; margin:0 0 8px; color:var(--muted); font-size:12px; }
+.command-home .dataset-line { overflow-wrap:anywhere; }
+.command-home .dataset-access { font-weight:700; color:var(--muted); text-transform:capitalize; }
+.command-home .dataset-access.public { color:var(--green); }
+.command-home .dataset-access.partial { color:var(--warning); }
+.command-home .dataset-table { min-width:650px; }
+.command-home .command-header .collection-links a[aria-current=page] { color:var(--accent-text); background:var(--surface-soft); }
+@media(max-width:760px) {
+  .command-home .reading-path-bar { padding:4px var(--gutter) 5px; }
+  #reading-paths { flex-wrap:nowrap; }
+  .command-home .world-resources a { font-size:11px; padding:2px 5px; }
+}
+
+@media(min-width:1100px) {
+  .command-home #quick-category { width:210px; }
+  .command-home .tag-cloud button { padding:0 9px; }
+  .command-home .tag-group[data-tag-group=resources] button { padding:0 8px; }
+  .filter-bar-inner { gap:6px 10px; }
+}
+@media(min-width:601px) and (max-width:1099px) {
+  .filter-bar-inner { flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto; }
+  .command-home #browse-tags { flex-wrap:nowrap; }
+  .command-home .browse-tags, .command-home .quick-category { flex-shrink:0; }
+  .command-home .collection-links { overflow-x:auto; justify-content:flex-start; }
+}
+.command-home .dataset-table td p { margin:4px 0 7px; }
+.command-home .dataset-table td { vertical-align:top; }

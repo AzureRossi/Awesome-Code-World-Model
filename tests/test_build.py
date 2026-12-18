@@ -23,11 +23,18 @@ def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site
 
 
 def test_generated_navigation_and_current_page(built_site):
-    expected=[('index.html','Home'),('papers.html','Papers'),('taxonomy.html','Taxonomy'),('research.html','Research notes'),('contributing.html','Contribute'),('readme.html','Repository guide')]
+    expected=[('index.html','Papers'),('benchmarks.html','Benchmarks'),('taxonomy.html','Taxonomy'),
+              ('research.html','Research notes'),('contributing.html','Contribute'),('readme.html','README')]
     for path in built_site.glob('*.html'):
         doc = path.read_text()
+        navigation = re.search(r'<nav class="[^"]+" aria-label="Main navigation">(.*?)</nav>',doc,re.S).group(1)
+        actual = re.findall(r'<a[^>]*href="([^"]+)"[^>]*>([^<]+)</a>',navigation)
+        assert actual[:-1] == expected
+        assert actual[-1][1] == 'GitHub'
+        assert doc.count('aria-current="page"') == 1
+        assert '<html lang="en"' in doc
         if path.stem in ('index','papers'):
-            assert 'aria-label="Collection resources"' in doc
+            assert 'href="index.html" aria-current="page"' in doc
             assert 'id="quick-category"' in doc
             assert '{{' not in doc
             footer = doc.split('<footer',1)[1]
@@ -35,15 +42,11 @@ def test_generated_navigation_and_current_page(built_site):
                 assert f'href="{target}"' in footer
             for button in ['export-bib','export-csv','github-link']:
                 assert f'id="{button}"' in footer
-            for control in ['search','filter-dialog','completions','paper-list','month-nav','detail-dialog','compare-dialog']:
+            for control in ['search','filter-dialog','completions','paper-list','month-nav','detail-dialog','compare-dialog','reading-paths']:
                 assert f'id="{control}"' in doc
             assert re.findall(r'<script src="([^"]+)"',doc) == ['catalog.js','app.js']
-            continue
-        navigation = re.search(r'<nav aria-label="Main navigation">(.*?)</nav>',doc,re.S).group(1)
-        assert re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>',navigation) == expected
-        assert doc.count('aria-current="page"') == 1
-        assert f'href="{path.name}" aria-current="page"' in doc
-        assert 'id="source-link" class="source-link"' in navigation
+        else:
+            assert f'href="{path.name}" aria-current="page"' in doc
     assert 'href="taxonomy.html">the topic guide' in (built_site/'topic-review.html').read_text()
     assert 'href="frontend.html"' in (built_site/'contributing.html').read_text()
 
