@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import re
 from dataclasses import asdict
 from pathlib import Path
@@ -17,6 +18,7 @@ def main():
     modes.add_argument('--check-data', action='store_true')
     modes.add_argument('--check-repo', action='store_true')
     parser.add_argument('--format', choices=('text', 'json'), default='text')
+    parser.add_argument('--github-stars', action='store_true', help='Fetch GitHub stars for generated site data')
     parser.add_argument('--out', type=Path, default=ROOT/'dist')
     parser.add_argument('--repository', default=json.loads((ROOT/'data/site.json').read_text())['repository'])
     args = parser.parse_args()
@@ -38,6 +40,9 @@ def main():
             print('Generated documents out of date: '+', '.join(stale))
             return 1
     elif not args.check_data:
+        if args.github_stars:
+            from stars import enrich_stars
+            catalog = enrich_stars(catalog, os.getenv('GITHUB_TOKEN'))
         build_site(catalog, taxonomy, args.repository, args.out)
     if args.format == 'text':
         print(f"Validated {len(catalog['papers'])} papers.")

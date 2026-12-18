@@ -21,7 +21,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python scripts/build.py --out dist --repository "$GITHUB_REPOSITORY"
+      - name: Build website with repository stars
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/build.py --out dist --repository "$GITHUB_REPOSITORY" --github-stars
       - name: Commit generated documents only
         run: |
           set -euo pipefail
