@@ -28,7 +28,7 @@ Actions 中的 `--repository OWNER/REPO` 只用于生成部署产物；提交到
 
 `Daily research discovery` 在 **02:17 UTC / 10:17 Asia/Shanghai** 触发，也可手动执行。GitHub 可能延迟 scheduled jobs，且长期不活跃的公开仓库可能被暂停定时任务。
 
-若需要自动建立审核 PR，在 Settings → Actions → General 中允许 GitHub Actions 创建 pull requests。组织策略可能限制此权限；即使创建 PR 失败，已上传的 discovery artifact 仍可用于审核。流程只提交候选，不直接修改正式目录。
+若需要自动建立审核 PR，在 Settings → Actions → General 中允许 GitHub Actions 创建 pull requests。组织策略可能限制此权限。如果仓库禁止自动创建 PR，工作流会验证候选分支包含本次生成的两个数据文件，并在运行摘要中提供人工创建审核 PR 的链接；其他发布错误仍会导致任务失败。已上传的 discovery artifact 也可用于审核。流程只提交候选，不直接修改正式目录。
 
 项目不需要 personal access token；默认使用该仓库的 `GITHUB_TOKEN`。不应把任何私钥、个人 token 或模型密钥提交进代码。
 
