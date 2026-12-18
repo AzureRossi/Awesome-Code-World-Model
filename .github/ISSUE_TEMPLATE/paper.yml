@@ -1,29 +1,53 @@
 name: Suggest a paper or project
 description: Add a source-backed executable-world research contribution
 title: '[Paper] '
+labels: [paper]
 body:
-  - type: input
-    id: title
-    attributes:
-      label: Exact title
-    validations:
-      required: true
   - type: input
     id: source
     attributes:
-      label: Primary source URL
-      description: arXiv, publisher or official project
+      label: Primary source URL / arXiv ID
+      description: arXiv ID or URL, publisher, or official project
     validations:
       required: true
+  - type: dropdown
+    id: contributions
+    attributes:
+      label: Main contribution types
+      multiple: true
+      options:
+        - Method
+        - Benchmark
+        - Dataset or corpus
+        - Harness or system
+        - Survey
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: Code URL
+  - type: input
+    id: project
+    attributes:
+      label: Project URL
+  - type: input
+    id: data
+    attributes:
+      label: Data URL
+  - type: input
+    id: weights
+    attributes:
+      label: Weights URL
+  - type: input
+    id: category
+    attributes:
+      label: Suggested category
+      description: See docs/TAXONOMY.md for the research categories.
   - type: textarea
     id: contribution
     attributes:
       label: What role does code play?
-      description: Explain the main research question, dynamics authority and suggested category.
+      description: Explain the research question, where world state resides, and what determines the next state. Include supporting source passages if available.
     validations:
       required: true
-  - type: textarea
-    id: resources
-    attributes:
-      label: Additional resources and evidence
-      description: Separate paper, code, project, data and weights. Include source passages supporting classification.

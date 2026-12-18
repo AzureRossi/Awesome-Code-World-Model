@@ -1,0 +1,47 @@
+name: Prepare paper draft
+on:
+  issues:
+    types: [labeled]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+jobs:
+  draft:
+    if: github.event.label.name == 'to-pr'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify labeler's repository permission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
+        run: |
+          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq .permission)
+          case "$permission" in
+            admin|maintain|write) ;;
+            *) echo "Write access required to create a draft"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-agent.txt
+      - name: Generate draft record and review checklist
+        env:
+          ISSUE_JSON: ${{ toJSON(github.event.issue) }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/issue_to_pr.py --pr-body "$RUNNER_TEMP/paper-pr.md"
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: paper/issue-${{ github.event.issue.number }}
+          title: 'Draft paper for issue #${{ github.event.issue.number }}'
+          body-path: ${{ runner.temp }}/paper-pr.md
+          commit-message: 'catalog: prepare draft paper from issue'
+          add-paths: data/papers/*.yaml
+          draft: true
+          base: main
