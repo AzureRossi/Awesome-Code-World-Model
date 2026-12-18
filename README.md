@@ -439,7 +439,7 @@ Does generated code instantiate working physical mechanisms, not just plausible 
 
 **[2026-02] ✅ 🌟 (Language-to-code generation of dynamic 4D worlds) [Code2Worlds: Empowering Coding LLMs for 4D World Generation](https://arxiv.org/abs/2602.11757) · [Code](https://github.com/AIGeeksGroup/Code2Worlds) · [Project](https://aigeeksgroup.github.io/Code2Worlds)**
 
-[2026-12] ✅ [3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?](https://arxiv.org/abs/2612.25847) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Code](https://github.com/PranaLabs/3DSceneBench)
+[2026-12] ✅ [3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?](https://arxiv.org/abs/2612.25847) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Code](https://github.com/PranaLabs/3DSceneBench) · [Data](https://hub.harborframework.com/datasets/pranalabs-ai-team/3dscenebench-mini)
 
 [2026-12] ✅ [ArtiLogic: Manual-Grounded Generation of 3D Appliances with Physically Executable Logic](https://arxiv.org/abs/2612.20635) · [Project](https://jz-wu.github.io/artilogic/)
 
@@ -630,7 +630,7 @@ Can generated environments grow with an agent's capabilities?
 
 [2026-10] ❌ [RoboChemGym: A Protocol-Driven Generative Simulation Framework for Long-Horizon Chemical Manipulation](https://arxiv.org/abs/2610.02708)
 
-[2026-09] ✅ [Real2Gym: Building Gyms from Videos, Bringing Skills to Robots](https://arxiv.org/abs/2609.37089) · [Project](https://real2gym.github.io/) · [Code](https://github.com/real2gym/Real2Gym)
+[2026-09] ✅ [Real2Gym: Building Gyms from Videos, Bringing Skills to Robots](https://arxiv.org/abs/2609.37089) · [Project](https://real2gym.github.io/) · [Code](https://github.com/real2gym/Real2Gym) · [Code](https://github.com/real2gym/R2G_Agent)
 
 [2026-05] ❌ [SimWorld Studio: Automatic Environment Generation with Evolving Coding Agent for Embodied Agent Learning](https://arxiv.org/abs/2605.09423)
 
@@ -722,7 +722,7 @@ Which mechanism and parameters make a reconstruction behave like the real system
 
 **[2026-06] ✅ 🌟 (Code vs. video diffusion for inverse physics and stable extrapolation) [MPMWorlds: Material-Point-Method Simulations for Inferring and Extrapolating Physical Dynamics](https://arxiv.org/abs/2606.01538) · [Project](https://zzigak.github.io/mpmworlds/)**
 
-[2026-12] ✅ [3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?](https://arxiv.org/abs/2612.25847) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Code](https://github.com/PranaLabs/3DSceneBench)
+[2026-12] ✅ [3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?](https://arxiv.org/abs/2612.25847) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Code](https://github.com/PranaLabs/3DSceneBench) · [Data](https://hub.harborframework.com/datasets/pranalabs-ai-team/3dscenebench-mini)
 
 [2026-12] ❌ [RehearseBot: Specification-Grounded Rehearsal in Physical Sandboxes for Agentic Manipulation](https://arxiv.org/abs/2612.24939)
 
@@ -782,7 +782,7 @@ Which mechanism and parameters make a reconstruction behave like the real system
 
 [2026-10] ✅ [USDCraft: Geometrically Grounded Programmatic Modeling of Articulated 3D Assets for Simulation](https://arxiv.org/abs/2610.11322) · [Project](https://nvlabs.github.io/USDCraft/v1/)
 
-[2026-09] ✅ [Real2Gym: Building Gyms from Videos, Bringing Skills to Robots](https://arxiv.org/abs/2609.37089) · [Project](https://real2gym.github.io/) · [Code](https://github.com/real2gym/Real2Gym)
+[2026-09] ✅ [Real2Gym: Building Gyms from Videos, Bringing Skills to Robots](https://arxiv.org/abs/2609.37089) · [Project](https://real2gym.github.io/) · [Code](https://github.com/real2gym/Real2Gym) · [Code](https://github.com/real2gym/R2G_Agent)
 
 [2024-06] ✅ [Real2Code: Reconstruct Articulated Objects via Code Generation](https://arxiv.org/abs/2406.08474) · [Project](https://real2code.github.io/) · [Code](https://github.com/MandiZhao/real2code)
 
@@ -995,7 +995,7 @@ Does code recover the mechanism, satisfy physical checks and generalize beyond t
 
 **[2026-06] ✅ 🌟 (Code vs. video diffusion for inverse physics and stable extrapolation) [MPMWorlds: Material-Point-Method Simulations for Inferring and Extrapolating Physical Dynamics](https://arxiv.org/abs/2606.01538) · [Project](https://zzigak.github.io/mpmworlds/)**
 
-[2026-12] ✅ [3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?](https://arxiv.org/abs/2612.25847) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Code](https://github.com/PranaLabs/3DSceneBench)
+[2026-12] ✅ [3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?](https://arxiv.org/abs/2612.25847) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Code](https://github.com/PranaLabs/3DSceneBench) · [Data](https://hub.harborframework.com/datasets/pranalabs-ai-team/3dscenebench-mini)
 
 [2026-12] ❌ [TrajPhysBench: Simulation-Grounded, Trajectory-Level Evaluation of Physical Realism in Video Generation](https://arxiv.org/abs/2612.06538)
 
