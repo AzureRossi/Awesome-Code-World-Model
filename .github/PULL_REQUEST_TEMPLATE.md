@@ -13,4 +13,4 @@ Describe the research question and why this record belongs in the collection.
 
 - [ ] Checked exact title, authors and first submission date (or kept date null).
 - [ ] Distinguished source-provided resources from verified runnable releases.
-- [ ] Ran `python3 scripts/build.py` and the test suite.
+- [ ] Ran `python scripts/build.py --check-data` and the test suite.

@@ -70,6 +70,6 @@ Survey 作为词表保留，目前没有收录记录，不为填满分类而放�
 
 例如 `?topics=memory,real-time` 查找同时涉及记忆与实时的工作。条件保存在网址中；旧网址中的 `area`、`direction`、`tags` 参数不再参与筛选。
 
-历史 `track`、`category`、`cross_categories`、`dimensions` 与相关词表保留给旧爬虫和维护工具使用，不构成公开分类。修改主题定义应编辑 `data/taxonomy.json`，修改论文对应关系应编辑 `data/papers.json`，然后运行构建。
+历史 `track`、`category`、`cross_categories`、`dimensions` 与相关词表保留给旧爬虫和维护工具使用，不构成公开分类。修改主题定义应编辑 `data/taxonomy.json`，修改论文对应关系应编辑 `data/papers/<id>.yaml`，然后运行构建。
 
 本文件是分类说明的规范版本；仓库根目录的 `Code_World_Models_Taxonomy.md` 保留相同内容，便于直接查看。

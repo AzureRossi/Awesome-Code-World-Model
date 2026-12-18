@@ -104,3 +104,28 @@ test('legacy URLs migrate to the same query grammar and shareable q URLs roundtr
   assert.equal(roundtrip,text);
   assert.equal(parse(query.fromParams(new URLSearchParams('tag=not_found'),taxonomy,papers)).state.tag,'not_found');
 });
+
+test('data and weights use the same query grammar and completions as code', () => {
+  for (const field of ['data','weights']) {
+    for (const value of ['yes','no']) {
+      assert.equal(parse(field+':'+value).state[field],value);
+      assert.equal(set('code:yes',field,value),'code:yes '+field+':'+value);
+    }
+    assert.ok(query.complete(field+':',field.length+1,taxonomy,papers).items.length===2);
+    assert.equal(parse(field+':maybe').errors.length,1);
+  }
+});
+
+test('exports preserve citations and CSV escaping and benchmark protocols', () => {
+  const p = papers.find(p=>p.id==='code2worlds-2');
+  const bib = query.bibtex(p);
+  assert.ok(bib.includes('@misc{code2worlds2,'));
+  assert.ok(bib.includes('url = {https://'));
+  assert.ok(!query.bibtex(papers.find(p=>p.id==='streaming-cwm')).includes('year ='));
+  const csv = query.csv([{...p,title:'=SUM(1,2)',summary:'a "quote"'}],taxonomy);
+  assert.ok(csv.includes('"\'=SUM(1,2)"'));
+  assert.ok(csv.includes('"a ""quote"""'));
+  assert.ok(csv.includes('SimCode4D'));
+  assert.ok(csv.includes('benchmark_protocols'));
+  assert.deepEqual(query.cardResources({resources:['project','weights','data','code','paper'].map(kind=>({kind}))}).map(r=>r.kind),['paper','code','data','weights','project']);
+});

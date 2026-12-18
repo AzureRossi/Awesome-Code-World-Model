@@ -2,7 +2,7 @@
 
 ## 2026-12-08 · 文献补充与分类细化
 
-- 新增 91 篇论文，170 → 261 条；基准协议 55 → 81 个。检索覆盖 2026-11-20 至 2026-12-08，记录见 `research/2026-12-08/`。
+- 新增 91 篇论文，170 → 261 条；基准协议 55 → 81 个。检索覆盖 2026-11-20 至 2026-12-08，记录见 archive/research-logs 分支的 research/2026-12-08/。
 - 用户点名的 CodingDINO、PrevisWorld 🌟、ProxyGenBench、FrontierVideo、CineCoder、CodeArtist、Code2RSI 均已收录，WorldRender 🌟 作为数据集与渲染代表作收录；WorldDraft、CodeReel、Spoken World、PhysOPSD、MAVE 复核了分类。
 - 分类由 12 类细化为 19 类，原有类别 ID、锚点和代表作保留。新增 Code as supervision（PhysOPSD 🌟）、Appearance memory & revisits、Code-directed video & previs、Game & interactive world authoring、Scientific & engineering simulation、Real-to-sim & system identification、Surveys & overviews；49 条旧记录按研究瓶颈调整了主分类、6 条仅补充交叉类别，其余字段不变。MAVE 标为代表作。
 - 新增两条阅读路径：Code as teacher，From previs to pixels and back。
