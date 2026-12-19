@@ -35,7 +35,7 @@ dimensions:
   domain:
   - video
   - general
-summary: Pairs RGB videos with colored and white-box proxies at three levels of detail, plus depth, normals, flow and material buffers, over revisits and long traversals; trains a geometry-guided memory renderer and benchmarks appearance retention under proxy control. Data for renderers, not world dynamics.
+summary: Introduces RGB and aligned colored/white-box proxies at three detail levels, with auxiliary geometry and material buffers for long traversals and revisits. Trains a geometry-guided renderer for appearance retention under program-defined proxies. The main data and memory benchmark are released; auxiliary modalities await release.
 type: preprint
 date_basis: arxiv_first_submission
 resources:
@@ -48,6 +48,18 @@ resources:
 - kind: code
   url: https://github.com/TencentARC/WorldRender
   provenance: https://luocfprime.github.io/WorldRender/
+- kind: data
+  url: https://www.modelscope.cn/datasets/WorldRender-team/WorldRender
+  provenance: https://github.com/TencentARC/WorldRender
+  note: Main training data; the auxiliary modality package is pending.
+- kind: data
+  url: https://huggingface.co/datasets/abc235/WorldRender-bench
+  provenance: https://github.com/TencentARC/WorldRender
+  note: Memory Benchmark evaluation data; see its separate evaluation-only terms.
+- kind: weights
+  url: https://huggingface.co/TencentARC/WorldRender
+  provenance: https://github.com/TencentARC/WorldRender
+  note: Proxy-control LoRA checkpoint; Hugging Face lists automated access gating.
 verification:
   status: verified
   basis: primary_abstract
@@ -63,19 +75,29 @@ collections:
 - b_video
 benchmarks:
 - name: WorldRender appearance-memory benchmark
-  input: Proxy-conditioned sequences across scenes and revisit intervals
+  input: 'Proxy-controlled revisit sequences: cross-view 55 events across 11 scenes, and same-pose 12 trajectories across 9 scenes (144 pairs)'
   artifact: Generated video under proxy control
-  checks: Retention of previously generated appearance on revisits
-  caveat: Measures appearance memory of the renderer, not correctness of the world-generating program.
-  source: https://arxiv.org/abs/2612.11702
+  checks: Cross-view DINOv2 and reprojected SigLIP; same-pose PSNR, LPIPS, DINOv2 and SigLIP on matching positions; report both suites separately
+  caveat: Measures renderer appearance retention. Use the opening frame and declared proxy controls; reserve ground-truth reference videos and evaluation-only files for scoring. Report the two released suites separately.
+  source: https://huggingface.co/datasets/abc235/WorldRender-bench
 benchmark_paper: false
 dataset_paper: true
-resources_checked: '2026-12-08'
-resources_note: Project page linked from the arXiv HTML; official TencentARC repository (linked from the project page) contains inference code and a benchmark directory. Hugging Face was unreachable, so dataset hosting was not verified. No code execution or independent reproduction.
+resources_checked: '2026-12-19'
+resources_note: 'Project page linked from the arXiv HTML; official TencentARC repository (linked from the project page) contains inference code and a benchmark directory. Hugging Face was unreachable, so dataset hosting was not verified. No code execution or independent reproduction. 2026-12-19 recheck: the official TencentARC README marks inference/evaluation code, proxy-control LoRA and main ModelScope dataset released. The Hugging Face benchmark API lists case files and its card describes two evaluation suites and evaluation-only terms; the model API lists the LoRA safetensors with auto access gating. WorldRender-Aux (depth, normals, optical flow and material buffers) is marked pending. Main data page and benchmark repository were reachable; no full download or inference reproduction.'
 performance_note: ''
 datasets:
-- name: WorldRender
+- name: WorldRender main training dataset
+  origin: new
+  access: public
+  scale: null
+  url: https://www.modelscope.cn/datasets/WorldRender-team/WorldRender
+- name: WorldRender-Aux
   origin: new
   access: unknown
   scale: null
   url: null
+- name: WorldRender Memory Benchmark
+  origin: new
+  access: public
+  scale: 55 cross-view events (11 scenes); 12 same-pose trajectories (9 scenes, 144 pairs)
+  url: https://huggingface.co/datasets/abc235/WorldRender-bench

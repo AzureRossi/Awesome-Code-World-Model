@@ -1,0 +1,77 @@
+arxiv: '2612.10899'
+title: 'Mathes: Multi-Agent Tool Harness Framework with Evolving Strategies for Agentic Single-view 3D Reconstruction'
+authors:
+- Cheng Wan
+- Yongsen Mao
+- Zhiyang Dou
+- Haiping Wang
+- Yiheng Zhang
+- Guanghui Ma
+- Minhua Xu
+- Yuanzhi Gan
+- Yuan Liu
+- Wenping Wang
+published: '2026-12-07'
+updated: '2026-12-07'
+abstract: Coding agents have demonstrated strong 3D generation capabilities, yet accurate single-view 3D scene reconstruction remains a challenge. Their reconstruction decisions primarily rely on 2D observations, leading to frequent spatial inconsistency, missing details, and physical implausibility. Specialized 3D modules can help bridge this 2D-3D gap. However, existing methods often confine coding agents to limited stages of predefined 3D pipelines, severely limiting agents' capability. To address these limitations, we propose Mathes, a multi-agent harness framework that enables coding agents to flexibly orchestrate 3D modules and improve their use through experience. Specifically, 3D subagents autonomously orchestrate standardized 3D tool bricks into executable pipelines, review their results, and return reliable 3D evidence to the main agent, reducing tool orchestration overhead. Meanwhile, we design an evolving advisor to abstract past reconstruction issues and repair outcomes into
+  reusable strategies, guiding agents to prioritize promising repairs. Extensive experiments on Mathes-Bench demonstrate that Mathes outperforms GPT-6 Astra across multiple metrics and generalizes across foundation models and consistently outperforms different coding harnesses.
+id: mathes
+short_title: Mathes
+category: u_inverse
+cross_categories: []
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - hypothesis
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  - offline
+  evaluation:
+  - visual
+  domain:
+  - general
+summary: A multi-agent reconstruction harness lets specialized subagents organize executable pipelines over 3D modules, returning geometric evidence for the main coding agent to refine its scene. Reused repair strategies improve later reconstruction attempts.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.10899
+  provenance: https://arxiv.org/abs/2612.10899
+- kind: project
+  url: https://adamcwan.github.io/mathes-page/
+  provenance: https://arxiv.org/abs/2612.10899
+- kind: code
+  url: https://github.com/adamcwan/mathes
+  provenance: https://adamcwan.github.io/mathes-page/
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.10899
+  reading_scope: Abstract and selected full-text Sections 3 and 5 describing Mathes-Bench scene composition and metrics.
+added: '2026-12-19'
+classic: false
+classic_note: ''
+collections:
+- b_reconstruction
+- d_harnesses
+benchmarks:
+- name: Mathes-Bench
+  input: 30 single-view scenes with reference 3D ground truth and over 2,500 visible assets (local arrangements, indoor rooms and outdoor environments)
+  artifact: Reconstructed editable 3D scenes
+  checks: Asset geometry and appearance metrics plus position, orientation and camera errors
+  caveat: Static single-view reconstruction evaluates visual/spatial fidelity rather than simulated action dynamics.
+  source: https://arxiv.org/abs/2612.10899
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-19'
+resources_note: Official project page links the implementation repo containing native3d, backend modules, configuration and skills. No separately verified dataset download was identified.
+performance_note: ''

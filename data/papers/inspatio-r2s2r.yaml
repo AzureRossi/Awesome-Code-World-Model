@@ -1,0 +1,94 @@
+arxiv: '2612.21930'
+title: 'InSpatio-R2S2R: An Open-Source Real-to-Sim-to-Real System for Learning Robot Manipulation from Simulation'
+authors:
+- ' InSpatio Team'
+- Bo Xu
+- Buqing Nie
+- Chupeng Liu
+- Guofeng Zhang
+- Haomin Liu
+- Haoyang Li
+- Haoyu Ji
+- Heng Zhang
+- Jialin Liu
+- Miaoyue Wang
+- Nan Wang
+- Qianfan Shen
+- Shuang Chen
+- Weijian Xie
+- Yantong Hao
+- Yicheng Zhu
+- Yifu Wang
+- Yinchen Tian
+- Yuhang Chen
+- Zihao Yuan
+published: '2026-12-14'
+updated: '2026-12-14'
+abstract: Simulation scales robot manipulation data with compute rather than human labor. Given a task scene and a privileged-state planning expert, demonstrations can be generated in parallel without per-trajectory teleoperation. We introduce InSpatio-R2S2R, an open-source real-to-sim-to-real system for developing manipulation policies in simulation and deploying them zero-shot on physical robots. The system automatically estimates arm base poses and camera extrinsics to build calibrated workcell twins, and converts real objects into physics-checked simulation assets from a few photos. It also offers a photo-based alternative for workcell reconstruction. Simulated demonstrations are used to train vision-language-action and world action models, while coding agents write and verify training-free control policies in simulation. We evaluate all three policy paradigms on a real dual-arm robot in tabletop pick-and-place tasks across a range of objects, placements, and lighting conditions. All
+  three paradigms are deployed on the real robot without any real-world demonstrations and generalize to objects excluded from training, highlighting the potential of real-to-sim-to-real as a scalable path to robot manipulation. To support the embodied AI community, we release the system codebase, a simulation evaluation suite, and a library of over 1,000 simulation assets for supermarket products. We generated the entire library with Topos, our proprietary engine, and validated each asset for collision fidelity, drop stability, and grasp hold. A separate coding-agent pipeline enables users to create new assets from photographs. Together, these open tools and assets advance simulation as a scalable paradigm for training the next generation of embodied AI systems.
+id: inspatio-r2s2r
+short_title: InSpatio-R2S2R
+category: u_real2sim
+cross_categories:
+- g_learning
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - environment
+  representation:
+  - scene_program
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - physical
+  - trajectory
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - physical
+  - functional
+  domain:
+  - embodied
+summary: Calibrates robot workcell twins and builds simulation-ready assets from photos, then uses parallel demonstrations and simulator-checked code policies for zero-shot physical manipulation. A separate coding-agent asset pipeline extends the library.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.21930
+  provenance: https://arxiv.org/abs/2612.21930
+- kind: project
+  url: https://r2s2r.inspatio.com
+  provenance: https://github.com/inspatio/InSpatio-R2S2R
+- kind: code
+  url: https://github.com/inspatio/InSpatio-R2S2R
+  provenance: https://arxiv.org/html/2612.21930
+- kind: data
+  url: https://huggingface.co/datasets/inspatio/R2S2R
+  provenance: https://github.com/inspatio/InSpatio-R2S2R
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.21930
+  reading_scope: Abstract and selected passages on the asset library, controller evaluation and hardware deployment; the official repository documents release counts.
+added: '2026-12-19'
+classic: false
+classic_note: ''
+collections:
+- d_corpora
+- d_harnesses
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-19'
+resources_note: Official repository links the project and public Hugging Face dataset. The README describes 1,218 released object packages and 4,400 simulated demonstrations; the public dataset API lists object archives and metadata. The internal INTACT integration is marked pending; no physical trial or download was performed.
+performance_note: ''
+datasets:
+- name: InSpatio-R2S2R assets and demonstrations
+  origin: new
+  access: public
+  scale: 1,218 object packages; 4,400 simulated demonstrations
+  url: https://huggingface.co/datasets/inspatio/R2S2R

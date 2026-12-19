@@ -74,7 +74,7 @@ def test_streaming_delivery_does_not_imply_interaction(catalog_data):
     assert records['streaming-cwm']['model']['inference_acceleration']['techniques'] == ['streaming']
     assert all('delivery' not in p['dimensions'] for p in records.values())
     assert all('d_streaming' in p['collections'] for p in records.values()
-               if p.get('model', {}).get('inference_acceleration', {}).get('techniques'))
+               if {'streaming','world_streaming'} & set(p.get('model', {}).get('inference_acceleration', {}).get('techniques', [])))
     assert all(not {'streaming','world_streaming'} & set(p['dimensions']['interaction']) for p in records.values())
 
 

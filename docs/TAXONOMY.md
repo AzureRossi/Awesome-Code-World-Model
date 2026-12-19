@@ -4,7 +4,7 @@
 
 ## 本轮判断与调整（2026-12-19）
 
-- 当前目录共 303 篇、18 个研究类别、七个必填比较维度。原 Streaming decoder infrastructure 类并入 Alternative representations & decoder components；H3 Streaming VAE Decoder 保留相关视角的主分类，仍由 Streaming worlds, renderers & decoders（d_streaming）横向索引。
+- 当前目录共 317 篇、18 个研究类别、七个必填比较维度。原 Streaming decoder infrastructure 类并入 Alternative representations & decoder components；H3 Streaming VAE Decoder 保留相关视角的主分类，仍由 Streaming worlds, renderers & decoders（d_streaming）横向索引。
 - 流式交付原有的明确记录保存在可选 model.inference_acceleration.techniques 中，使用 streaming 和 world_streaming。未知交付方式不再是必填维度。是否存在推理加速仍按来源证据判断；流式交付本身不证明加速或实时交互。旧 delivery 查询继续可用。
 - 科学与工程仿真、可执行验证、软件执行世界、替代表示均补充有具体理由的代表作。🌟 是研究问题的阅读入口。
 - Research direction 是 Generation、Understanding 或 Related perspectives；Collection scope 则独立描述 Core、Earlier foundations 或 Adjacent / peripheral。Related 方向的工作可作为理解边界的对照，生成和理解方向也可以含有外围工作。

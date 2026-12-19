@@ -140,7 +140,8 @@ test('phase 2 optional filters and old delivery/category links remain queryable'
   const h3=papers.find(p=>p.id==='h3-streaming-vae');
   assert.deepEqual(query.deliveryModes(h3),['streaming']);
   assert.equal(query.publicData(papers.find(p=>p.id==='3dcodeverse')),true);
-  assert.equal(query.publicData(papers.find(p=>p.id==='worldrender')),false);
+  assert.equal(query.publicData(papers.find(p=>p.id==='worldrender')),true);
+  assert.equal(query.publicData({datasets:[{access:'partial'},{access:'unknown'}]}),false);
 });
 
 

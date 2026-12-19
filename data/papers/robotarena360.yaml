@@ -1,0 +1,75 @@
+arxiv: '2612.15479'
+title: 'RobotArena$\infty$ 360: Open-World Robot Evaluation with Simulation-Native Agentic Scoring'
+authors:
+- Pang-Chi Lo
+- Kashu Yamazaki
+- Yash Jangir
+- Brian Yang
+- Yidi Zhang
+- Katerina Fragkiadaki
+published: '2026-12-09'
+updated: '2026-12-09'
+abstract: 'Evaluating robot policies at scale remains a fundamental bottleneck: real-world testing is costly and difficult to reproduce, while simulation benchmarks require substantial environment engineering and manually designed task evaluators. We introduce RobotArena$\infty$ 360, a framework for scalable, simulation-native evaluation of robot policies. Given a single image of a real manipulation environment, RobotArena$\infty$ 360 constructs a fully 3D interactive digital twin by combining generative Gaussian reconstruction with metric alignment and collision-aware geometry, supporting arbitrary camera viewpoints including wrist cameras and exposing privileged physical state for evaluation. RobotArena$\infty$ 360 further introduces agentic scoring: rather than using foundation models to evaluate rollout videos directly, we harness a coding agent to translate natural-language tasks into deterministic programs over simulator state. These programs decompose tasks into interpretable physical
+  milestones and measure both binary success and continuous progress without model inference at evaluation time. We instantiate 20 environments from DROID and benchmark six state-of-the-art policies spanning diverse architectures. Our experiments uncover substantial performance differences obscured by binary success alone and show that agent-generated evaluators align more closely with human judgment than VLM-based scoring does. We also pinpoint key sources of simulation-evaluation mismatch, including shadows, controller dynamics, and inference latency. Together, RobotArena$\infty$ 360 turns existing robot datasets into programmable evaluation platforms even under limited camera views or lack of complete environment or object scans, while substantially reducing human effort and cost.'
+id: robotarena360
+short_title: RobotArena∞ 360
+category: u_verification
+cross_categories:
+- u_real2sim
+scope: core
+dimensions:
+  code_role:
+  - verifier
+  - environment
+  representation:
+  - state_program
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - physical
+  - execution
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - physical
+  - functional
+  domain:
+  - embodied
+summary: Turns robot-policy evaluation into deterministic task programs evaluated against privileged physical simulator state. Single-image scene reconstruction provides interactive digital twins, and generated milestones expose partial progress and scoring differences.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.15479
+  provenance: https://arxiv.org/abs/2612.15479
+- kind: project
+  url: https://robotarena360.github.io/
+  provenance: https://arxiv.org/abs/2612.15479
+- kind: code
+  url: https://github.com/pcseanlo/RobotArena360
+  provenance: https://robotarena360.github.io/
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.15479
+added: '2026-12-19'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+- d_harnesses
+benchmarks:
+- name: RobotArena∞ 360
+  input: Twenty DROID-derived interactive manipulation environments reconstructed from single images, with natural-language tasks and policy actions
+  artifact: Policy rollouts in aligned simulator twins
+  checks: Deterministic task programs over privileged state, reporting binary completion and milestone/progress measures; comparison to human judgments
+  caveat: Simulation-native scoring is sensitive to controller dynamics, appearance and timing differences relative to hardware.
+  source: https://arxiv.org/abs/2612.15479
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-19'
+resources_note: Author project links the official repo, which contains the evaluation package, configs, scripts and tests. No standalone new dataset release was confirmed.
+performance_note: ''
