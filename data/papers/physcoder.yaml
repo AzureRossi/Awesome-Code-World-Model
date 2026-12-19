@@ -1,0 +1,66 @@
+id: physcoder
+arxiv: '2612.16566'
+title: 'PhysCoder: Monocular Video-to-Simulation via Agentic Algorithm Discovery'
+authors:
+- David Fox
+- Kevin Qinghong Lin
+- Raul Santos-Rodriguez
+- Mauro Comi
+- Philip Torr
+- Mengyue Yang
+published: '2026-12-10'
+updated: '2026-12-10'
+abstract: 'Converting real monocular videos into physically grounded simulations offers a scalable way to create realistic environments for physical AI. The task is challenging, requiring the estimation of interdependent geometry, object poses, camera parameters and latent physical properties across scenes with diverse objects, occlusions and camera motion. Hand-designed pipelines are numerically precise but fail to generalise across scenes, whereas agentic approaches can flexibly adapt to individual videos but struggle to set numerical scene values directly, limiting their precision. We propose PhysCoder, a learnable agent that casts video-to-simulation as the iterative refinement of a reconstruction algorithm by an off-the-shelf coding agent. PhysCoder features two key innovations: (i) Search over algorithms, where instead of guessing scene parameters directly, the agent reconfigures, composes and writes numerical methods that fit all scene values to low-level visual features (depth maps
+  and cameras, with the masks and meshes of objects and surfaces); and (ii) Numerical feedback, which compares rendered simulations with these features for every object and frame alongside step-level diagnostics, enabling the agent to identify reconstruction errors and refine the corresponding numerical algorithms without relying on a VLM to perceive subtle visual differences. On a new testbed of 100 synthetic rigid-body videos from CLEVRER, Physion++ and PhysInOne, covering multi-object collisions, motion-revealed physical properties and diverse everyday scenes, PhysCoder outperforms both its hand-designed initial algorithm and an agent that sets scene values directly from the video, on all evaluated metrics, reducing position error by 42% and object-scale error by 10% relative to the former, and by $2.6\times$ and $2.9\times$ relative to the latter. Code is available at https://github.com/davidfox-66/PhysCoder'
+short_title: PhysCoder
+category: u_real2sim
+scope: core
+dimensions:
+  code_role:
+  - hypothesis
+  - solver
+  representation:
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - trajectory
+  - execution
+  - physical
+  interaction:
+  - offline
+  evaluation:
+  - physical
+  - visual
+  domain:
+  - physical
+summary: A coding agent edits the numerical reconstruction algorithm for each video. Executing that algorithm fits geometry, poses, camera parameters and physical properties jointly. The reported testbed uses 100 synthetic rigid-body videos.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.16566
+  provenance: https://arxiv.org/abs/2612.16566
+- kind: project
+  url: https://davidfox-66.github.io/PhysCoder/
+  provenance: https://arxiv.org/abs/2612.16566
+- kind: code
+  url: https://github.com/davidfox-66/PhysCoder
+  provenance: https://arxiv.org/abs/2612.16566
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.16566
+  reading_scope: Abstract and selected passages in v1, the reconstruction algorithm and evaluation in §§3–5 and Appendix D.1.
+cross_categories: []
+added: '2026-12-16'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-16'
+resources_note: The authors link the code repository and project page. Example data are not treated as a release of the entire testbed.
+performance_note: ''

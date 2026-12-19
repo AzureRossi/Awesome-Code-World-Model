@@ -1,0 +1,55 @@
+arxiv: '2607.14169'
+title: 'When a Verified World Model Still Loses: Play-Adequacy vs Prediction-Accuracy in LLM-Synthesized Code World Models'
+authors:
+- Javier Aguilar Martín
+published: '2026-07-15'
+updated: '2026-07-19'
+abstract: 'Large language models can synthesize a game''s rules as executable code - a Code World Model (CWM) - which a classical planner then searches over. Such models are typically accepted when they reach high transition accuracy on sampled trajectories. We argue this is the wrong notion of adequacy for planning. We show four things. (1) An LLM-synthesized CWM can pass a sampling gate at 100% transition accuracy and be $\geq 98\%$ state-accurate on the planner''s own search distribution, yet lose systematically at play, because the $<1\%$ it gets wrong is exactly the pivotal dynamics; the play cost of the omitted rule is $0.091$ (seed-clustered 95% CI $[0.065,0.117]$, $n=4800$). We call this the verified-vs-correct gap, and confirm it end-to-end through the synthesis pipeline. (2) The harm follows a quantitative law, $\mathrm{danger}=\mathrm{play\_cost}\times(1-\mathrm{rarity})^N$, whose $(1-\mathrm{rarity})^N$ gate-miss factor is proven exact and whose play cost is empirically bounded.
+  (3) The failure is not repaired by more data: LLM synthesis behaves as rule translation, not rule inference, and did not infer the omitted rule across models (GPT-5.x) and data regimes (including DAgger and targeted examples). (4) The same mechanism recurs on the belief-inference function of imperfect-information CWMs: we prove a coverage bound (a size-$N$ gate is identifying when $N\gtrsim b^{d_{\max}}$), explaining why shallow games such as Kuhn poker show no gap, and hand-construct Beacon, a verified-but-wrong inference function that passes the gate yet loses every game. These results suggest adequacy for planning-oriented world models should be measured on the search distribution or by play directly, not by prediction accuracy on sampled transitions.'
+id: cwm-play-adequacy
+short_title: Play-Adequacy vs Prediction-Accuracy
+category: u_verification
+summary: Examines synthesized game models that pass transition tests but fail during play, arguing for evaluation on planner queries and actual task outcomes.
+scope: core
+dimensions:
+  code_role:
+  - verifier
+  representation:
+  - program_model
+  dynamics:
+  - script
+  feedback:
+  - trajectory
+  - task
+  interaction:
+  - action
+  evaluation:
+  - functional
+  - reasoning
+  domain:
+  - games
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2607.14169
+  provenance: https://arxiv.org/abs/2607.14169
+- kind: code
+  url: https://github.com/JaviMaligno/code-world-models
+  provenance: https://arxiv.org/abs/2607.14169
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2607.14169
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

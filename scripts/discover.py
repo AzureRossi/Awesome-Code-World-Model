@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每日发现原型：公开元数据 → 去重 → 规则建议 → 人工审核队列。"""
+"""本地论文发现：分页检索、去重和候选报告。"""
 import argparse
 import hashlib
 import json
@@ -14,6 +14,8 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from catalog import load_catalog
+
 ROOT=Path(__file__).resolve().parents[1]
 NS={'a':'http://www.w3.org/2005/Atom','o':'http://a9.com/-/spec/opensearch/1.1/'}
 USER_AGENT='AwesomeCodeWorldModel/0.1 (research metadata discovery)'
@@ -23,8 +25,19 @@ def normalized_title(title):
     return re.sub(r'[^\w]+','',unicodedata.normalize('NFKC',title).casefold())
 
 
-def canonical_arxiv(url):
-    match=re.search(r'(\d{4}\.\d{4,5})(?:v\d+)?(?:$|[/?#])',url.strip())
+def canonical_arxiv(value):
+    value = value.strip()
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme in ('http', 'https'):
+        if parsed.hostname not in ('arxiv.org', 'www.arxiv.org', 'export.arxiv.org'):
+            return None
+        match = re.fullmatch(r'/(?:abs|pdf|html)/([^/]+)/?', parsed.path)
+        if not match:
+            return None
+        value = match.group(1).removesuffix('.pdf')
+    else:
+        value = re.sub(r'^arxiv:', '', value, flags=re.I)
+    match = re.fullmatch(r'(\d{4}\.\d{4,5})(?:v\d+)?', value)
     return match.group(1) if match else None
 
 
@@ -137,61 +150,90 @@ def atomic_json(path,value):
     tmp.replace(path)
 
 
+def arxiv_pages(query, page_size):
+    rows = []
+    total = None
+    while total is None or len(rows) < total:
+        if rows:
+            time.sleep(3.1)
+        url = 'https://export.arxiv.org/api/query?' + urllib.parse.urlencode({
+            'search_query':query, 'start':len(rows), 'max_results':page_size,
+            'sortBy':'submittedDate', 'sortOrder':'descending'})
+        page, total = parse_atom(fetch(url))
+        if not page:
+            break
+        rows.extend(page)
+    return rows, total
+
+
+def github_pages(query):
+    rows = []
+    total = None
+    incomplete = False
+    for page in range(1, 11):  # Search API exposes at most 1000 results.
+        url = 'https://api.github.com/search/repositories?' + urllib.parse.urlencode({
+            'q':query, 'per_page':100, 'page':page, 'sort':'updated'})
+        result = json.loads(fetch(url))
+        total = result['total_count']
+        incomplete |= result.get('incomplete_results', False)
+        for r in result['items']:
+            rows.append({'id':'github-'+hashlib.sha256(r['full_name'].casefold().encode()).hexdigest()[:16],
+                         'arxiv':None,'title':r['name'].replace('-',' '),'authors':[],'published':None,
+                         'updated':r['pushed_at'][:10],'abstract':r.get('description') or '',
+                         'url':r['html_url'],'source_type':'github','repository_created':r['created_at'][:10]})
+        if not result['items'] or len(rows) >= min(total, 1000):
+            break
+    return rows, total, incomplete
+
+
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--days',type=int)
-    parser.add_argument('--fixture',type=Path,help='离线 Atom 文件；不访问网络')
-    parser.add_argument('--output',type=Path,default=ROOT/'data/inbox.json')
-    parser.add_argument('--report',type=Path,default=ROOT/'data/discovery-report.json')
-    parser.add_argument('--skip-github',action='store_true')
-    args=parser.parse_args()
-    config=json.loads((ROOT/'data/discovery.json').read_text())
-    now=datetime.now(timezone.utc);today=now.date().isoformat()
-    days=args.days if args.days is not None else config['lookback_days']
-    if days<1:parser.error('--days 必须大于 0')
-    since=now-timedelta(days=days)
-    incoming=[];sources=[]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--days', type=int)
+    parser.add_argument('--fixture', type=Path, help='Offline arXiv Atom fixture')
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--skip-github', action='store_true')
+    args = parser.parse_args()
+    config = json.loads((ROOT/'data/discovery.json').read_text())
+    now = datetime.now(timezone.utc)
+    days = args.days if args.days is not None else config['lookback_days']
+    if days < 1:
+        parser.error('--days must be positive')
+    since = now - timedelta(days=days)
+    incoming, sources = [], []
+
+    def collect(source, query, operation):
+        try:
+            result = operation()
+            rows, total = result[:2]
+            incoming.extend(rows)
+            sources.append({'source':source,'query':query,'ok':True,'returned':len(rows),
+                            'total':total,'truncated':total>len(rows) or (len(result)>2 and result[2])})
+        except (OSError, ValueError, ET.ParseError, KeyError) as error:
+            sources.append({'source':source,'query':query,'ok':False,'error':str(error)})
+
     if args.fixture:
-        rows,total=parse_atom(args.fixture.read_bytes());incoming.extend(rows)
-        sources.append({'source':'fixture','ok':True,'returned':len(rows),'total':total,'truncated':total>len(rows)})
+        collect('fixture', str(args.fixture), lambda:parse_atom(args.fixture.read_bytes()))
     else:
-        for i,query in enumerate(config['arxiv_queries']):
-            if i:time.sleep(3.1)
-            full=f'({query}) AND submittedDate:[{since:%Y%m%d}0000 TO {now:%Y%m%d}2359]'
-            url='https://export.arxiv.org/api/query?'+urllib.parse.urlencode({'search_query':full,'start':0,'max_results':config['max_results_per_query'],'sortBy':'submittedDate','sortOrder':'descending'})
-            try:
-                rows,total=parse_atom(fetch(url));incoming.extend(rows)
-                sources.append({'source':'arxiv','query':full,'ok':True,'returned':len(rows),'total':total,'truncated':total>len(rows)})
-            except Exception as error:
-                sources.append({'source':'arxiv','query':full,'ok':False,'error':type(error).__name__+': '+str(error)[:250]})
+        for i, query in enumerate(config['arxiv_queries']):
+            if i:
+                time.sleep(3.1)
+            full = f'({query}) AND submittedDate:[{since:%Y%m%d}0000 TO {now:%Y%m%d}2359]'
+            collect('arxiv',full,lambda:arxiv_pages(full,config['max_results_per_query']))
         if not args.skip_github:
             for query in config['github_queries']:
-                full=query+f' created:>={since:%Y-%m-%d}'
-                url='https://api.github.com/search/repositories?'+urllib.parse.urlencode({'q':full,'per_page':50,'sort':'updated'})
-                try:
-                    result=json.loads(fetch(url));rows=[]
-                    for r in result['items']:
-                        rows.append({'id':'github-'+hashlib.sha256(r['full_name'].casefold().encode()).hexdigest()[:16],
-                            'arxiv':None,'title':r['name'].replace('-',' '),'authors':[],'published':None,
-                            'updated':r['pushed_at'][:10], 'abstract':r.get('description') or '',
-                            'url':r['html_url'],'source_type':'github','repository_created':r['created_at'][:10]})
-                    incoming.extend(rows)
-                    sources.append({'source':'github','query':full,'ok':True,'returned':len(rows),'total':result['total_count'],'truncated':result['total_count']>len(rows) or result.get('incomplete_results',False)})
-                except Exception as error:
-                    sources.append({'source':'github','query':full,'ok':False,'error':type(error).__name__+': '+str(error)[:250]})
-    succeeded=sum(s['ok'] for s in sources)
-    report={'run_at':now.isoformat(),'mode':'fixture' if args.fixture else 'live','status':'ok' if succeeded==len(sources) else 'partial' if succeeded else 'failed','sources':sources}
-    if not succeeded:
-        atomic_json(args.report,report)
-        raise SystemExit('全部来源失败；原审核队列已保留，详见运行报告。')
-    existing=json.loads(args.output.read_text())['candidates'] if args.output.exists() else []
-    curated=json.loads((ROOT/'data/papers.json').read_text())['papers']
-    merged,counts=merge_candidates(existing,incoming,curated,today)
-    atomic_json(args.output,{'schema_version':1,'candidates':merged})
-    report.update(counts=counts,candidate_count=len(merged))
-    atomic_json(args.report,report)
-    print(json.dumps({'status':report['status'],**counts,'sources_ok':succeeded,'sources_total':len(sources)},ensure_ascii=False))
-    if any(s.get('truncated') for s in sources):print('提示：有查询结果被截断，需缩小窗口或实现分页。')
+                full = query+f' created:>={since:%Y-%m-%d}'
+                collect('github',full,lambda:github_pages(full))
+    succeeded = sum(s['ok'] for s in sources)
+    curated = load_catalog(ROOT)[0]['papers']
+    candidates, counts = merge_candidates([], incoming, curated, now.date().isoformat())
+    report = {'run_at':now.isoformat(),'status':'ok' if succeeded==len(sources) else 'partial' if succeeded else 'failed',
+              'sources':sources,'counts':counts,'candidates':candidates}
+    if args.output:
+        atomic_json(args.output, report)
+    else:
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+    return 0 if succeeded else 1
 
 
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    raise SystemExit(main())

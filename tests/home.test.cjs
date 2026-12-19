@@ -5,7 +5,7 @@ const path = require('node:path');
 const query = require('../site/app.js');
 const load = name => JSON.parse(fs.readFileSync(path.join(__dirname,'../data',name),'utf8'));
 const taxonomy = load('taxonomy.json');
-const {papers} = load('papers.json');
+const {papers} = JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/papers.json'),'utf8'));
 const parse = text => query.parse(text,taxonomy,papers);
 const set = (text,key,value) => query.set(text,key,value,taxonomy,papers);
 
@@ -103,4 +103,50 @@ test('legacy URLs migrate to the same query grammar and shareable q URLs roundtr
   const roundtrip = query.fromParams(new URLSearchParams({q:text}),taxonomy,papers);
   assert.equal(roundtrip,text);
   assert.equal(parse(query.fromParams(new URLSearchParams('tag=not_found'),taxonomy,papers)).state.tag,'not_found');
+});
+
+test('data and weights use the same query grammar and completions as code', () => {
+  for (const field of ['data','weights']) {
+    for (const value of ['yes','no']) {
+      assert.equal(parse(field+':'+value).state[field],value);
+      assert.equal(set('code:yes',field,value),'code:yes '+field+':'+value);
+    }
+    assert.ok(query.complete(field+':',field.length+1,taxonomy,papers).items.length===2);
+    assert.equal(parse(field+':maybe').errors.length,1);
+  }
+});
+
+test('exports preserve citations and CSV escaping and benchmark protocols', () => {
+  const p = papers.find(p=>p.id==='code2worlds-2');
+  const bib = query.bibtex(p);
+  assert.ok(bib.includes('@misc{code2worlds2,'));
+  assert.ok(bib.includes('url = {https://'));
+  assert.ok(!query.bibtex(papers.find(p=>p.id==='streaming-cwm')).includes('year ='));
+  const csv = query.csv([{...p,title:'=SUM(1,2)',summary:'a "quote"'}],taxonomy);
+  assert.ok(csv.includes('"\'=SUM(1,2)"'));
+  assert.ok(csv.includes('"a ""quote"""'));
+  assert.ok(csv.includes('SimCode4D'));
+  assert.ok(csv.includes('benchmark_protocols'));
+  assert.deepEqual(query.cardResources({resources:['project','weights','data','code','paper'].map(kind=>({kind}))}).map(r=>r.kind),['paper','code','data','weights','project']);
+});
+
+test('phase 2 optional filters and old delivery/category links remain queryable', () => {
+  assert.equal(parse('public_data:yes sort:stars').state.public_data,'yes');
+  assert.equal(parse('public_data:yes sort:stars').state.sort,'stars');
+  assert.equal(parse('dim:delivery=streaming').state.delivery,'streaming');
+  assert.equal(parse('cat:a_streaming').state.collection,'d_streaming');
+  assert.equal(query.starCount({github_stars:[{stars:0},{stars:42}]}),42);
+  assert.equal(query.starCount({}),null);
+  const h3=papers.find(p=>p.id==='h3-streaming-vae');
+  assert.deepEqual(query.deliveryModes(h3),['streaming']);
+  assert.equal(query.publicData(papers.find(p=>p.id==='3dcodeverse')),true);
+  assert.equal(query.publicData(papers.find(p=>p.id==='worldrender')),false);
+});
+
+
+test('prototype names in query input return a normal validation error', () => {
+  for (const text of ['constructor:yes','__proto__:yes','toString:no']) {
+    assert.equal(parse(text).errors.length,1);
+    assert.deepEqual(query.complete(text,text.length,taxonomy,papers).items,[]);
+  }
 });

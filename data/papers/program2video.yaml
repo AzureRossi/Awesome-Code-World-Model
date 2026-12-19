@@ -1,0 +1,75 @@
+id: program2video
+arxiv: '2612.13678'
+title: 'Program2Video: Visual Programs as a Unified Vocabulary for Controllable Video Generation'
+authors:
+- Niladri Shekhar Dutt
+- Hyeonho Jeong
+- Niloy J. Mitra
+- Jakub Fiser
+published: '2026-12-08'
+updated: '2026-12-08'
+abstract: Precise spatiotemporal control is essential for creative video generation, yet text and image prompts leave layout, motion, and timing largely underspecified. Denser controls such as point tracks or 3D proxies over time are hard to author and edit predictably when several objects move together. We argue that a control representation should (i) encode multiple factors (such as identity, location, motion, timing, stacking order, and camera movement) in a unified control space that can be used to supervise a video generator, and (ii) be easy for users and LLM agents to author and revise predictably. We introduce Program2Video, which controls video with compact visual programs written in our domain-specific language (DSL), from which a compiler computes the motion. The compiled program is rasterized into a control video that can be previewed and edited before a video model is invoked. Heterogeneous controls compile into one shared vocabulary and can be combined, and users edit the
+  programs directly, either as text or through an interactive control UI. For training, we extract keyframes from augmented professional motion-graphics templates, whose deterministic execution gives the exact geometry and timing of every entity, and fine-tune a pretrained video diffusion transformer with low-rank adapters. Trained solely on motion graphics, the model follows these programs more closely than existing controls, including on realistic videos and editing. On realistic and motion-graphics benchmarks with exact spatiotemporal references, Program2Video achieves better geometric and temporal accuracy than multiple baselines and commonly used input representations, which a user study and a VLM judge additionally confirm. On Physics-IQ Verified, it lifts the base model Wan 2.2 by +12 pts. Code and benchmarks will be released upon acceptance. Project webpage at https://program2video.github.io/
+short_title: Program2Video
+category: g_previs
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - proxy
+  representation:
+  - scene_program
+  - proxy_video
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  - offline
+  evaluation:
+  - visual
+  - functional
+  domain:
+  - video
+summary: A visual language specifies entities, timing, layers and camera moves. A compiler derives motion and rasterizes a control video. The program and preview can be revised before the generator fills in appearance.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.13678
+  provenance: https://arxiv.org/abs/2612.13678
+- kind: project
+  url: https://program2video.github.io/
+  provenance: https://arxiv.org/abs/2612.13678
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.13678
+  reading_scope: Abstract and selected passages in v1, §3 and the two evaluation settings on p. 7.
+cross_categories: []
+added: '2026-12-16'
+classic: false
+classic_note: ''
+collections:
+- b_video
+benchmarks:
+- name: Program2Video realistic scenes
+  input: 150 text prompts covering camera motion, occlusion, physical events and time changes
+  artifact: Visual program and conditioned video
+  checks: Track entities against the compiled plan and assess visual quality and realism.
+  caveat: No reference video is available. Control fidelity is measured against the program.
+  source: https://arxiv.org/abs/2612.13678
+- name: Program2Video motion graphics
+  input: 150 clips derived from 64 held-out templates with keyframes and reference renders
+  artifact: Video generated under the specified motion controls
+  checks: Compare timing and spatial alignment to the template references.
+  caveat: The templates test motion graphics and do not establish general physical accuracy.
+  source: https://arxiv.org/abs/2612.13678
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-16'
+resources_note: The project page lists code as forthcoming. The two evaluations are described in the paper.
+performance_note: ''

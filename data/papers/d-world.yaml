@@ -1,0 +1,56 @@
+arxiv: '2610.17114'
+title: 'D-World: An Explicit World-Language-Action Model with Recursive Self-Improvement under Dual Control'
+authors:
+- Xuan Wen
+- Baichao Wang
+published: '2026-10-12'
+updated: '2026-10-12'
+abstract: Frontier large language models (LLMs) now reason about space well enough to program robots, yet the world models behind robot policies are implicit, held in network weights or predicted video, and cannot be inspected or corrected directly. We present D-World, an explicit world-language-action model built on the Sense, Plan and Act decomposition. A perception agent writes the scene as an executable digital twin using generated vision and geometry code. A planning agent searches for actions in simulation and, after each executed action chunk, revises the twin's object states and named physical parameters against what the robot measured. A parameter revision is accepted only if replaying the latest chunk does not increase any measured residual beyond its tolerance, and every chunk is checked in the updated twin before it runs. Structural mismatches return to perception for reconstruction. We call this measurement-grounded cycle of correction and revision recursive self-improvement
+  (RSI), in which the LLM stays frozen while the world it acts in improves. We model the choice of actions that both advance the task and expose model error as a dual control problem and show that the cost of incorporating evidence into the twin sets the threshold at which probing pays, so cheap local revision counteracts the turn-off of cautious controllers. Each episode runs a real-to-sim-to-real loop, and its recorded twins can be refitted and re-rendered offline into higher-fidelity environments for post-training. Because perception and planning communicate only through the twin and language, either can be replaced by a learned model, and since inference dominates the loop, the loop speeds up with faster models. On a dual-arm robot, towel and toaster tasks show local revisions, such as one reducing the bread's rendered-depth residual from 22.4 to 1.5 mm, that let execution continue without reconstruction.
+id: d-world
+short_title: D-World
+category: u_planning
+summary: Constructs executable robot-scene twins and plans in simulation, revising object states and physical parameters against measured outcomes in a real-to-sim-to-real loop.
+scope: core
+dimensions:
+  code_role:
+  - hypothesis
+  - solver
+  representation:
+  - scene_program
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - trajectory
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - physical
+  - functional
+  domain:
+  - embodied
+  - physical
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.17114
+  provenance: https://arxiv.org/abs/2610.17114
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.17114
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

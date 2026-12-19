@@ -1,0 +1,59 @@
+id: gamecwm-distillation
+arxiv: '2605.24375'
+title: Distilling Game Code World Model Generation into Lightweight Large Language Models
+authors:
+- Tyrone Serapio
+- Arjun Prakash
+- Haoyang Xu
+- Kevin Wang
+- Amy Greenwald
+published: '2026-05-23'
+updated: '2026-05-23'
+abstract: 'Large Language Models (LLMs) have shown great ability in generating executable code from natural language, opening the possibility of automatically constructing environments for AI agents. Recent work on Code World Models (CWMs) demonstrates that LLMs can translate game rules into Python implementations compatible with solvers like Monte Carlo Tree Search. We study this problem in game settings, where generated environments must implement rules, legal actions, state transitions, observations, and rewards. We refer to these game-specific executable models as Game Code World Models (GameCWMs). However, current approaches to generating code world models rely on frontier models and inference-time refinement loops, limiting accessibility and scalability. This work investigates whether GameCWM generation capabilities can be distilled into smaller models through post-training. We introduce: (1) a curated dataset of 30 games spanning perfect and imperfect information games, (2) a verification
+  framework that evaluates generated code against structural and semantic game properties, and (3) a post-training pipeline combining Supervised Fine-Tuning (SFT) with Reinforcement Learning with Verifiable Rewards (RLVR). We experiment with Qwen2.5-3B-Instruct and find that SFT can increase syntactic correctness, while RLVR can improve execution-level adherence to game rules, thereby improving Qwen''s ability to generate valid GameCWMs in both perfect and imperfect information games. Overall, our pipeline makes Qwen2.5-3B-Instruct more capable of generating valid GameCWMs, thereby offering a scalable path toward automatic environment generation from natural language.'
+short_title: GameCWM Distillation
+category: u_planning
+scope: core
+dimensions:
+  code_role:
+  - transition
+  - verifier
+  representation:
+  - program_model
+  dynamics:
+  - script
+  feedback:
+  - training
+  - execution
+  - trajectory
+  interaction:
+  - action
+  evaluation:
+  - execution
+  - functional
+  domain:
+  - games
+summary: Studies how small language models learn to translate game descriptions into Python simulators. Property tests and short gameplay traces check legal actions, observations, transitions and rewards across games with perfect and imperfect information.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2605.24375
+  provenance: https://arxiv.org/abs/2605.24375
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2605.24375
+  reading_scope: Abstract and selected passages in v1, pp. 2 and 4–5 on verification and post-training.
+cross_categories: []
+added: '2026-12-16'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-16'
+resources_note: The repository link embedded in the paper did not resolve publicly when checked. No separate release was verified.
+performance_note: ''

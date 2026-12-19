@@ -1,0 +1,66 @@
+arxiv: '2612.10323'
+title: 'UniGameBench: Unified Benchmark for Diverse Game Generation with Fine-Grained Vision-Grounded Verification'
+authors:
+- Qixiang Yin
+- Huanjin Yao
+- Cai Yuchen
+- Defan Xue
+- Jianghao Chen
+- Ziyi Wang
+- Fei Su
+- Zhicheng Zhao
+published: '2026-12-07'
+updated: '2026-12-07'
+abstract: Large language models can generate increasingly complex games, yet evaluating whether these games function correctly throughout gameplay remains challenging. Successful execution and convincing visuals alone do not establish that interacting mechanics, state transitions, and multi-stage objectives are implemented as specified. To this end, we introduce UniGameBench, a unified benchmark for game generation with skill-guided, vision-grounded functional verification. UniGameBench comprises 100 human-reviewed, requirement-rich tasks spanning 18 genres, seven implementation technologies, and 2D, 2.5D, and 3D presentation formats. Task requirements are mapped to 782 interaction trajectories containing 2,198 checkpoints across nine diagnostic capabilities. Execution skills guide adaptive interaction and recovery, while checkpoints specify the observable behaviors to verify. An execution subagent collects timestamped gameplay evidence, which a separate review subagent assesses against
+  fixed checkpoint criteria. Experiments across eight models and two agent harnesses show that configurations with 99% launch success can pass fewer than 60% of checkpoints, exposing a substantial gap between launchability and verified functionality. Functional performance and generation efficiency vary substantially across model-harness configurations. An ablation on DeepSeek V4 Flash further shows that increasing reasoning effort improves pass rates across all nine capabilities. Case analysis reveals inconsistent rule enforcement, incomplete state restoration, and broken state-dependent feedback during multi-stage gameplay. UniGameBench links task requirements to interaction evidence, enabling fine-grained assessment of generated games throughout gameplay.
+id: unigamebench
+short_title: UniGameBench
+category: g_game
+summary: 'Benchmarks generated games by agent-driven play: an execution subagent collects timestamped gameplay evidence and a separate reviewer judges vision-grounded checkpoints, exposing games that launch but fail mechanics, state transitions or multi-stage objectives.'
+scope: core
+dimensions:
+  code_role:
+  - transition
+  - verifier
+  representation:
+  - state_program
+  dynamics:
+  - script
+  feedback:
+  - none
+  interaction:
+  - closed_loop
+  evaluation:
+  - execution
+  - functional
+  domain:
+  - games
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.10323
+  provenance: https://arxiv.org/abs/2612.10323
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.10323
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+benchmarks:
+- name: UniGameBench
+  input: 100 human-reviewed game tasks across 18 genres, seven implementation technologies and 2D/2.5D/3D formats
+  artifact: Playable generated game
+  checks: 782 interaction trajectories with 2,198 vision-grounded checkpoints across nine capabilities
+  caveat: Launch success can coexist with failing over 40% of checkpoints; verdicts come from an agent reviewer.
+  source: https://arxiv.org/abs/2612.10323
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped due to API rate limit); absence here is not proof that none exists.
+performance_note: ''

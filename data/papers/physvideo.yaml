@@ -1,0 +1,74 @@
+arxiv: '2612.03471'
+title: 'Simulate, Render, Measure: A Video Generation Agent That Measures Its Own Physics'
+authors:
+- Xin Li
+- Yuchen Xie
+- Hao Jiang
+- Wei Chow
+- Jia-Wang Bian
+- Chau Yuen
+published: '2026-12-02'
+updated: '2026-12-02'
+abstract: Video generators can render a convincing bouncing ball, but its motion rarely follows the prompt. Recent agents simulate the motion first and have a generator render it, but none checks the delivered video against its simulation, and the generator can drift from it. We introduce PhysVideo, an agent that also measures acceleration, period and rebound ratio in each generated video and reconciles them with its own simulation. Where the two disagree, it repairs a wrong program by simulating again, at no generator cost, and a drifted render with one more generator call. Every delivered video comes with a physics bill that lists the requested, simulated and measured values. To test it, we build PhysSpec, 600 rigid-body tasks with simulated reference outcomes. On a sealed split of 300 tasks, PhysVideo passes 86.3% (55.7% under a verified check), while text-to-video generation reaches 1.6% when a vision-language model picks the best of eight samples. The verified check requires a correct
+  program and a video whose tracked motion follows the simulation recorded in its bill. With each of five planners, PhysVideo passes 11.6 to 17.9 points more single-event tasks under an independent measurer than an agent that checks only the simulation. It uses 1.3 to 2.7 generator calls instead of eight. Verifiable outcomes also pick better renders than learned judges and train a better open planner than a judge's filter.
+id: physvideo
+short_title: PhysVideo
+category: g_previs
+summary: A video agent simulates the requested motion, has a generator render it, then measures acceleration, period and rebound in the output and reconciles them with its simulation, re-simulating wrong programs or re-rendering drifted videos.
+scope: core
+dimensions:
+  code_role:
+  - solver
+  - proxy
+  - verifier
+  representation:
+  - physics_program
+  - proxy_video
+  dynamics:
+  - physics
+  feedback:
+  - physical
+  interaction:
+  - offline
+  evaluation:
+  - physical
+  - visual
+  domain:
+  - video
+  - physical
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.03471
+  provenance: https://arxiv.org/abs/2612.03471
+- kind: project
+  url: https://lixin.ai/PhysVideo
+  provenance: https://arxiv.org/abs/2612.03471
+- kind: code
+  url: https://github.com/LiXin97/PhysVideo
+  provenance: https://lixin.ai/PhysVideo
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.03471
+cross_categories:
+- u_verification
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_video
+benchmarks:
+- name: PhysSpec
+  input: 600 rigid-body tasks with simulated reference outcomes (sealed 300-task split)
+  artifact: Simulation program and generated video with requested, simulated and measured values
+  checks: Measured acceleration, period and rebound ratio; verified check requires a correct program and tracked motion following the simulation
+  caveat: Rigid-body scope; measured quantities depend on the video tracker and measurer.
+  source: https://arxiv.org/abs/2612.03471
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Project page linked from the arXiv comments; repository with measurers, simulation and scoring code linked from the project page. No code execution or independent reproduction.
+performance_note: ''

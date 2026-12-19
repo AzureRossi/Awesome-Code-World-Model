@@ -1,0 +1,241 @@
+<div align="center">
+<h1>Awesome Code World Model</h1>
+<p><b>Executable worlds, organized by the research questions they answer.</b></p>
+<img src="site/banner.svg" width="100%" alt="Awesome Code World Model research map: generation builds executable worlds; understanding infers and tests world programs. Scenes, physics, rendering, interaction, reasoning and verification surround a shared program representation.">
+<p><b>Code builds worlds. Code explains worlds.</b></p>
+<p><a href="{{SITE_URL}}"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
+<p>Search papers · Reading paths · Compare mechanisms, benchmarks and datasets</p>
+<p>{{STATS}}</p>
+<p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+</div>
+
+---
+
+<table width="100%">
+<tr>
+<td align="center">🌟 <b>Representative</b></td>
+<td align="center">✅ <b>Public resources</b></td>
+<td align="center">❌ <b>Resources not found</b></td>
+</tr>
+</table>
+
+**Legend.** 🌟 Representative work appears first and in bold. ✅ links public code, data, weights or a project page; it does not certify an open-source license. Dates reflect first publication; collection updates are listed separately. Unknown releases remain `Date TBC`.
+
+---
+
+<a id="news-updates"></a>
+## 🚩 News & Updates
+
+{% for n in news[:2] %}
+{{ n.icon }} **[{{ n.date }}] {{ n.title }}** — {{ n.body }}
+
+{% endfor %}
+<details>
+<summary>Earlier collection updates</summary>
+
+{% for n in news[2:] %}
+{{ n.icon }} **[{{ n.date }}] {{ n.title }}** — {{ n.body }}
+
+{% endfor %}
+</details>
+
+{% from 'entry.md.j2' import entry %}
+<a id="recent-paper-updates"></a>
+
+## 🔥 Recent Paper Updates
+
+{% for p in recent[:6] %}
+{{ entry(p, recent=true) }}
+
+{% endfor %}
+<details>
+<summary>More recent papers & projects with unconfirmed dates</summary>
+
+{% for p in recent[6:] %}
+{{ entry(p, recent=true) }}
+
+{% endfor %}
+**Official projects with unconfirmed first-release dates**
+
+{% for p in papers if not p.published %}
+{{ entry(p, recent=true) }}
+
+{% endfor %}
+</details>
+
+---
+
+<a id="overview"></a>
+
+## 🧭 Overview
+
+Two reading directions share one executable representation. Choose a research question below; use the benchmark, dataset and infrastructure indexes for reusable resources.
+
+<table width="100%">
+<tr>
+{% for track in taxonomy.tracks[:2] %}
+<td width="50%" valign="top"><b><a href="#{{ track.anchor }}">{{ track.icon }} {{ track.display_name }}</a></b><br>{{ track.flow }}<br><br>{% for c in taxonomy.categories if c.track == track.id %}{{ '<br>' if not loop.first else '' }}<a href="#{{ c.id|replace('_','-') }}">{{ c.icon }} {{ c.name|e }}</a>{% endfor %}</td>
+{% endfor %}
+</tr>
+<tr><td colspan="2" align="center"><a href="#benchmarks">📊 Benchmarks &amp; Evaluation</a> · <a href="#datasets">📦 Datasets &amp; Corpora</a> · <a href="#infrastructure">🛠️ Harnesses &amp; Systems</a> · <a href="#related-perspectives">🔎 Related Perspectives</a><br><a href="#reading-guide">Reading paths &amp; dimensions</a> · <a href="#citation">Citation</a></td></tr>
+</table>
+
+Each work is listed under the category that best fits its primary contribution; a work that genuinely answers two research questions also appears in the second, and 🌟 marks representatives only in their primary category. Benchmark and dataset papers are additionally listed under Benchmarks & Evaluation or Datasets & Corpora. [Classification rationale](docs/TAXONOMY.md).
+
+{% for track in taxonomy.tracks[:2] %}
+---
+
+<a id="{{ track.anchor }}"></a>
+
+## {{ track.icon }} {{ track.display_name }}
+
+{{ track.description }}
+
+{% for c in taxonomy.categories if c.track == track.id %}
+<a id="{{ c.id|replace('_','-') }}"></a>
+
+### {{ c.icon }} {{ c.name }}
+
+{{ c.question }}
+
+{% for p in by_category[c.id] %}
+{{ entry(p, star=p.category == c.id) }}
+
+{% endfor %}
+{% endfor %}
+{% endfor %}
+{% for section in taxonomy.collection_sections %}
+---
+
+<a id="{{ section.id }}"></a>
+
+## {{ section.icon }} {{ section.name }}
+
+{{ section.description }}
+
+{% if section.id == 'benchmarks' %}
+**[Open the Benchmark Atlas →](docs/BENCHMARKS.md)** for inputs, submitted artifacts, evaluation evidence and version caveats. Benchmark papers are listed in full under their research task and also appear in their research category; named protocols inside method papers are linked as suites.
+
+{% for group in taxonomy.collections if group.section == 'benchmarks' %}
+<a id="{{ group.id|replace('_','-') }}"></a>
+
+### {{ group.name }}
+
+{{ group.question }}
+
+{% for p in benchmark_entries[group.id] %}
+{{ entry(p) }}
+
+{% endfor %}
+{% if suites[group.id] %}
+Named suites in method papers: {{ suites[group.id]|join(' · ') }}
+
+{% endif %}
+{% endfor %}
+{% elif section.id == 'datasets' %}
+{% for group in taxonomy.collections if group.section == 'datasets' %}
+{% for p in by_collection[group.id] if p.dataset_paper %}
+{{ entry(p) }}
+
+{% endfor %}
+{% if dataset_links[group.id] %}
+Datasets released with methods or benchmarks: {{ dataset_links[group.id]|join(' · ') }}
+
+{% endif %}
+{% endfor %}
+{% else %}
+| Research task | Suites / resources |
+| --- | --- |
+{% for group in taxonomy.collections if group.section == section.id %}
+| {{ group.name }} | {{ collection_links[group.id]|join(' · ') }} |
+{% endfor %}
+
+{% endif %}
+{% endfor %}
+---
+
+<a id="related-perspectives"></a>
+
+## 🔎 Related Perspectives
+
+Surveys map the field; neighboring work clarifies the scope: software execution, alternative representations and decoder components. Related is a research direction; adjacent / peripheral is an independent collection scope.
+
+{% for c in taxonomy.categories if c.track == 'adjacent' %}
+{% if c.id == 'a_representation' %}<a id="a-streaming"></a>
+{% endif %}
+<a id="{{ c.id|replace('_','-') }}"></a>
+
+### {{ c.icon }} {{ c.name }}
+
+{{ c.question }}
+
+{% for p in by_category[c.id] if p.category == c.id %}
+{{ entry(p) }}
+
+{% endfor %}
+{% endfor %}
+---
+
+<a id="reading-guide"></a>
+
+## 🧭 Reading Guide & Taxonomy
+
+Research categories describe the main question. Benchmarks, datasets and infrastructure describe reusable contributions. Comparison dimensions describe mechanisms; they are multi-label facets, not a ranking.
+
+| Dimension | What to compare |
+| --- | --- |
+{% for d in taxonomy.dimensions %}
+| {{ d.name }} | {{ d.question }} |
+{% endfor %}
+
+Streaming worlds and decoders are indexed in the infrastructure section; optional delivery metadata distinguishes causal observation streaming from world expansion. Public data access and license are recorded independently. [Full taxonomy and scope boundaries →](docs/TAXONOMY.md)
+
+{% for path in taxonomy.reading_paths %}
+- **{{ path.title }}**: {{ path_links[path.id]|join(' → ') }}
+{% endfor %}
+
+<a id="citation"></a>
+
+## 📝 Citation
+
+If you find this repository useful, please consider citing this list:
+
+```bibtex
+@misc{ {{- citation.key }},
+    title = { {{- citation.title -}} },
+    author = { {{- citation.author -}} },
+    journal = { {{- citation.journal -}} },
+    url = { {{- citation.url -}} },
+    year = { {{- citation.year -}} },
+}
+```
+
+Please cite the original papers. Export the current selection or the full collection as BibTeX or CSV from the [interactive website]({{ SITE_URL }}), or copy individual citations.
+
+## 🙏 Acknowledgements
+
+The format and structure of this repository are inspired by [Awesome-Interactive-World-Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). Special thanks to the authors for their fantastic work and well-curated list—be sure to check out their repository as well!
+
+## Contributing & Maintenance
+
+Missing a paper or a resource? See [CONTRIBUTING.md](CONTRIBUTING.md). Source checks and naming boundaries are documented in [Research notes](docs/RESEARCH.md).
+
+<details>
+<summary>Local preview & maintenance</summary>
+
+`data/papers/<id>.yaml` stores the literature; `data/taxonomy.json` defines categories and dimensions. Edit `templates/README.md.j2` to change this generated README.
+
+```bash
+python scripts/build.py --check-data
+python scripts/build.py --out dist
+pytest
+python -m http.server 8000 --directory dist
+```
+
+Open `http://localhost:8000`. [GitHub Pages setup](docs/DEPLOYMENT.md) · [Local discovery](docs/CRAWLER_HANDOFF.md).
+
+</details>
+
+## License
+
+Repository code and original editorial content: [MIT](LICENSE). Papers and external resources belong to their respective authors and providers.

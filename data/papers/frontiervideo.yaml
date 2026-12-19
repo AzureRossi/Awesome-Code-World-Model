@@ -1,0 +1,65 @@
+arxiv: '2611.39988'
+title: 'FrontierVideo: Benchmarking Coding Agents for Professional Video Production'
+authors:
+- ' FrontierVideo Bench Team'
+published: '2026-11-29'
+updated: '2026-11-29'
+abstract: Coding agents are extending digital artifact creation from documents and websites to video. Professional video production requires precise control over appearance, layout, timing and motion, yet existing benchmarks struggle to verify these fine-grained requirements reliably. We introduceFrontierVideo, a benchmark of 100 tasks across five production categories, with 20 in each. Each task requires an editable source project and the video it renders, and FrontierVideo grounds its evaluation in the objects that the task specifies. The Reconstruction track covers Visual Recreation, Footage Editing, Motion Fusion and 3D Camerawork. FrontierVideo executes each submitted project and uses a public object contract to verify object-level properties against a reference. The Creationtrack comprises Script Realization tasks, in which a vision-language model (VLM) judge answers screenplay-derived questions about the objects in each shot while design choices remain open. A five-stage pipeline
+  authors each task, fixes its scoring plan before any agent is evaluated and validates it with controls. We evaluate seven agent systems powered by frontier models, each given six hours per task. The strongest system reaches 60.9/100 overall, and none exceeds 26.4 on Motion Fusion. Object-level scores show where systems lose credit, from missing targets in Footage Editing and Motion Fusion to camera framing in 3D Camerawork, and the two tracks rank systems differently.
+id: frontiervideo
+short_title: FrontierVideo
+category: g_previs
+summary: Benchmarks coding agents that must deliver an editable source project plus its rendered video, executing submissions and checking specified objects against a reference contract, with a separate VLM-judged screenplay track.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - none
+  interaction:
+  - offline
+  evaluation:
+  - execution
+  - visual
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.39988
+  provenance: https://arxiv.org/abs/2611.39988
+- kind: project
+  url: https://frontiervideo.github.io/
+  provenance: https://arxiv.org/html/2611.39988v1
+- kind: code
+  url: https://github.com/FrontierVideo/FrontierVideo
+  provenance: https://arxiv.org/html/2611.39988v1
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.39988
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_video
+benchmarks:
+- name: FrontierVideo
+  input: 100 tasks in five production categories (20 each) across Reconstruction and Creation tracks
+  artifact: Editable source project and the video it renders
+  checks: Object-level properties verified against a reference via an executed public object contract; VLM judge for script realization
+  caveat: Creation-track scores depend on a VLM judge, and the two tracks rank systems differently.
+  source: https://arxiv.org/abs/2611.39988
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Project website and repository linked from the arXiv HTML. A Hugging Face media dataset is also linked there but could not be reached for verification. No code execution or independent reproduction.
+performance_note: ''

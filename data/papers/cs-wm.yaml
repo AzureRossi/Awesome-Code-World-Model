@@ -1,0 +1,61 @@
+arxiv: '2612.08155'
+title: 'CS:WM: A Coactive Code World Model for Multi-Agent Environments'
+authors:
+- Weiyu Ma
+- Zeyuan Gong
+- Xinyu Cui
+- Jian Zhao
+published: '2026-12-02'
+updated: '2026-12-02'
+abstract: 'World models simulate how an environment evolves under action and how that evolution appears to an observer. Most video world models are single-agent: they predict future pixels for one camera directly from ego actions, entangling environment dynamics with visual synthesis and losing causal consistency when multiple agents act concurrently under partial observability. We introduce the Coactive Code World Model, a factorized paradigm that separates executable multi-agent dynamics from neural observation rendering. At each step, an executable code engine resolves all agents'' joint actions to advance a single, persistent, observer-invariant world state; a typed interface and shared neural renderer then synthesize first-person observations for any chosen viewpoint at rendering time. Because dynamics live in code rather than pixels, off-screen actions persist faithfully and switching observers preserves the underlying world. We instantiate this paradigm in CS:WM on Counter-Strike
+  2 (CS2), a demanding ten-agent 3D testbed across seven environments, pairing a coding-agent-authored Rust engine with a single map-aware video Transformer. On 145 views from 42 held-out windows, the final renderer generates eight-second 720p videos from one initial frame with a median per-view pixel error of 22.4 on a 0-255 scale. Driven by Rust-engine rollouts without retraining on a separate proxy-refined renderer, trajectories remain within 100 world units of recorded play in 34 of 40 views, where rendering error stays close to recorded-state inputs. By decoupling coding-agent-authored dynamics, a typed state-to-observation interface, and shared neural rendering, CS:WM demonstrates a domain-agnostic blueprint toward generalized multi-agent world models beyond CS2.'
+id: cs-wm
+short_title: CS:WM
+category: g_hybrid
+summary: 'Separates multi-agent dynamics from observation: a coding-agent-authored Rust engine advances a persistent Counter-Strike 2 world state from all agents'' joint actions, and a shared map-aware video Transformer renders first-person views for any chosen observer.'
+scope: core
+dimensions:
+  code_role:
+  - transition
+  representation:
+  - state_program
+  dynamics:
+  - hybrid
+  feedback:
+  - training
+  interaction:
+  - action
+  evaluation:
+  - visual
+  - reasoning
+  domain:
+  - games
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.08155
+  provenance: https://arxiv.org/abs/2612.08155
+- kind: project
+  url: https://sc2musa.github.io/CS2_World_Model/
+  provenance: https://arxiv.org/html/2612.08155v1
+- kind: data
+  url: https://github.com/sc2musa/esports-worldmodel-datasets
+  provenance: https://sc2musa.github.io/CS2_World_Model/
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.08155
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Official project page linked from the arXiv HTML; a dataset repository by overlapping authors linked from the project page. No engine or renderer code found. No code execution or independent reproduction.
+performance_note: ''

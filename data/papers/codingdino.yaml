@@ -1,0 +1,77 @@
+arxiv: '2611.40817'
+title: 'CodingDINO: Learning to Represent What We See as Code with Agentic Reinforcement Learning'
+authors:
+- Qize Yu
+- Hanzhen Zhang
+- Yue Chen
+- Jiarui Lu
+- Tianxing Chen
+- Siqiao Huang
+- Wenxuan Song
+- Minghua He
+- Yuran Wang
+- Junbo Niu
+- Zhengyu Jia
+- Zhihui Shang
+- Bowen Ping
+- Xianming Liu
+- Haoang Li
+- Ping Luo
+- Shuchang Zhou
+- Zijian Wang
+published: '2026-11-30'
+updated: '2026-12-01'
+abstract: Representations matter. Frontier LLMs increasingly solve complex tasks by writing and executing code, raising the question of how visual inputs can be represented in the same medium. Reconstructing images and videos as executable programs makes appearance, geometry, and temporal dynamics explicit, yielding compositional representations that LLMs can directly inspect, reason over, and edit. Existing vision-to-code methods largely emphasize single-pass generation or inference-time refinement, leaving a gap between using visual feedback and learning from it. We introduce CodingDINO, a unified agentic reinforcement learning (RL) framework for learning internal visual representations through code-based reconstruction. Inspired by DINO, our approach uses observation-to-render consistency as a general learning principle across 2D and 3D images and videos. A unified harness executes and renders SVG, HTML, ThreeJS, Blender, and animation programs, returning visual renders alongside execution
+  diagnostics. Starting from supervised fine-tuning on verified teacher trajectories, multi-turn RL trains the agent to write, render, inspect, and revise code in this harness. Each trajectory is rewarded by execution validity and visual consistency with the target, measured using frozen DINO features and relative depth. Across six image-to-code and video-to-code benchmarks, CodingDINO rivals frontier LLMs such as Opus 5.5 and GPT-6 Astra, ranking first on 10 of 12 headline metrics and in the top three on 10. With no rendering feedback at all, its single-pass variant CodingDINO-Single retains 85.4% of this quality on average. These results position code-based reconstruction as a route to learning reusable internal visual representations, extending DINO's representational ambition to language models that reason and act through code.
+id: codingdino
+short_title: CodingDINO
+category: u_inverse
+summary: Trains a coding agent with multi-turn reinforcement learning to reconstruct images and videos as SVG, HTML, Three.js, Blender or animation programs, rewarding executability and render consistency measured with frozen DINO features and relative depth.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  representation:
+  - scene_program
+  dynamics:
+  - unknown
+  feedback:
+  - execution
+  - visual
+  - training
+  interaction:
+  - unknown
+  evaluation:
+  - visual
+  - execution
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.40817
+  provenance: https://arxiv.org/abs/2611.40817
+- kind: project
+  url: https://skywalker-yqz.github.io/CodingDINO/
+  provenance: https://arxiv.org/abs/2611.40817
+- kind: code
+  url: https://github.com/Skywalker-yqz/CodingDINO
+  provenance: https://arxiv.org/abs/2611.40817
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.40817
+cross_categories:
+- g_supervision
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Official project page and repository linked from the arXiv page. A Hugging Face model link on the arXiv page could not be checked (host unreachable). No code execution or independent reproduction.
+performance_note: ''

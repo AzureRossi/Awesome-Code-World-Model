@@ -1,0 +1,75 @@
+arxiv: '2611.10768'
+title: 'BlenderFORGE: Framework for Optimizing Reactive 3D-Graphics Editing Ability of MLLMs'
+authors:
+- Zilin Guo
+- Tianrui Zhang
+- Yi Rong
+- Yichen Liu
+- Yuxin Guo
+- Jingcheng Ni
+- Lewei Lu
+- Zehuan Wu
+- Dan Xu
+published: '2026-11-07'
+updated: '2026-11-07'
+abstract: 'Multimodal Large Language Models (MLLMs) have shown promise as interactive agents, yet precise, programmatic 3D graphics editing remains difficult to train because existing systems largely rely on closed-source model APIs and lack deterministic, state-verifiable execution environments. We present BlenderFORGE, a trainable data-environment-optimization framework for open-weight MLLM agents that edit explicit Blender scenes through Blender Python (bpy) code generation. BlenderFORGE targets four fundamental state-verifiable editing task families: object placement, shape-key editing, lighting adjustment, and material modification. It integrates three components: (1) a scalable perturbation-based data generation pipeline built from curated assets and large-scale 3D scene repositories; (2) an isolated Blender Sandbox for deterministic code execution, structured state export, and closed-loop reward computation; and (3) a two-stage training pipeline that uses offline teacher trajectories
+  for cold-start Supervised Fine-Tuning (SFT) and sandbox-computed rewards for multi-turn tool-agentic Reinforcement Learning (AgentLoop-RL). Experiments across the four task families show that the resulting open-weight Qwen3-VL-8B and Qwen3.5-9B BlenderFORGE agents substantially improve over their base models and achieve competitive performance with several zero-shot proprietary MLLM baselines on selected metrics. Additional cross-benchmark evaluations and camera-reframing experiments provide evidence of transfer beyond the original training setting.'
+id: blenderforge
+short_title: BlenderFORGE
+category: g_scene
+summary: Trains open-weight agents to edit Blender scenes with Python, using deterministic execution and exported scene state for placement, shape, lighting and material feedback.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  - training
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  - functional
+  domain:
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.10768
+  provenance: https://arxiv.org/abs/2611.10768
+- kind: project
+  url: https://sensetime-fvg.github.io/BlenderFORGE/
+  provenance: https://arxiv.org/abs/2611.10768
+- kind: project
+  url: https://github.com/SenseTime-FVG/BlenderFORGE
+  provenance: https://sensetime-fvg.github.io/BlenderFORGE/
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.10768
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- d_harnesses
+- b_creation
+benchmarks:
+- name: BlenderFORGE editing suite
+  input: 800 held-out editing tasks across four task families
+  artifact: Edited Blender scenes produced by Python actions
+  checks: Deterministic execution and scene-state/visual feedback
+  caveat: 9,000 training tasks are separate; release checklist still marks evaluation and sandbox code pending.
+  source: https://arxiv.org/abs/2611.10768
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official release checklist lists the evaluation code, Blender sandbox, training code, data and weights as unreleased.
+performance_note: ''

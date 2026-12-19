@@ -1,0 +1,74 @@
+arxiv: '2611.36353'
+title: 'BlenderFaceBench: Evaluating Multimodal Coding Agents on Interactive Fine-Grained 3D Head Reconstruction'
+authors:
+- Haochen Zhao
+- Yuanmeng Zhang
+- Dawei Zhu
+- Yifan Li
+- Zimo Meng
+- Zheng Li
+- Ruitao Liu
+- Bowen Qin
+- Yuhao Cheng
+- Haosheng Zou
+- Jeff Chen
+- Sujian Li
+published: '2026-11-26'
+updated: '2026-11-26'
+abstract: 'We introduce BlenderFaceBench, an interactive benchmark for evaluating the fine-grained 3D geometry reconstruction capabilities of multimodal coding agents. The benchmark contains 130 canonicalized heads across four data domains: ICT, FaceScape public, FLAME, and MPFB. Given a single frontal orthographic clay render, each task requires an agent to reconstruct a specific target head by writing Blender python code and inspecting multiview previews of its own output. This task requires agents to distinguish subtle craniofacial and facial-feature differences and translate visual judgments into continuous, executable geometric modifications. We provide mean-face and empty-scene initializations and evaluate improvements in target matching through offline replay of self-contained scripts. Across more than 2,100 containerized trials, we compare 10 configurations of 8 models and 4 harnesses. The strongest configuration, GPT-6 Astra (high), improves the strict F-score from the mean-face
+  initialization of 0.229 to 0.321, leaving a substantial gap to a perfect score. On the same 20 ICT samples, only 3 of the 200 empty-scene runs across the 10 model configurations, each limited to 60 minutes, outperform the in-domain random-individual reference, revealing a capability gap in current models. Further analysis reveals distinct effects of initialization priors, reasoning effort, and local structural quality. Using face reconstruction as a testbed, BlenderFaceBench provides a reproducible platform for studying and improving target-driven, fine-grained 3D reconstruction by multimodal coding agents, laying a foundation for the next generation of multimodal coding agents with stronger geometric perception and coding capabilities.'
+id: blenderfacebench
+short_title: BlenderFaceBench
+category: u_inverse
+summary: Benchmarks multimodal coding agents that write Blender Python to reconstruct 130 target heads from a single frontal render, inspecting their own previews; scripts are replayed offline and scored on geometric match.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - visual
+  interaction:
+  - offline
+  evaluation:
+  - visual
+  domain:
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.36353
+  provenance: https://arxiv.org/abs/2611.36353
+- kind: code
+  url: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+  provenance: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+- kind: project
+  url: https://blenderfacebench.github.io/
+  provenance: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.36353
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_reconstruction
+benchmarks:
+- name: BlenderFaceBench
+  input: Single frontal orthographic clay render of one of 130 canonicalized heads from four data domains
+  artifact: Self-contained Blender Python script building head geometry
+  checks: Geometric target matching (strict F-score) via offline script replay
+  caveat: Static geometry only; appearance, motion and physics are not evaluated.
+  source: https://arxiv.org/abs/2611.36353
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Repository found via GitHub search; its README cites arXiv 2611.36353 and links the project page. A linked Hugging Face dataset could not be reached from this environment and is not listed. No code execution or independent reproduction.
+performance_note: ''

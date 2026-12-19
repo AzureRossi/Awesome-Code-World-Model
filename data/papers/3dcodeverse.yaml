@@ -1,0 +1,96 @@
+arxiv: '2610.22341'
+title: '3DCodeVerse: Exploring 3D Worlds as Code'
+authors:
+- Yipeng Gao
+- Ziyao Zeng
+- Jinfa Huang
+- Yijiang Li
+- Haolin Xiong
+- Wang Qin
+- Xinlei Yu
+- Youheng Yao
+- Jie Zhang
+- Kun-Yu Lin
+- Rong Liu
+- Yinyuan Zhao
+- Yajie Zhao
+- Meiqi Guo
+- Jiebo Luo
+- Lei Shu
+- Yunhao Ge
+- Xinyu Hu
+- Laurent Itti
+published: '2026-10-15'
+updated: '2026-10-15'
+abstract: We introduce 3DCodeVerse, a research ecosystem that enables coding agents to create editable and verifiable 3D content at scale. 3DCodeVerse comprises large-scale, high-quality datasets of executable 3D code, a coding harness for spatial reasoning and automated verification, and practical guidance for 3D coding. First, we construct 3DCodeVerse-2M, a large-scale curated dataset of standalone 3D executable code. We build this corpus by collecting open-source data, converting specialized representations, and generating new programs with coding agents. Each program is packaged with the source files and associated assets required for execution in its declared environment, along with available descriptions and verification records. Second, we develop the 3DCodeVerse Harness, a multi-agent directed acyclic graph framework for generating and refining 3D content. It uses execution checks, spatial measurements, and visual feedback to automatically evaluate and revise generated programs without
+  human feedback during generation. Third, we conduct systematic empirical studies of 3D coding, establishing baselines with fine-tuned open models and deriving practical guidance through component-level analyses of our harness. Extensive experiments demonstrate that fine-tuning on our dataset significantly improves the 3D coding capabilities of open-source models. Notably, our 3DCodeVerse harness achieves a 90% win rate against Claude Design (3D Object) in pairwise human evaluations, when both are utilized by Claude Opus 5.5.
+id: 3dcodeverse
+short_title: 3DCodeVerse
+category: g_scene
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  evaluation:
+  - execution
+  - visual
+  domain:
+  - general
+summary: A 3D coding corpus and verification harness connect editable assets to spatial inspection. The project reports 269,597 executable programs expanded into roughly 2.03M code–condition pairs, with 3DCodeBench evaluation splits held out; those are distinct counting units.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.22341
+  provenance: https://arxiv.org/abs/2610.22341
+- kind: project
+  url: https://3dcodeverse.com/
+  provenance: https://arxiv.org/abs/2610.22341
+- kind: code
+  url: https://github.com/gaoypeng/3dcodeverse
+  provenance: https://3dcodeverse.com/
+- kind: data
+  url: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
+  provenance: https://github.com/gaoypeng/3dcodeverse
+- kind: data
+  url: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-awesome-showcase
+  provenance: https://github.com/gaoypeng/3dcodeverse
+verification:
+  status: verified
+  basis: official_project
+  checked: '2026-11-24'
+  source: https://github.com/gaoypeng/3dcodeverse
+cross_categories: []
+added: '2026-10-21'
+classic: false
+classic_note: ''
+collections:
+- d_corpora
+- d_harnesses
+benchmarks: []
+benchmark_paper: false
+dataset_paper: true
+resources_checked: '2026-11-24'
+resources_note: 'Rechecked official README/project: corrected the 3DCodeVerse-2M dataset namespace and linked the executable showcase with agent logs. HF URLs are verified as official references, not downloaded.'
+performance_note: ''
+datasets:
+- name: 3DCodeVerse-2M
+  origin: new
+  access: public
+  scale: 269,597 executable programs; about 2.03M code–condition pairs
+  url: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
+- name: 3DCodeVerse Awesome Showcase
+  origin: new
+  access: public
+  scale: null
+  url: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-awesome-showcase

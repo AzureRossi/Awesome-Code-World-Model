@@ -1,0 +1,27 @@
+# Awesome Code World Model
+
+> {{ catalog.description }}
+
+{{ PAPERS }} papers and projects, {{ BENCHMARKS }} benchmark suites, {{ CATEGORY_COUNT }} research categories and {{ taxonomy.dimensions|length }} comparison dimensions. Updated {{ UPDATED }}.
+
+## Research categories
+{% for track in taxonomy.tracks %}
+### {{ track.display_name }}
+{% for c in taxonomy.categories if c.track == track.id %}
+- {{ c.id }} — {{ c.name }}
+{% endfor %}
+{% endfor %}
+
+## Catalog and search
+- JSON: {{ SITE_URL }}papers.json
+- Interactive library: {{ SITE_URL }}
+- Examples: {{ SITE_URL }}?q=track%3Agenerate%20code%3Ayes
+- Public dataset comparison: {{ SITE_URL }}?view=datasets&q=public_data%3Ayes
+- Repository-star sorting: {{ SITE_URL }}?q=sort%3Astars
+- Data and weights: {{ SITE_URL }}?q=data%3Ayes%20weights%3Ayes
+- Benchmark atlas: {{ SITE_URL }}benchmarks.html
+- Taxonomy: {{ SITE_URL }}taxonomy.html
+- Search by title, author, exact arXiv ID, category, date, or comparison dimension.
+
+## Contribute
+Submit a paper using the [GitHub issue form]({{ GITHUB }}/issues/new?template=paper.yml), including the primary source and resource URLs.

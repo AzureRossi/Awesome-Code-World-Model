@@ -1,0 +1,58 @@
+arxiv: '2611.36808'
+title: 'Predictive Code Worlds: Write the World First, Then Predict It, for Robot Code Agents'
+authors:
+- Ge Wang
+- Zhixin Mai
+- Zheng Sun
+- Mingkai Jia
+- Ziyue Zhu
+- Zhen Li
+published: '2026-11-27'
+updated: '2026-11-27'
+abstract: 'Code-as-policy agents write robot programs on top of perception and motion APIs, and how well they do depends heavily on the language model behind them. Masks, depth and bounding boxes are not a model of the task''s world, so the model has to work that world out by itself. We present Predictive Code World (PCW), in which the agent writes the world down before the policy and then makes that world predictive. The agent first writes a code world, an executable model of its task that keeps measured facts, predicts what each action should change and judges progress toward the goal, and writes its skill on it. Once the skill works, the code world also predicts the observable outcome of each subgoal. These world predictions come from the same agent as the skill they check and are not trusted by default: faults injected during development label their verdicts, and only predictions certified on these labels may roll the program back. With a small open-weight model, Qwen3.8-Flash, and self-improvement,
+  PCW reaches 89.4% success on 80 LIBERO-Pro tasks, surpassing ASPIRE with the same model, a larger open-weight model, and even the closed-source Claude Opus 4.6; its gains carry over to Robosuite and BEHAVIOR-1K. Under disturbances, world predictions catch failures that would otherwise go unnoticed and recover from them.'
+id: predictive-code-worlds
+short_title: Predictive Code Worlds
+category: u_planning
+summary: A code-as-policy agent first writes an executable task world that stores measured facts, predicts action effects and judges goal progress; predictions certified by injected faults may roll the robot program back during manipulation.
+scope: core
+dimensions:
+  code_role:
+  - transition
+  - verifier
+  representation:
+  - program_model
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - functional
+  domain:
+  - embodied
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.36808
+  provenance: https://arxiv.org/abs/2611.36808
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.36808
+cross_categories:
+- u_verification
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: No official code, data or project page found via arXiv abstract/HTML and GitHub search on 2026-12-08; absence here is not proof that none exists.
+performance_note: ''

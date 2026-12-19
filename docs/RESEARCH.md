@@ -20,7 +20,7 @@
 
 ## 本轮新增与更新来源
 
-每条归入原有主分类；domain 可多选。研究工作区的详细候选、检索状态及来源摘要快照随 ZIP 保存在 `research/2026-11-24/`。
+每条归入原有主分类；domain 可多选。研究工作区的详细候选、检索状态及来源摘要快照保存在归档分支 archive/research-logs 的 research/2026-11-24/ 下。
 
 | Work | Primary category | Domain | Source / review scope |
 | --- | --- | --- | --- |

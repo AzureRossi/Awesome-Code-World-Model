@@ -1,0 +1,71 @@
+arxiv: '2611.07867'
+title: 'PlayGen2: Learning Real-Time Playable Worlds with Explicit 3D State'
+authors:
+- Jihai Zhang
+- Yuhan Zhou
+- Junyou Li
+- Deheng Ye
+- Qi Dou
+- Yu Cheng
+published: '2026-11-05'
+updated: '2026-11-05'
+abstract: 'Building a playable world requires more than generating plausible video: it demands responsive control, persistent spatial structure, and coherent interactions with dynamic entities. Using generated frames as the sole recurrent world representation ties these requirements to view-dependent appearance synthesis, making it difficult to maintain long-term spatial and temporal consistency in generation and interaction. We present PlayGen2, a real-time interactive world model that separates learned 3D state evolution from neural rendering. PlayGen2 maintains a persistent world memory comprising static geometry represented by a volumetric occupancy grid and identity-indexed 3D states for the player and other entities. Within a fixed-size local region, its world-state model jointly learns action-conditioned entity dynamics, geometry completion, and entity discovery, committing updates to a persistent world memory. A separate neural renderer synthesizes first-person observations from
+  depth and semantic projections of the world state, without feeding generated images back into state prediction. Using Doom as a testbed, we demonstrate that the model successfully learns world dynamics including geometry-aware player motion and player--NPC interactions. The framework is computationally efficient, enabling the complete simulation and rendering pipeline to achieve approximately 160ms backend latency on a MacBook Pro with an M4 Pro chip. Beyond single-player interaction, we demonstrate zero-shot deployment on unseen Doom maps, multiplayer interaction through the composition of single-player models, and programmable gameplay through rule-based state interventions. These capabilities demonstrate the transferability and extensibility of the learned game-world model. Code and pretrained model weights are publicly available.'
+id: playgen2
+short_title: PlayGen2
+category: a_representation
+summary: Learns explicit 3D game-state dynamics and renders them separately, supporting persistent memory and programmable interventions. Its transition model is learned rather than synthesized world code.
+scope: adjacent
+dimensions:
+  code_role:
+  - none
+  representation:
+  - state_program
+  dynamics:
+  - learned
+  feedback:
+  - training
+  interaction:
+  - action
+  - editable
+  evaluation:
+  - visual
+  - functional
+  - latency
+  domain:
+  - games
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.07867
+  provenance: https://arxiv.org/abs/2611.07867
+- kind: code
+  url: https://github.com/MajorDavidZhang/PlayGen-2
+  provenance: https://arxiv.org/abs/2611.07867
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.07867
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- d_streaming
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''
+model:
+  base_models: []
+  training_methods: []
+  inference_acceleration:
+    supported: null
+    techniques:
+    - streaming
+    note: Source establishes delivery mode; acceleration is not established by streaming alone.
+  engines: []

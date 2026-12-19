@@ -1,0 +1,78 @@
+id: 4dcodearena
+arxiv: '2612.22564'
+title: '4DCodeArena: Benchmarking Coding Agents for Executable 4D World Modeling'
+authors:
+- Zheng Jiang
+- Dongyu Chen
+- Rui Zhu
+- Yiming Chen
+- Houde Qian
+- Chaoyang Li
+- He Wang
+- Ling Li
+- Bo Peng
+- Yuxuan Liu
+- Lifeng Sun
+published: '2026-12-14'
+updated: '2026-12-14'
+abstract: 'Coding agents can now write executable programs that synthesize three-dimensional scenes and animations. Visually grounded 4D world modeling, however, demands more than matching a single view or scripting a detached motion: an agent must reconstruct an observed 3D scene and then evolve that same world toward a new goal. A scene that looks right from the opening camera can fall apart once motion begins, and an animation that reaches its target can still contradict the observed structure or its own history. Existing benchmarks largely test static procedural modeling, replay of motion already present in the input, or text-only simulation without visual grounding. We introduce 4DCodeArena, a benchmark of 158 tasks (79 image-conditioned and 79 video-prefix tasks) spanning seven scene domains and six task families. Given a visual reference and a goal-focused English specification, an agent works in an isolated container for up to four hours to build an editable Blender scene and render
+  its evolution. Video tasks additionally require reconstructing the full observed prefix in 3D and continuing across the observation boundary while preserving identities, motion phases, and prior state changes. A sealed verifier scores each submission on 4,233 graded atomic checks that separate World Construction from World Transition, combining deterministic Blender program checks with a fixed multi-view visual judge. Evaluating frontier model-harness systems reveals a wide capability gap between the strongest and weakest agents. Weaker systems often produce animations that run but rest on collapsed 3D layouts, while contact-rich physical causality remains the hardest dimension for every system. Even the strongest agents rarely deliver fully defect-free worlds, leaving substantial headroom for future work.'
+short_title: 4DCodeArena
+category: u_inverse
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - hypothesis
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - script
+  - physics
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  - offline
+  evaluation:
+  - execution
+  - visual
+  - physical
+  - functional
+  domain:
+  - video
+  - physical
+summary: Coding agents reconstruct a scene from an image or video prefix and continue that same editable world toward a goal. Separate construction and transition checks expose errors in geometry, object identity, timing and contact that can survive a single-view replay.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.22564
+  provenance: https://arxiv.org/abs/2612.22564
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.22564
+  reading_scope: Abstract and selected passages in v1, the task specification and verification protocol on pp. 3–6.
+cross_categories: []
+added: '2026-12-16'
+classic: false
+classic_note: ''
+collections:
+- b_reconstruction
+- b_creation
+benchmarks:
+- name: 4DCodeArena
+  input: 79 images and 79 video prefixes, each paired with a goal specification
+  artifact: An editable Blender scene and a rendered continuation
+  checks: Combine deterministic program checks with a multi-view visual judge, scoring construction and transition separately.
+  caveat: Video inputs require reconstruction of the observed prefix. Goal-directed continuation does not test arbitrary interventions.
+  source: https://arxiv.org/abs/2612.22564
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-16'
+resources_note: The paper links a dataset page, but public access could not be confirmed during review. The paper remains the protocol source.
+performance_note: ''

@@ -1,0 +1,79 @@
+id: drivemirror
+arxiv: '2612.29442'
+title: 'DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language'
+authors:
+- Xin Zhou
+- Zongchuang Zhao
+- Zhibo Yang
+- Zhaohai Li
+- Dingkang Liang
+- Xiang Bai
+published: '2026-12-17'
+updated: '2026-12-17'
+abstract: Coding agents can build 3D scenes through executable programs, but their ability to construct dynamic driving scenes from visual and textual inputs has not been systematically evaluated. Unlike static objects or rooms, driving scenes require separating ego and participant motion, preserving traffic interactions, and keeping motion plausible beyond the camera view. We therefore introduce DriveMirror, a benchmark for constructing executable Blender scenes from complex real-world driving clips. Two tasks separate replication from imagination. Video-to-code (V2C) provides a front-camera video, while image-and-text-to-code (IT2C) provides the first frame, a detailed description, and the future ego trajectory. Each agent builds its scene from scratch and is scored by time-windowed fidelity rubrics, bird's-eye-view plausibility rubrics, and reference measures of geometry, appearance, and V2C ego trajectory. Across 15 frontier agents, fidelity rubric pass rates peak at 59.4% in V2C and
+  71.0% in IT2C, and plausibility at 40.0% and 53.7%. Metric 3D understanding and whole-scene consistency emerge as key bottlenecks for current foundation models. Closed-loop policy tests and fine-tuning further show that edited scenes can serve as controllable testbeds and targeted training data for driving policies. We hope DriveMirror will foster coding agents capable of rebuilding the physical world as executable scenes.
+short_title: DriveMirror
+category: u_inverse
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - hypothesis
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  - offline
+  evaluation:
+  - execution
+  - visual
+  - physical
+  - functional
+  domain:
+  - video
+  - embodied
+  - physical
+summary: 'Benchmarks coding agents on constructing executable Blender driving scenes from scratch across two 100-clip tasks: video-to-code replication (V2C) and first-frame plus description and ego-trajectory synthesis (IT2C). Scores combine time-windowed fidelity rubrics, bird''s-eye-view plausibility rubrics, and reference geometry, appearance and trajectory measures.'
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.29442
+  provenance: https://arxiv.org/abs/2612.29442
+- kind: project
+  url: https://h-embodvis.github.io/DriveMirror/
+  provenance: https://arxiv.org/html/2612.29442
+- kind: code
+  url: https://github.com/H-EmbodVis/DriveMirror
+  provenance: https://arxiv.org/abs/2612.29442
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-18'
+  source: https://arxiv.org/abs/2612.29442
+  reading_scope: Abstract and selected passages in v1, §§4.1–4.3 and Appendix B.1 on V2C/IT2C task splits, clip counts and rubric evaluation.
+cross_categories: []
+added: '2026-12-18'
+classic: false
+classic_note: ''
+collections:
+- b_reconstruction
+- b_creation
+benchmarks:
+- name: DriveMirror
+  input: 200 disjoint 8-second real-world driving clips (100 V2C front-camera videos; 100 IT2C first frames with text descriptions and future ego trajectories) from PhysicalAI-AV, NAVSIM and nuScenes
+  artifact: Executable Blender driving scene script built from scratch
+  checks: Agent-judged time-windowed front-view fidelity rubrics (1,884 V2C / 1,338 IT2C), BEV physical and traffic plausibility rubrics (1,038 V2C / 998 IT2C), plus reference geometry, appearance and V2C ego-trajectory metrics.
+  caveat: Fidelity and plausibility rubrics rely on agentic visual judges alongside reference metrics; closed-loop driving policy tests are downstream demonstrations rather than the primary benchmark score.
+  source: https://arxiv.org/abs/2612.29442
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-18'
+resources_note: Project page and GitHub repository linked from arXiv. The repository contains benchmark data, prompts, evaluation toolkit and scripts; no code execution or independent reproduction was performed.
+performance_note: ''

@@ -1,0 +1,80 @@
+arxiv: '2611.11789'
+title: 'HolidayFactory 1.0: Simulating, Generating, and Evaluating Industrial Robot Tasks'
+authors:
+- Holiday Robotics
+- ' :'
+- Jeongmin Lee
+- Taehyeon Kim
+- Dohyun Jang
+- Minji Lee
+- Seonghun Oh
+- Dongwoo Park
+- Geonhyup Lee
+- Jaehyung Kim
+- Jaemin Yoon
+- Jinseop Bok
+- Jungwoo Kim
+- Minseok Yang
+- Philsik Chang
+- Soomin Lee
+published: '2026-11-09'
+updated: '2026-11-09'
+abstract: Robots are typically evaluated in episodes that begin from a reset, while industrial work consists of repeated jobs whose outcomes affect subsequent operations. Evaluating such work at scale requires simulation of task-critical physical interactions, construction of industrial environments, and measurements of performance as scene state persists. We present HOLIDAYFACTORY 1.0, a framework for simulating, generating, and evaluating industrial robot work. Given a human-specified workplace and task, the framework defines a world pairing a scenario of scene variants and process logic with an evaluation defining a job, metrics, and a rubric. HOLIDAYFACTORY 1.0 comprises three components. HOLIDAY-SIM extends Newton's SDF-based hydroelastic contact with additional constitutive laws and a semi-implicit primal-dual solver, couples stateful actuator dynamics to articulated motion, and derives tactile and joint observations from simulated states. Agentic world construction generates simulation-ready
+  assets and scene variants using geometric and interaction checks, and proposes task-conditioned evaluations for human confirmation and executable checks. 24/7-BENCH introduces seven industrial tasks in which jobs are evaluated without resetting the scene, measuring completed, failed, and unfinished jobs, throughput, latency, and motor energy. Controlled studies characterize the proposed contact, actuator, and tactile models and examine the effectiveness of verification-guided world construction. Experiments on scene and evaluation generation further reveal the limitations of model critics and the difficulty of ensuring that generated evaluations faithfully capture task requirements. We examine job-level evaluations with scripted trajectories (e.g., code-as-policy) but have not yet compared policies over persistent runs.
+id: holidayfactory
+short_title: HolidayFactory 1.0
+category: g_simulation
+summary: Combines industrial simulation and agentic world construction with 24/7-BENCH, which evaluates repeated jobs in persistent scenes rather than resetting after each episode.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - solver
+  - environment
+  representation:
+  - scene_program
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - execution
+  - physical
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - functional
+  - physical
+  domain:
+  - embodied
+  - physical
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.11789
+  provenance: https://arxiv.org/abs/2611.11789
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.11789
+cross_categories:
+- g_learning
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+benchmarks:
+- name: 24/7-BENCH
+  input: Repeated industrial jobs in persistent scenes
+  artifact: Robot rollouts without per-episode scene resets
+  checks: Task performance under accumulated scene changes
+  caveat: Persistent-job evaluation differs from isolated reset-based tasks.
+  source: https://arxiv.org/abs/2611.11789
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

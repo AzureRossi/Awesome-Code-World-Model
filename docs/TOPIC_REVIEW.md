@@ -4,7 +4,7 @@ The November additions and updated primary sources are documented in [the curren
 
 The entries below are a historical per-paper review snapshot from October 2026, not coverage of every entry in the current collection. README placement is an editorial choice based on the main contribution; website topics overlap. Reading scope is stated per source. No independent reproduction is claimed.
 
-The topic vocabulary is defined in [the topic guide](TAXONOMY.md). Reasons and source links are also available in `data/papers.json`.
+The topic vocabulary is defined in [the topic guide](TAXONOMY.md). Reasons and source links are also available in `data/papers/<id>.yaml`.
 
 ## SolarRenderer
 

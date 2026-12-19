@@ -1,0 +1,91 @@
+id: jit-world
+arxiv: '2612.22951'
+title: 'Just-in-Time Worlds: An Agentic World Model That Grows Where You Go'
+authors:
+- Canyu Zhao
+- Xunzhi Xiang
+- Zhu Yu
+- Wenbo Hu
+- Kunhao Liu
+- Hao Chen
+- Mingyu Liu
+- Weijie Wang
+- Hua Geng
+- Duochao Shi
+- Liyang Li
+- Ying Shan
+- Chunhua Shen
+published: '2026-12-14'
+updated: '2026-12-14'
+abstract: We aim for a world that is not authored in advance but grows wherever the user goes. Such a just-in-time world must create new regions before the user arrives, respond to interactions, and keep evolving outside the current view. Video models generate realistic detail but keep no explicit world state to preserve such changes, whereas coding agents can build and update explicit worlds but cannot practically model every surface and motion in real time. Combining the two requires an interface that agents can construct fast enough to stay ahead of the user and video models can learn from, yet existing proxies such as coarse meshes are slow to build online and costly to pair with real videos for training. Our key insight is that agents only need to specify object-level spatial intent, leaving detailed geometry, appearance, and motion to video priors. Based on this insight, we propose JiT-World, an agentic world model that connects coding agents and a streaming video model through 2D
+  boxes. Agents build 3D boxes and programs for NPCs on demand, and a world engine executes them and projects the boxes into 2D under the user's camera. The video model generates each clip from these 2D boxes together with past clips retrieved by camera pose. Because 2D boxes can be tracked from in-the-wild videos, the video model learns this without expensive 3D annotations or scene reconstruction. Experiments show that JiT-World brings on-demand world construction, persistent user and NPC interaction, and out-of-sight dynamics into one continuously explorable world, which neither video models nor coding agents achieve alone. By delegating world construction and behavior to coding agents and visual realization to video models, JiT-World can directly benefit from future progress in both, with stronger agents building richer and more interactive worlds and stronger video models rendering them more realistically.
+short_title: JiT-World
+category: g_hybrid
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - transition
+  - proxy
+  representation:
+  - state_program
+  - scene_program
+  - proxy_video
+  dynamics:
+  - script
+  feedback:
+  - execution
+  interaction:
+  - action
+  - closed_loop
+  evaluation:
+  - functional
+  - visual
+  - latency
+  domain:
+  - games
+  - video
+summary: Agents build new regions and write character behaviors as the user explores. The engine executes those programs and keeps changes to object positions. Projected boxes carry the updated layout into a streaming video renderer.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.22951
+  provenance: https://arxiv.org/abs/2612.22951
+- kind: project
+  url: https://volcverse.github.io/JiT-World/
+  provenance: https://arxiv.org/abs/2612.22951
+- kind: code
+  url: https://github.com/TencentARC/JiT-World
+  provenance: https://volcverse.github.io/JiT-World/
+- kind: weights
+  url: https://huggingface.co/TencentARC/JiT-World
+  provenance: https://volcverse.github.io/JiT-World/
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.22951
+  reading_scope: Abstract and selected passages in v1, pp. 4–5 on the world engine and box conditioning.
+cross_categories: []
+added: '2026-12-16'
+classic: false
+classic_note: ''
+collections:
+- d_streaming
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-16'
+resources_note: The project links the engine and renderer implementation and an adapter checkpoint. The weight link covers the adapter.
+performance_note: ''
+model:
+  base_models: []
+  training_methods: []
+  inference_acceleration:
+    supported: null
+    techniques:
+    - world_streaming
+    - streaming
+    note: Source establishes delivery mode; acceleration is not established by streaming alone.
+  engines: []

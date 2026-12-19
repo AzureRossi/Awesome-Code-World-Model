@@ -1,0 +1,53 @@
+arxiv: '2612.08634'
+title: 'ChemFlowAgent: Expert-Audited, Skill-Grounded Multi-Agent Generation of Executable IDAES Chemical Process Simulations'
+authors:
+- Yuxin Lin
+- Ziyun Zhang
+- Eldin Wee Chuan Lim
+- Xinghao Ding
+published: '2026-12-05'
+updated: '2026-12-05'
+abstract: Constructing reliable chemical-process simulations from natural-language requirements requires coordinated decisions about flowsheet topology, thermodynamic models, degrees of freedom, and numerical initialization. Prior text-to-simulation agents have introduced debugging loops, but systems built around proprietary process simulators primarily repair models through external execution feedback. Because the intended flowsheet and intermediate modeling decisions remain implicit, failures are difficult to attribute systematically to planning, specification, or implementation decisions. We present ChemFlowAgent, a LangGraph-based, inspectable workflow for generating IDAES simulations. A Planner translates each request into a structured, machine-checkable Process Specification that explicitly represents the intended unit-operation and stream topology. An IDAES skill library, developed from executable examples in the official IDAES repository, provides reusable patterns for unit construction
+  and initialization. Stage-specific validators examine execution outcomes, while a validation-routed Debug Agent attributes failures to the plan, Process Specification, or generated code and directs repair to the corresponding artifact. We also introduce ChemFlowBench, a benchmark comprising 340 unique natural-language process-simulation requests written by chemical engineering experts. Under a strict evaluation requiring successful IDAES execution, solver convergence, a non-empty official IDAES unit-model inventory, and a valid visible SVG, ChemFlowAgent solves 296 cases (87.06%), outperforming mini-SWE-agent by 25.59 percentage points. These results indicate that explicit intermediate representations, validation-guided repair, and reusable simulator knowledge can substantially improve the reliability of automated process-simulation construction.
+id: chemflowagent
+short_title: ChemFlowAgent
+category: g_scisim
+summary: A multi-agent workflow that plans an explicit process specification, generates IDAES chemical-process simulation code from a skill library, and routes validator-detected failures back to the responsible artifact; judged by execution, solver convergence and valid flowsheet output.
+scope: core
+dimensions:
+  code_role:
+  - solver
+  representation:
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - execution
+  interaction:
+  - offline
+  evaluation:
+  - execution
+  domain:
+  - physical
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.08634
+  provenance: https://arxiv.org/abs/2612.08634
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.08634
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub search API skipped due to rate limits); absence here is not proof that none exists.
+performance_note: ''

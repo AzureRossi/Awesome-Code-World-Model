@@ -1,0 +1,85 @@
+arxiv: '2610.27999'
+title: 'Matrix-Game 4.0: Harnessing Video Models for Real-Time Playable Game Worlds'
+authors:
+- Jihai Zhang
+- Runjia Qian
+- Kaiqin Kong
+- Biao Jiang
+- Puyi Wang
+- Siru Chen
+- Tianle Li
+- Guanjie Chen
+- Junyi Wu
+- Chubin Chen
+- Yuanhang Li
+- Kaichen Huang
+- Haobo Zhang
+- Yangguang Li
+- Wei Yu
+- Guibin Chen
+- Yu Cheng
+- Yahui Zhou
+published: '2026-10-20'
+updated: '2026-10-20'
+abstract: Moving from controllable videos to genuinely playable worlds requires persistent world state, executable game rules, and low-latency interaction. We outline a roadmap for the next generation of Matrix-Game that separates game execution from visual generation through an executable game harness, and introduce Matrix-Game 4.0 as the first system built on this design. A lightweight game engine maintains world state and executes interaction rules, a multimodal coding agent translates player ideas into game code and dynamic scene captions, and a renderer based on autoregressive video model transforms engine-rendered low-poly proxies into detailed visuals, conditioned on dynamic captions and memory references. This framework provides continuous guidance for visual generation and enables natural-language creation and modification of scenes and gameplay. Our renderer is trained on aligned low-poly and high-fidelity video pairs and distilled into a causal generator that generates in four-frame
+  chunks with one or two denoising steps. Together with targeted inference optimizations, Matrix-Game 4.0 enables 480p, 60 FPS gameplay on a single NVIDIA RTX5090 with a key-press-to-display latency of 112ms. Single-step generation achieves 83FPS steady-state throughput with 18.2GiB of peak GPU memory usage. With fixed prompts, steady-state throughput also reaches 67FPS on an RTX5080 and 58FPS on an RTX5070Ti. We demonstrate customizable shooter and driving games with engine-enforced mechanics, and release code, model weights, and low-poly game assets to support research and creation of playable game worlds.
+id: matrix-game-4
+short_title: Matrix-Game 4.0
+category: g_hybrid
+scope: core
+dimensions:
+  code_role:
+  - transition
+  - proxy
+  representation:
+  - state_program
+  dynamics:
+  - script
+  feedback:
+  - training
+  interaction:
+  - closed_loop
+  - editable
+  evaluation:
+  - visual
+  - functional
+  - latency
+  domain:
+  - games
+summary: Executable game mechanics and neural observations are separated; reported key-to-display latency makes this a stronger interaction claim than video throughput alone.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.27999
+  provenance: https://arxiv.org/abs/2610.27999
+- kind: project
+  url: https://matrix-game-v4-0.github.io/page/
+  provenance: https://arxiv.org/abs/2610.27999
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.27999
+cross_categories:
+- g_rendering
+added: '2026-10-21'
+performance_note: 'Paper abstract: 480p / 60 FPS gameplay; 112 ms key-press-to-display latency on one RTX 5090. 83 FPS refers to single-step steady-state throughput, not input latency.'
+classic: true
+classic_note: Executable game harness plus real-time video renderer, judged by key-to-display latency rather than throughput alone
+collections:
+- d_streaming
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+model:
+  base_models: []
+  training_methods: []
+  inference_acceleration:
+    supported: null
+    techniques:
+    - streaming
+    note: Source establishes delivery mode; acceleration is not established by streaming alone.
+  engines: []

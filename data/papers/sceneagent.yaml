@@ -1,0 +1,68 @@
+arxiv: '2611.17821'
+title: 'SceneAgent: A Multi-Agent Framework for Portable Game Scene Generation'
+authors:
+- Xingyi Li
+- Jiahao Yang
+- Yiqin Zhu
+- Jingwen Ye
+- Yang Sun
+- Weidong Zhang
+published: '2026-11-13'
+updated: '2026-11-13'
+abstract: 'Moving a scene generator to a new game engine requires more than exporting its final output: planning, construction tools, and stored experience may also depend on the original backend. We present SceneAgent, a multi-agent framework for reusing the construction process and its experience across backends. A canonical SceneContext maintains the evolving world, while backend adapters isolate coordinate conventions, asset bindings, and export. Structured handoffs let fresh Builder sessions query this persistent state without inheriting the full construction transcript. Across generations, human-approved traces are distilled into asset-ID-free Layout skills and semantic Content skills that can be retrieved and recombined. We introduce GameSceneBench, comprising 69 indoor and outdoor prompts. Under a common asset and evaluation protocol, SceneAgent obtains human tie-adjusted preference scores of 78.2-89.4% against five baselines. Ablations show that reusable skills and the multi-agent
+  protocol primarily improve prompt alignment and scene completeness, with additional runtime. Deployment in a second engine preserves the shared construction protocol and skill library while replacing backend integration components. Together, these results support separating persistent scene state, task-local reasoning, and reusable experience for portable scene construction.'
+id: sceneagent
+short_title: SceneAgent
+category: g_scene
+summary: Separates persistent scene context and reusable construction skills from engine adapters, enabling portable game-scene generation; GameSceneBench contains 69 indoor and outdoor prompts.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  representation:
+  - scene_program
+  dynamics:
+  - none
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  - execution
+  domain:
+  - games
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.17821
+  provenance: https://arxiv.org/abs/2611.17821
+- kind: project
+  url: https://xingyi-li.github.io/sceneagent/
+  provenance: https://arxiv.org/abs/2611.17821
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.17821
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_creation
+benchmarks:
+- name: GameSceneBench
+  input: 69 indoor and outdoor scene prompts
+  artifact: Engine-specific game scenes
+  checks: Scene generation quality and portability experiments
+  caveat: Portability depends on the implemented engine adapters.
+  source: https://arxiv.org/abs/2611.17821
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

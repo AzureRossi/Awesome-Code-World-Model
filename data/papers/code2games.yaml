@@ -1,0 +1,67 @@
+arxiv: '2610.05033'
+title: 'Code2Games: Enabling Coding Agents for Gaming World Generation'
+authors:
+- Wei Wu
+- Ziyang Xu
+- Zeyu Zhang
+- Yang Zhao
+- Hao Tang
+published: '2026-10-04'
+updated: '2026-10-04'
+abstract: 'Generating a high-quality gaming world from a natural-language game intent requires joint reasoning about scene structure, spatial layout, gameplay objectives, interactive entities, and executable gameplay logic. Existing coding agents can generate individual assets, scenes, or scripts, but often struggle to maintain consistency across these components. We propose Code2Games, an agentic framework that builds a structured gaming world upon a base Blender world generated from the same game intent. Code2Games coordinates scene analysis, gameplay planning, constrained gaming-world generation, and gaming-engine customization through a shared scene-gameplay representation with persistent element correspondence. After world generation, Code2Games adapts the generated world to Unreal Engine 5 and employs an execution-guided reconstruction process that uses compilation diagnostics, runtime feedback, and gameplay test results to resolve inconsistencies arising during engine adaptation.
+  To systematically evaluate gaming-world generation, we introduce the GameCode4D benchmark, which comprises ten fixed game prompts spanning different levels of scene and gameplay complexity. We evaluate the generated results across four dimensions: visual quality, interactive fidelity, multimodal artifact quality, and playable-game quality. Experiments demonstrate that, compared with direct gaming-world generation by coding agents and existing baseline methods, Code2Games consistently improves the visual quality and interactive fidelity of generated gaming worlds, as well as the quality of the resulting games after engine adaptation.'
+id: code2games
+short_title: Code2Games
+category: g_game
+summary: Coordinates scene generation, gameplay planning and engine adaptation, using execution feedback to build playable Unreal worlds; GameCode4D evaluates scene and gameplay quality.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - transition
+  representation:
+  - scene_program
+  - state_program
+  dynamics:
+  - script
+  feedback:
+  - execution
+  interaction:
+  - closed_loop
+  evaluation:
+  - functional
+  - visual
+  domain:
+  - games
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.05033
+  provenance: https://arxiv.org/abs/2610.05033
+- kind: code
+  url: https://github.com/AIGeeksGroup/Code2Games
+  provenance: https://github.com/AIGeeksGroup/Code2Games
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.05033
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+benchmarks:
+- name: GameCode4D
+  input: Ten fixed prompts spanning scene and gameplay complexity
+  artifact: Playable Unreal worlds
+  checks: Scene quality and gameplay quality
+  caveat: Small fixed-prompt coverage does not establish broad game-development generalization.
+  source: https://arxiv.org/abs/2610.05033
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

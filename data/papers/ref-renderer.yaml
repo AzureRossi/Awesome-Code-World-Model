@@ -1,0 +1,67 @@
+arxiv: '2611.41277'
+title: 'Ref-Renderer: Beyond Geometric Proxies for Appearance-Aware Video Worlds'
+authors:
+- Anbang Wang
+- Jiahao Lu
+- Yongsen Mao
+- Hongli Xu
+- Weilong Yan
+- Chunyu Zou
+- Siyu Hong
+- Zhiyuan Zhang
+- Jingwei Huang
+- Yuan Liu
+published: '2026-11-30'
+updated: '2026-11-30'
+abstract: 'Code world models, where coding agents or 3D programs construct a scene and explore it along a camera path, require specifying both how a world evolves across views and what each instance looks like. Existing renderers guide layout and camera motion with geometric proxies (such as depth maps, 3D boxes, or coarse meshes), assuming that the opening frame and text suffice to define appearance. This assumption breaks once exploration uncovers regions outside the initial view: newly emerging objects are absent from the opening frame, and neither coarse geometry nor text can specify exact visual identities, especially across multiple same-category instances. We present Ref-Renderer, which unifies time-varying structural proxies into a geometry flow and couples it with an independent bank of cached appearance assets. Because the continuous geometry flow already governs cross-frame motion and occlusion, we avoid warping references into a per-frame video canvas that ties encoding to one
+  trajectory, scales tokens with duration, and limits viewpoint adaptation. Instead, each asset claims its proxy via a single-frame anchor, mapping continuous coordinates into the target box in the backbone''s native 3D RoPE space via unmodified joint self-attention. Decoupling appearance tokens from clip length enables modular asset editing and elastic latent readout across inference-time token budgets. On 266 real clips, Ref-Renderer matches a dense per-frame canvas in reference fidelity with $38\times$ fewer appearance tokens, while achieving accurate camera control from coarse geometry alone. Project Page: https://aawangas.github.io/ref-renderer/.'
+id: ref-renderer
+short_title: Ref-Renderer
+category: g_rendering
+summary: A video renderer for code-built scenes explored along camera paths combines a geometry flow from structural proxies with a cached bank of reference appearance assets, so newly revealed instances keep specified identities; evaluated on 266 real clips.
+scope: core
+dimensions:
+  code_role:
+  - proxy
+  representation:
+  - proxy_video
+  - video_latents
+  dynamics:
+  - unknown
+  feedback:
+  - training
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.41277
+  provenance: https://arxiv.org/abs/2611.41277
+- kind: project
+  url: https://aawangas.github.io/ref-renderer/
+  provenance: https://arxiv.org/abs/2611.41277
+- kind: project
+  url: https://github.com/Aawangas/ref-renderer
+  provenance: https://aawangas.github.io/ref-renderer/
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.41277
+cross_categories:
+- g_memory
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Official project page linked from the arXiv page and a repository linked from it; README states code and checkpoints are coming soon. No code execution or independent reproduction.
+performance_note: ''

@@ -1,0 +1,71 @@
+arxiv: '2611.40848'
+title: 'ClayBench: Evaluating Text-to-Clay-to-Video Generation'
+authors:
+- Hohin Kwan
+- Xianghao Kong
+- Songlin Yang
+- Xuyi Yang
+- Zeyu Zhang
+- Lvmin Zhang
+- Anyi Rao
+published: '2026-11-30'
+updated: '2026-11-30'
+abstract: 'Video generation models synthesize photorealistic shots, yet their 4D geometry frequently deviates from complex instructions governing subject staging, occlusion order, camera motion, and event timing. A two-stage code-then-paint pipeline addresses this gap: a coding agent first constructs an untextured 3D layout (Text-to-Clay, T2C), which a video generation model then renders into pixels (Clay-to-Video, C2V). When this pipeline fails, however, existing benchmarks cannot trace whether the error arises in T2C or C2V. We introduce ClayBench, an end-to-end diagnostic benchmark that disentangles both stages by scoring the clay videos and the final videos against a unified three-level checklist (Universal, Categorical, and Instance). Derived from real shots across four video types, ClayBench controls complexity via k difficulty knobs and compares Coarse, Detailed, and Depth-Semantic clay representations. Benchmarking three coding agents and three video generation models yields three
+  key insights. First, generative rendering is a major bottleneck: video generation models lose 29 to 45% of the checks satisfied in the clay, shrinking the T2C quality gaps across coding agents after rendering, with Dynamic checks lost mainly in C2V and Temporal checks failing mainly in T2C. Second, clay conditioning outperforms Image-to-Video (I2V) at every difficulty level k. Third, higher clay scores do not guarantee better final videos: video generation models repair many clay errors, Depth-Semantic clay reaches the highest Overall despite the lowest T2C score, and the best representation depends on the video generation model and video type.'
+id: claybench
+short_title: ClayBench
+category: g_previs
+summary: Diagnoses code-then-paint video generation by scoring both the untextured clay video built by a coding agent and the final generated video with one three-level checklist, locating whether failures arise in layout code or rendering.
+scope: core
+dimensions:
+  code_role:
+  - proxy
+  representation:
+  - proxy_video
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - none
+  interaction:
+  - offline
+  evaluation:
+  - visual
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.40848
+  provenance: https://arxiv.org/abs/2611.40848
+- kind: project
+  url: https://mrakas.github.io/claybench
+  provenance: https://arxiv.org/abs/2611.40848
+- kind: project
+  url: https://github.com/Mrakas/claybench
+  provenance: https://github.com/Mrakas/claybench
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.40848
+cross_categories:
+- g_rendering
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_video
+benchmarks:
+- name: ClayBench
+  input: Instructions derived from real shots across four video types, with k difficulty knobs and three clay representations
+  artifact: Coding-agent clay video and the video model's final render
+  checks: Unified Universal/Categorical/Instance checklist applied to both clay and final videos
+  caveat: Benchmark size is not stated in the abstract; video models can repair clay errors, so clay scores do not predict final quality.
+  source: https://arxiv.org/abs/2611.40848
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Project page linked from the arXiv comments; repository found via GitHub search hosts the project page and states evaluation code will follow. A Hugging Face data link in the README could not be reached for verification. No code execution or independent reproduction.
+performance_note: ''

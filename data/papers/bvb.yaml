@@ -1,0 +1,83 @@
+arxiv: '2609.15478'
+title: 'BVB: Benchmarking Agentic Video Understanding via Programmatic Reconstruction in Blender'
+authors:
+- Yolo Y. Tang
+- Daiki Shimada
+- Jiayue Meng
+- Jing Bi
+- Pinxin Liu
+- Yicheng Wang
+- Yunzhong Xiao
+- Zhangyun Tan
+- Zeliang Zhang
+- Chao Huang
+- Susan Liang
+- Qianxiang Shen
+- Luchuan Song
+- Ali Vosoughi
+- Mingqian Feng
+- Melika Filvantorkaman
+- Chenliang Xu
+published: '2026-09-14'
+updated: '2026-09-26'
+abstract: 'Multimodal agents can create complex videos in software such as Blender by writing code instead of using diffusion models. Yet video understanding benchmarks still evaluate models mainly through question answering. If an agent truly understands a video, it can reconstruct it programmatically. We introduce BVB, Blender-VideoBench, a benchmark that tests this ability by asking agents to reconstruct real-world videos as animated Blender scenes. To ensure fair comparison, each agent programs the reconstruction through a lightweight harness, Mini-BVB, in an identical sandbox under a shared cost limit. The benchmark renders each reconstruction from its animated camera and evaluates it on two axes: (1) Dual VQA measures how many spatiotemporal facts the reconstruction preserves. (2) Latent Similarity measures how closely the reconstruction matches the source video perceptually. Our overall score, a square-root mean, favors balanced performance. We evaluate 51 configurations from 10 model
+  families and analyze semantic retention, perceptual similarity, reasoning effort, and cost. The best model reaches 88.6 Latent Similarity but retains only 53.7% of the spatiotemporal facts from the source video. Additional reasoning improves perceptual similarity but does not close this gap. In a blind study with 15 raters and five configurations, Latent Similarity correlates strongly with human preference. These results show that programmatic reconstruction is a viable test of agentic video understanding, and that semantic retention remains the main challenge.'
+id: bvb
+short_title: BVB / Blender-VideoBench
+category: u_inverse
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - hypothesis
+  representation:
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - editable
+  - offline
+  evaluation:
+  - visual
+  - reasoning
+  domain:
+  - video
+summary: Reconstructs 288 indoor videos as animated Blender scenes under a shared Mini-BVB harness. Dual VQA separates retained spatiotemporal facts from perceptual similarity; camera motion need not imply recovered physical dynamics.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2609.15478
+  provenance: https://arxiv.org/abs/2609.15478
+- kind: code
+  url: https://github.com/yunlong10/BVB
+  provenance: https://yoloytang.me/BVB/
+- kind: project
+  url: https://yoloytang.me/BVB/
+  provenance: https://yoloytang.me/BVB/
+verification:
+  status: verified
+  basis: official_project
+  checked: '2026-10-21'
+  source: https://yoloytang.me/BVB/
+cross_categories: []
+added: '2026-10-21'
+classic: true
+classic_note: Tests video understanding by programmatic reconstruction as animated Blender scenes
+collections:
+- b_reconstruction
+benchmarks:
+- name: BVB / Blender-VideoBench
+  input: 288 indoor videos; agent sees video frames only
+  artifact: Animated Blender scene + camera
+  checks: Dual VQA for retained facts; V-JEPA latent similarity for layout/motion
+  caveat: Video reconstruction scores do not establish contact physics or embodied task success.
+  source: https://yoloytang.me/BVB/
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+performance_note: ''

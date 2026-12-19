@@ -1,0 +1,87 @@
+arxiv: '2611.15789'
+title: 'VibePrevisBench: Evaluating Agentic Coding for 4D Scene Generation in Blender'
+authors:
+- Yuzhe Chen
+- Muxi Diao
+- Lele Yang
+- Wenbin Xu
+- Xuyang Liu
+- Qile Su
+- Changyi Liu
+- Jiankang Chen
+- Kaiyu Jiang
+- Haoyu Zhang
+- Hongyi Fu
+- Jianxiong Wang
+- Tianke Zhang
+- Haonan Fan
+- Yingxin Li
+- Bingyi Li
+- Xu Wang
+- Xuanyu Zheng
+- Bin Wen
+- Tingting Gao
+- Jiale Cao
+published: '2026-11-11'
+updated: '2026-11-18'
+abstract: 'Controllable real-world video generation models can condition on a rendered graybox proxy video, which fixes layout, motion and camera. Coding agents can build such videos by generating a 4D scene in Blender, yet no benchmark checks both these rendered proxy videos and the complex, multi-shot scenes behind them. We introduce VibePrevisBench, a benchmark for 4D scene generation: an agent turns a brief into an executable 4D scene and renders its proxy video. Its 242 tasks span four input kinds, including scripts, photos, continuations, and reference videos. Each delivery is scored along two evaluation dimensions. Rule-based Scene Check re-runs the code and compares the exported 4D scene with hidden ground truth facts in nine dimensions. VLM-based Screen Check asks a VLM judge whether facts that pass the rules are recognizable in the proxy video. We analyze the evaluation results and trajectories of 11 frontier coding agents and identify three key observations. First, multimodal
+  understanding separates the agents, especially in understanding space and camera motion. Second, all agents seem to already master basic camera work and staging, and fail at challenging requests. Third, agents inspect their own renders but fail to correct their errors. Agents thus need better visual understanding of space and camera, explicit checks for challenging requests, and item-by-item verification of renders against the brief.'
+id: vibeprevisbench
+short_title: VibePrevisBench
+category: g_previs
+summary: Evaluates coding agents on 242 Blender previsualization tasks with executable scene checks and a separate assessment of whether required facts remain visible in rendered videos.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - verifier
+  representation:
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - visual
+  interaction:
+  - offline
+  evaluation:
+  - execution
+  - visual
+  domain:
+  - video
+  - general
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.15789
+  provenance: https://arxiv.org/abs/2611.15789
+- kind: project
+  url: https://vibeprevisbench.github.io/
+  provenance: https://arxiv.org/abs/2611.15789
+- kind: code
+  url: https://github.com/vibeprevisbench/vibeprevisbench
+  provenance: https://github.com/vibeprevisbench/vibeprevisbench
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.15789
+cross_categories: []
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_creation
+benchmarks:
+- name: VibePrevisBench
+  input: 242 Blender previsualization briefs
+  artifact: Executable 4D scenes and rendered proxy videos
+  checks: Scene-level execution checks and visibility of required facts in the video
+  caveat: Native scene facts and visible evidence are evaluated separately.
+  source: https://arxiv.org/abs/2611.15789
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

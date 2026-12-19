@@ -1,0 +1,66 @@
+arxiv: '2610.37326'
+title: 'ScIntBench: Physical Interaction Plausibility in 3D Scene Generation'
+authors:
+- Wendi Ying
+- Daochang Liu
+- Leonid Sigal
+- Ajmal Saeed Mian
+published: '2026-10-27'
+updated: '2026-10-27'
+abstract: 'Existing evaluations of text-conditioned 3D indoor scene generation largely emphasize semantic fidelity and physical validity at rest, leaving interaction-time physical reliability insufficiently assessed. To address this gap, we introduce ScIntBench, a unified benchmark centered on interaction readiness: it executes prescribed manipulation actions (e.g., pushing, opening, and surface probing) in physics simulation and measures task success, capability and progress, post-interaction integrity, and dynamic plausibility. Multi-view semantic and static physical evaluations complement these metrics and help explain interaction outcomes. We systematically evaluate 12 state-of-the-art scene generation systems across 10 room types. Our results reveal that strong semantic and static physical performance does not necessarily translate into interaction readiness: a system with near-perfect static plausibility completes only 11.54% of interactions, 7 of the 12 systems produce scenes that
+  cannot support any interaction, and even the best system succeeds in only 36.92% of prescribed tasks. These findings highlight two fundamental challenges in generating interaction-ready scenes: providing the necessary physical interaction capabilities and ensuring reliable physical behavior under active manipulation.'
+id: scintbench
+short_title: ScIntBench
+category: g_scene
+summary: Tests generated scenes under manipulation, complementing appearance and static-validity scores with interaction readiness, task completion and post-interaction integrity.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - verifier
+  representation:
+  - scene_program
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - physical
+  - task
+  interaction:
+  - action
+  evaluation:
+  - physical
+  - functional
+  domain:
+  - embodied
+  - physical
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.37326
+  provenance: https://arxiv.org/abs/2610.37326
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.37326
+cross_categories:
+- g_simulation
+added: '2026-11-24'
+classic: false
+classic_note: ''
+collections:
+- b_interaction
+benchmarks:
+- name: ScIntBench
+  input: Generated scenes and prescribed manipulation actions
+  artifact: Physics rollouts after pushing, opening or surface probing
+  checks: Task success, progress, post-interaction integrity and dynamic plausibility
+  caveat: Interaction readiness depends on the specified actions and simulator.
+  source: https://arxiv.org/abs/2610.37326
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+performance_note: ''

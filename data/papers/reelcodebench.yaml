@@ -1,0 +1,71 @@
+arxiv: '2611.36565'
+title: 'ReelCodeBench: Can Frontier LLMs Edit What They Rebuild?'
+authors:
+- Hohin Kwan
+- Hongyu Li
+- Hao Yu
+- Chi Hsu Tsai
+- Pei Yang
+- Houyuan Chen
+- Si Liu
+- Anyi Rao
+published: '2026-11-26'
+updated: '2026-11-26'
+abstract: 'Large language models increasingly create visual content by writing code, and motion-graphics videos are a natural target: many are already produced as programs in HTML, SVG, Canvas, or Three.js. Code makes a video editable, yet no benchmark tests whether a model can recreate a video from pixels alone and then edit its own program on request. We introduce ReelCodeBench, a benchmark for code-based video reconstruction and editing. Given only a reference video, a model writes a program that reproduces it, and then edits that program following a natural-language instruction. ReelCodeBench contains 420 videos, ranging from few-second motion clips to three-minute explainer animations across six content types and six visual forms, each paired with an editing task, for 844 edit requirements organized into a Where/When/How taxonomy of spatial, temporal, and appearance edits. Since edited videos have no ground truth, we score each task with a rubric answered by a vision-language model
+  from rendered frames: completion questions for each change inside its time window, keep items for content that must stay unchanged, and an overall quality rating. This separates missed edits, wrong edits, and collateral damage. Evaluating sixteen code-generating models and two diffusion video generation models, we find that reconstruction errors carry into editing, that motion and timing are the main bottleneck in both stages, and that even the best editor keeps only about 60% of what it should.'
+id: reelcodebench
+short_title: ReelCodeBench
+category: u_inverse
+summary: Benchmarks rebuilding motion-graphics videos as HTML/SVG/Canvas/Three.js programs from pixels alone and then editing that program on instruction, with rubric scoring that separates missed edits, wrong edits and collateral damage.
+scope: core
+dimensions:
+  code_role:
+  - scene
+  representation:
+  - scene_program
+  dynamics:
+  - script
+  feedback:
+  - none
+  interaction:
+  - editable
+  evaluation:
+  - visual
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.36565
+  provenance: https://arxiv.org/abs/2611.36565
+- kind: project
+  url: https://mrakas.github.io/reelcode
+  provenance: https://arxiv.org/abs/2611.36565
+- kind: code
+  url: https://github.com/Mrakas/reelcode
+  provenance: https://mrakas.github.io/reelcode
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.36565
+cross_categories:
+- g_previs
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- b_reconstruction
+benchmarks:
+- name: ReelCodeBench
+  input: 420 reference videos (few-second clips to three-minute explainers) with 844 edit requirements
+  artifact: Reconstructed program, its edited version and rendered videos
+  checks: 'VLM rubric on rendered frames: per-change completion in its time window, preservation of unchanged content, overall quality'
+  caveat: Edited videos have no ground truth; scores rely on a VLM judge rather than program comparison.
+  source: https://arxiv.org/abs/2611.36565
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Project page linked from the arXiv comments; repository with evaluation code linked from the project page. A Hugging Face dataset link appears there but could not be reached for verification. No code execution or independent reproduction.
+performance_note: ''

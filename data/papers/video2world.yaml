@@ -1,0 +1,85 @@
+arxiv: '2610.04432'
+title: 'Video2World: Benchmarking Coding Agents for Interactive World Modeling from Embodied Videos'
+authors:
+- Jinzhou Tang
+- Zijun Zhang
+- Jing Yang
+- Yuchen Yan
+- Kun Zhou
+- Lingjun Mao
+- Ruobing Han
+- Jinglin Cao
+- Wenpeng Xu
+- Lukun He
+- Minghao Fu
+- Fan Feng
+- Biwei Huang
+published: '2026-10-03'
+updated: '2026-10-09'
+abstract: 'Building interactive simulators from real-world observations is a promising way to scale embodied data, but current pipelines still rely heavily on manual environment construction and calibration. We study whether frontier foundation models and coding agents can automate this process end to end. We formulate \emph{autonomous video-to-simulation} as a software engineering task in which an agent observes an embodied video, constructs the corresponding simulated environment and robot behavior, and iteratively refines the result through execution feedback. To evaluate this capability, we introduce \textbf{Video2World}, a benchmark comprising 222 reconstruction instances derived from 189 robot and human demonstration videos. Video2World measures reconstructed worlds along geometric fidelity, dynamic fidelity, and functional correctness, capturing spatial perception, physical reasoning, and executable interaction. Evaluating 9 frontier coding-agent systems reveals a sharp improvement
+  in Task success beginning with Claude Opus 5, rising from below 5\% to over 15\%, while substantial gaps to human-assisted reconstruction remain. We further find that worlds that look better could work worse: better visual fidelity does not always lead to higher task success. This echoes the broader gap between perceptual realism and factual correctness observed in generative models.'
+id: video2world
+short_title: Video2World
+category: u_real2sim
+scope: core
+dimensions:
+  code_role:
+  - scene
+  - hypothesis
+  representation:
+  - physics_program
+  dynamics:
+  - physics
+  feedback:
+  - execution
+  - visual
+  - task
+  interaction:
+  - editable
+  - closed_loop
+  evaluation:
+  - visual
+  - physical
+  - functional
+  domain:
+  - embodied
+summary: Video-to-simulation is evaluated as an end-to-end coding task; visual reconstruction quality and successful embodied interaction can diverge.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.04432
+  provenance: https://arxiv.org/abs/2610.04432
+- kind: project
+  url: https://aetherlabsai.github.io/Video2World
+  provenance: https://arxiv.org/abs/2610.04432
+- kind: code
+  url: https://github.com/AetherLabsAI/Video2World
+  provenance: https://aetherlabsai.github.io/Video2World
+- kind: data
+  url: https://huggingface.co/datasets/AetherLabs-AI/Video2World
+  provenance: https://aetherlabsai.github.io/Video2World
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.04432
+cross_categories: []
+added: '2026-10-21'
+classic: true
+classic_note: Video-to-simulation as an end-to-end coding task; visual fidelity and embodied interaction success can diverge
+collections:
+- b_reconstruction
+- b_interaction
+benchmarks:
+- name: Video2World
+  input: 222 reconstruction instances from 189 embodied videos
+  artifact: Simulation scene + physical settings + robot behavior
+  checks: Geometric fidelity, dynamic fidelity and functional task correctness
+  caveat: A visually accurate reconstruction can still fail the manipulation task.
+  source: https://aetherlabsai.github.io/Video2World
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+performance_note: ''

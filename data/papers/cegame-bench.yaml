@@ -1,0 +1,70 @@
+arxiv: '2610.26098'
+title: 'From Code to Playable Systems: CEGame-Bench for Long-Horizon Game Creation Agents'
+authors:
+- Zixuan Dong
+- Yanghai Wang
+- Hanyan Bian
+- Jiaxi Tao
+- Junze Li
+- Jiadong Wang
+- Xinyu Che
+- Lin Liu
+- Baoyun Peng
+- Xiaodong Wang
+- Jiaheng Liu
+published: '2026-10-19'
+updated: '2026-10-19'
+abstract: 'A game ships when a player can launch it, finish it, and return to a saved world, none of which a successful build guarantees, yet game-creation agents are mostly tested on one engine or on one-prompt browser games. We present CEGame-Bench, the first long-horizon benchmark for complete-game creation across five production engines: Defold, Godot, Roblox Studio, Unity, and Unreal Engine. Agents build each game from an empty project and a design document in runs averaging up to 295 steps and 65M tokens; the document doubles as a contract, and a hidden evaluator accepts a game only by real-input play. Under four scaffolds, agents earn most integration points but usually under half the gameplay points, and their games reach the ending in only 16% of runs, while references built by engineers with coding agents score near the maximum, which places this artifact-to-play gap in the agents. No two engines rank configurations alike (Kendall''s tau 0.14-0.62), and the same game usually scores
+  higher on Unity and Unreal Engine, which check more before play. We release Game Completion Boost, an agent skill for requirement-driven playtesting and repair that raises the execution-based score of three models by 14.1-24.3 points.'
+id: cegame-bench
+short_title: CEGame-Bench
+category: g_game
+scope: core
+dimensions:
+  code_role:
+  - environment
+  - verifier
+  representation:
+  - state_program
+  dynamics:
+  - hybrid
+  feedback:
+  - execution
+  - task
+  interaction:
+  - closed_loop
+  evaluation:
+  - execution
+  - functional
+  domain:
+  - games
+summary: Cross-engine game creation is judged by actual input-driven play, completion and persistence, distinguishing successful builds from playable systems.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2610.26098
+  provenance: https://arxiv.org/abs/2610.26098
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.26098
+cross_categories: []
+added: '2026-10-21'
+classic: true
+classic_note: Real-input play across five production engines separates successful builds from shippable games
+collections:
+- b_interaction
+benchmarks:
+- name: CEGame-Bench
+  input: Design document + empty project across five production engines
+  artifact: Complete executable game
+  checks: Real-input play, gameplay completion, integration and saved-world behavior
+  caveat: A successful build or high integration score is insufficient for completion.
+  source: https://arxiv.org/abs/2610.26098
+benchmark_paper: true
+dataset_paper: false
+resources_checked: '2026-10-21'
+resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
+performance_note: ''

@@ -1,0 +1,61 @@
+id: tycho
+arxiv: '2607.28287'
+title: 'Tycho: Active Abstraction with Programmatic World Models for ARC-AGI-3'
+authors:
+- Jens Lehmann
+- Andrei Aioanei
+- Sahar Vahdati
+published: '2026-07-30'
+updated: '2026-11-27'
+abstract: 'ARC-AGI-3 turns abstraction into an interactive problem of skill acquisition. A player must infer an unfamiliar game''s rules, hidden state, and goal while maintaining action efficiency. We formalize these environments as parameterized rendered deterministic Moore machines and introduce Tycho, a coding-agent system that constructs and uses game-specific models during interaction. From a structured interaction history, an agent can model, test, plan with, repair, or bypass a free-form executable hypothesis. In one public-set run per policy, we compare four orchestration policies on all 25 public games with Claude Opus 4.8. Actor-requested delegation to a model builder obtains the highest observed mean Relative Human Action Efficiency (RHAE), 88.49. With this policy, GPT-5.6 Sol and Opus 5 both reach 100.00 RHAE; Opus 5 completes all 183 levels in 6,641 actions, 61% fewer than the aggregate official human baselines. Automatic repair produces models that reproduce observed transitions
+  far more accurately, yet reaches only 83.07 RHAE: transition match shows whether a simulator reproduces observed dynamics, not whether it has identified the objective or improves the next action. Strong play also requires deciding when to construct, repair, use, or bypass a model. We call this joint problem active abstraction: generating a testable model from costly interaction and deciding when acquiring or using it is worth its cost. An updated study repeats the comparison three times with GPT-6.2 Sol, GPT-6.2 Astra, Claude Fable 5.2, and Claude Opus 5.5 on a revised harness. Every condition averages at least 98.68 RHAE, so the comparison moves to actions and cost: an executable model reduces actions for the GPT-6.2 models, and automatic repair does so for the Claude models. GPT-6.2 Sol reaches 100.00 RHAE in 6,626 actions for about USD 31 of inference, against USD 2,986 for Opus 5 under four months earlier.'
+short_title: Tycho
+category: u_planning
+scope: core
+dimensions:
+  code_role:
+  - transition
+  - hypothesis
+  representation:
+  - program_model
+  dynamics:
+  - script
+  feedback:
+  - execution
+  - trajectory
+  - task
+  interaction:
+  - action
+  - closed_loop
+  evaluation:
+  - functional
+  - reasoning
+  domain:
+  - games
+summary: Formalizes ARC-AGI-3 games as rendered deterministic Moore machines and builds a coding-agent system that constructs, tests, repairs, plans with, or bypasses free-form executable world models during interaction, studying metareasoning policies for when model acquisition improves action efficiency.
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2607.28287
+  provenance: https://arxiv.org/abs/2607.28287
+- kind: code
+  url: https://github.com/NIMI-research/Tycho
+  provenance: https://arxiv.org/abs/2607.28287
+verification:
+  status: verified
+  basis: full_text
+  checked: '2026-12-18'
+  source: https://arxiv.org/abs/2607.28287
+  reading_scope: Abstract and selected passages in v2, §§4–5 on free-form executable hypotheses, verification and metareasoning over model use.
+cross_categories: []
+added: '2026-12-18'
+classic: false
+classic_note: ''
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-18'
+resources_note: Official GitHub repository linked from arXiv containing the tycho package, configs, scripts and tests. No execution or reproduction was performed.
+performance_note: ''

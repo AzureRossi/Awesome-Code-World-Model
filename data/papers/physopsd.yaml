@@ -1,0 +1,66 @@
+arxiv: '2611.12411'
+title: 'PhysOPSD: Code as Privilege for Physically Plausible Video Generation'
+authors:
+- Harold Haodong Chen
+- Rui Peng
+- Lingteng Qiu
+- Kejie Qiu
+- Chao Xu
+- Zilong Dong
+published: '2026-11-09'
+updated: '2026-11-09'
+abstract: 'While modern video generative models achieve remarkable visual fidelity, they remain noticeably brittle when generating physically plausible dynamics and complex interactions. Targeted post-training is crucial, yet supervised fine-tuning suffers from offline state mismatch, and reinforcement learning is hindered by sparse, ill-defined physical reward functions. On-Policy (Self-)Distillation (OPSD) reconciles on-policy rollouts with dense corrective feedback, shifting the core challenge to designing effective privileged context. However, conventional modalities fall short: text prompts are inherently declarative, whereas real reference videos heavily entangle physical laws with visual appearance without parametric control. To this end, we propose PhysOPSD, introducing executable code as privileged physical context for video generation. Unlike static visual observations, executable code instantiates an editable physical world with intrinsic abstraction and controllability. Powered
+  by PhysOPSD-Engine, we translate real-world physical scenarios into verifiable simulation programs. PhysOPSD then incorporates (i) dual-level physical privilege to bridge the information gap via an intermediate bottleneck, alongside (ii) controlled physical variations under shared rollout noise to expose causal dynamic shifts. Extensive experiments demonstrate that PhysOPSD substantially improves physical plausibility across diverse backbones, outperforming SFT and RL baselines with only $3$K samples, while preserving general video generation quality.'
+id: physopsd
+short_title: PhysOPSD
+category: g_supervision
+summary: Uses verified simulation programs as privileged context for on-policy video-model distillation, transferring physical guidance from controllable program variations into video generation.
+scope: core
+dimensions:
+  code_role:
+  - proxy
+  - solver
+  representation:
+  - physics_program
+  - proxy_video
+  dynamics:
+  - physics
+  feedback:
+  - physical
+  - training
+  interaction:
+  - offline
+  evaluation:
+  - visual
+  - physical
+  domain:
+  - video
+  - physical
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2611.12411
+  provenance: https://arxiv.org/abs/2611.12411
+- kind: project
+  url: https://haroldchen19.github.io/PhysOPSD-site/
+  provenance: https://haroldchen19.github.io/PhysOPSD-site/
+- kind: project
+  url: https://github.com/aigc3d/PhysOPSD
+  provenance: https://github.com/aigc3d/PhysOPSD
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.12411
+cross_categories: []
+added: '2026-11-24'
+classic: true
+classic_note: Verified simulation programs as privileged context for distilling physics into video models
+collections: []
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-11-24'
+resources_note: Project and paper are available; training/inference code is pending approval and weights are not included.
+performance_note: ''

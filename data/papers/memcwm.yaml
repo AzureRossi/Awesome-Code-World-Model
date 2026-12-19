@@ -1,0 +1,72 @@
+arxiv: '2612.06486'
+title: 'MemCWM: Memory for Revisits in Code World Models'
+authors:
+- Duy Le Dinh Anh
+- Tingting Liao
+- Dequan Yang
+- Xuezhi Liang
+- Guangyi Liu
+published: '2026-12-03'
+updated: '2026-12-03'
+abstract: 'A code world model keeps its world as code and renders it with a video model through a proxy of depth and semantic classes. Structure persists in the code, but appearance exists only in the frames the renderer generated, and the renderer sees only a few seconds of them: when the camera returns to a facade, the proxy says where it is, but not what it looked like. A code world model needs no estimated geometry to remember: the proxy gives depth for every pixel, and the camera is part of the state. MemCWM lifts each pixel of the frame being rendered with its proxy depth, projects it into keyframes the renderer generated, and keeps the colour where a keyframe saw the same surface. The result is written into the reference channel the renderer already reads: no added attention tokens, no trainable module, no per-scene optimization. A revisit gate shows memory only on surfaces that have left the recent past or are now seen from much farther. We build it into a causal, four-step renderer
+  on LTX-2.3 and render CARLA-Revisit with ground truth for both visits. There, memory lowers the renderer''s LPIPS to its own first visits from .542 to .474 at 8% extra cost and keeps it closer to ground truth than every runnable baseline. Reading memory through the coarse proxy does nearly as well as through exact depth, and memory does better than doubling the renderer''s history at about a seventh of the extra time. Back at the start of a walk round a block, memory restores the close view the renderer drew two minutes earlier, which its recent, distant views of the place could not keep.'
+id: memcwm
+short_title: MemCWM
+category: g_memory
+summary: 'Adds training-free revisit memory to a code world model''s renderer: pixels are lifted with the code proxy''s depth, matched to earlier generated keyframes, and fed through the existing reference channel; evaluated on CARLA revisits with ground truth.'
+performance_note: 'Abstract (CARLA-Revisit): memory lowers LPIPS from .542 to .474 "at 8% extra cost" and beats doubling the renderer''s history "at about a seventh of the extra time"; no absolute FPS reported.'
+scope: core
+dimensions:
+  code_role:
+  - proxy
+  representation:
+  - proxy_video
+  - scene_program
+  dynamics:
+  - unknown
+  feedback:
+  - none
+  interaction:
+  - unknown
+  evaluation:
+  - visual
+  - latency
+  domain:
+  - video
+type: preprint
+date_basis: arxiv_first_submission
+resources:
+- kind: paper
+  url: https://arxiv.org/abs/2612.06486
+  provenance: https://arxiv.org/abs/2612.06486
+- kind: project
+  url: https://leduy99.github.io/MemCWM
+  provenance: https://arxiv.org/abs/2612.06486
+- kind: project
+  url: https://github.com/leduy99/MemCWM
+  provenance: https://arxiv.org/abs/2612.06486
+verification:
+  status: verified
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.06486
+cross_categories: []
+added: '2026-12-08'
+classic: false
+classic_note: ''
+collections:
+- d_streaming
+benchmarks: []
+benchmark_paper: false
+dataset_paper: false
+resources_checked: '2026-12-08'
+resources_note: Official project page and repository linked from the arXiv page; repository README states training and inference code will be released. No code execution or independent reproduction.
+model:
+  base_models: []
+  training_methods: []
+  inference_acceleration:
+    supported: null
+    techniques:
+    - streaming
+    note: Source establishes delivery mode; acceleration is not established by streaming alone.
+  engines: []
