@@ -637,12 +637,39 @@
       (coverage.length?section('Module coverage',coverage):'<p class="muted">Module-level technical coverage has not been recorded.</p>');
   }
   function resourceReference(p,id) {
+    if (!id) return '';
     const resource=p.resources.find(r=>r.id===id);
     return resource?` · <a href="${esc(resource.url)}" target="_blank" rel="noopener noreferrer">${esc(resourceLabel(resource))} ↗</a> (${esc(vocabLabel('resource_role',resource.role))}, ${esc(vocabLabel('reachability',resource.reachability))}${resource.checked?', checked '+esc(resource.checked):''})`:'';
   }
   function detail(id) {
-    const p=byId.get(id);if(!p)return;
-    $('#detail-content').innerHTML=`<div class="paper-meta">${badge(p)}<span>${esc(date(p))} · ${esc(p.type)}</span></div><h2 id="dialog-title">${esc(p.title)}</h2><p class="authors">${esc(p.authors.join(', ')||'See the official project for attribution.')}</p><div class="link-group">${links(p,true)}</div><h3>Why this work belongs here</h3><p class="detail-summary">${esc(p.summary)}</p><p class="muted">Primary: ${esc(cat(p.category).name)}${p.cross_categories.length?' · Also relevant to: '+p.cross_categories.map(c=>esc(cat(c).name)).join(', '):''}</p>${p.performance_note?`<p class="detail-note">${esc(p.performance_note)}</p>`:''}<dl class="dimensions-grid">${taxonomy.dimensions.map(d=>`<div><dt>${esc(d.name)}</dt><dd>${esc(labels(p,d.id).join(' · '))}</dd></div>`).join('')}</dl>${p.abstract?`<details><summary>Read the source abstract</summary><p class="abstract">${esc(p.abstract)}</p></details>`:''}<h3>Citation <button class="text-link" id="copy-citation">Copy BibTeX ↗</button></h3><pre class="bibtex" id="citation-text">${esc(bibtex(p))}</pre><p class="provenance">Source checked ${esc(p.verification.checked)} · ${p.verification.basis==='primary_abstract'?'arXiv metadata + abstract reviewed':'Official project reviewed'}. Classification is an editorial reading, not an independent reproduction. ${p.published?'Date = first arXiv submission.':'Publication date is unconfirmed; repository creation is not used as a publication date.'}<br><a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source: ${esc(p.verification.source)}</a><br>Resource links are distinguished by type. A linked project or repository does not certify a runnable or open-source release.</p>`;
+    const p = byId.get(id);
+    if (!p) return;
+    const basis = {
+      primary_abstract: 'arXiv metadata + abstract reviewed',
+      official_project: 'Official project + available metadata reviewed',
+      full_text: 'Relevant full-text sections + metadata reviewed'
+    };
+    const categories = p.cross_categories.map(c => esc(cat(c).name)).join(', ');
+    const dimensions = taxonomy.dimensions.map(d =>
+      `<div><dt>${esc(d.name)}</dt><dd>${esc(labels(p,d.id).join(' · '))}</dd></div>`
+    ).join('');
+    $('#detail-content').innerHTML = `
+      <div class="paper-meta">${badge(p)}<span>${esc(date(p))} · ${esc(p.type)}</span></div>
+      <h2 id="dialog-title">${esc(p.title)}</h2>
+      <p class="authors">${esc(p.authors.join(', ') || 'See the official project for attribution.')}</p>
+      <div class="link-group">${links(p,true)}</div>
+      <h3>Why this work belongs here</h3>
+      <p class="detail-summary">${esc(p.summary)}</p>
+      <p class="muted">Primary: ${esc(cat(p.category).name)}${categories ? ' · Also relevant to: ' + categories : ''}</p>
+      ${p.performance_note ? `<p class="detail-note">${esc(p.performance_note)}</p>` : ''}
+      <dl class="dimensions-grid">${dimensions}</dl>
+      ${p.abstract ? `<details><summary>Read the source abstract</summary><p class="abstract">${esc(p.abstract)}</p></details>` : ''}
+      <h3>Citation <button class="text-link" id="copy-citation">Copy BibTeX ↗</button></h3>
+      <pre class="bibtex" id="citation-text">${esc(bibtex(p))}</pre>
+      <p class="provenance">Source checked ${esc(p.verification.checked)} · ${esc(basis[p.verification.basis])}.
+        ${esc(dateBasis(p))}.${p.updated ? ' Version updated ' + esc(p.updated) + '.' : ''} Added ${esc(p.added)}.<br>
+        <a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source: ${esc(p.verification.source)}</a><br>
+        Resource links are distinguished by type. A linked project or repository does not certify a runnable or open-source release.</p>`;
     $('#copy-citation').onclick=()=>copy(bibtex(p));
     const anchor=$('#detail-content .dimensions-grid');
     if (p.publication?.venue || p.github_stars?.length || p.publication?.badges?.length || p.hf_upvotes)
@@ -656,9 +683,6 @@
     }
     if(p.collections.length)anchor.insertAdjacentHTML('beforebegin',`<p class="muted">Indexes: ${p.collections.map(c=>esc(collection(c).name)).join(' · ')}</p>`);
     if(p.benchmarks.length)anchor.insertAdjacentHTML('beforebegin',`<section class="detail-benchmarks"><h3>Benchmark protocol</h3>${p.benchmarks.map(b=>`<h4>${esc(b.name)}</h4><dl><dt>Input</dt><dd>${esc(b.input)}</dd><dt>Submitted artifact</dt><dd>${esc(b.artifact)}</dd><dt>Evaluation evidence</dt><dd>${esc(b.checks)}</dd><dt>Boundary / version</dt><dd>${esc(b.caveat)}</dd></dl><a href="${esc(b.source)}" target="_blank" rel="noopener noreferrer">Protocol source ↗</a>`).join('')}</section>`);
-    const basis={primary_abstract:'arXiv metadata + abstract reviewed',official_project:'Official project + available metadata reviewed',full_text:'Relevant full-text sections + metadata reviewed'};
-    const provenance=$('#detail-content .provenance');
-    provenance.innerHTML=`Source checked ${esc(p.verification.checked)} · ${esc(basis[p.verification.basis])}. ${esc(dateBasis(p))}.${p.updated?' Version updated '+esc(p.updated)+'.':''} Added ${esc(p.added)}.<br><a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source: ${esc(p.verification.source)}</a><br>Resource links are distinguished by type. A linked project or repository does not certify a runnable or open-source release.`;
     const detailUrl=new URL(location.href);
     detailUrl.searchParams.set('paper',id);
     history.replaceState(history.state,'',detailUrl);
