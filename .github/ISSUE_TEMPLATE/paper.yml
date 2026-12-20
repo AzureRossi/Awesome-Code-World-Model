@@ -1,5 +1,5 @@
 name: Suggest a paper or project
-description: Add a source-backed executable-world research contribution
+description: Add or correct a source-backed executable-world research contribution
 title: '[Paper] '
 labels: [paper]
 body:
@@ -10,63 +10,28 @@ body:
       description: arXiv ID or URL, publisher, or official project
     validations:
       required: true
-  - type: dropdown
-    id: contributions
-    attributes:
-      label: Main contribution types
-      multiple: true
-      options:
-        - Method
-        - Benchmark
-        - Dataset or corpus
-        - Harness or system
-        - Survey
-    validations:
-      required: true
-  - type: input
-    id: code
-    attributes:
-      label: Code URL
-  - type: input
-    id: project
-    attributes:
-      label: Project URL
-  - type: input
-    id: data
-    attributes:
-      label: Data URL
-  - type: input
-    id: weights
-    attributes:
-      label: Weights URL
-  - type: dropdown
-    id: category
-    attributes:
-      label: Suggested category
-      description: See docs/TAXONOMY.md for the research categories.
-      options:
-        - g_hybrid
-        - g_memory
-        - g_rendering
-        - g_previs
-        - g_game
-        - g_simulation
-        - g_scisim
-        - g_scene
-        - g_learning
-        - g_supervision
-        - u_inverse
-        - u_real2sim
-        - u_reasoning
-        - u_planning
-        - u_verification
-        - a_survey
-        - a_software
-        - a_representation
   - type: textarea
-    id: contribution
+    id: summary
     attributes:
-      label: What role does code play?
-      description: Explain the research question, where world state resides, and what determines the next state. Include supporting source passages if available.
-    validations:
-      required: true
+      label: TL;DR
+      description: Optional. In one or two sentences, describe the research question, approach and artifact.
+  - type: textarea
+    id: resources
+    attributes:
+      label: Official resources
+      description: Optional. Links from the authors, project or publisher, one per line.
+      placeholder: |
+        Code: https://...
+        Project: https://...
+        Data: https://...
+        Weights: https://...
+  - type: textarea
+    id: correction
+    attributes:
+      label: Corrections or classification notes
+      description: Optional. Include the affected paper or field and evidence if suggesting a correction.
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Experiment table or section
+      description: Optional. Give the paper version, table or section, benchmark, and method names as shown in the source.

@@ -2,6 +2,7 @@ import copy
 from unittest.mock import Mock
 
 import pytest
+import yaml
 from pydantic_ai.models.test import TestModel
 from pydantic import ValidationError
 
@@ -69,3 +70,103 @@ def test_invalid_fact_check_output():
 @pytest.mark.parametrize('url',['file:///etc/passwd','http://127.0.0.1','http://[::1]','http://169.254.169.254'])
 def test_fetch_blocks_nonpublic_urls(url):
     assert 'Fetch failed' in issue.fetch_url(url)
+
+
+def test_v2_form_requires_only_a_source_and_preserves_context(submission):
+    form = yaml.safe_load((ROOT/'.github/ISSUE_TEMPLATE/paper.yml').read_text())
+    assert [field['id'] for field in form['body'] if field.get('validations', {}).get('required')] == ['source']
+    submission['body'] = '''### Primary source URL / arXiv ID
+
+2610.99999
+
+### TL;DR
+
+Proposed method summary.
+
+### Official resources
+
+Code: https://example.org/code
+Data: https://example.org/data
+Project: http://example.org/unsafe
+
+### Corrections or classification notes
+
+Authored by contributor.
+### Some nested heading
+`text`
+
+### Experiment table or section
+
+Table 2
+'''
+    paper, notes = issue.make_draft(submission)
+    assert paper['verification']['status'] == 'draft'
+    assert paper['summary'] == 'TODO'
+    assert {r['kind'] for r in paper['resources']} == {'paper', 'code', 'data'}
+    assert all('github.com/' in r['provenance'] for r in paper['resources'] if r['kind'] != 'paper')
+    assert submission['body'] in notes
+    assert 'Table 2' in notes and 'Proposed method summary' in notes and 'safe HTTPS' in notes
+
+
+def test_manual_queue_on_non_arxiv_and_metadata_failure(submission, monkeypatch):
+    original = submission['body']
+    submission['body'] = original.replace('https://arxiv.org/pdf/2610.99999v2.pdf#page=1', 'https://publisher.example/paper')
+    paper, notes = issue.make_draft(submission)
+    assert paper is None and 'Manual review' in notes and 'publisher.example' in notes
+    assert 'Closes #' not in notes
+    issue.fetch.assert_not_called()
+    submission['body'] = original
+    monkeypatch.setattr(issue, 'fetch', Mock(side_effect=TimeoutError()))
+    paper, notes = issue.make_draft(submission)
+    assert paper is None and 'Retry primary arXiv metadata' in notes
+
+
+def test_existing_id_with_proposed_correction_goes_to_manual_review(submission):
+    submission['body'] = submission['body'].replace('2610.99999v2', '2608.25927v1')
+    submission['body'] += '\n\n### Corrections or classification notes\n\nReview code ownership.'
+    paper, notes = issue.make_draft(submission)
+    assert paper is None and 'existing record code-world-model' in notes
+    assert 'Review code ownership' in notes
+    issue.fetch.assert_not_called()
+
+
+def test_title_match_is_a_review_candidate(submission, catalog_data, monkeypatch):
+    rows, total = issue.parse_atom((ROOT/'tests/fixtures/arxiv.xml').read_bytes())
+    existing = catalog_data[0]['papers'][0]
+    next(row for row in rows if row['arxiv'] == '2610.99999')['title'] = existing['title'].upper()
+    monkeypatch.setattr(issue, 'parse_atom', Mock(return_value=(rows, total)))
+    paper, notes = issue.make_draft(submission)
+    assert paper['arxiv'] == '2610.99999' and 'possible duplicate ' + existing['id'] in notes
+
+
+def test_model_failure_keeps_known_bibliography_without_exposing_error(submission, monkeypatch):
+    monkeypatch.setattr(issue, 'fact_check', Mock(side_effect=RuntimeError('secret=do-not-print')))
+    paper, notes = issue.make_draft(submission, model='fake')
+    assert paper['verification']['status'] == 'draft' and paper['category'] == 'TODO'
+    assert 'Automated fact check failed' in notes
+    assert 'secret=do-not-print' not in notes
+
+
+@pytest.mark.parametrize('valid', [True, False])
+def test_technical_proposals_validate_without_changing_core_identity(submission, catalog_data, monkeypatch, valid):
+    sample = catalog_data[0]['papers'][0]
+    result = {k: sample[k] for k in ('category','cross_categories','scope','dimensions','collections',
+                                    'benchmark_paper','dataset_paper','benchmarks','summary')}
+    evidence = {'source': 'https://arxiv.org/html/2610.99999v2', 'location': 'Section 3', 'checked': '2026-10-01'}
+    result.update(evidence=['Source excerpt'], uncertainties=['Confirm scope'], technical={
+        'models': [{'id': 'renderer', 'role': 'renderer', 'evidence': evidence}],
+        'conditioning': [{'target': 'renderer' if valid else 'missing', 'signal': 'depth', 'role': 'input',
+                          'stages': ['inference'], 'evidence': evidence}],
+        'module_coverage': {'conditioning': {'status': 'reviewed', 'scope': ['full_text'], 'evidence': evidence}},
+        'verification': {'status': 'verified'},
+    })
+    monkeypatch.setattr(issue, 'fact_check', Mock(return_value=issue.PaperFactCheckResult.model_validate(result)))
+    paper, notes = issue.make_draft(submission, model='fake')
+    assert paper['verification']['status'] == 'draft' and paper['category'] == sample['category']
+    assert 'unsupported technical keys: verification' in notes
+    if valid:
+        assert paper['conditioning'][0]['signal'] == 'depth'
+        assert paper['module_coverage']['conditioning']['status'] == 'partial'
+    else:
+        assert 'conditioning' not in paper
+        assert 'technical-module proposal' in notes and 'missing' in notes

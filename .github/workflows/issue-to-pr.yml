@@ -29,6 +29,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt -r requirements-agent.txt
       - name: Generate draft record and review checklist
+        id: generate
         env:
           ISSUE_JSON: ${{ toJSON(github.event.issue) }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -37,6 +38,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/issue_to_pr.py --pr-body "$RUNNER_TEMP/paper-pr.md"
       - uses: peter-evans/create-pull-request@v7
+        if: steps.generate.outputs.draft_available == 'true'
         with:
           branch: paper/issue-${{ github.event.issue.number }}
           title: 'Draft paper for issue #${{ github.event.issue.number }}'

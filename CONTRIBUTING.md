@@ -1,17 +1,17 @@
 # Contributing
 
-We welcome papers, official projects, classification corrections and missing earlier work. The collection focuses on executable representations of worlds, with a separately labeled boundary for software execution models and alternative representations.
+We welcome papers, official projects, classification corrections and missing earlier work. The collection aims to cover code world models and proxy-conditioned world models comprehensively. Adjacent work is selected for its relevance to core research questions and technical comparisons.
 
 ## Add a record
 
 1. Provide a primary source: arXiv, publisher, official technical report or author-maintained project.
-2. Check the exact title, authors and first submission date. Leave publication date null if unconfirmed. Do not infer a release date from repository creation.
+2. Check the stable identifiers, exact title, authors and first submission date. Treat a normalized title match as a possible duplicate for review. Leave publication date null if unconfirmed. Repository creation and paper publication have different date meanings.
 3. Choose the primary research question in `data/taxonomy.json` that best fits the main contribution. Add a cross-category only when the work substantively answers that question too; cross-listed works appear in both README sections. Explain the role of code and who determines the next state.
 4. Add a unique record to `data/papers/<id>.yaml` using `schema/paper.schema.json`. Preserve the source abstract separately from the editorial summary. Each resource needs its own type and provenance URL.
 5. Set `verification.basis` honestly: primary abstract, official project, or full text. Record the date on which you reviewed the source.
 6. Set `classic: false` and an empty `classic_note` by default. Selecting a representative work requires an editorial rationale. Set `resources_checked` to the resource review date and record any caveats in `resources_note`. Resource badges and evidence are derived from non-paper links.
 7. Set `collections` and `benchmarks` (empty arrays when not applicable). A named benchmark protocol records `name`, `input`, `artifact`, `checks`, `caveat` and a primary `source`. Benchmark names within method papers are aliases, not additional paper records. Set `benchmark_paper: true` only when the benchmark itself is the primary contribution; such papers are also listed in the README benchmark section. Likewise set `dataset_paper: true` (with `d_corpora`) only when a reusable dataset or corpus is the primary contribution; evaluation-only datasets count as benchmarks. Keep collection membership aligned with the protocol and identify differences between paper and public-release versions.
-8. After human review, set `verification.status: verified`. Automated issue drafts must stay `draft` until reviewed.
+8. After human review of the core facts, a record can become `verification.status: verified`. Automated proposals remain `draft`. Add technical modules as evidence becomes available and record their review scope separately under `module_coverage`. Preserve already verified facts during draft updates.
 9. Install the dependencies, validate the data and run the tests:
 
    ```bash
@@ -30,7 +30,16 @@ Add collection announcements to data/news.json. Categories list representative w
 
 ## Submit through an issue
 
-Use the paper form and supply the primary source, contribution types, code role and available resource URLs. A maintainer can label an arXiv submission to-pr to prepare a draft PR. The draft requires human review even when an optional model has checked sources.
+The paper form requires a primary source. TL;DR, official resource links, corrections and experiment locations are optional. A maintainer can apply the `to-pr` label to an arXiv submission to prepare a draft PR with evidence and a review checklist. A submission without usable arXiv metadata or one proposing changes to an existing paper goes into manual review. A missing model or unavailable full text leaves a bibliography draft and its review checklist.
+
+## Technical evidence
+
+Select the modules applicable to the paper. Record evidence URLs, locations and check dates. Follow `schema/paper.schema.json` for shapes and `data/taxonomy.json` for vocabulary definitions. Incomplete technical modules are optional at publication time.
+
+- Use stable local IDs for model, dataset, proxy and resource references. Attach conditions to the actual model, role and stage. Attach training datasets to their actual training stage.
+- Record each component or data subset release with its own scope, access and evidence. Keep publication and current link reachability separate.
+- Keep evaluation suites, tasks and comparisons in the same experiment group. Preserve source method labels, variants and the original table reference.
+- Leave uncollected technical fields absent. Use documented missing states and source-backed explicit negatives. The [review prompt](scripts/prompts/classify.md) defines additional examples for optional modules.
 
 ## Discover or audit candidates
 
@@ -45,4 +54,4 @@ Run python scripts/discover.py --days 14 locally to produce candidate JSON, or p
 - Is the main contribution generation or understanding, with useful cross-links?
 - Are code links distinguished from project, data and weight links?
 
-原始分类理由可以使用中文。代码注释和维护提交默认使用中文。英文主目录面向国际读者；中文深度分类说明在 `docs/TAXONOMY.md`。
+Maintain published records, labels and public-facing documentation in English.
