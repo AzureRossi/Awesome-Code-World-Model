@@ -1,151 +1,182 @@
-# 分类设计：Code World Model 与 Code as Model
+# Taxonomy design for Code World Model and Code as Model
 
-这份目录以“代码在认识和构建世界中承担什么职责”为中心。分类单位是研究贡献，不是论文标题里的关键词。参考 Awesome Interactive World Model 的研究问题组织方式，进一步区分目标、机制和验证依据。
+This catalog centers on the responsibilities of code in understanding and constructing worlds. Its unit of classification is the research contribution. Building on the research-question-oriented organization of Awesome Interactive World Model, it distinguishes objectives, mechanisms and evaluation evidence.
 
-## 本轮判断与调整（2026-12-19）
+<div id="本轮判断与调整-2026-12-19"></div>
 
-- 当前目录共 317 篇、18 个研究类别、七个必填比较维度。原 Streaming decoder infrastructure 类并入 Alternative representations & decoder components；H3 Streaming VAE Decoder 保留相关视角的主分类，仍由 Streaming worlds, renderers & decoders（d_streaming）横向索引。
-- 流式交付原有的明确记录保存在可选 model.inference_acceleration.techniques 中，使用 streaming 和 world_streaming。未知交付方式不再是必填维度。是否存在推理加速仍按来源证据判断；流式交付本身不证明加速或实时交互。旧 delivery 查询继续可用。
-- 科学与工程仿真、可执行验证、软件执行世界、替代表示均补充有具体理由的代表作。🌟 是研究问题的阅读入口。
-- Research direction 是 Generation、Understanding 或 Related perspectives；Collection scope 则独立描述 Core、Earlier foundations 或 Adjacent / peripheral。Related 方向的工作可作为理解边界的对照，生成和理解方向也可以含有外围工作。
-- 数据集索引记录来源可确认的名称、来源类型、公开程度与规模。公开子集与论文描述的完整语料分别记录；未确认访问状态保留 unknown。
+## Review and adjustments (2026-12-19)
 
-## 历史调整（2026-12-08）
+- The catalog contained 317 records, 18 research categories and seven required comparison dimensions at this review. The former Streaming decoder infrastructure category was merged into Alternative representations & decoder components. H3 Streaming VAE Decoder retains its primary position under Related perspectives and is indexed by Streaming worlds, renderers & decoders (`d_streaming`).
+- Previously documented streaming delivery remains in the optional `model.inference_acceleration.techniques` field, using `streaming` and `world_streaming`. Delivery is an optional attribute. Establishing inference acceleration requires source evidence, and streaming delivery alone establishes neither acceleration nor real-time interaction. The legacy `delivery` query remains available.
+- Representative works with specific rationales were added in Scientific & engineering simulation, Executable verification, Software execution worlds, and Alternative representations & decoder components. 🌟 marks reading entry points for the research questions.
+- Research direction identifies Generation, Understanding or Related perspectives. Collection scope independently identifies Core, Earlier foundations or Adjacent / peripheral. Related perspectives can provide contrasts that clarify the research boundary, and Generation and Understanding can include peripheral works.
+- The dataset index records the names, origin, access and scale supported by sources. Public subsets and the full corpus described by a paper are recorded separately. Unconfirmed access remains `unknown`.
 
-**两条主线和"一个主分类＋交叉类别"的规则不变；原有 12 个类别 ID 与锚点全部保留，其中 5 个过宽的类别按研究瓶颈拆分，另新增"代码作为监督"和综述两类，共 19 类。** 拆分依据是：同一类中的工作如果回答的研究问题不同、成功标准不同，就分开。代码生成只是共同手段，不足以合为一类。
+<div id="历史调整-2026-12-08"></div>
 
-- **可玩世界拆成两类。** `Persistent & playable worlds` 只保留由代码维护状态与规则、交给生成模型出观测的混合世界模型。纯代码构建、由传统引擎渲染的游戏与交互世界移到新类 `Game & interactive world authoring`：Code2Games、CEGame-Bench、OCTAVE、IGMWorld、PlayCraft、Spoken World 等。后一类的瓶颈在于"能编译"和"能玩"之间的差距，与神经渲染无关。
-- **新增外观记忆类。** 代码能让状态持续存在，却不能保证表面在回访时外观一致。Eidetic CWM、M2R、MemoRenderer、MemCWM、Onto、UnboundRun、DriveBlox 等集中处理这个问题，单列为 `Appearance memory & revisits`。参照 Awesome Interactive World Model 把 Memory 单独成类的做法，但这里只收代码世界里的外观记忆。
-- **代码引导视频拆成两类。** 由 agent 编写可执行场景、作为预演或计划的工作移到新类 `Code-directed video & previs`：VideoCoCo 🌟、PrevisWorld 🌟、CineCoder、VibePrevisBench、FilmFlow、CineU 等。原类改名 `Generative rendering of code proxies`，只保留渲染器本身、训练数据及其保真评测，如 WorldRender 🌟（多保真、多模态的配对 proxy–视频数据集）、SolarRenderer、WorldDraft、ProxyGenBench、PlayRender。前者回答"计划对不对"，后者回答"渲染忠不忠实"；ClayBench、PrevisWorld 正是为分离这两段误差而设计的。
-- **新增 `Code as supervision`（PhysOPSD 🌟）。** 这一类里的代码不是部署时的世界，而是训练时的"老师"：经过验证、可控的程序为视频生成器、VLM 或感知模型提供特权上下文、精确标签、可验证奖励或蒸馏目标。迁入 Spatial-Zero、Tempo-Zero、World-Time-Compute、PhysEvolve；CodingDINO 与 Code as Worlds 交叉列入。它与 `Worlds for agent learning` 的边界按被训练对象划分：训练策略（policy）所用的环境、课程和示范数据归 agent learning；训练生成、感知或推理模型所用的监督信号归本类。
-- **物理模拟拆成两类。** 原类改名 `Physical 4D world synthesis`，关注可运行的接触、碰撞与关节。分子动力学、有限元、海洋工程、化工流程、离散事件等领域仿真移到新类 `Scientific & engineering simulation`，这一类以数值有效性和领域正确性为验收标准。
-- **逆向重建拆成两类。** 原类改名 `Visual inverse graphics`，只回答"程序能否复现所见的几何、布局、运动和相机"，包括 BVB、4DCodeBench、MAVE 🌟、CodingDINO、SceneWright。新类 `Real-to-sim & system identification` 回答"什么机制和参数能让重建像真实系统一样运作"，包括 MPMWorlds 🌟、Video2World、PhySimCode、MorphTwin、Code2RSI、AutoSim。两类的评价对象不同：前者比对观测，后者检验外推、干预和接触后的行为。
-- **其他调整。** `Executable physical reasoning` 改名 `Executable reasoning`，以容纳 VideoCoS、Solve Vision with Code 这类非纯物理的可执行推理。新增 `Surveys & overviews`，收录 Code World Models 综述与 Generative Renderers 综述，放在相关视角下。
-- **列表规则：一个最适合的位置，真正两属时才双列。** 每篇论文先放在最能代表主贡献的类别。只有它同时实质回答另一个研究问题时，才交叉列入第二类，README 会在两处都列出；🌟 只在主分类显示。复核后，交叉关系从 137 处收紧到 51 处，删去的多是"用到了某种手段"而非"贡献属于该问题"的情形。例如外观记忆类的工作不再重复列入渲染类，previs 系统不再因为搭建了场景就列入场景类。交叉列入渲染类的标准是论文提出或训练了自己的渲染器或渲染接口，如 Matrix-Game 4.0、BoxWorld、FastCWM、CodeV。
-- **Benchmark 论文双列。** 主要贡献就是评测协议的论文标为 `benchmark_paper`，共 49 篇，如 PrevisWorld、WorldDraft、BVB、Video2World、CEGame-Bench。它们既在研究类别中出现，也按任务组完整列在 README 的 Benchmarks & Evaluation 区。方法论文附带的具名协议，如 WorldRender、PhysSpec、CodeMemBench，只作为套件链接列在对应任务组下，不计为 benchmark 论文。
-- **数据集单独成区。** 原来的 Datasets, Harnesses & Streaming Systems 拆成 📦 Datasets & Corpora 和 🛠️ Harnesses & Streaming Systems。主要贡献是可复用数据的论文标为 `dataset_paper`，在数据集区完整列出，例如 WorldRender 🌟、RFW-S、RFW-A、3DCodeVerse、Davinci-Tool。MPMWorlds 和 PhySimCode 既提供可复用数据又定义评测协议，两区都列。仅为评测服务的数据集按 benchmark 处理，例如 Solver2System。方法论文附带的数据集按名称链接，例如 ContextRenderer 的 WorldPrism、SolarRenderer 的 136K 对齐语料、DominoPlanner-100K。WorldRender 的研究归属仍是渲染，交叉外观记忆；它附带的外观记忆评测是次要贡献，作为套件链接列在基准区。
-- **代表作补充。** 按用户指定，新增 🌟：Code World Model 2.0、AnyGameRenderer、SolarRenderer、Matrix-Game 4.0、StreamRender-H3。另按"开创了某个研究问题，或成为该问题的参照"的标准补充：Programmable World Model、Eidetic CWM、CEGame-Bench、SceneCraft、BlenderGym、BVB、Video2World、Code World Models 综述。🌟 表示阅读入口，不代表质量排名；每条都附一句理由，说明它在本类中的位置。
-- **两处主分类修正。** Ref-Renderer 的核心是用参考资产指定新出现实例的外观，属于渲染接口，改为主分类渲染、交叉外观记忆。Gradient-Aware CFD 的核心是从数据中发现湍流闭合模型，改归 Real-to-sim & system identification。
-- **证据边界不变。** 迁移只改变主分类和交叉类别，不改动原记录的摘要、维度、资源与核验日期。新记录按一手摘要与官方资源核对，核验日期为 2026-12-08。
+## Historical adjustments (2026-12-08)
 
-## 本轮判断与调整（2026-10-23）
+**The two main directions and the primary-category-plus-cross-categories rule were retained.** All 12 earlier category IDs and anchors were preserved. Five broad categories were split by research bottleneck, and Code as supervision and Surveys were introduced, bringing the historical total to 19 categories. Separate categories are appropriate when research questions and success criteria differ, even if the works share code generation as a technique.
 
-**两条主线合理，九个研究问题可保留；原来的七个维度还不能称为严格正交。** 生成／理解按主要验证目标划分，比按“是否生成代码”划分更有解释力。`Worlds for agent learning` 属于用途导向的研究问题，与机制类别存在交叉，因此采用主贡献＋多标签，而不是互斥分类树。
+- **Playable worlds split into two categories.** Persistent & playable worlds retains hybrid world models in which code maintains state and rules and a generative model produces observations. Interactive worlds and games constructed in code and rendered by conventional engines moved to Game & interactive world authoring. Examples include Code2Games, CEGame-Bench, OCTAVE, IGMWorld, PlayCraft and Spoken World. Their bottleneck is the gap between compilation and playability and does not require neural rendering.
+- **Added appearance memory.** Persistent program state alone cannot ensure that a surface retains its appearance on a revisit. Eidetic CWM, M2R, MemoRenderer, MemCWM, Onto, UnboundRun and DriveBlox address this question and were grouped under Appearance memory & revisits. Following the separate Memory category in Awesome Interactive World Model, this category focuses on appearance memory within code worlds.
+- **Code-guided video split into two categories.** Works that use agent-authored executable scenes as previsualization or planning moved to Code-directed video & previs, including VideoCoCo 🌟, PrevisWorld 🌟, CineCoder, VibePrevisBench, FilmFlow and CineU. The existing category became Generative rendering of code proxies and covers renderers, their training data and fidelity benchmarks. Examples include WorldRender 🌟 (paired proxy–video data across modalities and fidelity levels), SolarRenderer, WorldDraft, ProxyGenBench and PlayRender. Previs evaluates the plan, while generative rendering evaluates the fidelity of its realization. ClayBench and PrevisWorld explicitly separate errors from these two stages.
+- **Added Code as supervision (PhysOPSD 🌟).** Verified, controllable programs provide privileged context, precise labels, verifiable rewards or distillation targets for video generation, VLMs or perception models during training. Spatial-Zero, Tempo-Zero, World-Time-Compute and PhysEvolve moved here, with CodingDINO and Code as Worlds cross-listed. The distinction from Worlds for agent learning follows the trained object. Environments, curricula and demonstration data for policy training belong to agent learning. Supervision for generative, perception or reasoning models belongs here.
+- **Physical simulation split into two categories.** The original category became Physical 4D world synthesis, focused on executable contact, collisions and joints. Simulation in molecular dynamics, finite elements, ocean engineering, chemical processes and discrete-event systems moved to Scientific & engineering simulation, whose success criteria are numerical validity and domain correctness.
+- **Inverse reconstruction split into two categories.** Visual inverse graphics asks whether a program reproduces observed geometry, layout, motion and camera. Its works include BVB, 4DCodeBench, MAVE 🌟, CodingDINO and SceneWright. Real-to-sim & system identification asks which mechanisms and parameters reproduce the behavior of the real system. Its works include MPMWorlds 🌟, Video2World, PhySimCode, MorphTwin, Code2RSI and AutoSim. The evaluation targets differ, with observations in the first category and extrapolation, interventions and behavior after contact in the second.
+- **Other adjustments.** Executable physical reasoning became Executable reasoning to cover non-physical executable reasoning such as VideoCoS and Solve Vision with Code. Surveys & overviews was added under Related perspectives for the Code World Models and Generative Renderers surveys.
+- **One primary category, with cross-listing for substantial contributions.** Every paper first occupies the category that best represents its main contribution. When it substantively addresses another research question, it may also appear in that category in the README. 🌟 appears only at the primary location. Review reduced cross-category relationships from 137 to 51, removing mostly cases where a technique was merely used. Appearance-memory works ceased to be routinely cross-listed under rendering, and scene construction alone ceased to qualify previs systems for the scene category. Cross-listing in rendering requires the paper to introduce or train a renderer or rendering interface, as in Matrix-Game 4.0, BoxWorld, FastCWM and CodeV.
+- **Benchmark papers appear in both indexes.** The 49 papers whose main contribution was an evaluation protocol were marked `benchmark_paper`, including PrevisWorld, WorldDraft, BVB, Video2World and CEGame-Bench. They appear in their research categories and are listed by task group in the README's Benchmarks & Evaluation section. Named protocols in method papers, including WorldRender, PhysSpec and CodeMemBench, appear as suite links in the corresponding group without increasing the benchmark-paper count.
+- **Datasets received a dedicated section.** Datasets, Harnesses & Streaming Systems was split into 📦 Datasets & Corpora and 🛠️ Harnesses & Streaming Systems. Papers whose main contribution is reusable data were marked `dataset_paper` and listed in full in the dataset section, including WorldRender 🌟, RFW-S, RFW-A, 3DCodeVerse and Davinci-Tool. MPMWorlds and PhySimCode provide reusable data and evaluation protocols and appear in both indexes. Evaluation-only datasets are indexed as benchmarks, as with Solver2System. Datasets in method papers are linked by name, such as ContextRenderer's WorldPrism, SolarRenderer's 136K paired corpus and DominoPlanner-100K. WorldRender retains rendering as its primary category and appearance memory as a cross-category. Its appearance-memory benchmark is a secondary contribution listed as a suite link.
+- **Additional representative works.** At the maintainer's request, Code World Model 2.0, AnyGameRenderer, SolarRenderer, Matrix-Game 4.0 and StreamRender-H3 received 🌟. Works that established a research question or became a reference for it were also marked, including Programmable World Model, Eidetic CWM, CEGame-Bench, SceneCraft, BlenderGym, BVB, Video2World and the Code World Models survey. 🌟 identifies a reading entry point, with a brief rationale at each paper's category location. It conveys no quality ranking.
+- **Two primary category corrections.** Ref-Renderer specifies the appearance of newly encountered instances through reference assets and contributes a rendering interface. It moved to rendering as its primary category, with appearance memory as a cross-category. Gradient-Aware CFD discovers turbulence closure models from data and moved to Real-to-sim & system identification.
+- **Evidence boundaries.** The migration changed primary and cross-categories, retaining the original abstract, dimensions, resources and review dates. New records were checked against primary abstracts and official resources on 2026-12-08.
 
-- **研究问题、资源类型、比较维度分层。** Benchmark 与 Dataset 属于横向资源索引。`Verification & evaluation` 收窄为 `Executable verification`，只有验证方法本身构成贡献时才归入该类；普通 benchmark 不再自动交叉列入。
-- **按评测目标归类。** CEGame-Bench 移到可玩世界，ExeWorldBench 移到物理模拟合成并交叉关联逆向重建；BlenderGym 的目标是图形编辑，移到场景与资产程序。具名 benchmark 协议及来源均保留。
-- **交互和交付拆开。** `interaction` 描述能施加的编辑或动作，新增 `delivery` 描述流式观测或世界扩展。H3 VAE 可流式解码，但交互能力为不适用；Streaming CWM 仅确认流式交付，交互能力保留未明确。
-- **保留证据边界。** 新维度从已有标签迁移，没有对其他论文重新开展全文核验；无已有流式标签的工作记为 `unknown`，不能据此推断为离线。`curated_at` 保留来源核验日期 2026-10-21。
-- **澄清关联维度。** Code role 回答代码职责，Representation 回答信息载体，二者有关联但不是同一问题。Construction feedback 改名 Refinement signal，容纳原有 training 标签，同时明确训练目标不等于构建时反馈。
+<div id="本轮判断与调整-2026-10-23"></div>
 
-README 每项只在主研究清单中完整出现一次，网站保留交叉检索。评测协议移到独立 Atlas，README 用紧凑索引呈现。58 条记录全部保留。
+## Review and adjustments (2026-10-23)
 
-## 1. 两条主线：按问题的方向分类
+**The two main directions and nine research questions were retained. The seven original dimensions still had overlapping meanings.** Generation and Understanding follow the main evaluation objective. Worlds for agent learning is an application-oriented research question and can overlap mechanism categories, motivating a primary contribution with multiple labels.
 
-**Code World Model / 生成：** 从意图、任务或场景规格出发，构造可执行的状态、规则、物理过程或渲染条件。核心问题是“希望什么世界存在，怎样让它运行起来”。
+- **Research questions, resource types and comparison dimensions form distinct layers.** Benchmarks and datasets are cross-cutting resource indexes. Verification & evaluation narrowed to Executable verification, reserved for a contribution to verification itself. A general benchmark qualifies for a cross-category only when it contributes to that research question.
+- **Classification by evaluation target.** CEGame-Bench moved to playable worlds, ExeWorldBench moved to physical simulation synthesis with inverse reconstruction as a cross-category, and BlenderGym moved to scene and asset programs because it evaluates graphical editing. The named benchmark protocols and sources were retained.
+- **Interaction and delivery.** `interaction` describes supported edits or actions. The new `delivery` field described streaming observations or world expansion. H3 VAE supports streaming decoding and its interaction status is not applicable. Streaming CWM confirms streaming delivery and leaves interaction unconfirmed.
+- **Evidence boundaries.** The new dimensions were migrated from existing labels without additional full-text reviews. Works lacking a previous streaming label were marked `unknown`. `curated_at` retained the source review date of 2026-10-21.
+- **Clarified related dimensions.** Code role describes the responsibility of code and Representation describes the information carrier. Construction feedback became Refinement signal, retaining the previous `training` label and distinguishing training objectives from feedback during construction.
 
-**Code as Model / 理解：** 从图像、视频、轨迹、规则描述等证据出发，推断一个可执行解释，并通过预测、干预、规划或验证判断解释是否有用。核心问题是“什么机制能够解释观测”。
+The README then listed each work in full once in its primary research category, with cross-category search in the website. Evaluation protocols moved to the separate Atlas with a compact README index. All 58 records were retained.
 
-“生成代码”不自动意味着属于生成主线。Video2World、NeoWorld-3 和 Recursive Code World Models 都生成程序，但主要验证的是从视觉证据重建世界，因此归入理解。Code as Worlds 同时构造模拟器、进行物理推理并产生监督，其主分类是可执行推理，交叉关联 real-to-sim、物理模拟和代码作为监督。
+<div id="1-两条主线-按问题的方向分类"></div>
 
-两条主线可形成闭环：生成程序 → 执行 → 观测 → 验证解释 → 修正程序。目录保留一个主分类和若干交叉类别，避免重复计算论文数。网页类别筛选包含交叉类别；主线筛选采用主贡献归属。
+## 1. Two directions by research objective
 
-## 2. 细分类：每类对应一个研究瓶颈
+**Code World Model / Generation.** A task, specification or intent leads to executable state, rules, physical processes or rendering conditions. The central question is what world should exist and how it should operate.
 
-| 主线 | 细分类 | 核心研究问题 | 代表工作 |
+**Code as Model / Understanding.** Images, video, trajectories or descriptions of rules provide evidence for an executable explanation. Predictions, interventions, planning or verification establish the explanation's usefulness. The central question is which mechanism explains the observations.
+
+The presence of code generation alone cannot establish a Generation classification. Video2World, NeoWorld-3 and Recursive Code World Models generate programs and belong to Understanding because their primary evaluation reconstructs worlds from visual evidence. Code as Worlds builds simulators, conducts physical reasoning and provides supervision. Its primary category is Executable reasoning, with cross-categories in real-to-sim, physical simulation and Code as supervision.
+
+The two directions can form a loop from program generation through execution, observation, verification and program revision. A primary category and optional cross-categories keep paper counts deduplicated. Website category filters include cross-categories, and direction filters follow the primary research contribution.
+
+<div id="2-细分类-每类对应一个研究瓶颈"></div>
+
+## 2. Categories by research bottleneck
+
+| Direction | Category | Research question | Representative works |
 | --- | --- | --- | --- |
-| 生成 | Persistent & playable worlds | 谁维护离屏状态、规则和动作的持续后果？ | Code World Model 🌟、Programmable World Model 🌟、Matrix-Game 4.0 🌟、BoxWorld、CS:WM、FastCWM |
-| 生成 | Appearance memory & revisits | 状态由代码保持，表面回到视野时谁保证外观一致？ | Eidetic CWM 🌟、M2R、MemoRenderer、MemCWM、Onto |
-| 生成 | Generative rendering of code proxies | 渲染器能否忠实实现程序指定的结构，并补全其未指定的外观？ | WorldRender 🌟、SolarRenderer 🌟、Code World Model 2.0 🌟、AnyGameRenderer 🌟、StreamRender-H3 🌟、WorldDraft、ProxyGenBench |
-| 生成 | Code-directed video & previs | agent 能否在生成像素之前，把布局、运动、物理和镜头写成可执行计划？ | VideoCoCo 🌟、PrevisWorld 🌟、CineCoder、VibePrevisBench、ClayBench |
-| 生成 | Game & interactive world authoring | 生成的程序是否真的能玩、能持续并按设计响应，而不只是能编译？ | CEGame-Bench 🌟、Code2Games、OCTAVE、GameAnything、UniGameBench |
-| 生成 | Physical 4D world synthesis | 生成的是运动外观，还是可运行的物理机制？ | Code2Worlds 🌟、SimWorlds、Text2Sim、WorldAgent、Code2Worlds-2、CodeHOI |
-| 生成 | Scientific & engineering simulation | 生成的仿真代码是否数值有效、领域正确？ | GPUPhysBench 🌟、Validated Multi-Physics Simulation 🌟、MechFoundry、ChatAtom、OceanCoder |
-| 生成 | Scene & asset programs | 场景是否具有可编辑、可组合、可编译的结构？ | SceneCraft 🌟、BlenderGym 🌟、SceneCode、3DCodeVerse、WorldSmith |
-| 生成 | Worlds for agent learning | 世界能否作为训练环境，并随智能体能力发展？ | RoboGen 🌟、FactorSim、SimWorld Studio、AgentGarten、RoboUniverse-10K |
-| 生成 | Code as supervision | 经过验证、可控的程序能教给神经模型哪些像素本身教不了的东西？ | PhysOPSD 🌟、Spatial-Zero、PhysEvolve、TellusLoom；交叉关联 CodingDINO、Code as Worlds |
-| 理解 | Visual inverse graphics | 哪个程序能复现所见的几何、布局、运动和相机？ | MAVE 🌟、BVB 🌟、4DCodeBench、Recursive CWM、CodingDINO、SceneWright |
-| 理解 | Real-to-sim & system identification | 什么机制和参数能让重建像真实系统一样运作？ | MPMWorlds 🌟、Video2World 🌟、PhySimCode、NeoWorld-3、Code2RSI、AutoSim |
-| 理解 | Executable reasoning | 运行假设能否支持定量推理、测量与干预？ | Code as Worlds 🌟、WorldSolver、SceneRuler、VideoCoS |
-| 理解 | Rule induction & planning | 归纳出的状态转移模型是否有助于决策？ | World Programs 🌟、GIF-MCTS 🌟、General Game Playing、PlaySmith、CodeWAM |
-| 理解 | Executable verification | 哪些可执行检查能接受、否定或限定一个世界假设？ | VeriPhy 🌟、SimAudit 🌟、TrajPhysBench；交叉关联 WorldAgent、WorldSolver、PhysCodeGym、Code4Scene |
+| Generation | Persistent & playable worlds | Who maintains off-screen state, rules and persistent action consequences? | Code World Model 🌟, Programmable World Model 🌟, Matrix-Game 4.0 🌟, BoxWorld, CS:WM, FastCWM |
+| Generation | Appearance memory & revisits | Code persists state. What keeps surfaces consistent when they return to view? | Eidetic CWM 🌟, M2R, MemoRenderer, MemCWM, Onto |
+| Generation | Generative rendering of code proxies | Can a renderer realize program-specified structure faithfully while completing unspecified appearance? | WorldRender 🌟, SolarRenderer 🌟, Code World Model 2.0 🌟, AnyGameRenderer 🌟, StreamRender-H3 🌟, WorldDraft, ProxyGenBench |
+| Generation | Code-directed video & previs | Can an agent program layout, motion, physics and camera as an executable plan before pixel generation? | VideoCoCo 🌟, PrevisWorld 🌟, CineCoder, VibePrevisBench, ClayBench |
+| Generation | Game & interactive world authoring | Does the generated program play, persist and respond as designed? | CEGame-Bench 🌟, Code2Games, OCTAVE, GameAnything, UniGameBench |
+| Generation | Physical 4D world synthesis | Does the generated program instantiate functioning physical mechanisms beyond plausible motion? | Code2Worlds 🌟, SimWorlds, Text2Sim, WorldAgent, Code2Worlds-2, CodeHOI |
+| Generation | Scientific & engineering simulation | Does generated simulation code deliver numerically valid, domain-correct results? | GPUPhysBench 🌟, Validated Multi-Physics Simulation 🌟, MechFoundry, ChatAtom, OceanCoder |
+| Generation | Scene & asset programs | Does a scene have an editable, composable and compilable structure? | SceneCraft 🌟, BlenderGym 🌟, SceneCode, 3DCodeVerse, WorldSmith |
+| Generation | Worlds for agent learning | Can a world serve as a training environment and develop with an agent's abilities? | RoboGen 🌟, FactorSim, SimWorld Studio, AgentGarten, RoboUniverse-10K |
+| Generation | Code as supervision | What can verified, controllable programs teach neural models beyond the information available in pixels? | PhysOPSD 🌟, Spatial-Zero, PhysEvolve, TellusLoom, with cross-categories for CodingDINO and Code as Worlds |
+| Understanding | Visual inverse graphics | Which program reproduces observed geometry, layout, motion and camera? | MAVE 🌟, BVB 🌟, 4DCodeBench, Recursive CWM, CodingDINO, SceneWright |
+| Understanding | Real-to-sim & system identification | Which mechanisms and parameters reproduce real-system behavior? | MPMWorlds 🌟, Video2World 🌟, PhySimCode, NeoWorld-3, Code2RSI, AutoSim |
+| Understanding | Executable reasoning | Can running a hypothesis support quantitative reasoning, measurement and intervention? | Code as Worlds 🌟, WorldSolver, SceneRuler, VideoCoS |
+| Understanding | Rule induction & planning | Does an inferred state-transition model support decisions? | World Programs 🌟, GIF-MCTS 🌟, General Game Playing, PlaySmith, CodeWAM |
+| Understanding | Executable verification | Which executable checks accept, reject or qualify a world hypothesis? | VeriPhy 🌟, SimAudit 🌟, TrajPhysBench, with cross-categories for WorldAgent, WorldSolver, PhysCodeGym and Code4Scene |
 
-Related perspectives 保存综述、软件执行世界模型（CWM 🌟）及替代表示与解码组件（Holodeck 🌟、H3 Streaming VAE Decoder）。H3 解码器支持流式渲染，但自身不负责世界状态与动作转移。
+Related perspectives retains surveys, software execution world models (CWM 🌟), and alternative representations and decoder components (Holodeck 🌟, H3 Streaming VAE Decoder). H3 supports streaming decoding and has no world state or action transitions of its own.
 
-### 横向索引：Benchmark、数据与基础组件
+### Cross-cutting indexes for benchmarks, data and infrastructure
 
-两条主线回答研究目标，横向索引回答“这项工作提供了什么可比较、可复用的东西”。Benchmark 不是第三条生成／理解主线：Video2World 保持理解归属，BlenderWorld 保持生成归属，两者都能从基准入口找到。
+The research directions describe objectives. Cross-cutting indexes describe what a work contributes for comparison or reuse. Video2World retains its Understanding category and BlenderWorld its Generation category, with both discoverable through the benchmark index.
 
-| 基准组 | 主要证据 | 对应工作 |
+| Benchmark group | Main evidence | Works |
 | --- | --- | --- |
-| Video reconstruction & inverse graphics | 观测中的几何、运动和时空事实是否保留 | 4DCodeBench、BVB、PhysCodeGym、Video2World |
-| Procedural 3D creation & scene editing | 原生场景、空间关系、规格满足、未编辑内容保持 | BlenderGym、3DCodeBench、BlenderWorld、Code4Scene、Code4D、4DBuildBench |
-| Physical mechanisms, parameters & solvers | 参数恢复、数值正确性、物理测量、反事实与外推 | PhySimCode、PhysCodeGym、WorldSolver、GPUPhysBench、MPMWorlds、ExeWorldBench |
-| Executable interaction, state & intervention | 任务完成、机制组合、状态维持与编辑后的行为 | Video2World、ExeWorldBench、IGMBench、CEGame-Bench、SimCode4D、CombatStateBench、CWMB |
-| Code-guided video generation | 可编程预演对视频构图和运动的控制 | CodeVideoBench |
+| Video reconstruction & inverse graphics | Preservation of geometry, motion and spatiotemporal facts from observations | 4DCodeBench, BVB, PhysCodeGym, Video2World |
+| Procedural 3D creation & scene editing | Native scenes, spatial relations, satisfaction of specifications, and preservation of unedited elements | BlenderGym, 3DCodeBench, BlenderWorld, Code4Scene, Code4D, 4DBuildBench |
+| Physical mechanisms, parameters & solvers | Parameter recovery, numerical correctness, physical measurements, counterfactuals and extrapolation | PhySimCode, PhysCodeGym, WorldSolver, GPUPhysBench, MPMWorlds, ExeWorldBench |
+| Executable interaction, state & intervention | Task completion, compositions of mechanics, state persistence and behavior after edits | Video2World, ExeWorldBench, IGMBench, CEGame-Bench, SimCode4D, CombatStateBench, CWMB |
+| Code-guided video generation | Control of composition and motion through programmable previs | CodeVideoBench |
 
-完整的输入、产物、评分证据与边界见 [Benchmark Atlas](BENCHMARKS.md)。同一论文提出的基准以具名协议保存，如 Code2Worlds-2 → SimCode4D；不为每个别名单独增加论文计数。仅使用现成 benchmark 或报告实验指标，不足以自动认定提出了一个新 benchmark。
+Inputs, artifacts, scoring evidence and boundaries appear in the [Benchmark Atlas](BENCHMARKS.md). Named suites preserve the distinction between a paper and the protocol it proposes, such as Code2Worlds-2 and SimCode4D. Each stable paper ID counts once. Using an existing benchmark or reporting a metric alone is insufficient evidence that a paper proposes a new benchmark.
 
-数据与组件再分为三组：**Executable code & simulation corpora**、**Construction & verification harnesses**、**Streaming worlds, renderers & decoders**。3DCodeVerse 主要是数据与 harness；3DCodeBench 是相关的评测工作。PhySimCode 的 160,614 条完整生成语料与公开的 2,430 条评测子集不能混为一个发布规模。
+The data and infrastructure indexes include **Executable code & simulation corpora**, **Construction & verification harnesses**, and **Streaming worlds, renderers & decoders**. 3DCodeVerse contributes data and a harness. 3DCodeBench is a related benchmark. PhySimCode's full 160,614-record generated corpus and its public 2,430-record evaluation subset have separate release scales.
 
-流式系统尤其需要分层：WorldStream 按需扩展程序化世界，StreamRender-H3 根据引擎条件生成像素，H3 Streaming VAE Decoder 把已生成 latent 解码为帧。前者的空间扩展在可选推理／交付信息中记作 `world_streaming`，后两者的因果视频输出记作 `streaming`；均通过 d_streaming 索引，并与 interaction 分开。三者的速度指标对应不同阶段。
+Streaming systems also require stage-specific interpretation. WorldStream expands a procedural world on demand, StreamRender-H3 generates pixels under engine conditions, and H3 Streaming VAE Decoder decodes generated latents into frames. On-demand spatial expansion is recorded as `world_streaming` in the optional inference/delivery information. The two causal video outputs are indexed as `streaming`. All three appear in `d_streaming`, independently of `interaction`, with speed measurements attributed to their respective stages.
 
-## 3. 七个必填比较维度
+<div id="3-七个必填比较维度"></div>
 
-| 维度 | 应当回答的问题 | 典型取值 |
+## 3. Seven required comparison dimensions
+
+| Dimension | Question | Example values |
 | --- | --- | --- |
-| Code role | 代码具体负责什么？ | 场景构造、状态转移、物理求解、视觉代理、可执行假设、验证器、学习环境、被预测的执行对象 |
-| World representation | 可检查的世界信息存在哪里？ | 场景程序、状态＋规则、物理程序＋参数、proxy 视频、世界转移程序、执行轨迹、语言 |
-| Dynamics authority | 下一时刻状态由谁决定？ | 显式规则、数值引擎、混合机制、神经预测、无动力学模型、未明确 |
-| Refinement signal | 什么信号用于修正程序或模型？ | 编译执行、视觉批评、物理检查、轨迹拟合、任务成功、训练目标；保留训练与构建时反馈的区别 |
-| Interaction contract | 用户或智能体能改变什么？ | 离线回放、程序编辑、动作条件 rollout、闭环交互、不适用、未明确 |
-| Evaluation target | 作者选择验证哪些能力？ | 能运行、视觉几何、物理一致、功能任务、延迟吞吐、推理预测 |
-| Domain | 被模拟或解释的是哪类世界？ | 物理现象、具身机器人、游戏、视频、通用世界、计算软件环境 |
+| Code role | What does code do? | Scene construction, state transition, physical solver, visual proxy, executable hypothesis, verifier, learning environment, execution prediction target |
+| World representation | Where does inspectable world information reside? | Scene program, state and rules, physical program and parameters, proxy video, world-transition program, execution trace, language |
+| Dynamics authority | What determines the next state? | Explicit rules, numerical engine, hybrid mechanism, neural prediction, no dynamics model, unknown |
+| Refinement signal | What refines the program or model? | Compilation/execution, visual critique, physical checks, trajectory fitting, task success, training objective. Training and construction-time feedback remain distinct. |
+| Interaction contract | What can the user or agent change? | Offline replay, program editing, action-conditioned rollout, closed-loop interaction, not applicable, unknown |
+| Evaluation target | What capabilities does the paper evaluate? | Executability, visual geometry, physical consistency, functional tasks, latency/throughput, reasoning/prediction |
+| Domain | What world is modeled or explained? | Physical phenomena, embodied robotics, games, video, general worlds, software execution environments |
 
-维度标签描述来源中的机制和评价目标。**Physical fidelity 标签不表示物理正确性已经得到认证。** 默认记录摘要或官方项目页可支持的信息，不把没有观察到的能力写成已具备。训练目标与构建时运行反馈也分开记录。
+Dimension labels describe the mechanisms and evaluation targets documented in the source. A Physical fidelity label identifies a measurement target, independent of its results. The default records contain claims supported by abstracts or official project pages. Training objectives and feedback from execution during construction are recorded separately.
 
-## 4. 目录应当揭示的几个问题
+<div id="4-目录应当揭示的几个问题"></div>
 
-### 4.1 世界的状态和图像的记忆不是同一个问题
+## 4. Research questions revealed by the catalog
 
-程序可以保证一个对象的生命值或位置持续存在，但不能单独保证神经渲染器再次看到该对象时保持相同外观。反过来，视频外观稳定也不能证明离屏状态、规则和因果后果正确。Mallea 的对象纹理记忆，以及 Programmable World Model 的非视觉状态，是理解两种持久性的重要对照。
+### 4.1 Persistent state and appearance memory
 
-### 4.2 可执行程序还可以分为“组织状态”与“解释机制”
+A program can persist an object's position or health throughout an episode. Consistent appearance when a neural renderer revisits the object requires its own mechanism. Conversely, stable video appearance alone cannot establish correct off-screen state, rules or causal outcomes. Mallea's object texture memory and Programmable World Model's non-visual state illustrate these two kinds of persistence.
 
-运动脚本可以生成很好的时空控制信号，但其轨迹不一定来自接触、守恒或正确求解器。Code2Worlds → Code2Worlds-2 展现从视觉运动到碰撞、惯性、关节和模拟器闭环的变化。WorldSolver 进一步把求解器本身作为待生成对象。
+### 4.2 Executable state organization and explanatory mechanisms
 
-### 4.3 神经渲染器不等于完整世界模型
+Motion scripts can supply strong spatiotemporal controls even when trajectories lack evidence of contact, conservation laws or a correct solver. Code2Worlds and Code2Worlds-2 illustrate a progression from visual motion to collisions, inertia, joints and closed-loop simulation. WorldSolver further treats the solver itself as the object to generate.
 
-SolarRenderer 的职责是把结构条件变成观测。应当追问与其连接的状态、物理和规则来自哪里。VideoCoCo、Code Video Model 主要提供离线预演与渲染路线；Programmable World Model、Matrix-Game 4.0 则强调持续状态或可玩交互。共享视频骨干不意味着具有同样的世界模型能力。
+### 4.3 Neural rendering and complete world models
 
-### 4.4 实时不能用一个 FPS 数字概括
+SolarRenderer transforms structural conditions into observations. Its connected state, physics and rules warrant separate examination. VideoCoCo and Code Video Model chiefly provide offline previs and rendering pipelines. Programmable World Model and Matrix-Game 4.0 emphasize persistent state or playable interaction. Shared video backbones alone cannot establish equivalent world-model capabilities.
 
-必须注明分辨率、硬件数量、生成步数、chunk 长度，以及是否计入编码、解码、网络和缓冲。
+### 4.4 Real-time measurements and scope
 
-- Streaming Code World Model 的 README 报告在一张 H200 上用 5.1 秒生成 0.71 秒 chunk，并明确尚未实时。
-- StreamRender-H3 官方博客报告 8 张 GB200 上单个流式 diffusion render step 为 218 ms。该组件耗时不能直接与另一系统的按键到显示延迟比较。
-- Matrix-Game 4.0 摘要分别报告单张 RTX 5090 的 480p / 60 FPS gameplay、112 ms key-press-to-display latency，以及另一配置下 83 FPS 稳态吞吐。它们保留各自测量语境。
+Record resolution, hardware count, generation steps, chunk length and whether encoding, decoding, networking and buffering are included.
 
-这些是作者报告，未在本项目独立复现。
+- Streaming Code World Model's README reports 5.1 seconds to generate a 0.71-second chunk on one H200 and explicitly describes the setting as below real time.
+- StreamRender-H3's official blog reports 218 ms for a single streaming diffusion render step on eight GB200s. The timing measures a component, and comparison with another system's input-to-display latency requires a matching measurement scope.
+- Matrix-Game 4.0's abstract reports 480p / 60 FPS gameplay and 112 ms key-press-to-display latency on one RTX 5090, with 83 FPS steady-state throughput under another configuration. The record preserves each measurement's context.
 
-### 4.5 逆向问题需要不确定性与可辨识性
+These are author-reported results without independent reproduction by this project.
 
-同一段视频可能对应多个可行参数或程序。能复现观察窗口不保证外推或干预正确。MPMWorlds 区分视觉参数推断和稳定外推；Modelica 工作说明低残差模型也可能违背能量约束；VeriPhy 保留证据不足时的 abstain。未来可以增设明确的 uncertainty 字段，但不能在首版凭空给所有论文打分。
+### 4.5 Uncertainty and identifiability in inverse problems
 
-### 4.6 世界必须通过它被构造来支持的任务来评价
+A video can admit multiple valid parameters or programs. Reproducing the observation window alone provides insufficient evidence for extrapolation or interventions. MPMWorlds distinguishes visual parameter inference from stable extrapolation. Work on Modelica illustrates how low-residual models may still violate energy constraints. VeriPhy supports abstention when evidence is insufficient. An uncertainty field may be added when supported by evidence specific to each paper.
 
-Video2World 的功能正确性、CEGame-Bench 的真实输入通关测试，以及 AgentGarten 的学习用途，说明“看着像”“构建通过”和“能支撑任务”分别需要证据。目录以多维比较代替没有共同实验条件的总榜。
+### 4.6 Evaluate the world against its intended task
 
-## 5. 名称边界与前序工作
+Video2World's functional correctness, CEGame-Bench's real-input gameplay tests and AgentGarten's learning applications show why visual resemblance, successful construction and task support require independent evidence. The catalog provides multidimensional comparisons across works and respects differences in experimental conditions.
 
-- **Code World Model: Coding Agent as World Brain**：代码显式维护物理／交互世界；**CWM (Meta)**：模型学习预测软件执行世界。两者同名但研究对象不同。
-- **Code2Worlds** 与 **Code2Worlds-2** 是不同工作；不要与 GUI 方向的 Code2World 混为一项。
-- **Physis-Lang** 的核心表示是物理语言；放在相邻表示路线，不能仅因为使用 agent 就称为代码世界模型。
-- **VideoCoCo** 首次提交于 2026-07-29，早于 Coding Agent as World Brain 的 2026-08-26。其 draft-conditioned 视频路线应保留。
-- 更早的相关主线包括 World Programs（2019）、RoboGen（2023）、GIF-MCTS（2024）和 FactorSim（2024）。foundation 表示研究脉络，不构成首创或经典地位的判定。
-- 本轮增加 SceneCraft（2024，Blender code 版本）、BlenderGym（2025）和 3DCodeBench（2026-05 首次提交）。SceneCraft 已将代码场景作为视频生成中间控制；它与同名 Layout-Guided 3D Scene Generation 论文是不同工作。
-- Holodeck 和 PhysDreamer 为场景生成和逆物理提供参照，但未被标成代码转移函数生成方法。
+<div id="5-名称边界与前序工作"></div>
 
-## 6. 扩展规则
+## 5. Names, scope and earlier work
 
-新类别必须对应现有维度无法表达的研究问题；新论文通常先使用已有类别。论文以主要实验目标决定主分类，其他能力采用交叉类别和维度。分类争议记录在 PR 中，附具体摘要、章节或官方文档依据。不得只依据标题自动把候选提升为正式收录。
+- **Code World Model: Coding Agent as World Brain** uses code to explicitly maintain a physical or interactive world. **CWM (Meta)** learns to predict software execution. The similarly named works study different objects.
+- **Code2Worlds** and **Code2Worlds-2** are distinct works. Code2World in GUI research is a separate work.
+- **Physis-Lang** primarily represents physical knowledge in language and belongs among adjacent representation methods. Agent involvement alone cannot establish that a work is a code world model.
+- **VideoCoCo** was first submitted on 2026-07-29, before Coding Agent as World Brain on 2026-08-26. Its draft-conditioned video approach belongs in the collection.
+- Earlier relevant works include World Programs (2019), RoboGen (2023), GIF-MCTS (2024) and FactorSim (2024). The `foundation` scope records research lineage independently of claims of priority or representative status.
+- This review added SceneCraft (2024, the Blender code work), BlenderGym (2025) and 3DCodeBench (first submitted in 2026-05). SceneCraft uses coded scenes as intermediate control for video generation, and is a distinct paper from Layout-Guided 3D Scene Generation with a similar name.
+- Holodeck and PhysDreamer provide references for scene generation and inverse physics. They lack the code-transition-function generation classification.
+
+<div id="6-扩展规则"></div>
+
+## 6. Extension rules
+
+A new category should identify a research question that the existing dimensions cannot express. New papers normally use existing categories. The primary experiment objective determines the primary category. Additional substantive contributions receive cross-categories, and mechanisms receive dimensions. Classification disputes belong in a PR with relevant abstracts, sections or official documentation. Title-based candidates require human review before inclusion.
+
+## 7. Optional V2 technical facts
+
+The original directions, category IDs, cross-categories and seven dimensions keep their query semantics. A human-reviewed bibliography and classification suffice for formal inclusion. Additional technical modules can be reviewed as evidence becomes available.
+
+- Task browsing is a separate navigation pilot grouped by construction, execution and observation, inference and reconstruction, utilization, verification and evaluation, and surveys. Task IDs are defined in the taxonomy and added only when the research contribution supports them. A survey's discussion of a technique is insufficient evidence of an implementation. Contribution records identify one primary contribution and any other substantiated roles.
+- Model, conditioning, world, proxy, component, dataset and training-stage IDs identify local objects within each paper. Queries bind facts to the same target model, stage, data object or experiment. A training input, a generation target and evaluation evidence are separate conditioning roles. The optional `conditioning.required` field records whether a signal is explicitly mandatory for the named target and stage. Support for a signal alone cannot establish that requirement. Dataset purpose describes usage context, while a training stage references the actual training data sources. Public evaluation subsets do not establish public training data.
+- A dataset may contain structured measures carrying units, scope and bounds. Its `scale_note` can preserve earlier scale text. Training ratios carry their sampling basis. Complete distributions with a common basis are checked against a sum of one. Code components, weights and data subsets carry object-specific release facts and references to registered resources. Their historical release, coverage, access, remaining plans and current link reachability are independent fields.
+- Evaluation groups bind the suite/version, task, split, comparison label and citation to the same experimental context. Named method variants retain their original labels. A stable arXiv ID or DOI supports direct catalog matching, and title or label matches provide candidates for review.
+- Missing fields indicate uncollected information. `unknown` indicates a checked fact whose value is uncertain, `not_reported` indicates non-disclosure in checked relevant sources, and `not_applicable` identifies a fact outside the documented scope. Explicit `false` represents a confirmed negative. Open technical vocabularies permit `other` with the original term, rationale and evidence. Aliases and retired IDs resolve to canonical terms. Strict parent relationships permit a parent query to include documented descendants, for example distillation includes step distillation.
+- Bibliographic verification and `module_coverage` are independent. Coverage uses `not_checked`, `partial`, `reviewed` and `not_applicable` with scope and evidence. An absent coverage record means unrecorded. Existing reviews retain their original scope. A new public technical fact requires a scoped review; critical release and comparison records carry direct source locations. Only human review can move a draft into the verified catalog.
+
+The source vocabulary lives in `data/taxonomy.json`, structural definitions in `schema/paper.schema.json`, and cross-reference checks in `scripts/catalog.py` and `scripts/facts.py`. The sole paper source remains `data/papers/<id>.yaml`.

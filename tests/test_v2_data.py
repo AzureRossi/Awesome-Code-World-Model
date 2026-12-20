@@ -1,0 +1,295 @@
+"""V2 optional facts preserve object context and the legacy catalog contract."""
+
+from copy import deepcopy
+
+import pytest
+import yaml
+from jsonschema import Draft202012Validator
+
+from catalog import ROOT, load_catalog, validate_catalog
+from facts import coverage_counts, descendants, resolve_term
+
+
+EVIDENCE = {'source':'https://example.com/paper/v1', 'location':'Section 3 and Table 2', 'checked':'2026-12-19'}
+
+
+@pytest.fixture
+def facts(catalog_data):
+    catalog, taxonomy = deepcopy(catalog_data)
+    # Keep a realistic verified core and legacy resources. All new facts below
+    # are synthetic test fixtures describing one model/stage/subset at a time.
+    p = catalog['papers'][0]
+    p['models'] = [{'id':'renderer','role':'renderer','generates':['rgb']}, {'id':'teacher','role':'teacher'}]
+    p['conditioning'] = [
+        {'target':'renderer','signal':'depth','stages':['inference'],'role':'input'},
+        {'target':'teacher','signal':'normals','stages':['training'],'role':'supervision'},
+    ]
+    p['datasets'] = [
+        {'id':'corpus','name':'Closed training corpus','access':'private','purpose':['training'],
+         'releases':[{'subset':'eval','released':True,'coverage':'partial','access':'public',
+                      'purpose':['evaluation'],'evidence':EVIDENCE,
+                      'scale':[{'value':2000,'unit':'clips','qualifier':'exact'}]}]},
+        {'id':'pairs','name':'Public paired data','origin':'existing','access':'public','url':None,
+         'purpose':['training'],'scale':[{'minimum':100,'maximum':200,'unit':'hours','qualifier':'range'}],
+         'scale_note':'100–200 hours in the original table.'},
+        {'id':'derived','name':'Derived set','parent':'pairs','paired_with':['corpus']},
+    ]
+    p['training'] = {'stages':[{'id':'adapt','model':'renderer','kind':'finetuning','methods':['step_distillation'],
+        'parameter_updates':['lora'], 'data_disclosure':'complete', 'sampling_complete':True,
+        'data':[{'dataset':'corpus','sampling_ratio':0.6,'ratio_basis':'samples'},
+                {'dataset':'pairs','sampling_ratio':0.4,'ratio_basis':'samples'}]}]}
+    p['resources'][0]['id'] = 'official_paper'
+    p['components'] = [{'id':'train_code','kind':'pretraining','model':'renderer',
+                        'release':{'applicable':True,'released':False,'plan':'announced','evidence':EVIDENCE}},
+                       {'id':'weights','kind':'weights','model':'renderer',
+                        'release':{'released':True,'coverage':'full','access':'gated','evidence':EVIDENCE}}]
+    p['evaluations'] = [{ 'suite':'Suite A','version':'v1','task':'Revisit','datasets':['corpus'],
+        'evidence':EVIDENCE,'comparisons':[{'label':'Baseline – large','reference':{'arxiv':'2612.11702'},'result_source':'quoted'}]}]
+    p['tasks'] = ['observation_rendering']
+    p['contributions'] = [{'kind':'method','primary':True}, {'kind':'dataset','primary':False}]
+    p['module_coverage'] = {key:{'status':'partial','scope':['full_text'],'evidence':EVIDENCE} for key in
+        ('models','conditioning','datasets','training','resources','evaluations','classification')}
+    return catalog, taxonomy, p
+
+
+def test_v2_schema_and_coverage_are_additive(catalog_data, facts):
+    import json
+    Draft202012Validator.check_schema(json.loads((ROOT/'schema/paper.schema.json').read_text()))
+    baseline, taxonomy = catalog_data
+    assert baseline['schema_version'] == 2
+    assert baseline['taxonomy_version'] == taxonomy['version']
+    assert baseline['module_coverage'] == coverage_counts(baseline['papers'])
+    assert all(sum(counts.values()) == len(baseline['papers']) for counts in baseline['module_coverage'].values())
+    c, t, p = facts
+    assert not validate_catalog(c, t)
+    assert coverage_counts([p])['models']['partial'] == 1
+    assert coverage_counts([p])['worlds']['unrecorded'] == 1
+    # A scoped partial review does not give other modules positive coverage.
+    assert coverage_counts([p])['worlds']['reviewed'] == 0
+
+
+@pytest.mark.parametrize('release', [
+    {'released':False,'coverage':'full'},
+    {'released':False,'access':'public'},
+    {'released':None,'access':'public'},
+    {'released':True,'coverage':'partial'},
+    {'released':True,'access':'public'},
+    {'released':True,'coverage':'full','access':'public','plan':'announced','evidence':EVIDENCE},
+    {'applicable':False,'released':False},
+    {'applicable':False,'plan':'announced','evidence':EVIDENCE},
+    {'released':False,'plan':'explicitly_not_planned'},
+])
+def test_release_contradictions_and_unlocated_plans(facts, release):
+    c,t,p = facts
+    p['components'][0]['release'] = release
+    assert any(e.code == 'schema' and e.field.startswith('components.0.release') for e in validate_catalog(c,t))
+
+
+def test_mixed_history_and_plan_are_compatible(facts):
+    c,t,p = facts
+    p['components'][0]['release'] = {'released':True,'coverage':'partial','access':'gated','plan':'announced','evidence':EVIDENCE}
+    p['components'][1]['release'] = {'applicable':False}
+    assert not validate_catalog(c,t)
+    p['components'][0]['release'].pop('evidence')
+    assert any(e.code == 'schema' for e in validate_catalog(c,t))
+
+
+def test_release_history_is_independent_of_unreachable_resources(facts):
+    c,t,p = facts
+    p['resources'].append({'id':'weights_resource','kind':'weights','url':'https://example.com/weights',
+                           'provenance':EVIDENCE['source'],'role':'official','reachability':'unreachable',
+                           'checked':'2026-12-19','evidence':EVIDENCE})
+    # A source record is normally loaded from YAML, where the legacy status is derived.
+    p['resource_status']['evidence'].append('https://example.com/weights')
+    p['resource_status']['status'] = 'available'
+    p['components'][1]['release']['resource'] = 'weights_resource'
+    assert not validate_catalog(c,t)
+    assert p['components'][1]['release']['released'] is True
+    p['components'][1]['release']['resource'] = 'official_paper'
+    assert any(e.code=='reference' and e.field=='components.1.release.resource' for e in validate_catalog(c,t))
+    del p['resources'][-1]['checked']
+    assert any(e.code == 'date' and e.field.startswith('resources.') for e in validate_catalog(c,t))
+
+
+def test_references_must_resolve_to_correct_type_and_context(facts):
+    c,t,p = facts
+    p['conditioning'][0]['target'] = 'corpus'  # dataset, not a model
+    p['training']['stages'][0]['data'][0]['subset'] = 'not_defined'
+    p['training']['stages'][0]['model'] = 'unregistered'
+    p['components'][0]['release']['resource'] = 'renderer'
+    p['evaluations'][0]['datasets'] = ['teacher']
+    p['datasets'][1]['parent'] = 'derived'
+    p['proxies'] = [{'id':'proxy','target':'teacher'}]
+    p['conditioning'][1].update(proxy='proxy', target='renderer')
+    fields = {e.field for e in validate_catalog(c,t) if e.code == 'reference'}
+    assert {'conditioning.0.target','training.stages.0.data.0.subset','training.stages.0.model',
+            'components.0.release.resource','evaluations.0.datasets','datasets.1.parent',
+            'datasets.2.parent','conditioning.1'} <= fields
+
+
+def test_duplicate_local_ids_and_relations(facts):
+    c,t,p = facts
+    p['models'].append({'id':'corpus','role':'renderer'})
+    p['conditioning'].append({**p['conditioning'][0], 'evidence':EVIDENCE})
+    p['training']['stages'][0]['data'].append({'dataset':'pairs','sampling_ratio':0.1,'ratio_basis':'samples'})
+    p['evaluations'][0]['comparisons'].append({**p['evaluations'][0]['comparisons'][0],'evidence':EVIDENCE})
+    p['datasets'][0]['releases'].append({**p['datasets'][0]['releases'][0], 'access':'gated'})
+    fields = {e.field for e in validate_catalog(c,t) if e.code == 'duplicate'}
+    assert {'models.2.id','conditioning.2','training.stages.0.data.2','evaluations.0.comparisons.1','datasets.0.releases.1'} <= fields
+
+
+def test_sampling_distributions_only_checked_when_complete_and_same_basis(facts):
+    c,t,p = facts
+    stage = p['training']['stages'][0]
+    stage['data'][0]['sampling_ratio'] = 0.3
+    assert any(e.code == 'ratio' for e in validate_catalog(c,t))
+    stage['data'][0]['ratio_basis'] = 'sampling_probability'
+    assert not validate_catalog(c,t)
+    stage['data'][0]['ratio_basis'] = 'samples'
+    stage['sampling_complete'] = False
+    assert not validate_catalog(c,t)
+    stage['data'][0].pop('ratio_basis')
+    assert any(e.code == 'schema' for e in validate_catalog(c,t))
+
+
+def test_evaluation_subset_does_not_establish_training_access(facts):
+    c,t,p = facts
+    use = p['training']['stages'][0]['data'][0]
+    assert not validate_catalog(c,t)  # Private training corpus with a public evaluation release.
+    use['subset'] = 'eval'
+    assert any(e.code == 'contradiction' and e.field=='training.stages.0.data.0' for e in validate_catalog(c,t))
+    del use['subset']
+    p['datasets'][0]['purpose'] = ['evaluation']
+    assert any(e.code == 'contradiction' and e.field=='training.stages.0.data.0' for e in validate_catalog(c,t))
+
+
+def test_canonical_doi_and_resource_url_uniqueness(facts):
+    c,t,p = facts
+    p['doi'] = '10.1000/V2.Example'
+    p['publication'] = {'venue':None,'badges':[],'doi':'10.1000/v2.example'}
+    assert not validate_catalog(c,t)
+    other = c['papers'][1]
+    other['publication'] = {'venue':None,'badges':[],'doi':'10.1000/V2.EXAMPLE'}
+    assert any(e.field=='doi' and e.code=='duplicate' for e in validate_catalog(c,t))
+    p['resources'].append({**p['resources'][0], 'id':'second_resource', 'kind':'project'})
+    assert any(e.field=='resources' and e.code=='duplicate' for e in validate_catalog(c,t))
+
+
+def test_comparison_reference_cannot_point_to_two_papers_or_itself(facts):
+    c,t,p = facts
+    target = next(x for x in c['papers'] if x['arxiv']=='2612.11702')
+    target['doi'] = '10.1234/target'
+    target['publication'] = {'venue':None,'badges':[],'doi':'10.1234/formal-target'}
+    reference = p['evaluations'][0]['comparisons'][0]['reference']
+    reference['doi'] = '10.1234/FORMAL-TARGET'
+    assert not validate_catalog(c,t)
+    other = next(x for x in c['papers'] if x['id'] not in (target['id'],p['id']))
+    other['doi'] = '10.1234/other'
+    reference['doi'] = '10.1234/other'
+    assert any(e.code=='reference' and 'different indexed papers' in e.message for e in validate_catalog(c,t))
+    reference.pop('doi')
+    reference['arxiv'] = p['arxiv']
+    assert any(e.code=='reference' and 'source paper itself' in e.message for e in validate_catalog(c,t))
+
+
+def test_scale_range_scope_and_numeric_validity(facts):
+    c,t,p = facts
+    measures = p['datasets'][1]['scale']
+    measures[0]['maximum'] = 90
+    assert any(e.code == 'scale' for e in validate_catalog(c,t))
+    measures[0]['maximum'] = 200
+    measures.append({'unit':'hours','qualifier':'exact','value':150})
+    assert any(e.code == 'duplicate' and e.field.startswith('datasets.1.scale') for e in validate_catalog(c,t))
+    measures[1]['scope'] = 'Training only'
+    assert not validate_catalog(c,t)
+    measures[1]['value'] = float('nan')
+    assert any(e.code == 'scale' for e in validate_catalog(c,t))
+
+
+def test_draft_coverage_and_primary_source_requirements(facts):
+    c,t,p = facts
+    p['module_coverage']['conditioning'] = {'status':'not_checked'}
+    p['components'][1]['release'].pop('evidence')
+    errors = validate_catalog(c,t)
+    assert any(e.code=='coverage' and e.field=='conditioning.0' for e in errors)
+    assert any(e.code=='evidence' and e.field=='components.1.release' for e in errors)
+    p['verification']['status'] = 'draft'
+    assert not validate_catalog(c,t,allow_draft=True)
+    assert any(e.code=='draft' for e in validate_catalog(c,t))
+    p['conditioning'][0]['evidence'] = {**EVIDENCE,'source':'https://example.com@evil.example/'}
+    assert any(e.code=='url' and e.field == 'conditioning.0.evidence.source' for e in validate_catalog(c,t,allow_draft=True))
+
+
+def test_required_condition_is_explicit_and_nullable(facts):
+    c,t,p = facts
+    for value in (True, False, None):
+        p['conditioning'][0]['required'] = value
+        assert not validate_catalog(c,t)
+    p['conditioning'][0]['required'] = 'yes'
+    assert any(e.code=='schema' and e.field=='conditioning.0.required' for e in validate_catalog(c,t))
+
+
+def test_date_basis_and_release_date_evidence(facts):
+    c,t,p = facts
+    p['date_basis'] = 'unknown'
+    p['components'][1]['release']['released_on'] = '2026-12-20'
+    fields = {e.field for e in validate_catalog(c,t) if e.code=='date'}
+    assert {'date_basis','components.1.release.released_on'} <= fields
+
+
+def test_evidence_scopes_and_other_terms(facts):
+    c,t,p = facts
+    p['conditioning'][0]['signal'] = 'other'
+    assert any(e.code=='other' for e in validate_catalog(c,t))
+    p['conditioning'][0]['other_terms'] = [{'vocabulary':'condition_signal','label':'Z-buffers in original format',
+        'reason':'The source specifies a different packed representation','evidence':EVIDENCE}]
+    assert not validate_catalog(c,t)
+    p['conditioning'][0]['stages'] = ['unknown','inference']
+    assert any(e.code=='contradiction' and e.field=='conditioning.0.stages' for e in validate_catalog(c,t))
+    p['conditioning'][0]['stages'] = ['inference']
+    p['conditioning'][0]['role'] = 'other'
+    assert any(e.code=='taxonomy' and e.field=='conditioning.0.role' for e in validate_catalog(c,t))
+
+
+def test_vocabulary_hierarchy_aliases_and_retirement(facts):
+    c,t,p = facts
+    v = t['vocabularies']['training_method']
+    v['retired'] = {'old_step_distill':'step_distillation'}
+    v['aliases'] = {'old_alias':'old_step_distill'}
+    assert resolve_term(v, 'old_alias') == 'step_distillation'
+    assert descendants(v, 'distillation') == {'distillation','step_distillation'}
+    assert descendants(v, 'old_alias') == {'step_distillation'}
+    assert not validate_catalog(c,t)
+    v['parents']['distillation'] = 'step_distillation'
+    v['aliases']['old_alias'] = 'old_alias'
+    errors = validate_catalog(c,t)
+    assert any('Cyclic hierarchy' in e.message for e in errors)
+    assert any('Unresolved or cyclic alias' in e.message for e in errors)
+
+
+def test_nested_yaml_dates_are_normalized_without_modifying_source(tmp_path, facts):
+    c,t,p = facts
+    root = tmp_path
+    (root/'data/papers').mkdir(parents=True)
+    for name in ('taxonomy.json','site.json'):
+        (root/'data'/name).write_text((ROOT/'data'/name).read_text())
+    from datetime import date
+    raw = {k:v for k,v in p.items() if k not in ('track','resource_status')}
+    raw['module_coverage']['models']['evidence'] = {**EVIDENCE,'checked':date.fromisoformat('2026-12-19')}
+    source = root/'data/papers'/f'{p["id"]}.yaml'
+    content = yaml.safe_dump(raw)
+    source.write_text(content)
+    loaded, _ = load_catalog(root)
+    assert source.read_text() == content
+    assert loaded['papers'][0]['module_coverage']['models']['evidence']['checked'] == '2026-12-19'
+
+
+def test_duplicate_yaml_keys_are_rejected_without_losing_facts(tmp_path):
+    (tmp_path/'data/papers').mkdir(parents=True)
+    for name in ('taxonomy.json','site.json'):
+        (tmp_path/'data'/name).write_text((ROOT/'data'/name).read_text())
+    source = tmp_path/'data/papers/example.yaml'
+    source.write_text('id: example\nrelease: {released: true, released: false}\n')
+    catalog,taxonomy = load_catalog(tmp_path)
+    errors = validate_catalog(catalog,taxonomy)
+    assert any(e.code=='yaml' and 'Duplicate mapping key: released' in e.message for e in errors)
