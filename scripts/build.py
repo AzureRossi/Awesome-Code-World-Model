@@ -19,6 +19,8 @@ def main():
     modes.add_argument('--check-repo', action='store_true')
     parser.add_argument('--format', choices=('text', 'json'), default='text')
     parser.add_argument('--github-stars', action='store_true', help='Fetch GitHub stars for generated site data')
+    parser.add_argument('--community-signals', action='store_true', help='Refresh GitHub stars and Hugging Face paper upvotes by arXiv ID')
+    parser.add_argument('--signal-cache', type=Path, help='External dated community snapshot cache used during signal refresh')
     parser.add_argument('--out', type=Path, default=ROOT/'dist')
     parser.add_argument('--repository', default=json.loads((ROOT/'data/site.json').read_text())['repository'])
     args = parser.parse_args()
@@ -40,9 +42,9 @@ def main():
             print('Generated documents out of date: '+', '.join(stale))
             return 1
     elif not args.check_data:
-        if args.github_stars:
+        if args.github_stars or args.community_signals:
             from stars import enrich_stars
-            catalog = enrich_stars(catalog, os.getenv('GITHUB_TOKEN'))
+            catalog = enrich_stars(catalog, os.getenv('GITHUB_TOKEN'), args.signal_cache, include_hf=args.community_signals)
         build_site(catalog, taxonomy, args.repository, args.out)
     if args.format == 'text':
         print(f"Validated {len(catalog['papers'])} papers.")

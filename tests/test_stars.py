@@ -1,6 +1,8 @@
 import io
 import json
+from datetime import datetime, timezone
 from unittest.mock import Mock
+from urllib.error import HTTPError
 
 import stars
 
@@ -21,7 +23,11 @@ def test_batch_request_deduplicates_and_preserves_unknown(monkeypatch):
     request=opener.call_args.args[0]
     query=json.loads(request.data)['query']
     assert query.count('repository(')==3
-    assert enriched['papers'][0]['github_stars']==[{'repository':'Owner/Repo','url':'https://github.com/Owner/Repo','stars':0}]
+    row = enriched['papers'][0]['github_stars'][0]
+    assert row == {'repository':'Owner/Repo','url':'https://github.com/Owner/Repo','stars':0,
+                   'source':stars.GITHUB_API, 'checked_at':row['checked_at'], 'role':'unknown'}
+    assert stars.valid_timestamp(row['checked_at'])
+    assert enriched['papers'][0]['github_star_basis'] == 'associated'
     assert 'github_stars' not in enriched['papers'][1]
     assert 'github_stars' not in enriched['papers'][2]
     assert 'github_stars' not in enriched['papers'][3]
@@ -33,3 +39,83 @@ def test_missing_token_never_requests(monkeypatch):
     monkeypatch.setattr(stars,'urlopen',opener)
     assert not stars.fetch_stars([{'resources':[{'url':'https://github.com/owner/repo'}]}],None)
     opener.assert_not_called()
+
+
+def test_repository_roles_and_hf_identity(monkeypatch):
+    catalog = {'papers': [{
+        'id': 'a', 'arxiv': '2510.02387',
+        'resources': [
+            {'kind': 'code', 'url': 'https://github.com/org/code', 'role': 'official'},
+            {'kind': 'code', 'url': 'https://github.com/third-party/repo', 'role': 'third_party'},
+            {'kind': 'data', 'url': 'https://github.com/org/data', 'role': 'official'},
+        ], 'publication': {'badges': [{'label': 'HF Daily', 'url': stars.HF_PAPERS + '2510.02387'}]},
+    }, {'id': 'b', 'arxiv': '2510.02388', 'resources': []}]}
+    assert stars.repository_roles(catalog['papers'][0]) == {
+        ('org', 'code'): 'official', ('third-party', 'repo'): 'third_party', ('org', 'data'): 'unknown'}
+    monkeypatch.setattr(stars, 'fetch_stars', Mock(return_value={}))
+    def open_response(request, **kwargs):
+        aid = request.full_url.rsplit('/', 1)[1]
+        if aid == '2510.02388':
+            raise HTTPError(request.full_url, 404, 'unknown paper', {}, None)
+        return io.BytesIO(json.dumps({'id': '2510.02387', 'upvotes': 0, 'rank': 1}).encode())
+    opener = Mock(side_effect=open_response)
+    monkeypatch.setattr(stars, 'urlopen', opener)
+    result = stars.enrich_stars(catalog, None, include_hf=True)['papers']
+    assert result[0]['github_star_basis'] == 'official'
+    assert result[0]['hf_upvotes']['upvotes'] == 0
+    assert 'rank' not in result[0]['hf_upvotes']
+    assert 'hf_upvotes' not in result[1]
+    assert opener.call_count == 2
+    opener.side_effect = lambda *args, **kwargs: io.BytesIO(json.dumps({'id': '2510.02389', 'upvotes': 9}).encode())
+    assert not stars.fetch_upvotes(catalog['papers'])
+
+
+def test_cached_signal_fallback_and_private_invalidation(tmp_path, monkeypatch):
+    paper = {'id': 'a', 'arxiv': '2510.02387', 'resources': [
+        {'kind': 'code', 'url': 'https://github.com/org/code', 'role': 'official'},
+        {'kind': 'paper', 'url': stars.HF_PAPERS + '2510.02387'},
+    ]}
+    catalog = {'papers': [paper]}
+    stamp = '2025-01-03T00:00:00+00:00'
+    cache = tmp_path/'signal-cache.json'
+    github = {'repository': 'org/code', 'url': 'https://github.com/org/code', 'stars': 21,
+              'source': stars.GITHUB_API, 'checked_at': stamp}
+    hf = {'arxiv': paper['arxiv'], 'upvotes': 11, 'url': stars.HF_PAPERS + paper['arxiv'],
+          'source': stars.HF_API + paper['arxiv'], 'checked_at': stamp}
+    stars.save_cache(cache, {('org', 'code'): github}, {paper['arxiv']: hf})
+    opener = Mock(side_effect=HTTPError(stars.GITHUB_API, 429, 'rate limit', {}, None))
+    monkeypatch.setattr(stars, 'urlopen', opener)
+    result = stars.enrich_stars(catalog, 'test', cache, include_hf=True)['papers'][0]
+    assert result['github_stars'][0] == {**github, 'role': 'official'}
+    assert result['hf_upvotes'] == hf
+    # Explicit private response invalidates the cached public snapshot. A failed request retains the dated row.
+    monkeypatch.setattr(stars, 'fetch_stars', Mock(return_value={('org', 'code'): None}))
+    result = stars.enrich_stars(catalog, 'test', cache)['papers'][0]
+    assert 'github_stars' not in result
+    assert result['github_star_basis'] == 'official'
+    assert not stars.load_cache(cache)[0]
+
+
+def test_malformed_cache_and_api_results_are_ignored(tmp_path, monkeypatch):
+    path = tmp_path/'cache.json'
+    path.write_text(json.dumps({'version': 1, 'github': {'owner/repo': {'url': 'https://[malformed'}}, 'hf': ['bad']}))
+    assert stars.load_cache(path) == ({}, {})
+    stamp = datetime.now(timezone.utc).isoformat(timespec='seconds')
+    path.write_text(json.dumps({'version': 1, 'github': {'owner/repo': {
+        'url': 'https://github.com/owner/repo', 'repository': 'owner/repo', 'stars': True,
+        'checked_at': stamp, 'source': stars.GITHUB_API}}, 'hf': {}}))
+    assert stars.load_cache(path) == ({}, {})
+    opener = Mock(return_value=io.BytesIO(json.dumps({'data': {'r0': {
+        'nameWithOwner': 'wrong/identity', 'url': 'https://github.com/wrong/identity',
+        'stargazerCount': 17, 'isPrivate': False}}}).encode()))
+    monkeypatch.setattr(stars, 'urlopen', opener)
+    assert not stars.fetch_stars([{'resources': [{'url': 'https://github.com/owner/repo'}]}], 'token')
+
+
+def test_hf_throttle_and_unavailable_service_stop_bounded_refresh(monkeypatch):
+    papers = [{'arxiv': f'2510.{i:05d}', 'resources': []} for i in range(30)]
+    for error in (HTTPError(stars.HF_API, 429, 'rate limited', {}, None), TimeoutError()):
+        opener = Mock(side_effect=error)
+        monkeypatch.setattr(stars, 'urlopen', opener)
+        assert not stars.fetch_upvotes(papers)
+        assert 0 < opener.call_count <= 4

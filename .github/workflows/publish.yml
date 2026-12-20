@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
 permissions:
   contents: write
   pages: write
@@ -18,10 +20,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - name: Build website with repository stars
+      - name: Restore community signal snapshots
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/cwm-signals.json
+          key: cwm-signals-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cwm-signals-v1-
+      - name: Build website with public community signals
         env:
           GITHUB_TOKEN: ${{ secrets.STAR_GITHUB_TOKEN || github.token }}
-        run: python scripts/build.py --out dist --repository "$GITHUB_REPOSITORY" --github-stars
+        run: python scripts/build.py --out dist --repository "$GITHUB_REPOSITORY" --community-signals --signal-cache "$RUNNER_TEMP/cwm-signals.json"
       - name: Commit generated documents only
         run: |
           set -euo pipefail
