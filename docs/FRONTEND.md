@@ -1,29 +1,38 @@
-# Web 前端维护
+# Web frontend maintenance
 
-项目采用纯静态 HTML、CSS、JavaScript；Python 构建使用 Jinja2、PyYAML 和 JSON Schema。
+The project uses static HTML, CSS and JavaScript. The Python build uses Jinja2, PyYAML and JSON Schema. It runs without a persistent backend or an npm build.
 
-## 页面分工
+## Page responsibilities
 
-- templates/index.html.j2 同时生成 dist/index.html 与 dist/papers.html，两个入口都是论文清单。
-- site/app.js 提供搜索、自动补全、标签和分类筛选、六种视图（含 Dataset 比较）、详情、引用、对比及查询历史，以及当前筛选的 BibTeX / CSV 导出。
-- site/style.css 提供共享配色、文档页与基本控件样式，site/home.css 提供清单页面样式。
-- site/icon.svg 是清单图标，site/browse.svg 是 README 浏览按钮，site/banner.svg 保留原版研究图。
-- DESIGN.md 定义当前设计；网页版本为 dist/design.html。
+- `templates/index.html.j2` generates both `dist/index.html` and `dist/papers.html` as research library entry points.
+- `site/app.js` provides the shared parser, autocomplete, filters, sorting, reading paths, list and table display, specialized benchmark and dataset views, detail and comparison actions, query history, display presets and exports.
+- `site/style.css` defines shared colors, document layout and base controls. `site/home.css` styles the research library.
+- `site/icon.svg`, `site/browse.svg` and `site/banner.svg` provide the library icon, README browsing button and research diagram.
+- [The design system](../DESIGN.md) is published as `design.html`.
 
-清单页不含视频、官网展示分区或运行时字体请求；README 研究图的像素字体嵌入 SVG 内，无外部依赖。
+The library uses bundled fonts and no runtime font requests. Its research diagram embeds the pixel font in the SVG.
 
-## 内容与链接
+## Query and display
 
-清单加载本地 catalog.js，可从 file:// 打开。JavaScript 关闭时，页面提供静态 README 和 JSON 入口。README 保留完整条目，不依赖前端筛选。
+Both library entry points accept query parameters, detail links and reading-path IDs. The legacy `matrix` view resolves to the table layout, and `timeline` remains a grouped list. Links with explicit query and view parameters take precedence over local display preferences. The main navigation points to `index.html`.
 
-两个清单入口都支持查询参数、论文详情链接和阅读路径。顶部导航统一至 index.html；papers.html 保留兼容入口。阅读路径中的“全部路径”链接指向 README 的阅读指南。data/site.json 的 repository 用于默认构建链接；部署可用 --repository OWNER/REPO 覆盖。
+The display configuration has a version, view, selected field IDs, density and optional default sort. Reading, Datasets and Mechanisms are the built-in presets. Loading a display configuration preserves the active filters; query links are saved independently. Field and version validation keep imported configurations inert.
 
+`public_data:yes` means at least one documented dataset explicitly has public access. `data:yes` means an indexed resource link exists. Structured dataset, conditioning, training and comparison filters match related facts within the same object. An unknown or uncollected technical field cannot establish a positive or negative claim. Legacy date, category, dimension, delivery and resource filters remain supported.
 
-阅读路径直接呈现在筛选区。Public data 依据可选 datasets 中明确的 public 访问状态筛选，data:yes 则依据已索引的数据链接。Dataset 视图对比记录、来源、公开程度与规模；未核实的字段显示未确认。Most starred 按论文关联仓库的最高已知 Star 数排序，未知排在最后。
+The Dataset view displays individual datasets and their purpose and access where recorded. The Benchmark Atlas displays named evaluation protocols. Comparison retains up to four selected papers across layouts. Sorting uses shared logic, with unknown community counts placed last. Date, title, community and dataset-count distributions operate on the filtered result set.
 
-发布时 build.py --github-stars 使用一次 GitHub GraphQL 请求获取全部索引仓库的 Star 数，写入 dist/papers.json 与 dist/catalog.js。无 token 或失败时仍可构建，未知数据不显示数字。Venue/Oral/HF Daily 徽标来自 YAML 中带核验 URL 的 publication.badges。
+Community badges display dated repository stars and confirmed Hugging Face paper upvotes. Official code repository ownership determines the preferred GitHub ranking; a labeled associated-repository basis remains available where roles are unresolved. An HF paper link or a legacy editorial badge does not establish a dated daily rank.
 
-## 验证
+## Agent access
+
+The site uses `catalog.js` locally, so both entry points work using `file://`. With JavaScript disabled, the fallback links to the static README and machine-readable records.
+
+The same build publishes `index.json`, `papers.json`, `papers/<id>.json`, `taxonomy.json`, `schema.json` and `llms.txt`. Use the lightweight index for candidate discovery and complete individual records for evidence and linked-object queries. `node scripts/query.cjs 'public_data:yes'` queries the bulk catalog with the browser's own engine. Add `--path ID`, `--ids`, `--format csv` or `--format bibtex` as needed.
+
+`data/site.json` supplies the repository and Pages links by default. Deployment can override the repository with `--repository OWNER/REPO`.
+
+## Verification
 
 ```bash
 python scripts/build.py --check-data
@@ -35,4 +44,4 @@ node --test tests/home.test.cjs
 python -m http.server 8000 --directory dist
 ```
 
-安装 requirements-dev.txt 和 Chromium（python -m playwright install chromium）后，pytest 的浏览器验收检查检索、历史、视图、详情、引用、对比、筛选导出、资源加载、无脚本入口及移动端宽度。截图和报告写入 Git 忽略的 test-results/。
+Install `requirements-dev.txt` and Chromium with `python -m playwright install chromium`. The browser suite exercises searches, history, layouts, presets, details, citations, comparison, exports, static resources, the no-script fallback and responsive widths. Set `CWM_TEST_RESULTS` to an external directory when collecting screenshots and local QA reports.

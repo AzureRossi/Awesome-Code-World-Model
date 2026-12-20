@@ -12,16 +12,33 @@
 {% endfor %}
 {% endfor %}
 
-## Catalog and search
-- JSON: {{ SITE_URL }}papers.json
-- Interactive library: {{ SITE_URL }}
+## Research workflow
+- Start with the compact index: {{ SITE_URL }}index.json (stable IDs, titles, dates, classification, resource kinds and common filters).
+- For every candidate, follow its `detail_url` relative to the site root. For example: {{ SITE_URL }}papers/worldrender.json
+- Bulk records: {{ SITE_URL }}papers.json. Use these for full-text and compound queries. The compact index does not contain abstracts or complete linked facts.
+- Taxonomy and vocabulary: {{ SITE_URL }}taxonomy.json
+- Source-record JSON Schema: {{ SITE_URL }}schema.json
+- Interactive library: {{ SITE_URL }}. Its query and export engine is available in app.js; a local clone can run `node scripts/query.cjs 'public_data:yes'` after building the site.
 - Examples: {{ SITE_URL }}?q=track%3Agenerate%20code%3Ayes
 - Public dataset comparison: {{ SITE_URL }}?view=datasets&q=public_data%3Ayes
 - Repository-star sorting: {{ SITE_URL }}?q=sort%3Astars
 - Data and weights: {{ SITE_URL }}?q=data%3Ayes%20weights%3Ayes
 - Benchmark atlas: {{ SITE_URL }}benchmarks.html
 - Taxonomy: {{ SITE_URL }}taxonomy.html
-- Search by title, author, exact arXiv ID, category, date, or comparison dimension.
+- Search title, author, arXiv ID, category, date and comparison dimensions. Different fields intersect. Legacy repeated commands retain their last value.
+
+## Data contracts and review coverage
+- `index.json` and `papers/<id>.json` report `schema_version` and `taxonomy_version`. A detail response contains `paper`, `source`, `page_url` and `detail_url`. `paper` is identical to the corresponding bulk record.
+- `data/papers/<id>.yaml` is the source record. `track`, `resource_status` and community snapshots are build-derived. Index counts, resource kinds and links are projections.
+- `published` is the first public date according to `date_basis`. `updated` is a paper-version date; `added` is the collection date. A null date remains unconfirmed.
+- `summary` is the editorial TL;DR. `abstract` preserves the source abstract. The seven legacy dimensions and primary/cross-category semantics remain available.
+- `code:yes`, `data:yes` and `weights:yes` establish indexed resource links. `public_data:yes` establishes that at least one documented dataset has public access. These flags alone do not establish training-data availability or runnable released components.
+- Keep models, training stages, datasets and evaluation groups intact when checking associated facts. Match conditioning signal, stage and target in the same object. Match dataset purpose, scale and access in the same dataset. Match a comparison and its benchmark in the same experiment group. Do not combine facts across unrelated variants.
+- Associated query examples: `world_dynamics:script world_interaction:closed_loop`, `condition_signal:depth condition_role:input condition_stage:inference condition_required:yes model_role:renderer`, `dataset_access:public dataset_purpose:training`, `dataset_release_purpose:training dataset_download:public component_kind:inference component_download:public`, `training_access:mixed`, and `evaluation_suite:"WorldRender appearance-memory benchmark" comparison:2610.28630`. These queries depend on independently reviewed module coverage; older records may have only legacy metadata. Omitting `condition_required` also permits documented optional input families. Download filters require dated reachable official release links; they do not establish complete downloads or execution.
+- Unrecorded fields are uncollected. `unknown`, `not_reported` and `not_applicable` have separate meanings, and null does not imply false. Use `module_coverage` when available; record-level verification establishes the basic citation and classification, while module coverage describes checked technical details.
+- Quote evidence from the primary source URL and its recorded location when available. For legacy records, cite `verification.source` with `verification.basis`, or the specific resource's `provenance`. Example: WorldRender, {{ SITE_URL }}papers/worldrender.json, lists the official sources for its main training and separate memory-evaluation datasets.
+- Count stable paper IDs once. The bulk catalog and compact index report `module_coverage` counts for all records, including `unrecorded`. Report the number of reviewed or partially checked records and the catalog denominator alongside a zero-match or coverage-limited result. An absence of extracted evidence does not establish a negative technical fact.
+- When the compact index advertises a `comparison_index`, its reverse index groups reported experimental comparisons by exact arXiv/DOI and by suite. It contains source evidence and a coverage denominator. `target_id` is an exact internal citation match when available; the source paper reported the comparison. Use `comparison:label:SolarRenderer` for verbatim label lookup. An unresolved label is preserved without an internal match.
 
 ## Contribute
-Submit a paper using the [GitHub issue form]({{ GITHUB }}/issues/new?template=paper.yml), including the primary source and resource URLs.
+Submit a primary source using the [GitHub issue form]({{ GITHUB }}/issues/new?template=paper.yml). A human reviews the basic record before publication. Technical facts can be added incrementally with source locations; draft material stays outside the published catalog.

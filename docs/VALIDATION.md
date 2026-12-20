@@ -1,90 +1,84 @@
-# 验收记录
+# Historical validation records
 
-## 2026-11-24 · 研究补充与 README 图标恢复
+## 2026-11-24 · Literature expansion and restoration of README icons
 
-- 目录从 60 增至 170 条：109 篇新增论文、Spoken World 项目；55 个基准／评测协议。原 60 个 ID 全部保留，仅 WorldStream 和 3DCodeVerse 旧记录有明确内容更新。
-- `data/taxonomy.json` 与认可版本逐字节一致；domain 枚举不变。README 恢复 🌟／✅／❌、News、双栏目录及分类标题图标。
-- 站点保留藏青、白、亮粉配色和现有布局；唯一 CSS 改动是窄屏资源链接区允许换行，解决新增多资源条目在 320px 的溢出。
-- 25 项 Python 测试通过，7 项 JavaScript 测试通过；JavaScript 语法及构建一致性校验通过。
-- 两套真实 Chromium 验收通过：搜索命令、全部分类过滤、五种视图、历史、弹窗、剪贴板、比较、暗/亮主题、file:// 和无 JavaScript 降级；320/375/390/768/1024/1440px 视口按各套用例检查，320/390/1440px 的长文档无页面横向溢出。
-- Code World Model 2.0、Game2Player、CodeReel、Spoken World、PhysOPSD、GTAGym、WorldDraft、Wizard、3DCodeVerse 均可搜索到目标记录。
-- 审计所有生成 HTML 的本地链接、资源文件与锚点；检查新增论文的作者和摘要、重复 arXiv/ID、benchmark 协议及资源发布标记。
-- README 主分类内每项仍只出现一次；近期更新区允许重复链接。修正原测试把无日期项目的近期链接误算成主分类重复的问题。
-- 研究证据范围与 HF 访问限制见 RESEARCH.md 和 research/2026-11-24/；不声称独立复现实验或全文审核所有论文。未推送 GitHub 或发布 Pages。
+- The catalog grew from 60 to 170 records, including 109 new papers and the Spoken World project, with 55 named benchmarks or evaluation protocols. All 60 existing IDs were retained. Only WorldStream and 3DCodeVerse had substantive updates to existing records.
+- `data/taxonomy.json` matched the accepted version byte for byte, with an unchanged domain vocabulary. The README restored 🌟/✅/❌, news, two-column navigation and category icons.
+- The navy, white and bright-pink palette and layout were preserved. The sole CSS change allowed resource links to wrap on narrow screens, addressing overflow at 320px.
+- 25 Python tests and seven JavaScript tests passed, along with JavaScript syntax and generated document consistency checks.
+- Two real Chromium acceptance suites passed for command search, category filters, five views, history, dialogs, clipboard, comparison, light and dark themes, `file://` and the no-JavaScript fallback. They checked 320/375/390/768/1024/1440px viewports; long documents fit 320/390/1440px without page overflow.
+- Code World Model 2.0, Game2Player, CodeReel, Spoken World, PhysOPSD, GTAGym, WorldDraft, Wizard and 3DCodeVerse were searchable.
+- Generated HTML local links, resources and anchors were audited, along with new paper authors, abstracts, duplicate IDs/arXiv identifiers, benchmark protocols and release markers.
+- Each work remained a single entry in its primary README category. Recent updates allow repeated links. The original test was corrected to exclude recent links for undated projects from the primary-category count.
+- See RESEARCH.md and research/2026-11-24/ for evidence scope and Hugging Face access limitations. Independent reproduction and comprehensive full-text review were outside this check. GitHub push and Pages deployment were pending.
 
-## 历史验收记录
+## Earlier validation records
 
-以下记录对应旧版本，历史统计不代表当前目录。
+These records refer to historical versions. The figures describe those versions. Source verification date: 2026-10-21.
 
+## README and taxonomy revision (2026-10-23)
 
-核验时间：2026-10-21。
+- The original local README matched `awesome-code-world-model-20261021-v3.zip`. All 58 papers and projects and 21 named protocols were retained.
+- The reference repository was retrieved via the GitHub API, with README SHA `a3979dad78ed62a36ccd89d7e1f6547eeb40b856` and banner SHA `b26385858bd3b492351aa75796b748049f1a3fb2`. The revised visual hierarchy, blue-purple/teal palette and research map used an independently drawn SVG.
+- The two tracks and nine core research questions remained. Executable verification was narrowed, cross-cutting resource indexes separated, and the addition of `delivery` brought comparison dimensions to eight. See TAXONOMY.md for decisions and uncertainty.
+- The README was reduced from 54,469 to 28,940 bytes. Each primary entry appeared once, with links repeated where useful in recent updates and resource indexes. The website retained cross-category filtering.
+- 20 unit tests passed, covering entry completeness, anchors, distinction between streaming and interaction, original data and the discovery workflow. Build consistency and JavaScript syntax checks passed.
+- All 15 Chromium 140 regression groups passed, including the combined `delivery=streaming` and `interaction=none` filter, restoration of URL state, three expandable sections and navigation anchors. The 390px viewport had no page overflow or JavaScript errors.
+- An independent markdown-it CommonMark parse verified 12 third-level research-category headings, explicit anchors and local resources. The local GitHub-style screenshot was an approximate preview.
+- Desktop, mobile, research directory and banner previews were saved in ignored `test-results/readme-github-*.png` and `test-results/banner-preview.png`.
+- Source verification stayed dated 2026-10-21. A new comprehensive source review and remote publication were pending.
 
-## README 与分类修订验收（2026-10-23）
+## Refined Benchmark Atlas
 
-- 本地版本确认：当前修改前的 README 与 `awesome-code-world-model-20261021-v3.zip` 一致；58 条文献与项目、21 个具名协议全部保留。
-- 参考仓库通过 GitHub API 读取：README SHA `a3979dad78ed62a36ccd89d7e1f6547eeb40b856`；首图 SHA `b26385858bd3b492351aa75796b748049f1a3fb2`。借鉴视觉层次、蓝紫／青绿色和研究地图形式，使用独立绘制的 SVG。
-- 保留两条主线、九个核心研究问题；收窄可执行验证，分离横向资源索引；增加 `delivery` 后共八个比较维度。迁移依据与不确定性见 TAXONOMY.md。
-- README 从 54,469 bytes 精简为 28,940 bytes。正文每项主分类完整条目只出现一次，近期更新和资源索引按需重复链接；网页仍提供交叉分类。
-- 20 项单元测试通过，包括所有条目完整性、导航锚点、流式交付不蕴含交互，以及原有数据与发现流程检查。构建同步和 JavaScript 语法检查通过。
-- Chromium 140 浏览器回归全部 15 组通过，包含新增的 `delivery=streaming` 与 `interaction=none` 组合过滤、URL 恢复、三个折叠区展开和目录锚点存在性。390 px 页面无水平溢出，无 JavaScript 异常。
-- 独立 markdown-it CommonMark 解析确认 12 个研究分类三级标题，所有显式锚点及本地资源链接有效。GitHub 风格截图为本地近似预览，未声称远程 GitHub 页面已发布。
-- 桌面、手机、研究目录与首图预览在 `test-results/readme-github-*.png` 和 `test-results/banner-preview.png`。该目录不进入版本控制。
-- 原文来源核验日期仍为 2026-10-21。本次没有重新核验全部论文，也没有绑定远端或发布 Pages。
+- The collection kept its original 44 records and added 14, totaling 58 (36 core, 16 foundations, six adjacent or supporting works), including 53 arXiv papers and five official reports or projects.
+- It indexed 21 named benchmarks and protocols in five groups, with three additional resource entry points for code corpora, construction-verification harnesses and streaming systems. It contained 12 research categories, with nine in the two core tracks.
+- The README retained the centered entry point, Classic/Open Source legend, news, recent papers and category lists, adding benchmark and infrastructure links. CommonMark parsed 20 third-level headings across research and resource categories.
+- `python3 -m unittest discover -s tests -v` passed 18 tests, adding coverage for benchmark-protocol linkage and alias exports without duplicate paper counts.
+- `node --check site/app.js` and `python3 scripts/build.py --check` passed. JSON/CSV exports included benchmark names and protocols.
+- 15 real Chromium acceptance groups passed, covering all 58 loaded records, benchmarks, alias search, URL state, version differences, data and streaming-component entry points, and filtering, comparisons, citations and local browsing.
+- At 390px, the benchmark table scrolled within its container without overflowing the page. The single-column grid minimum-width constraint was corrected.
+- Local links in the README, Benchmark Atlas and Taxonomy pages resolved. The new search queries remained available for future daily execution.
 
-## Benchmark 精修版验收
+## Data and maintenance workflow in the first release
 
-- 保留原有全部 44 条，新增 14 条，共 58 条：36 条核心、16 条前序、6 条相邻／支撑工作；53 篇 arXiv、5 项官方报告／项目。
-- 21 个具名基准／评测协议按五组索引，另设代码语料、构建验证 harness、流式系统三组入口。研究主类共 12 个，其中两条核心方向仍保留 9 类。
-- README 保留居中入口、Classic／Open Source 图例、News、Recent Paper Updates 与分类逐篇清单。新增 Benchmark 及基础组件入口；CommonMark 正确解析 20 个研究／横向分类三级标题。
-- `python3 -m unittest discover -s tests -v`：18 项通过；新增检查基准协议与索引不能脱节，具名别名可导出但不增加重复论文。
-- `node --check site/app.js`、`python3 scripts/build.py --check` 通过。JSON／CSV 导出包含基准名称及协议。
-- 真实 Chromium 验收 15 组检查通过：58 条加载、基准入口、别名搜索、URL 状态恢复、版本差异说明、数据／流式组件入口，以及原有筛选、比较、引用和离线浏览功能。
-- 390 px 手机端基准表格在容器内横向滚动，页面自身无横向溢出。修正了单列 grid 的最小宽度约束。
-- README、Benchmark Atlas、Taxonomy 静态页的本地链接均存在。新增检索查询未冒充已在线跑过的完整每日任务。
+- 44 official records (26 core, 13 foundations, five adjacent or supporting works).
+- 41 arXiv papers and three official projects or technical reports, with unconfirmed release dates retained for the latter.
+- `python3 -m unittest discover -s tests -v` passed 16 tests.
+- Validation covered tracks, dimension vocabularies, cross-categories, unique titles and arXiv IDs, URL types, dates, reading paths and export completeness.
+- Discovery tests covered Atom entities, version-suffix deduplication, idempotent reruns, preserved manual rejections, same-name projects from different sources, rate-limit retries and queue preservation during complete source outages.
+- `python3 scripts/build.py --check` checked consistency between source records and generated files. `node --check site/app.js` passed.
 
-以下是首版和上一轮参考排版修订的历史验收记录。
+## Browser acceptance in the first release
 
-## 数据与维护流程
+Local Chromium 140.0.7339.16 and Playwright were used with desktop 1440×1100 and mobile 390×844 viewports.
 
-- 44 条正式记录：26 条核心、13 条前序、5 条相邻／支撑工作。
-- 41 篇 arXiv 论文与 3 项官方项目／技术报告；后者保留未知发布日期。
-- `python3 -m unittest discover -s tests -v`：16 项通过。
-- 校验主线归属、维度枚举、交叉类别、唯一标题和 arXiv ID、URL 类型、日期、阅读路径与导出完整性。
-- 爬虫测试包括 Atom 实体解析、版本后缀去重、重复运行幂等性、保留人工驳回、跨源同名项目不覆盖论文身份、限流重试和全源失败保留队列。
-- `python3 scripts/build.py --check` 检查正式数据和生成文件一致。
-- `node --check site/app.js` 通过。
+- All entries loaded; search and query URL state survived refresh.
+- Primary and cross-categories, scope, mechanism combinations, empty states and reset were tested.
+- Matrix, timeline and unconfirmed-date filters worked.
+- Details showed performance context, sources and citations, with Escape dismissal.
+- Comparison supported up to four papers and displayed a limit message.
+- Reading paths followed their defined order.
+- Mobile filters collapsed with no page overflow.
+- The site browsed and filtered directly via `file://` without a backend.
+- The browser reported no JavaScript errors.
 
-## 真实浏览器
+## Reference layout revision
 
-使用本机 Chromium 140.0.7339.16、Playwright，桌面 1440×1100 与移动端 390×844。
+- The reference README was reread via the GitHub Contents API, with content SHA `c5267acf7fb5499398dc216d9efe98e45f185343`.
+- README order aligned with the centered title and website link, badge legend, News & Updates, Recent Paper Updates, Overview, category entries, reading guide and citation.
+- Representatives appeared at the top of each category, fully bolded with a rationale. Other entries used month, badge and linked title; cross-category lists included relevant works.
+- An independent CommonMark parser confirmed 11 category headings and 18 navigation anchors, ensuring HTML anchors did not consume Markdown headings.
+- The website gained three badge filters, news and recent papers, and a Categories view. Real browser tests covered filter results, representative sorting, bold links, mobile layout and earlier interactions.
+- New checks verified matching evidence for public-resource badges and rejected event attributes and unsafe URLs in README HTML.
 
-- 所有条目加载，搜索与 URL 刷新恢复。
-- 主类别和交叉类别、scope、机制组合筛选、无匹配状态与重置。
-- 矩阵、时间线、未知日期筛选。
-- 详情弹窗、性能条件、来源与引用展示、Escape 关闭。
-- 最多四篇比较与超出上限提示。
-- 阅读路径及其顺序。
-- 移动端无横向溢出，筛选面板可折叠。
-- 使用 file:// 直接打开网页，无后端仍可浏览与筛选。
-- 无浏览器 JavaScript 异常。
+The earlier reproducible script was `tests/browser_smoke.py`, defaulting to `http://127.0.0.1:8000` with `CWM_TEST_URL` for a different port and `CWM_BROWSER_PATH` for Chromium. It required the optional Playwright dependency and corresponding browser. The project itself ran independently. Screenshots and machine-readable reports were saved in ignored `test-results/`.
 
-## 参考排版修订验收
+## Live discovery in the first release
 
-- 使用 GitHub Contents API 重新读取参考 README，核对内容 SHA `c5267acf7fb5499398dc216d9efe98e45f185343`。
-- README 顺序对齐为：居中标题与网页入口 → 徽标图例 → News & Updates → Recent Paper Updates → Overview → 各分类论文 → 阅读指引与引用。
-- 代表作在分类内置顶、整条加粗，并保留贡献注释；普通论文使用月份、徽标、标题链接的清单形式。交叉类别包含对应论文。
-- 使用独立的 CommonMark 解析器确认 11 个分类标题和 18 个目录锚点均有效，避免 HTML 锚点吞掉 Markdown 标题。
-- 网页增加三种徽标筛选、新闻／近期论文栏目和 Categories 视图。真实浏览器验证三种过滤结果、代表作排序、加粗链接、移动端和原有交互。
-- 新增校验确保公开资源徽标有匹配证据，并验证 README 排版 HTML 不接受事件属性或不安全 URL。
+Four arXiv queries for a three-day window returned eight results without reported truncation. Three matched existing records; five cross-domain candidates were rejected after scope review. The original run report was `data/discovery-report.json`, with decisions in `data/inbox.json`. Daily GitHub discovery remained unexecuted in this acceptance run; public API reachability had been tested during research.
 
-可复跑脚本：`tests/browser_smoke.py`。默认连接 `http://127.0.0.1:8000`，可通过 `CWM_TEST_URL` 指定端口，通过 `CWM_BROWSER_PATH` 指定 Chromium。运行前安装可选测试依赖 `playwright` 和对应浏览器；项目运行本身不依赖它们。截图与机器可读报告保存在被 gitignore 排除的 `test-results/`。
+## External acceptance pending at the time
 
-## 真实在线发现
-
-最近 3 天窗口、4 组 arXiv 查询全部成功，返回共 8 条，未报告截断。3 条命中已收录论文，5 条跨领域候选经范围审核后驳回。真实运行报告见 `data/discovery-report.json`，决定保存在 `data/inbox.json`。这次验收未运行每日 GitHub 分支查询；该来源的公开 API 可访问性已在研究阶段检查。
-
-## 尚未验证的外部环节
-
-- 目标 GitHub 仓库尚未指定，远程 push、GitHub Pages 上线和 Actions 定时执行尚未验证。
-- 未声称逐篇全文审阅、外部代码可复现性验证或论文性能复现。
-- 定时任务和 PR 创建需要目标仓库的 Actions / Pages / PR 权限；配置已经提供。
+- The target GitHub repository was unspecified, so remote push, Pages and scheduled Actions remained pending.
+- Independent reproduction of papers and external code, and exhaustive full-text review, were outside the documented checks.
+- Scheduled workflows and PR creation required the target repository's Actions, Pages and pull request permissions. The configurations had been provided.

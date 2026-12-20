@@ -1,6 +1,6 @@
-# Benchmark Atlas / 基准索引
+# Benchmark Atlas
 
-基准按任务、提交产物、评分证据与适用边界比较。任务设定与评测对象不同，分数不能跨基准直接排名。同一论文的配套 benchmark 作为具名协议索引，不重复计为新论文。
+Compare benchmarks by task, submitted artifact, evaluation evidence and applicable boundary. Task and evaluation differences prevent a single cross-benchmark ranking. A companion benchmark in the same paper is indexed as a named protocol without adding another paper record.
 
 ## Video reconstruction & inverse graphics
 
@@ -145,12 +145,12 @@ How well does the rendered video follow the code-built spatial and temporal plan
 | [PROWBench](https://arxiv.org/abs/2610.02205) | 170 episodes and 600 proxies with replayable entity/event records | Generated videos conditioned on synchronized proxies | Entity control, memory, Logic-Render Alignment and Interaction Success Rate | Some events are outside the view; VLM scores concern visible realization and are not perfect physical validators. |
 | [CodeVideoBench](https://code-video-model.github.io/) | Complex video-generation requests | Code-built previs followed by diffusion video | Composition, motion and spatiotemporal control in generated video | Video-generation evaluation does not establish a persistent interactive state machine. |
 
-## 阅读建议
+## Reading suggestions
 
-BVB → 4DCodeBench → PhysCodeGym → Video2World：依次关注时空事实、动态几何、物理机制与干预、具身任务。这个顺序是阅读路线，不是作者之间的继承关系。
+BVB → 4DCodeBench → PhysCodeGym → Video2World follows spatiotemporal facts, dynamic geometry, physical mechanisms and interventions, and finally embodied tasks. The order is a reading path, independent of author or method lineage.
 
-BlenderGym → 3DCodeBench → BlenderWorld / Code4Scene：从受约束的目标匹配，走向程序化资产、开放创作和原生场景状态检查。3DCodeVerse 在这条线上提供数据与 harness；使用 3DCodeBench 评测不等于二者是同一 benchmark。
+BlenderGym → 3DCodeBench → BlenderWorld / Code4Scene moves from constrained target matching to procedural assets, open creation and native scene-state inspection. 3DCodeVerse provides data and a harness along this path; its use of 3DCodeBench for evaluation does not identify the two as one benchmark.
 
-WorldSolver 与 GPUPhysBench 关注求解器实现；PhySimCode 还要求从视频识别规律和参数；ExeWorldBench 关注机制组合能否实际运行。
+WorldSolver and GPUPhysBench focus on solver implementation. PhySimCode also asks for laws and parameters inferred from video. ExeWorldBench assesses whether combined mechanisms can execute successfully.
 
-Code4Scene 的 arXiv 论文与仓库 README 当前描述不同版本，表内分别保留。PhySimCode 的完整生成语料规模和公开评测子集规模也分别记录。每项来源链接与核验日期保存在统一文献数据中。
+The Code4Scene arXiv paper and repository README describe different versions, retained separately in the table. The full generated PhySimCode corpus and its public evaluation subset are also recorded separately. Each paper record preserves the source links and verification dates.

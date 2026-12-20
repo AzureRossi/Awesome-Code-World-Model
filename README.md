@@ -6,7 +6,7 @@
 <p><a href="https://luocfprime.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Reading paths · Compare mechanisms, benchmarks and datasets</p>
 <p><b>317 papers &amp; projects</b> · <b>97 benchmark suites</b> · <b>7 comparison dimensions</b><br>Collection updated 2026-12-19</p>
-<p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+<p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="https://luocfprime.github.io/Awesome-Code-World-Model/index.json">Data index</a> · <a href="https://luocfprime.github.io/Awesome-Code-World-Model/llms.txt">Agent guide</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
 ---
@@ -14,24 +14,26 @@
 <table width="100%">
 <tr>
 <td align="center">🌟 <b>Representative</b></td>
-<td align="center">✅ <b>Public resources</b></td>
+<td align="center">✅ <b>Resource links</b></td>
 <td align="center">❌ <b>Resources not found</b></td>
 </tr>
 </table>
 
-**Legend.** 🌟 Representative work appears first and in bold. ✅ links public code, data, weights or a project page; it does not certify an open-source license. Dates reflect first publication; collection updates are listed separately. Unknown releases remain `Date TBC`.
+**Legend.** 🌟 Representative work appears first and in bold. ✅ indicates indexed code, data, weights or project links. Refer to paper evidence for release scope, access and license. Dates reflect the first public version; collection updates are listed separately. Unconfirmed dates remain `Date TBC`.
 
 ---
 
 <a id="news-updates"></a>
 ## 🚩 News & Updates
 
-📚 **[2026-12-19] December literature & resource refresh** — Added 14 source-checked works after incorporating 13 papers already on the latest main branch (317 papers, 97 benchmark suites). Highlights: WorldMax, WorldScape 3.0, EdenLive, AHa-3D, Humanoid World, RobotArena∞ 360, InSpatio-R2S2R and the agent-written ACEMD engine. Updated WorldRender training data, gated LoRA and Memory Benchmark releases, PrevisWorld evaluation definitions, CoCode World Data and obsolete resource URLs.
+🧭 **[2026-12-20] Research library V2** — The configurable paper list and table share one search engine, display presets and reproducible exports. A compact data index, individual paper records and versioned source schema support agent queries. Optional evidence-scoped technical modules can be reviewed incrementally. The existing paper collection, primary categories and source verification are preserved.
 
-🧭 **[2026-12-19] Research library and taxonomy refresh** — The 303-paper collection (94 benchmark suites) now uses 18 research categories and seven comparison dimensions. Streaming is indexed separately with optional delivery metadata; the library adds reading paths, dataset comparison, resource badges and repository-star sorting.
+📚 **[2026-12-19] December literature & resource refresh** — Added 14 source-checked works after incorporating 13 papers already on the latest main branch (317 papers, 97 benchmark suites). Highlights: WorldMax, WorldScape 3.0, EdenLive, AHa-3D, Humanoid World, RobotArena∞ 360, InSpatio-R2S2R and the agent-written ACEMD engine. Updated WorldRender training data, gated LoRA and Memory Benchmark releases, PrevisWorld evaluation definitions, CoCode World Data and obsolete resource URLs.
 
 <details>
 <summary>Earlier collection updates</summary>
+
+🧭 **[2026-12-19] Research library and taxonomy refresh** — The 303-paper collection (94 benchmark suites) now uses 18 research categories and seven comparison dimensions. Streaming is indexed separately with optional delivery metadata; the library adds reading paths, dataset comparison, resource badges and repository-star sorting.
 
 📚 **[2026-12-08] December Research Update** — Added 91 papers, bringing the collection to 261 entries and 81 benchmark protocols. Highlights include 🌟 PrevisWorld, 🌟 WorldRender, CodingDINO, ProxyGenBench, FrontierVideo, CineCoder, CodeArtist, Code2RSI, FastCWM, MemCWM, CS:WM and two surveys of code world models and generative renderers.
 

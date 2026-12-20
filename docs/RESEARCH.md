@@ -1,33 +1,32 @@
-# 核验记录与范围
+# Research scope and verification history
 
-## 2026-12-19 · 近期发现与资源复核
+## 2026-12-19 · Recent discovery and resource review
 
-最近 14 天的七组 arXiv 和五组 GitHub 查询完整返回，去重后形成 58 条候选。基于原始摘要、选读的正文及官方项目／资源记录，收录其中 14 篇与可执行世界构建、代码代理渲染、真实到仿真、验证和仿真求解器直接相关的工作；一般控制策略、通用软件自动化与普通视频生成工作保留在范围之外。另整合 main 已新增的 13 条论文。当前 317 条、97 个具名评测协议。
+Seven arXiv and five GitHub queries covering the preceding 14 days returned complete result sets, yielding 58 unique candidates after deduplication. Review of primary abstracts, selected full-text sections and official project and resource records led to the inclusion of 14 papers directly related to executable world construction, code-proxy rendering, real-to-sim, verification and simulation solver generation. General control policies, general software automation and ordinary video generation remained outside the scope. The update also incorporated 13 papers already added on main. This snapshot contains 317 records and 97 named evaluation protocols.
 
-更新前巡检 711 个唯一链接，发现 3 个 404。复核 PoE-World 的实际项目地址、保留 WorldRuler 官方页面并标记未确认访问的代码／数据、补入 CoCode World Data 的公开发布。更新 WorldRender 主数据、受访问门槛限制的 LoRA 和两个 Memory Benchmark 子套件，分开记录待发布的辅助数据；对 PrevisWorld 明确任务文本与源媒体的发布边界。更新后二次巡检覆盖 757 个唯一链接，732 个返回 200 或 206，25 个为重定向，未发现 404 或不可达链接。具体链接出处与核验日期见各论文 YAML。HTTP 状态与文件目录核对并不代表已下载完整数据或独立复现实验。
+The pre-update audit covered 711 unique links and found three HTTP 404 responses. The review confirmed PoE-World's actual project URL, retained the official WorldRuler page while marking access to its code and data unconfirmed, and added the released CoCode World Data resource. WorldRender's main dataset, access-gated LoRA and two Memory Benchmark suites were updated, with the pending auxiliary dataset recorded separately. The PrevisWorld record clarifies the release boundary between task text and source media. The second audit covered 757 unique links, of which 732 returned 200 or 206 and 25 were redirects. No 404 or unreachable links were found. Each paper's YAML preserves the specific link provenance and verification date. The audit checked HTTP responses and file listings. Full dataset downloads and independent replication were outside its scope.
 
+## 2026-11-24 update
 
-## 本轮更新：2026-11-24
+The previously accepted collection of **60** records was expanded by **110** items (**109 papers and one project**), for **170** records and **55** named benchmark and evaluation protocols. Research categories, domain fields and styling were preserved, and the original README icons were restored. WorldStream was upgraded to a formal paper record and 3DCodeVerse's official resources were updated, without duplicate entries.
 
-在已认可版本的 **60** 条基础上新增 **110** 项（**109 篇论文＋1 个项目**），目录共 **170** 条，含 **55** 个具名基准／评测协议。保持现有研究分类、domain 和样式，恢复 README 原有图标。WorldStream 升级正式论文记录、3DCodeVerse 更新官方资源，二者不重复计数。
+This review ran 12 arXiv queries with a primary search window of 2026-10-12 to 2026-11-24. Official citations, other collections and user suggestions uncovered additional works. Earlier omissions were indexed using their actual first-publication dates. A total of **285** arXiv candidates were discovered in this limited search. Hugging Face pages were inaccessible, so Daily Papers discovery remained incomplete. Hugging Face download links were checked against official README references.
 
-本轮实际执行 12 组 arXiv 检索，以 2026-10-12 至 2026-11-24 为主要窗口，并通过官方引用、其他清单和用户线索补漏；早期遗漏按真实首发日收录。累计发现 **285** 个 arXiv 候选，不宣称穷尽文献。Hugging Face 页面访问失败，因此没有声称完成 Daily Papers 检索；HF 下载链接仅根据官方 README 引用核对。
+The primary evidence for new papers comprised original metadata, abstracts and official resources. Selected method and evaluation sections of Code World Model 2.0, VOL-Agent, JevRSI and GTA were also checked. The review did not cover the entire text of every paper or independently reproduce experiments. Official projects with unconfirmed first-release dates retained `Date TBC`. Earlier verification dates were retained individually.
 
-新增论文以一手元数据、摘要及官方资源为主；Code World Model 2.0、VOL-Agent、JevRSI 和 GTA 另查方法／评测片段。未逐篇阅读全文，也未独立复现实验。项目首发日期无法确认时保留 `Date TBC`。旧记录的核验日期单独保存，不因本轮维护全部改成今天。
+## Key review findings
 
-## 本轮重点核对
+- **Code World Model 2.0** is indexed separately from the first version. Inference code and official weights were confirmed. The 140 formal evaluation sequences last 6.58–20 seconds, and the 30-minute racing sequence is a long-horizon demonstration. The GIF playback frame rate and model inference throughput are distinct measures.
+- **MAVE** has released evaluation scripts in `code/eval`. The method pipeline remains pending, movie media require an application, and data downloading was unconfirmed.
+- **Coda-DaVinci** has an outdated announcement on the shared repository's front page. Its method subdirectory contains implementation, installation instructions and tests.
+- **WorldStream, WorldRuler, Spatial Harness, Fight World Model, PhysOPSD and BlenderFORGE** had project pages or release announcements. A complete code release remained unconfirmed. CoCode-World's repository contents were temporarily withdrawn.
+- **3DCodeVerse** was corrected to the official `3dcodeverse/3dcodeverse-2m` dataset and its code showcase was added. Program counts and code–condition pair counts are separate.
+- **GTAGym** reconstructs GTA V-derived tasks in a browser. The 103 online tasks and 47 image tasks are separate. Native GTA V transfer is an additional experiment evaluated manually on video.
+- **Spoken World** is an official open-source project. Its paper identity remained unconfirmed. The README documents browser-local storage and the ten-second clip limit.
 
-- **Code World Model 2.0**：与初版分开收录。确认推理代码与官方权重入口；140 条正式评测序列长 6.58–20 秒，30 分钟赛车属于长程演示。GIF 播放帧率不作为推理吞吐。
-- **MAVE**：已检查 `code/eval` 目录，评测脚本已公开，方法 pipeline 尚待发布；电影媒体需申请，未确认数据下载。
-- **Coda-DaVinci**：共享仓库首页存在过期预告，实际方法子目录已包含源码、安装说明和测试。
-- **WorldStream、WorldRuler、Spatial Harness、Fight World Model、PhysOPSD、BlenderFORGE**：项目页或预告不当作已发布完整代码；CoCode-World 仓库内容临时撤下。
-- **3DCodeVerse**：纠正数据集到官方 `3dcodeverse/3dcodeverse-2m`，加入代码 showcase；程序数量与 code–condition pairs 分开记录。
-- **GTAGym**：浏览器中重建 GTA V-derived 任务；103 个在线任务与 47 个图像任务分开。Native GTA V 迁移是另行人工视频核验的实验。
-- **Spoken World**：作为官方开源项目纳入，不伪造论文身份；浏览器本地存储与十秒 clip 限制来自 README。
+## Newly added and updated sources
 
-## 本轮新增与更新来源
-
-每条归入原有主分类；domain 可多选。研究工作区的详细候选、检索状态及来源摘要快照保存在归档分支 archive/research-logs 的 research/2026-11-24/ 下。
+Each record uses an existing primary category; `domain` may include multiple values. Detailed candidates, search status and source-abstract snapshots from the research workspace are archived under `research/2026-11-24/` on the `archive/research-logs` branch.
 
 | Work | Primary category | Domain | Source / review scope |
 | --- | --- | --- | --- |
@@ -144,101 +143,101 @@
 | 3DCodeVerse | g_scene | general | [official project / abstract](https://github.com/gaoypeng/3dcodeverse) |
 | WorldStream | g_hybrid | games | [official project / abstract](https://arxiv.org/abs/2610.28827) |
 
-## 历史核验记录：2026-10-21 至 2026-10-23
+## Historical verification record · 2026-10-21 to 2026-10-23
 
-以下为旧版本记录，数量与发布状态属于当时快照；当前统计和本轮修正以上文为准。
+The counts and release states below describe earlier snapshots. The preceding sections provide more recent collection statistics and corrections.
 
-来源核验日期：**2026-10-21**。本轮精修后目录共 **58** 条，包括 **53** 篇 arXiv 工作与 **5** 项官方报告／项目，保留首版全部 44 条。主要阅读粒度是 arXiv 元数据、摘要和官方项目说明；对部分基准阅读了全文中的任务与评测章节，未声称完成全部论文全文审核或独立实验复现。
+Source verification date was **2026-10-21**. Following refinement, the collection held **58** records, comprising **53** arXiv works and **5** official reports or projects, including all 44 entries from the first version. Evidence primarily comprised arXiv metadata, abstracts and official projects. For selected benchmarks, the task and evaluation sections of the full paper were reviewed. Full-paper review of the entire collection and independent reproduction were outside this review scope.
 
-## Benchmark 与基础组件补充
+## Benchmark and component additions
 
-新增 14 项，建立 21 个具名 Benchmark 协议的横向索引。Video2World 和 3DCodeVerse 原已收录，本轮补充其代码／数据集链接、评测入口和数据规模说明，不重复添加。
+Fourteen items were added, establishing a cross-reference index of 21 named benchmark protocols. Video2World and 3DCodeVerse were already included. Their code, dataset and evaluation links and dataset scale notes were expanded in their existing records.
 
-| 新条目 | 已读取的一手来源 | 分类与核验重点 |
+| New entry | Primary sources read | Classification and review focus |
 | --- | --- | --- |
-| 4DCodeBench | [arXiv](https://arxiv.org/abs/2610.03715)、[README](https://github.com/4DCodeBench/4DCodeBench) | 100 真实＋100 合成视频；外观、几何、2D／3D 动态分开评分 |
-| BVB / Blender-VideoBench | [arXiv](https://arxiv.org/abs/2609.15478)、[项目与协议](https://yoloytang.me/BVB/) | 288 室内视频；Dual VQA 测时空事实，Latent Similarity 测布局／运动；不是接触物理认证 |
-| BlenderWorld | [arXiv](https://arxiv.org/abs/2610.23986)、[QwenLM README](https://github.com/QwenLM/BlenderWorld) | 223 任务、2,651 二元标准；可编辑 Blender 产物与真实参考 |
-| PhysCodeGym | [arXiv](https://arxiv.org/abs/2610.17288)、[README](https://github.com/ShaoShuai0605/PhysCodeGym) | 156 任务，43 项带反事实检查；原生场景物理测量可发现视频外观掩盖的问题 |
-| PhySimCode | [arXiv](https://arxiv.org/abs/2610.15722)、[README](https://github.com/SourajaKundu/PhySimCode) | 视频＋引擎名输入，规律、参数、代码输出；160,614 语料与 2,430 公开评测视频分开记录 |
-| ExeWorldBench | [摘要](https://arxiv.org/abs/2610.15166)、[项目仓库](https://github.com/Helen1p/ExeWorldBench) | 单机制、机制组合、意图驱动世界合成；仓库主要是项目／数据入口，未把它认定为已发布完整评测代码 |
-| Code4Scene | [全文任务／评测章节](https://arxiv.org/html/2609.36777v1)、[README](https://github.com/SimWorld-AI/Code4Scene) | 原生 Unreal 场景检查；论文 190 案例／95 公开，README 160 构建任务／20 Research Track，保留版本差异 |
-| GPUPhysBench | [全文方法／评测章节](https://arxiv.org/html/2609.35639v1) | 50 GPU 物理实现任务；正确性与速度分开，未找到可靠官方代码链接 |
-| 3DCodeBench | [arXiv](https://arxiv.org/abs/2606.01057)、[项目](https://www.3dcodebench.com/) | 程序化建模与 3DCodeArena 人类偏好；首次提交 2026-05-31，不用编号月份替代日期 |
-| BlenderGym | [全文任务／评测章节](https://arxiv.org/html/2504.01786v1)、[README](https://github.com/richard-guyunqi/BlenderGym-Open) | 起始脚本和目标图像驱动的五类编辑，研究 generator／verifier 的推理扩展 |
-| SceneCraft | [Blender code 版本摘要](https://arxiv.org/abs/2403.01248) | 2024 年前序工作；代码场景图、视觉修正、脚本库与视频生成控制 |
-| WorldStream | [README](https://github.com/krennic999/WorldStream)、[系统设计博客](https://krennic999.github.io/WorldStream/blog/) | 分层语义计划＋本地程序化生成＋持久状态；当前 Code coming soon，博客更新日不当作首发日 |
-| H3 Streaming VAE Decoder | [SolarX-Team README](https://github.com/SolarX-Team/H3-Streaming-VAE-Decoder)、[方法博客](https://solarx-team.github.io/H3-Streaming-VAE-Decoder/) | 无未来 latent 的解码与亮度修正；另外兼容 NVIDIA 蒸馏 decoder，自身不维护世界状态 |
+| 4DCodeBench | [arXiv](https://arxiv.org/abs/2610.03715), [README](https://github.com/4DCodeBench/4DCodeBench) | 100 real and 100 synthetic videos. Appearance, geometry, 2D and 3D dynamics score separately. |
+| BVB / Blender-VideoBench | [arXiv](https://arxiv.org/abs/2609.15478), [project and protocol](https://yoloytang.me/BVB/) | 288 indoor videos. Dual VQA measures spatiotemporal facts, while Latent Similarity measures layout and motion. Contact-physics validation is outside this protocol. |
+| BlenderWorld | [arXiv](https://arxiv.org/abs/2610.23986), [QwenLM README](https://github.com/QwenLM/BlenderWorld) | 223 tasks, 2,651 binary criteria, editable Blender artifacts and real references. |
+| PhysCodeGym | [arXiv](https://arxiv.org/abs/2610.17288), [README](https://github.com/ShaoShuai0605/PhysCodeGym) | 156 tasks, of which 43 include counterfactual checks. Native scene physics measurements can reveal errors hidden by visual appearance. |
+| PhySimCode | [arXiv](https://arxiv.org/abs/2610.15722), [README](https://github.com/SourajaKundu/PhySimCode) | Video and engine name as inputs, laws, parameters and code as outputs. The 160,614-item corpus and the 2,430 public evaluation videos are recorded separately. |
+| ExeWorldBench | [abstract](https://arxiv.org/abs/2610.15166), [project repository](https://github.com/Helen1p/ExeWorldBench) | Individual mechanisms, mechanism composition and intent-driven world synthesis. The repository primarily serves as a project and dataset entry point. Full evaluation code release was unconfirmed. |
+| Code4Scene | [full-text task and evaluation sections](https://arxiv.org/html/2609.36777v1), [README](https://github.com/SimWorld-AI/Code4Scene) | Native Unreal scene checks. The paper reports 190 cases with 95 public, while the README lists 160 construction tasks and 20 Research Track tasks. Both version-specific counts are preserved. |
+| GPUPhysBench | [full-text method and evaluation sections](https://arxiv.org/html/2609.35639v1) | 50 GPU physics implementation tasks. Correctness and speed are separate, and a reliable official code link was unavailable. |
+| 3DCodeBench | [arXiv](https://arxiv.org/abs/2606.01057), [project](https://www.3dcodebench.com/) | Procedural modeling and 3DCodeArena human preference. First submission was 2026-05-31, which differs from the month in the arXiv identifier. |
+| BlenderGym | [full-text task and evaluation sections](https://arxiv.org/html/2504.01786v1), [README](https://github.com/richard-guyunqi/BlenderGym-Open) | Five types of edits driven by an initial script and target image. Studies inference scaling of generator and verifier. |
+| SceneCraft | [Blender-code version abstract](https://arxiv.org/abs/2403.01248) | Precursor from 2024, with code scene graphs, visual correction, script libraries and video generation control. |
+| WorldStream | [README](https://github.com/krennic999/WorldStream), [system design blog](https://krennic999.github.io/WorldStream/blog/) | Hierarchical semantic planning, local procedural generation and persistent state. Code was announced as forthcoming. The blog update date is distinct from first release. |
+| H3 Streaming VAE Decoder | [SolarX-Team README](https://github.com/SolarX-Team/H3-Streaming-VAE-Decoder), [method blog](https://solarx-team.github.io/H3-Streaming-VAE-Decoder/) | Decoding without future latents and brightness correction, with support for NVIDIA's distilled decoder. World state lives outside the decoder. |
 
-3DCodeVerse 官方页将约 2.03M **code–condition pairs** 与 269,597 **executable programs** 区分，并说明 3DCodeBench 评测拆分保留。本目录采用这个口径，避免把 pair 数误写成独立程序数。
+The official 3DCodeVerse page distinguishes approximately 2.03M **code–condition pairs** from 269,597 **executable programs** and reserves the 3DCodeBench evaluation splits. The collection uses these separate counting units.
 
-WorldStream 博客明确：模型输出结构化语义计划，行为执行由本地能力模块负责；并未声称实时合成任意物理或动画代码。预取和缓存支持持续探索，所报约 2.3 秒是 warm-cache 的 plan-to-scene 估计。与它同名的信号数据集、普通游戏地图插件及 LeRobot loader 不收入本条目。
+The WorldStream blog specifies a structured semantic-plan output, with behavior executed by local capability modules. Real-time synthesis of arbitrary physics or animation code was unconfirmed. Prefetching and caching support continued exploration. The reported approximately 2.3 s is a warm-cache plan-to-scene estimate. The similarly named signal dataset, ordinary game-map plugin and LeRobot loader are separate works outside this record.
 
-H3 解码博客只明确到 2026 年 10 月，保留日级日期未知。其解码耗时从 latent 到达后计算，不能与 StreamRender-H3 的 diffusion step 或整条按键到显示链路混用。支持 NVIDIA 学生权重也不等于该仓库训练了同一个模型。
+The H3 decoding blog specifies only October 2026, so the day remains unconfirmed. Its decoding time is measured starting when a latent arrives. StreamRender-H3 diffusion steps and the full key-to-display pipeline have different timing scopes. NVIDIA's student weights were trained externally and are supported by this repository.
 
-本轮检索使用 arXiv 的标题检索、两组扩展检索（分别最多 80、150 条）、前序工作的具名检索，以及 GitHub 官方仓库和项目页交叉核对。扩展检索不是穷尽目录：排除仅输出问答、纯视频扩散、一般软件编程和其他领域同名项。重要的未采纳例子包括 SceneBench 的空间问答、同名 SceneCraft 的 NeRF 路线，以及与代码世界表示无关的 WorldStream 信号编码论文。
+Searches included arXiv title searches, two expanded queries capped at 80 and 150 results respectively, named searches for precursor works, and cross-checks against official GitHub repositories and project pages. The searches had limited coverage. Exclusion criteria included question-answer-only output, pure video diffusion, general software programming and unrelated works with the same name. Examples were SceneBench's spatial question answering, the unrelated SceneCraft NeRF approach and a WorldStream signal-coding paper unrelated to code world representations.
 
-## 用户提供的条目
+## User-supplied entries
 
-| 输入简称 | 规范条目 / 核验来源 | 处理 |
+| Submitted shorthand | Canonical record / verification source | Treatment |
 | --- | --- | --- |
-| Code World Model | [Coding Agent as World Brain](https://arxiv.org/abs/2608.25927) | 持续可交互世界 |
-| SolarRenderer | [SolarRenderer](https://arxiv.org/abs/2610.28630) | 结构条件神经渲染 |
-| streaming code world model | [Streaming Code World Model](https://github.com/TingtingLiao/streaming-code-world-model) | 社区流式扩展；项目型条目；非实时 |
-| code video model | [Code Video Model](https://code-video-model.github.io/) | 官方技术报告；未找到对应 arXiv 时不编造编号 |
-| Matrix-Game-4 | [Matrix-Game 4.0](https://arxiv.org/abs/2610.27999) | 核心：游戏引擎负责状态与规则 |
-| streamrenderh3 | [StreamRender-H3 官方研究博客](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/) | 用户补充官方链接后核验；不冒充独立 arXiv 论文 |
-| Programmable World Model | [Programmable World Model](https://arxiv.org/abs/2609.10540) | 持续状态、可编程规则 |
-| agentGarten | [AgentGarten](https://arxiv.org/abs/2610.12374) | 世界用于智能体学习 |
-| WorldSolver | [WorldSolver](https://arxiv.org/abs/2610.08720) | 求解器生成；交叉关联评测 |
-| Video2World | [Video2World](https://arxiv.org/abs/2610.04432) | 逆向理解与功能评测 |
-| Text2Sim | [Text2Sim](https://arxiv.org/abs/2609.36593) | 可执行物理模拟生成 |
-| Physis-Lang | [Physis-Lang](https://arxiv.org/abs/2609.40358) | 相邻物理语言路线 |
-| worldagent | [WorldAgent](https://arxiv.org/abs/2609.33208) | 验证引导物理构建 |
-| code plans, diffusion renders | [CoDeR](https://arxiv.org/abs/2609.26458) | 使用正式标题，保留 CoDeR 简称 |
-| veriphy | [VeriPhy](https://arxiv.org/abs/2609.03153) | 物理证据与验证；排除同名通信／验证论文 |
-| code2worlds-2 | [Code2Worlds-2](https://arxiv.org/abs/2610.17651) | 与第一版分别收录 |
-| code as worlds | [Code as Worlds](https://arxiv.org/abs/2608.27549) | 可执行物理推理 |
-| CWM | [CWM (Meta)](https://arxiv.org/abs/2510.02387) | 软件执行世界，正式标题保留 Open-Weights |
-| swe-world | [SWE-World](https://arxiv.org/abs/2602.03419) | 软件执行环境的学习代理 |
-| mpmworlds | [MPMWorlds](https://arxiv.org/abs/2606.01538) | 视频逆向物理与外推 |
-| VideoCoCo | [VideoCoCo](https://arxiv.org/abs/2607.27380) | 前序代码预演与视频生成 |
+| Code World Model | [Coding Agent as World Brain](https://arxiv.org/abs/2608.25927) | Persistent interactive worlds |
+| SolarRenderer | [SolarRenderer](https://arxiv.org/abs/2610.28630) | Structure-conditioned neural rendering |
+| streaming code world model | [Streaming Code World Model](https://github.com/TingtingLiao/streaming-code-world-model) | Community streaming extension, project record, offline speed |
+| code video model | [Code Video Model](https://code-video-model.github.io/) | Official technical report, arXiv identifier unconfirmed |
+| Matrix-Game-4 | [Matrix-Game 4.0](https://arxiv.org/abs/2610.27999) | Core work, with a game engine responsible for state and rules |
+| streamrenderh3 | [StreamRender-H3 official research blog](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/) | Verified using the additional official link supplied by the user. Official project record. |
+| Programmable World Model | [Programmable World Model](https://arxiv.org/abs/2609.10540) | Persistent state and programmable rules |
+| agentGarten | [AgentGarten](https://arxiv.org/abs/2610.12374) | Worlds for agent learning |
+| WorldSolver | [WorldSolver](https://arxiv.org/abs/2610.08720) | Solver generation, cross-category evaluation |
+| Video2World | [Video2World](https://arxiv.org/abs/2610.04432) | Inverse understanding and functional evaluation |
+| Text2Sim | [Text2Sim](https://arxiv.org/abs/2609.36593) | Executable physical simulation generation |
+| Physis-Lang | [Physis-Lang](https://arxiv.org/abs/2609.40358) | Adjacent physical-language approach |
+| worldagent | [WorldAgent](https://arxiv.org/abs/2609.33208) | Verification-guided physical construction |
+| code plans, diffusion renders | [CoDeR](https://arxiv.org/abs/2609.26458) | Uses the official title and preserves CoDeR shorthand |
+| veriphy | [VeriPhy](https://arxiv.org/abs/2609.03153) | Physical evidence and verification. Same-name communication and verification papers excluded. |
+| code2worlds-2 | [Code2Worlds-2](https://arxiv.org/abs/2610.17651) | Separate record from the first version |
+| code as worlds | [Code as Worlds](https://arxiv.org/abs/2608.27549) | Executable physical reasoning |
+| CWM | [CWM (Meta)](https://arxiv.org/abs/2510.02387) | Software execution worlds. The official title preserves Open-Weights. |
+| swe-world | [SWE-World](https://arxiv.org/abs/2602.03419) | Learned agents for software execution environments |
+| mpmworlds | [MPMWorlds](https://arxiv.org/abs/2606.01538) | Inverse physics and extrapolation from video |
+| VideoCoCo | [VideoCoCo](https://arxiv.org/abs/2607.27380) | Precursor for code previs and video generation |
 
-## 额外补充
+## Additional coverage
 
-近期新增包括 [NeoWorld-3](https://arxiv.org/abs/2610.27690)、[CEGame-Bench](https://arxiv.org/abs/2610.26098)、[Modelica 系统辨识](https://arxiv.org/abs/2610.25019)、[3DCodeVerse](https://arxiv.org/abs/2610.22341)、[Mallea](https://arxiv.org/abs/2610.21283)、[RoboSimStudio](https://arxiv.org/abs/2610.18835) 和软件世界方向的 [ANTE](https://arxiv.org/abs/2610.15368)。
+Recent additions include [NeoWorld-3](https://arxiv.org/abs/2610.27690), [CEGame-Bench](https://arxiv.org/abs/2610.26098), [Modelica system identification](https://arxiv.org/abs/2610.25019), [3DCodeVerse](https://arxiv.org/abs/2610.22341), [Mallea](https://arxiv.org/abs/2610.21283), [RoboSimStudio](https://arxiv.org/abs/2610.18835), and [ANTE](https://arxiv.org/abs/2610.15368) in the software world direction.
 
-研究脉络还补充 Recursive Code World Models、GameDirector、VisualPatchWorld、SimWorlds、SceneCode、SimWorld Studio、GS-Agent、Code2Worlds、General Game Playing、Debugging Code World Models、World Programs、RoboGen、Holodeck、GIF-MCTS、PhysDreamer 和 FactorSim。所有条目的原始标题、首次提交日期和作者来自其 arXiv 记录。
+Precursor and contextual works were expanded with Recursive Code World Models, GameDirector, VisualPatchWorld, SimWorlds, SceneCode, SimWorld Studio, GS-Agent, Code2Worlds, General Game Playing, Debugging Code World Models, World Programs, RoboGen, Holodeck, GIF-MCTS, PhysDreamer and FactorSim. Their original titles, first submission dates and authors come from the arXiv records.
 
-没有把 EmbodiedEvo 仅凭 coding agent 关键词收入核心目录：其主要代码职责是控制策略与技能积累，而非构建世界或推断世界机制。没有将所有普通 3D／视频生成、机器人 code policy 和 Matrix-Game 早期版本自动纳入核心。
+EmbodiedEvo's main use of code concerns control policies and skill accumulation, outside the core focus on world construction and inference of world mechanisms. General 3D and video generation, robot code policies and earlier Matrix-Game versions require substantive scope evidence for inclusion.
 
-## 检索来源和边界
+## Search sources and boundaries
 
-1. 阅读参考仓库及网页，关注问题驱动分类、月份导航与检索方式。
-2. 通过 arXiv API 检索 Code World Model 及用户指定标题；扩大至 executable worlds、simulation、world programs、rendering 等邻近词。
-3. 对近两周的 coding-agent / executable-world 结果进行人工筛查，并结合官方 GitHub 和项目页补核不在 arXiv 的作品。
-4. 对没有可靠首发日期的官方项目保留 `published: null`。GitHub 仓库创建时间可能早于公开发布，不替代论文日期。已核验不代表已核验每一个字段。
-5. 将每条记录的 `verification.source`、`basis`、`checked` 与每个资源链接的 `provenance` 写入数据；摘要可在网页详情中展开。
+1. Review the reference repository and website, focusing on research question-based categorization, monthly navigation and search interactions.
+2. Search the arXiv API for Code World Model and user-specified titles. Expand to related terms including executable worlds, simulation, world programs and rendering.
+3. Manually screen the preceding two weeks of coding-agent and executable-world results, and supplement non-arXiv works using official GitHub repositories and project pages.
+4. Use `published: null` for official projects with unconfirmed first-release dates. GitHub repository creation can precede public release and is distinct from paper publication. Verification scope varies across fields.
+5. Record each paper's `verification.source`, `basis` and `checked` and each resource link's `provenance` in the data. Source abstracts can be expanded in the website detail view.
 
-首轮近期广义查询按提交时间返回最新 80 条，命中范围停留在 10 月 13 日左右；其更早部分由命名检索和 Code World Model 检索补充。这不是全库穷尽搜索。后续每日爬虫会报告查询结果截断，并交给维护者复核覆盖率。
+The initial broad recent-work query returned the latest 80 submissions, reaching approximately October 13. Earlier coverage was supplemented by named searches and Code World Model queries. Overall coverage was limited to the searched results. Subsequent daily discovery reports will flag truncated searches for maintainer coverage review.
 
-网页上的最近列表使用首次提交日期，避免把 arXiv ID 月份直接当成日期。尤其 CWM 的编号为 2510.02387，而元数据首次提交是 **2025-09-30**。
+The website's recent list uses the first-submission date recorded in metadata. CWM has identifier 2510.02387 and a first-submission date of **2025-09-30**.
 
-## 资源和声明的证据级别
+## Evidence levels for resources and claims
 
-- `primary_abstract`：身份、日期、作者及摘要已检查；机制标签是摘要层面的编辑判断。
-- `official_project`：核对官方项目页／README 的内容与资源指向。
-- `full_text`：阅读了全文中与分类有关的具体章节；本轮用于 BlenderGym、Code4Scene、GPUPhysBench 的任务与评价分析，不表示全文逐字审核或实验复现。
+- `primary_abstract` covers checked research identity, date, authors and abstract. Mechanism labels reflect editorial reading of the abstract.
+- `official_project` covers official project pages or README content and resource destinations.
+- `full_text` covers specific full-text sections relevant to categorization. This review used it for the task and evaluation analysis of BlenderGym, Code4Scene and GPUPhysBench. Full close reading and replication remain separate activities.
 
-参考排版修订版采用原参考目录的徽标约定：`🌟 Classic` 表示编辑选取的类别代表作；`✅ Open Source` 表示已找到代码、权重、数据或官方项目页；`❌️ Not Open Source` 表示已检查来源中暂未找到这类公开资源。它们是资源发现标签，不是许可证或复现完整性认证。“Paper / Code / Project / Data / Weights”链接仍分别显示实际资源类型；仅有论文链接不会得到 ✅。
+The historical layout adopted the reference catalog's badge convention. `🌟 Classic` identified an editorial representative work. `✅ Open Source` indicated a discovered code, weights, data or official project resource. `❌️ Not Open Source` indicated that no such public resources had been found in reviewed sources. These were resource-discovery labels with limited scope. Actual resource types continued to use Paper, Code, Project, Data and Weights links. The resource badge required a non-paper link, and license or reproducibility verification was outside its meaning.
 
-上一轮从 arXiv 元数据的 comment 字段及已核验官方仓库补充 23 个资源链接，覆盖 SolarRenderer、Matrix-Game 4.0、AgentGarten、Video2World、Code as Worlds、VideoCoCo 等。当时 31 条记录有公开资源，13 条暂未找到。本轮继续补充新基准和数据链接；最新状态以每条记录的 `resource_status` 为准。
+The preceding review added 23 resource URLs from arXiv metadata comments and checked official repositories, including SolarRenderer, Matrix-Game 4.0, AgentGarten, Video2World, Code as Worlds and VideoCoCo. At that time, 31 records had public resources and 13 had none located. This round expanded benchmark and dataset links. Latest states are recorded under each paper's `resource_status`.
 
-八篇 🌟 代表作是 Code World Model、VideoCoCo、Code2Worlds、RoboGen、Code as Worlds、MPMWorlds、GIF-MCTS 和 World Programs。它们分别代表持续代码世界、代码预演、动态模拟生成、生成式环境学习、可执行物理假设、逆物理外推、转移程序搜索和早期世界程序。此选择不表示引用量排名，也不把近期工作宣称为历史经典。
+The eight 🌟 representative works were Code World Model, VideoCoCo, Code2Worlds, RoboGen, Code as Worlds, MPMWorlds, GIF-MCTS and World Programs. They represent persistent code worlds, code previs, dynamic simulation generation, generative environment learning, executable physical hypotheses, inverse-physics extrapolation, transition-program search and early world programs respectively. The selection reflects editorial representative roles, independent of citation ranks or claims of historical classic status for recent works.
 
-## 参考
+## References
 
 - [Awesome Interactive World Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model)
-- [arXiv API 用户手册](https://info.arxiv.org/help/api/user-manual.html)
-- [StreamRender-H3 官方博客](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/)
-- [Code Video Model 官方报告](https://code-video-model.github.io/tech_report.pdf)
+- [arXiv API user manual](https://info.arxiv.org/help/api/user-manual.html)
+- [StreamRender-H3 official blog](https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/)
+- [Code Video Model official report](https://code-video-model.github.io/tech_report.pdf)
