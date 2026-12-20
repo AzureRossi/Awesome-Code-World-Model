@@ -1,39 +1,39 @@
 # Design system
 
-Awesome Code World Model 以论文清单为核心。结构与阅读密度参考 [Awesome Interactive World Model](https://easontut.github.io/Awesome-Interactive-World-Model/) 及其 [README](https://github.com/EasonTuT/Awesome-Interactive-World-Model)。研究内容保持英文，论文与分类数据保持原样。
+Awesome Code World Model centers on the research library. The structure and reading density draw on [Awesome Interactive World Model](https://easontut.github.io/Awesome-Interactive-World-Model/) and its [README](https://github.com/EasonTuT/Awesome-Interactive-World-Model/). The library uses English research content, preserves the curated taxonomy, and gives readers direct access to original evidence.
 
-## 页面结构
+## Page structure
 
-页头为浅色居中布局：顶部细导航（品牌、README、Benchmarks、Taxonomy、Contribute、GitHub），其下依次是 logo、收录说明、项目名（“Code World Model”带粉色记号笔底纹）、两行介绍、Star on GitHub 与 Read the overview 两个按钮，以及收录规模四项数字。背景使用淡点阵，宽屏两侧放置立方体、`</>`、轨道球与 `{ }` 线稿作为 logo 元素，窄于 1100px 时隐藏。
+The light, centered header presents the brand and research navigation, logo, scope statement, project name with its pink highlight, short introduction, GitHub and overview links, and collection statistics. A subdued dotted background and thin cube, code, orbital and brace illustrations frame the header on screens 1100px and wider.
 
-搜索区为浅色半透明吸顶条：居中搜索框（命令式查询、`?` 语法帮助、More filters），下方一行为 Direction 分段控件、Representative / Public code 勾选开关与 Category 下拉框；手机上这一行横向滑动。宽屏左侧为月份时间轴，右侧为连续论文列表，条目以细线分隔；列表末尾为投稿与 Star 号召。详情、对比与引用放在条目底部，避免影响连续阅读。
+The sticky search area prioritizes the command search, syntax help, research direction, category and frequently used resource filters. On smaller screens controls wrap or scroll within their own container. Active filters remain visible independently of display preferences.
 
-首页与 `papers.html` 使用同一模板。README 沿用用户指定原工程的研究图、更新区、资源标记和双栏分类目录，研究图与浏览按钮同步使用藏青、白色和亮粉。网页仍为论文清单。
+The default view is a continuous paper list with restrained separators. The configurable table uses the same filtered and sorted papers. A desktop distribution rail follows the active sort and jumps to matching rows. Dataset and benchmark views preserve their specialized row structures. The list ends with a contribution and GitHub invitation. Details, comparisons and citations are accessible from every paper.
 
-## 配色与字型
+The homepage and `papers.html` share one template. The README retains its research map, news, resource markers and two-column category navigation. The map and browsing button use the same navy, white and pink brand palette.
 
-配色采用参考图中的藏青、白色与亮粉。
+## Color and typography
 
-| 用途 | 颜色 |
+| Use | Color |
 | --- | --- |
-| 页头、主要文字 | `#0F183D` |
-| 卡片与页头文字 | `#FFFFFF` |
-| 页面浅背景 | `#F6F7FB` |
-| 分隔线 | `#DDE2EE` |
-| 辅助文字 | `#5D657C` |
-| 主按钮、强调线与代表作标记 | `#FF3D8B` |
-| 白底链接文字 | `#B31355` |
+| Main text and header accents | `#0F183D` |
+| Paper and card backgrounds | `#FFFFFF` |
+| Light surface | `#F6F7FB` |
+| Dividers | `#DDE2EE` |
+| Secondary text | `#5D657C` |
+| Primary action, accent and representative marker | `#FF3D8B` |
+| Link text on white | `#B31355` |
 
-亮粉用于强调，不大面积铺底。亮粉按钮配藏青文字；浅底链接采用深粉。藏青只用于选中态、弹窗标题栏、对比托盘与列表末尾的号召区块。全站只提供浅色主题，不再提供深色模式与主题切换。
+Pink emphasizes interaction and focus. Navy anchors selected states, modal headers, comparison and the closing invitation. Use blue-gray for category tags, green for documented public releases, amber for partial releases, purple for gated or private resources, and gray for unconfirmed or unavailable information. Every status needs a clear text label. The site has a single light theme.
 
-首页使用本地打包的 Manrope（`site/fonts/`），文档页使用系统无衬线字体；代码采用等宽字体。桌面标题 36–56px、条目标题 17.5px、摘要 14.5px；手机标题 32px、条目标题 16px。内容最大宽度 1160px，使用细边框、14px 圆角，不使用悬浮阴影。条目摘要最多显示两行，完整摘要可在详情中阅读。
+The library uses bundled Manrope fonts (`site/fonts/`), system sans-serif on document pages and monospace for commands. Desktop display titles range from 36–56px, with paper titles around 17.5px and summaries around 14.5px. Mobile display titles are 32px and paper titles 16px. The content is centered, with unobtrusive borders and rounded corners. A TL;DR preview is limited to a few lines. The original abstract and evidence remain available from paper details.
 
-## 维护边界
+## Maintenance boundaries
 
-- `templates/index.html.j2` 生成 `dist/index.html` 和 `dist/papers.html`。
-- `site/app.js` 管理查询、筛选、六种视图、详情、引用和对比。
-- `site/style.css` 定义全站配色令牌与文档页样式；`site/home.css` 定义首页清单的全部样式。
-- `site/icon.svg`、`site/banner.svg` 与 `site/browse.svg` 分别提供图标、README 研究图和浏览按钮。
-- `docs/README.template.md` 定义仓库说明结构，文献条目从 `data/` 生成。
+- `templates/index.html.j2` generates `dist/index.html` and `dist/papers.html`.
+- `site/app.js` manages shared query logic, rendering, display presets, history, detail, citation, comparison and exports.
+- `site/style.css` defines shared color tokens and document styles. `site/home.css` defines the research library layout.
+- `site/icon.svg`, `site/banner.svg` and `site/browse.svg` provide branding and the README graphics.
+- `templates/README.md.j2` defines the repository guide, with paper entries generated from `data/`.
 
-运行 `python3 scripts/build.py` 同步生成结果；文献核验日期继续使用数据中的记录，不因界面更新而改变。验收覆盖查询语法、分类筛选、链接、详情、浅色主题与 320–1440px 布局。
+Build with `python scripts/build.py --out dist`. UI updates preserve source verification dates. Acceptance covers keyboard navigation, legacy query links, display and filtering, details, light theme and 320–1440px layouts.

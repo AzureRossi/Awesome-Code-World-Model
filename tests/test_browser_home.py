@@ -1,12 +1,13 @@
 """Browser acceptance tests for the library and generated documents."""
 import json
 import os
+import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'test-results'
+OUT = Path(os.environ.get('CWM_TEST_RESULTS', tempfile.gettempdir() + '/cwm-test-results'))
 from catalog import load_catalog
 PAPERS = load_catalog(ROOT)[0]['papers']
 TAXONOMY = json.loads((ROOT / 'data/taxonomy.json').read_text(encoding='utf-8'))
@@ -382,5 +383,137 @@ def test_phase2_reading_paths_datasets_and_stars(server_url, built_site):
         page.keyboard.press('Escape')
         page.goto(server_url+'/?paper=cwm-meta')
         expect(page.locator('#detail-content .impact-badge').filter(has_text='HF Daily')).to_be_visible()
+        assert not errors,errors
+        browser.close()
+
+
+def test_v2_display_configuration_and_association_views(server_url):
+    """Field preferences, selection and query state survive independent operations."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={'width':1440,'height':1000}, accept_downloads=True)
+        context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(server_url)
+        expect(page.locator('#display-guide')).to_be_visible()
+        page.locator('#guide-skip').click()
+        expect(page.locator('#display-guide')).to_be_hidden()
+        page.locator('#search').fill('data:yes')
+        page.locator('#search').blur()
+        ids = page.locator('.paper-card').evaluate_all('rows=>rows.map(row=>row.dataset.paper)')
+        assert ids and len(ids)<len(PAPERS)
+        page.locator('.paper-card').first.locator('[data-compare]').click()
+        page.locator('#view-preset').select_option('datasets')
+        expect(page.locator('[data-view="matrix"]')).to_have_attribute('aria-pressed','true')
+        expect(page.locator('#search')).to_have_value('data:yes')
+        assert page.locator('.research-table tbody tr').evaluate_all('rows=>rows.map(row=>row.dataset.paper)') == ids
+        expect(page.locator('.research-table tbody tr').first.locator('[data-compare]')).to_have_attribute('aria-pressed','true')
+        expect(page.locator('.research-table thead th[data-field="data"]')).to_contain_text('Scale')
+        assert page.locator('.research-table thead th[data-field="scale"]').count()==0
+        page.locator('#display-open').click()
+        page.locator('#display-fields input[value="summary"]').check()
+        page.locator('#display-density').select_option('compact')
+        page.locator('#display-done').click()
+        expect(page.locator('.research-table th[data-field="summary"]')).to_be_visible()
+        assert page.locator('body').get_attribute('data-density')=='compact'
+        page.locator('#display-open').click()
+        with page.expect_download() as download:
+            page.locator('#display-export').click()
+        config=json.loads(download.value.path().read_text())
+        assert config['version']==1 and config['view']=='table' and 'summary' in config['fields']
+        assert 'query' not in config and 'data:yes' not in str(config)
+        bad={'name':'unsupported.json','mimeType':'application/json','buffer':b'{"version":99,"view":"list","fields":[]}'}
+        page.locator('#display-file').set_input_files(bad)
+        expect(page.locator('#display-status')).to_contain_text('Cannot load')
+        expect(page.locator('#display-fields input[value="summary"]')).to_be_checked()
+        good={'name':'valid.json','mimeType':'application/json','buffer':b'{"version":1,"view":"table","fields":["data","scale"],"sort":"size"}'}
+        page.locator('#display-file').set_input_files(good)
+        expect(page.locator('#display-status')).to_have_text('View loaded.')
+        page.locator('#display-done').click()
+        expect(page.locator('#search')).to_have_value('data:yes sort:dataset_count')
+        expect(page.locator('#compare-count')).to_contain_text('1 / 4 selected')
+        page.set_viewport_size({'width':320,'height':720})
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        table=page.locator('.research-table-scroll')
+        assert table.evaluate('e=>e.scrollWidth>e.clientWidth')
+        page.locator('[data-view="list"]').click()
+        expect(page.locator('.paper-card').first).to_be_visible()
+        expect(page.locator('#compare-count')).to_contain_text('1 / 4 selected')
+        page.locator('#search').fill('impossible-query-123456')
+        page.locator('#search').blur()
+        expect(page.locator('#compare-count')).to_contain_text('1 hidden')
+        page.locator('#search').fill('data:yes')
+        page.locator('#search').blur()
+        page.locator('#save-search').click()
+        shared=page.evaluate('navigator.clipboard.readText()')
+        assert 'data%3Ayes' in shared and 'sort%3Adataset_count' in shared
+        page.locator('#export-json').click()
+        with page.expect_download() as download:
+            page.locator('#export-json-confirm').click()
+        export=json.loads(download.value.path().read_text())
+        assert not 'query' in export['selection']
+        assert {r['id'] for r in export['papers']}==set(ids)
+        page.reload()
+        expect(page.locator('#display-guide')).to_be_hidden()
+        assert page.locator('.paper-card').count()==len(ids)
+        month=next(p['published'][:7] for p in PAPERS if p['published'])
+        page.goto(server_url+'/?view=list&q=sort:newest#commit-'+month)
+        expect(page.locator('#commit-'+month)).to_be_attached()
+        page.wait_for_function('window.scrollY > 0')
+        assert not errors,errors
+        locked=browser.new_context(viewport={'width':390,'height':844})
+        locked.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}})")
+        locked_page=locked.new_page()
+        locked_page.goto(server_url)
+        expect(locked_page.locator('.paper-card')).to_have_count(len(PAPERS))
+        locked_page.locator('#guide-skip').click()
+        locked_page.locator('#view-preset').select_option('mechanisms')
+        expect(locked_page.locator('.research-table tbody tr')).to_have_count(len(PAPERS))
+        assert locked_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        browser.close()
+
+
+def test_v2_matching_facts_and_evidence(server_url, built_site):
+    payload=json.loads((built_site/'catalog.js').read_text().removeprefix('window.CWM_CATALOG = ').removesuffix(';\n'))
+    first, second=payload['papers'][:2]
+    evidence={'source':'https://example.org/paper','location':'Table 2','checked':'2026-12-19'}
+    for entry in (first,second):
+        entry['models']=[{'id':'renderer','role':'renderer'}]
+        entry['tasks']=['rule_induction']
+        entry['module_coverage']={'conditioning':{'status':'partial','evidence':evidence},'classification':{'status':'partial','evidence':evidence}}
+    first['conditioning']=[{'target':'renderer','signal':'depth','role':'input','stages':['inference'],'required':True,'evidence':evidence}]
+    second['conditioning']=[{'target':'renderer','signal':'depth','role':'target','stages':['training'],'evidence':evidence}]
+    first['datasets']=[{'id':'corpus','name':'Corpus','access':'private','purpose':['training'],'releases':[
+        {'subset':'evaluation','purpose':['evaluation'],'released':True,'coverage':'partial','access':'public','evidence':evidence}]}]
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        page=browser.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        page.route('**/catalog.js',lambda route:route.fulfill(content_type='application/javascript',body='window.CWM_CATALOG = '+json.dumps(payload)+';'))
+        page.goto(server_url+'/?q=condition_signal:depth%20condition_role:input%20condition_stage:inference%20condition_required:yes')
+        expect(page.locator('.paper-card')).to_have_count(1)
+        expect(page.locator('.paper-card')).to_have_attribute('data-paper',first['id'])
+        expect(page.locator('.matched-facts')).to_contain_text('renderer · depth · input · inference · required')
+        expect(page.locator('.matched-facts a')).to_have_attribute('href',evidence['source'])
+        page.locator('.paper-card [data-detail]').click()
+        expect(page.locator('#detail-content')).to_contain_text('Condition input & targets')
+        expect(page.locator('#detail-content')).to_contain_text('Required')
+        page.keyboard.press('Escape')
+        page.goto(server_url+'/?q=dataset_purpose:training%20dataset_release_access:public')
+        expect(page.locator('.empty-state')).to_be_visible()
+        expect(page.locator('#query-status')).to_contain_text('Module review coverage')
+        page.goto(server_url+'/?q=dataset_purpose:evaluation%20dataset_release_access:public')
+        expect(page.locator('.paper-card')).to_have_count(1)
+        expect(page.locator('.matched-facts')).to_contain_text('evaluation')
+        page.locator('#view-preset').select_option('datasets')
+        expect(page.locator('.research-table tbody tr')).to_have_count(1)
+        expect(page.locator('.dataset-entry')).to_contain_text('evaluation')
+        page.locator('#search-clear').click()
+        page.locator('[data-view="tasks"]').click()
+        expect(page.locator('.category-block')).to_have_count(1)
+        expect(page.locator('.category-block')).to_contain_text('Rule induction')
         assert not errors,errors
         browser.close()

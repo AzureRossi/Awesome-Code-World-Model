@@ -151,3 +151,186 @@ test('prototype names in query input return a normal validation error', () => {
     assert.deepEqual(query.complete(text,text.length,taxonomy,papers).items,[]);
   }
 });
+
+test('display settings are versioned, bounded and independent of filters', () => {
+  const config=query.validateDisplay({version:1,view:'table',fields:['scale','data','scale'],sort:'size'});
+  assert.deepEqual(config,{version:1,view:'table',fields:['scale','data'],density:'comfortable',sort:'dataset_count'});
+  for(const bad of [
+    null,{version:2,view:'list',fields:[]},
+    {version:1,view:'table',fields:['__proto__']},
+    {version:1,view:'list',fields:'summary'},
+    {version:1,view:'list',fields:['summary'],sort:'constructor'},
+    {version:1,view:'list',fields:['summary'],density:'invalid'}
+  ]) assert.throws(()=>query.validateDisplay(bad));
+});
+
+test('shared query engine preserves old filters and handles explicit multi-value any/all', () => {
+  const matched=query.search(papers,taxonomy,'track:generate,understand code:yes');
+  assert.deepEqual(new Set(matched.map(p=>p.id)),new Set(papers.filter(p=>
+    ['generation','understanding'].includes(p.track)&&p.resources.some(r=>r.kind==='code')).map(p=>p.id)));
+  const d=taxonomy.dimensions.find(d=>d.id==='evaluation'), values=Object.keys(d.values).slice(0,2);
+  assert.deepEqual(new Set(query.search(papers,taxonomy,'dim:evaluation='+values.join('+')).map(p=>p.id)),
+    new Set(papers.filter(p=>values.every(v=>p.dimensions.evaluation.includes(v))).map(p=>p.id)));
+  assert.deepEqual(query.search(papers,taxonomy,'track:unknown'),[]);
+});
+
+test('association filters bind conditions, training, release and evaluation facts', () => {
+  const source=papers[0], reference=papers[1];
+  const mixed={
+    ...source,id:'synthetic-mixed',
+    models:[{id:'renderer',role:'renderer'},{id:'teacher',role:'teacher'}],
+    datasets:[{id:'private',name:'A',access:'private',purpose:['training'],releases:[{subset:'evaluation',applicable:true,released:true,access:'public'}]},
+      {id:'public',name:'B',access:'public',purpose:['training']}],
+    conditioning:[{target:'renderer',signal:'depth',role:'input',stages:['inference']},{target:'teacher',signal:'rgb',role:'target',stages:['training']}],
+    training:{stages:[{id:'adapt',model:'renderer',data_disclosure:'complete',methods:['step_distillation'],data:[{dataset:'private'},{dataset:'public'}]}]},
+    components:[{id:'infer',kind:'inference',release:{applicable:true,released:true,access:'public'}},{id:'train',kind:'finetuning',release:{applicable:true,released:false}}],
+    evaluations:[{suite:'World benchmark',comparisons:[{label:'Prior method (large)',reference:{arxiv:reference.arxiv}}]},
+      {suite:'Other benchmark',comparisons:[{label:'Other method'}]}]
+  };
+  const split={...mixed,id:'synthetic-split',conditioning:[
+    {target:'renderer',signal:'depth',role:'target',stages:['training']},
+    {target:'teacher',signal:'rgb',role:'input',stages:['inference']}],
+    training:{stages:[
+      {id:'a',model:'renderer',methods:['distillation'],data:[{dataset:'private'}]},
+      {id:'b',model:'teacher',methods:['distillation'],data:[{dataset:'public'}]}
+    ]},
+    components:[{id:'infer',kind:'inference',release:{applicable:true,released:false}},
+      {id:'train',kind:'finetuning',release:{applicable:true,released:true,access:'public'}}],
+    evaluations:[{suite:'World benchmark',comparisons:[{label:'Other method'}]},
+      {suite:'Other benchmark',comparisons:[{label:'Prior method (large)',reference:{arxiv:reference.arxiv}}]}]
+  };
+  const fixture=[mixed,split,reference];
+  const run=text=>query.search(fixture,taxonomy,text).map(p=>p.id);
+  for(const text of [
+    'condition_signal:depth condition_role:input condition_stage:inference',
+    'model_role:renderer condition_signal:depth condition_stage:inference training_access:mixed',
+    'training_access:mixed training_method:distillation',
+    'training_access:mixed training_method:step_distillation',
+    'component_kind:inference component_access:public',
+    'evaluation_suite:"World benchmark" comparison:"Prior method (large)"',
+    'evaluation_suite:"World benchmark" comparison:'+reference.id
+  ]) assert.deepEqual(run(text),[mixed.id],text);
+  for(const text of [
+    'condition_signal:depth model_role:teacher',
+    'condition_signal:depth condition_stage:inference model_role:teacher',
+    'training_access:public_only',
+    'dataset_access:missing dataset_purpose:training',
+    'component_kind:inference component_release:unknown',
+    'evaluation_suite:"World benchmark" comparison:nonexistent'
+  ]) assert.deepEqual(run(text),[],text);
+  const stage={data_disclosure:'complete',data:[{dataset:'private',subset:'evaluation'}]};
+  assert.equal(query.stageAccess(stage,mixed.datasets),'public_only');
+  assert.equal(query.stageAccess({...stage,data_disclosure:'partial'},mixed.datasets),undefined);
+});
+
+test('star sorting prefers official code and excludes explicitly nonofficial repositories', () => {
+  const rows=[{repository:'org/official',role:'official',stars:5},
+    {repository:'org/upstream',role:'upstream',stars:100},{repository:'org/other',role:'unknown',stars:40}];
+  assert.equal(query.starCount({github_stars:rows}),5);
+  assert.equal(query.starCount({github_star_basis:'official',github_stars:rows.slice(1)}),null);
+  assert.equal(query.starCount({github_stars:rows.slice(1)}),40);
+  assert.equal(query.starCount({github_stars:rows.slice(1,2)}),null);
+});
+
+test('release and world predicates respect subset, model, source and task boundaries', () => {
+  const base=papers[0], reference={...papers[1],doi:'10.1234/root',publication:{doi:'10.1234/version'}};
+  const evidence={source:'https://example.org',location:'Table 2',checked:'2026-12-19'};
+  const dataResource={id:'published-data',kind:'data',url:'https://example.com/data',role:'official',reachability:'reachable',checked:'2026-12-19'};
+  const codeResource={id:'published-code',kind:'code',url:'https://example.com/code',role:'official',reachability:'reachable',checked:'2026-12-19'};
+  const common={
+    ...base,resources:[...base.resources,dataResource,codeResource],
+    models:[{id:'renderer',role:'renderer'},{id:'teacher',role:'teacher'}],
+    tasks:['rule_induction'],
+    evaluations:[{task:'A task',evidence,comparisons:[{label:'Quoted baseline',reference:{doi:reference.publication.doi}}]}],
+    conditioning:[{target:'renderer',signal:'depth',role:'input',stages:['inference'],required:true}]
+  };
+  const good={...common,id:'synthetic-good',datasets:[
+    {id:'corpus',name:'Corpus',purpose:['training'],access:'private',releases:[
+      {subset:'training prepared',purpose:['training'],released:true,access:'public',coverage:'partial',resource:dataResource.id}
+    ]}
+  ],components:[{id:'infer',model:'renderer',kind:'inference',release:{released:true,access:'public',resource:codeResource.id}}],
+  worlds:[{id:'world',dynamics:['script'],interaction:['closed_loop']}]};
+  const bad={...common,id:'synthetic-bad',datasets:[
+    {id:'corpus',name:'Corpus',purpose:['training'],access:'private',releases:[
+      {subset:'evaluation',purpose:['evaluation'],released:true,access:'public',coverage:'partial',resource:dataResource.id},
+      {subset:'training prepared',purpose:['training'],released:false}
+    ]}
+  ],components:[{id:'infer',model:'teacher',kind:'inference',release:{released:true,access:'public',resource:codeResource.id}}],
+  conditioning:[{target:'renderer',signal:'depth',role:'input',stages:['inference']}],
+  worlds:[{id:'world1',dynamics:['script'],interaction:['offline']},{id:'world2',dynamics:['learned'],interaction:['closed_loop']}]};
+  const fixture=[good,bad,reference];
+  const run=text=>query.search(fixture,taxonomy,text).map(p=>p.id);
+  for (const text of [
+    'dataset_purpose:training dataset_release_access:public dataset_release_coverage:partial',
+    'dataset_purpose:training dataset_download:public component_kind:inference component_download:public',
+    'model_role:renderer component_kind:inference component_access:public',
+    'condition_signal:depth condition_required:yes',
+    'world_dynamics:script world_interaction:closed_loop'
+  ]) assert.deepEqual(run(text),[good.id],text);
+  assert.deepEqual(run('condition_signal:depth condition_required:no'),[]);
+  assert.deepEqual(run('condition_signal:depth condition_required:unknown'),[]);
+  assert.deepEqual(run('evaluation_suite:test comparison:'+reference.id),[]);
+  assert.deepEqual(new Set(run('comparison:10.1234/root')),new Set([good.id,bad.id]));
+  assert.deepEqual(new Set(run('comparison:https://doi.org/10.1234/version')),new Set([good.id,bad.id]));
+  assert.deepEqual(new Set(run('task:rule_induction')),new Set([good.id,bad.id]));
+  assert.equal(query.datasetRows(good).filter(d=>d.url===dataResource.url).length,0);
+  assert.equal(query.datasetRows(good).filter(d=>d.id==='corpus').length,1);
+  const unknown={...good,resources:good.resources.map(r=>r.id===dataResource.id?{...r,reachability:'unknown'}:r)};
+  assert.deepEqual(query.search([unknown],taxonomy,'dataset_download:public'),[]);
+});
+
+test('known work IDs require comparison reference identity, with explicit label lookup', () => {
+  const target={...papers[0],id:'solarrenderer',arxiv:'2610.28630'};
+  const nameOnly={...papers[1],id:'name-only',evaluations:[{comparisons:[{label:'SolarRenderer'}]}]};
+  const referenced={...papers[2],id:'referenced',evaluations:[{comparisons:[{label:'SolarRenderer (base)',reference:{arxiv:target.arxiv}}]}]};
+  const fixture=[target,nameOnly,referenced];
+  const run=text=>query.search(fixture,taxonomy,text).map(p=>p.id);
+  assert.deepEqual(run('comparison:solarrenderer'),['referenced']);
+  assert.deepEqual(run('comparison:2610.28630'),['referenced']);
+  assert.deepEqual(run('comparison:label:SolarRenderer'),['name-only']);
+  assert.deepEqual(run('comparison:"label:SolarRenderer (base)"'),['referenced']);
+});
+
+test('legacy public data combined with structured dataset filters shares one dataset across views', () => {
+  const base=papers[0];
+  const split={...base,id:'split-usage',datasets:[
+    {id:'eval',name:'Evaluation public',access:'public',purpose:['evaluation']},
+    {id:'training',name:'Training private',access:'private',purpose:['training']}
+  ]};
+  const combined={...base,id:'public-training',datasets:[
+    {id:'training',name:'Training public',access:'public',purpose:['training']}
+  ]};
+  const fixture=[split,combined];
+  const command='public_data:yes dataset_purpose:training';
+  for(const view of ['list','table','datasets']) assert.deepEqual(query.search(fixture,taxonomy,command,{view}).map(p=>p.id),[combined.id]);
+  assert.equal(query.search(fixture,taxonomy,'public_data:yes').length,2);
+});
+
+test('training filters use the access of the actual referenced subset', () => {
+  const base=papers[0];
+  const paper={...base,id:'subset-use',models:[{id:'renderer',role:'renderer'}],datasets:[
+    {id:'private',name:'Parent',access:'private',purpose:['training'],releases:[
+      {subset:'Training subset',purpose:['training'],released:true,access:'public'}
+    ]}
+  ],training:{stages:[{id:'adapt',model:'renderer',methods:['distillation'],data:[{dataset:'private',subset:'Training subset'}]}]}};
+  assert.deepEqual(query.search([paper],taxonomy,'training_method:distillation dataset_access:private'),[]);
+  assert.deepEqual(query.search([paper],taxonomy,'training_method:distillation dataset_access:public').map(p=>p.id),[paper.id]);
+  assert.deepEqual(query.search([paper],taxonomy,'training_method:distillation dataset_access:public',{view:'datasets'}).map(p=>p.id),[paper.id]);
+});
+
+test('legacy explicit newest overrides curated path order', () => {
+  const readingPath=taxonomy.reading_paths.find(path=>path.papers.length>1);
+  const explicit=query.fromParams(new URLSearchParams({path:readingPath.id,sort:'newest'}),taxonomy,papers);
+  assert.equal(explicit,'sort:newest');
+  const records=query.search(papers,taxonomy,explicit,{path:readingPath.id});
+  assert.deepEqual(records.map(p=>p.id),query.sortPapers(papers.filter(p=>readingPath.papers.includes(p.id)),'newest').map(p=>p.id));
+  assert.deepEqual(query.search(papers,taxonomy,'',{path:readingPath.id}).map(p=>p.id),readingPath.papers);
+});
+
+test('component download may use compatible directly referenced resource, with documented reachability', () => {
+  const base=papers[0];
+  const paper={...base,resources:[{id:'repo',kind:'code',role:'official',reachability:'reachable',checked:'2026-12-19'}],
+    components:[{id:'inference',kind:'inference',resource:'repo',release:{released:true,access:'public'}}]};
+  assert.equal(query.search([paper],taxonomy,'component_kind:inference component_download:public').length,1);
+  assert.equal(query.search([{...paper,resources:[{...paper.resources[0],kind:'project'}]}],taxonomy,'component_kind:inference component_download:public').length,0);
+});
