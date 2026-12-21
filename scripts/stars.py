@@ -11,10 +11,11 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from identifiers import preferred_identifier
+
 GITHUB_API = 'https://api.github.com/graphql'
 HF_API = 'https://huggingface.co/api/papers/'
 HF_PAPERS = 'https://huggingface.co/papers/'
-CACHE_VERSION = 1
 
 
 def checked_at():
@@ -41,7 +42,7 @@ def repository_id(url):
 def repository_roles(paper):
     """Official implementation ownership requires explicit source-record evidence."""
     roles = {}
-    for resource in paper['resources']:
+    for resource in paper.get('resources', []):
         repo = repository_id(resource['url'])
         if repo is None:
             continue
@@ -49,9 +50,6 @@ def repository_roles(paper):
         if role == 'official' and resource.get('kind') != 'code':
             role = 'unknown'
         roles.setdefault(repo, set()).add(role)
-    for dataset in paper.get('datasets', []):
-        if dataset.get('url') and (repo := repository_id(dataset['url'])):
-            roles.setdefault(repo, set()).add('unknown')
     result = {}
     for repo, values in roles.items():
         known = values & {'official', 'third_party', 'upstream'}
@@ -118,12 +116,11 @@ def hf_ids(papers):
     """Use stable paper identifiers, checking explicit HF links and recent IDs first."""
     result, priority = set(), set()
     for paper in papers:
-        aid = paper.get('arxiv')
+        aid = preferred_identifier(paper, 'arxiv')
         if not aid or not re.fullmatch(r'\d{4}\.\d{4,5}', aid):
             continue
         result.add(aid)
         links = [resource['url'] for resource in paper.get('resources', [])]
-        links.extend(badge['url'] for badge in paper.get('publication', {}).get('badges', []))
         if any(url.rstrip('/') == HF_PAPERS + aid for url in links):
             priority.add(aid)
     return sorted(priority, reverse=True) + sorted(result - priority, reverse=True)
@@ -178,7 +175,7 @@ def load_cache(path):
         data = json.loads(Path(path).read_text())
     except (OSError, ValueError):
         return {}, {}
-    if not isinstance(data, dict) or data.get('version') != CACHE_VERSION:
+    if not isinstance(data, dict) :
         return {}, {}
     github, hf = {}, {}
     raw = data.get('github', {})
@@ -210,7 +207,7 @@ def save_cache(path, github, hf):
     tmp = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        data = {'version': CACHE_VERSION, 'github': {'/'.join(repo): row for repo, row in github.items()}, 'hf': hf}
+        data = {'github': {'/'.join(repo): row for repo, row in github.items()}, 'hf': hf}
         with tempfile.NamedTemporaryFile(mode='w', prefix=path.name + '.', suffix='.tmp', dir=path.parent, delete=False) as file:
             tmp = Path(file.name)
             json.dump(data, file, ensure_ascii=False, sort_keys=True, indent=2)
@@ -251,8 +248,9 @@ def enrich_stars(catalog, token, cache_path=None, include_hf=False):
             result['github_star_basis'] = 'associated'
         if matches:
             result['github_stars'] = sorted(matches, key=lambda r: (-r['stars'], r['repository']))
-        if include_hf and paper.get('arxiv') in upvotes:
-            result['hf_upvotes'] = upvotes[paper['arxiv']]
+        aid = preferred_identifier(paper, 'arxiv')
+        if include_hf and aid in upvotes:
+            result['hf_upvotes'] = upvotes[aid]
         papers.append(result)
     signals = {
         'github': {'eligible_repositories': len(active), 'snapshots': len(counts)},

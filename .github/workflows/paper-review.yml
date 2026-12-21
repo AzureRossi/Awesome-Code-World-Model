@@ -1,0 +1,219 @@
+name: Automated paper review
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, closed]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+      issue_draft:
+        description: Automatic request from the trusted issue draft workflow
+        type: boolean
+        default: false
+permissions: {}
+# Ordinary comments must not cancel an ongoing paper review.
+concurrency:
+  group: paper-review-${{ (github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/review' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))) && (github.event.pull_request.number || github.event.issue.number || inputs.pr) || github.run_id }}
+  cancel-in-progress: false
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+  TRIGGER: ${{ github.event_name == 'workflow_dispatch' && inputs.issue_draft && 'issue-draft' || github.event_name }}
+  ACTOR: ${{ github.actor }}
+  PAPER_REVIEW_MAINTAINERS: ${{ vars.PAPER_REVIEW_MAINTAINERS }}
+jobs:
+  pending:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event.action != 'closed' &&
+      (github.event_name != 'issue_comment' ||
+      (github.event.issue.pull_request && github.event.comment.body == '/review' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      changed: ${{ steps.mark.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-agent.txt
+      - name: Mark current paper review pending
+        id: mark
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          args=()
+          if [ "$TRIGGER" = issue_comment ] || [ "$TRIGGER" = workflow_dispatch ]; then args+=(--force); fi
+          python scripts/pr_review.py mark-pending --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --trigger "$TRIGGER" --actor "$ACTOR" "${args[@]}"
+  research:
+    needs: pending
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-agent.txt
+      # This workflow always runs in main's trust scope. Review code further
+      # checks fingerprints, age, file shape, and JSON schema before a cache hit.
+      - name: Restore trusted review cache
+        id: cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/cwm-review-cache
+          key: cwm-trusted-paper-review-${{ env.PR_NUMBER }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cwm-trusted-paper-review-${{ env.PR_NUMBER }}-
+      - name: Validate and independently review source evidence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_LLM_API_KEY: ${{ secrets.REVIEW_LLM_API_KEY }}
+          REVIEW_LLM_BASE_URL: ${{ vars.REVIEW_LLM_BASE_URL }}
+          REVIEW_LLM_MODEL: ${{ vars.REVIEW_LLM_MODEL }}
+          AUTO_REVIEW_ENABLED: ${{ vars.AUTO_REVIEW_ENABLED }}
+          REVIEW_MAX_PAPERS: ${{ vars.REVIEW_MAX_PAPERS }}
+          REVIEW_MAX_TOOL_CALLS: ${{ vars.REVIEW_MAX_TOOL_CALLS }}
+          REVIEW_TIMEOUT_SECONDS: ${{ vars.REVIEW_TIMEOUT_SECONDS }}
+        run: |
+          args=()
+          if [ "$TRIGGER" = issue_comment ] || [ "$TRIGGER" = workflow_dispatch ]; then args+=(--force); fi
+          python scripts/pr_review.py review --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --trigger "$TRIGGER" --actor "$ACTOR" "${args[@]}" --output "$RUNNER_TEMP/review.json" --cache-dir "$RUNNER_TEMP/cwm-review-cache"
+      - name: Save trusted review cache
+        if: always() && !cancelled() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/cwm-review-cache
+          key: cwm-trusted-paper-review-${{ env.PR_NUMBER }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload structured findings
+        if: always() && !cancelled()
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: paper-review-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review.json
+          if-no-files-found: ignore
+          retention-days: 1
+  publish:
+    needs: [pending, research]
+    if: always() && !cancelled() && needs.pending.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      changed: ${{ steps.publish.outputs.changed == 'true' || steps.failure.outputs.changed == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-agent.txt
+      - name: Download review artifact from this trusted workflow run
+        id: download
+        if: needs.research.outputs.artifact_id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.research.outputs.artifact_id }}
+          path: ${{ runner.temp }}/cwm-reviewed
+          merge-multiple: true
+      - name: Validate and publish current findings
+        id: publish
+        if: steps.download.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/pr_review.py publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --input "$RUNNER_TEMP/cwm-reviewed/review.json" --proof "$RUNNER_TEMP/review-proof.json"
+      - name: Mark interrupted or failed research incomplete
+        id: failure
+        if: always() && !cancelled() && steps.publish.outcome != 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/pr_review.py publish-failure --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --proof "$RUNNER_TEMP/review-proof.json"
+      - name: Retain publication proof for independent approval checking
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: paper-review-proof-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review-proof.json
+          if-no-files-found: ignore
+          retention-days: 14
+  reconcile:
+    needs: pending
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'pull_request_target' &&
+      contains(fromJSON('["synchronize","closed"]'), github.event.action)) ||
+      needs.pending.outputs.changed == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      actions: read
+    concurrency:
+      group: paper-promotion-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Reconcile stale promotion PRs after original revision or pending summary changes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/promote_papers.py reconcile --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER"
+  reconcile-summary:
+    needs: publish
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.publish.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      actions: read
+    concurrency:
+      group: paper-promotion-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Reconcile stale promotion PRs after the review summary was replaced
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/promote_papers.py reconcile --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER"

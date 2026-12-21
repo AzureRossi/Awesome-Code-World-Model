@@ -1,59 +1,61 @@
-arxiv: '2612.15487'
-title: 'AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim'
-authors:
-- Congrong Xu
-- Siyuan Bian
-- Jun Gao
-published: '2026-12-09'
-updated: '2026-12-09'
-abstract: 'Frontier coding agents such as GPT-6 Astra can now write a whole room as a Blender program, which makes them a promising route to real-to-sim (Real2Sim) reconstruction from a photo or a video. These agents work in a feedback-refinement loop: they render the scene, compare it with the input and edit the scene program. We systematically study this loop and find a problem in each of its two parts. In feedback, the agent struggles to locate errors: it does not know which objects and frames to inspect, and can overlook small misalignments. In refinement, it predicts numerical values, such as object poses and light powers, by trial and error, which is slow and imprecise. Both, however, are well-studied problems in 3D vision. We present AHa-3D, a harness that brings 3D vision into the agentic loop as tools and leaves the judgments to the agent. For feedback, we leverage 3D-based priority queues and frame proposals to tell the agent what to inspect and from which frames, and X-Ray overlays
-  the depth difference and the object''s edges on the input, so that even a few-pixel offset becomes visible. For refinement, numerical solvers fit object poses and light powers, and the agent accepts or rejects each fit. AHa-3D lowers the Chamfer Distance of the best prior method on HARMONY300 by 20% and its photometric loss by half, outperforms all the baselines on two video benchmarks, and builds complete rooms from in-the-wild RGB videos. The project page is at https://kevinxu02.github.io/real2sim-indoor-site/aha3d/.'
 id: aha-3d
+title: 'AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim'
 short_title: AHa-3D
-category: u_inverse
-cross_categories: []
+authors: [Congrong Xu, Siyuan Bian, Jun Gao]
+
+publications:
+  - type: preprint
+    date: '2026-12-09'
+    updated: '2026-12-09'
+    arxiv: '2612.15487'
+published: '2026-12-09'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Augments an agent that writes Blender scenes with 3D evidence and numerical refinement tools. Priority
+  queues, proposed frames and depth/edge overlays localize errors; solvers fit poses and light parameters
+  under agent review.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - hypothesis
-  representation:
-  - scene_program
-  dynamics:
-  - none
-  feedback:
-  - visual
-  - trajectory
-  interaction:
-  - editable
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - general
-summary: Augments an agent that writes Blender scenes with 3D evidence and numerical refinement tools. Priority queues, proposed frames and depth/edge overlays localize errors; solvers fit poses and light parameters under agent review.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, hypothesis]
+  representation: [scene_program]
+  dynamics: [none]
+  feedback: [visual, trajectory]
+  interaction: [editable, offline]
+  evaluation: [visual]
+  domain: [general]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.15487
-  provenance: https://arxiv.org/abs/2612.15487
-- kind: project
-  url: https://kevinxu02.github.io/real2sim-indoor-site/aha3d/
-  provenance: https://arxiv.org/abs/2612.15487
+  - id: project
+    kind: project
+    url: https://kevinxu02.github.io/real2sim-indoor-site/aha3d/
+    provenance: https://arxiv.org/abs/2612.15487
+resources_checked: '2026-12-19'
+resources_note: >-
+  Author project page linked from arXiv was reachable. A separate implementation or dataset release was
+  not confirmed.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-19'
   source: https://arxiv.org/abs/2612.15487
 added: '2026-12-19'
-classic: false
-classic_note: ''
-collections:
-- d_harnesses
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-19'
-resources_note: Author project page linked from arXiv was reachable. A separate implementation or dataset release was not confirmed.
-performance_note: ''
+
+abstract: >-
+  Frontier coding agents such as GPT-6 Astra can now write a whole room as a Blender program, which makes
+  them a promising route to real-to-sim (Real2Sim) reconstruction from a photo or a video. These agents
+  work in a feedback-refinement loop: they render the scene, compare it with the input and edit the scene
+  program. We systematically study this loop and find a problem in each of its two parts. In feedback,
+  the agent struggles to locate errors: it does not know which objects and frames to inspect, and can
+  overlook small misalignments. In refinement, it predicts numerical values, such as object poses and
+  light powers, by trial and error, which is slow and imprecise. Both, however, are well-studied problems
+  in 3D vision. We present AHa-3D, a harness that brings 3D vision into the agentic loop as tools and
+  leaves the judgments to the agent. For feedback, we leverage 3D-based priority queues and frame proposals
+  to tell the agent what to inspect and from which frames, and X-Ray overlays the depth difference and
+  the object's edges on the input, so that even a few-pixel offset becomes visible. For refinement, numerical
+  solvers fit object poses and light powers, and the agent accepts or rejects each fit. AHa-3D lowers
+  the Chamfer Distance of the best prior method on HARMONY300 by 20% and its photometric loss by half,
+  outperforms all the baselines on two video benchmarks, and builds complete rooms from in-the-wild RGB
+  videos. The project page is at https://kevinxu02.github.io/real2sim-indoor-site/aha3d/.

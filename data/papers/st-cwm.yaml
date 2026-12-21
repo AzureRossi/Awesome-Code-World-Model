@@ -1,67 +1,72 @@
-arxiv: '2612.10326'
-title: 'From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model'
-authors:
-- Zezhi Liu
-- Hongjin Chen
-- Jingwen Sun
-- Shaojie Ren
-- Peiyan Tu
-- Chen Gao
-- Xin Jin
-- Zhibo Chen
-published: '2026-12-07'
-updated: '2026-12-07'
-abstract: Robots must satisfy coupled spatial and temporal requirements as they navigate indoor spaces and manipulate objects. Code world models render simulated robot actions into realistic videos for policy learning and evaluation, yet a physically valid trajectory can still produce a misleading demonstration if rendering alters the event that called for an action. We introduce the Spatiotemporal Code World Model (ST-CWM), which uses one bounded task specification to select robot controls, condition video generation, and audit the finished video. ST-CWM binds predicates to scene entities, checks temporal clauses during control search, records event clocks during execution, and clamps unoccluded space-time latent cells inside a frozen video generator. On two navigation layouts, parsing instructions into bounded specifications and solving satisfied all five signal histories on 23/24 tasks versus 13/24 for direct selection (11/12 versus 1/12 on late windows). Across 24 kitchen pot poses sharing
-  identical endpoints, fitted planning solved 21/24 single-visit and 23/24 double-visit tasks (44 total), while only 5/24 double-visit tasks succeeded on held-out replay due to re-grasp drift. Rendering the 44 solved plans into 88 paired 664-frame videos showed zero net gain from activity-timed text over heat-state text on persistent stove glow (27/44 each). Clamping visible surface latents raised joint signal-and-response fidelity from 10/24 to 19/24 and on-time coil cooling from 19/24 with matched event text alone to 24/24. Across twelve paired seeds, shifting the requested cooling time by one second delayed visible cooling by 22 to 26 frames against a 24-frame target, with a mean absolute error of 1.33 frames.
 id: st-cwm
+title: >-
+  From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model
 short_title: ST-CWM
-category: g_hybrid
-summary: Uses one bounded spatiotemporal task specification to search robot controls in simulation, condition a frozen video generator by clamping visible latent cells, and audit the finished video against the same rule.
+authors:
+  - Zezhi Liu
+  - Hongjin Chen
+  - Jingwen Sun
+  - Shaojie Ren
+  - Peiyan Tu
+  - Chen Gao
+  - Xin Jin
+  - Zhibo Chen
+
+publications:
+  - type: preprint
+    date: '2026-12-07'
+    updated: '2026-12-07'
+    arxiv: '2612.10326'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Uses one bounded spatiotemporal task specification to search robot controls in simulation, condition
+  a frozen video generator by clamping visible latent cells, and audit the finished video against the
+  same rule.
+
 scope: core
 dimensions:
-  code_role:
-  - transition
-  - verifier
-  - proxy
-  representation:
-  - state_program
-  - video_latents
-  dynamics:
-  - hybrid
-  feedback:
-  - task
-  - visual
-  interaction:
-  - editable
-  evaluation:
-  - functional
-  - visual
-  domain:
-  - embodied
-  - video
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [transition, verifier, proxy]
+  representation: [state_program, video_latents]
+  dynamics: [hybrid]
+  feedback: [task, visual]
+  interaction: [editable]
+  evaluation: [functional, visual]
+  domain: [embodied, video]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.10326
-  provenance: https://arxiv.org/abs/2612.10326
-- kind: code
-  url: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
-  provenance: https://arxiv.org/html/2612.10326v1
+  - id: code
+    kind: code
+    url: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+    provenance: https://arxiv.org/html/2612.10326v1
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official repository linked from the arXiv HTML; it contains the st_cwm package, examples and scripts.
+  No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.10326
-cross_categories:
-- u_verification
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official repository linked from the arXiv HTML; it contains the st_cwm package, examples and scripts. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Robots must satisfy coupled spatial and temporal requirements as they navigate indoor spaces and manipulate
+  objects. Code world models render simulated robot actions into realistic videos for policy learning
+  and evaluation, yet a physically valid trajectory can still produce a misleading demonstration if rendering
+  alters the event that called for an action. We introduce the Spatiotemporal Code World Model (ST-CWM),
+  which uses one bounded task specification to select robot controls, condition video generation, and
+  audit the finished video. ST-CWM binds predicates to scene entities, checks temporal clauses during
+  control search, records event clocks during execution, and clamps unoccluded space-time latent cells
+  inside a frozen video generator. On two navigation layouts, parsing instructions into bounded specifications
+  and solving satisfied all five signal histories on 23/24 tasks versus 13/24 for direct selection (11/12
+  versus 1/12 on late windows). Across 24 kitchen pot poses sharing identical endpoints, fitted planning
+  solved 21/24 single-visit and 23/24 double-visit tasks (44 total), while only 5/24 double-visit tasks
+  succeeded on held-out replay due to re-grasp drift. Rendering the 44 solved plans into 88 paired 664-frame
+  videos showed zero net gain from activity-timed text over heat-state text on persistent stove glow (27/44
+  each). Clamping visible surface latents raised joint signal-and-response fidelity from 10/24 to 19/24
+  and on-time coil cooling from 19/24 with matched event text alone to 24/24. Across twelve paired seeds,
+  shifting the requested cooling time by one second delayed visible cooling by 22 to 26 frames against
+  a 24-frame target, with a mean absolute error of 1.33 frames.

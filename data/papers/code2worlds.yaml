@@ -1,70 +1,69 @@
-arxiv: '2602.11757'
-title: 'Code2Worlds: Empowering Coding LLMs for 4D World Generation'
-authors:
-- Yi Zhang
-- Yunshuang Wang
-- Zeyu Zhang
-- Hao Tang
-published: '2026-02-12'
-updated: '2026-02-12'
-abstract: 'Achieving spatial intelligence requires moving beyond visual plausibility to build world simulators grounded in physical laws. While coding LLMs have advanced static 3D scene generation, extending this paradigm to 4D dynamics remains a critical frontier. This task presents two fundamental challenges: multi-scale context entanglement, where monolithic generation fails to balance local object structures with global environmental layouts; and a semantic-physical execution gap, where open-loop code generation leads to physical hallucinations lacking dynamic fidelity. We introduce Code2Worlds, a framework that formulates 4D generation as language-to-simulation code generation. First, we propose a dual-stream architecture that disentangles retrieval-augmented object generation from hierarchical environmental orchestration. Second, to ensure dynamic fidelity, we establish a physics-aware closed-loop mechanism in which a PostProcess Agent scripts dynamics, coupled with a VLM-Motion Critic
-  that performs self-reflection to iteratively refine simulation code. Evaluations on the Code4D benchmark show Code2Worlds outperforms baselines with a 41% SGS gain and 49% higher Richness, while uniquely generating physics-aware dynamics absent in prior static methods. Code: https://github.com/AIGeeksGroup/Code2Worlds. Website: https://aigeeksgroup.github.io/Code2Worlds.'
 id: code2worlds
+title: 'Code2Worlds: Empowering Coding LLMs for 4D World Generation'
 short_title: Code2Worlds
-category: g_simulation
+authors: [Yi Zhang, Yunshuang Wang, Zeyu Zhang, Hao Tang]
+
+publications:
+  - type: preprint
+    date: '2026-02-12'
+    updated: '2026-02-12'
+    arxiv: '2602.11757'
+published: '2026-02-12'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Dual-stream scene construction and a motion critic extend language-to-code from static scenes to scripted
+  4D dynamics; simulator readiness is a separate question.
+
 scope: foundation
 dimensions:
-  code_role:
-  - scene
-  - solver
-  representation:
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - visual
-  interaction:
-  - editable
-  - offline
-  evaluation:
-  - visual
-  - physical
-  domain:
-  - general
-  - physical
-summary: Dual-stream scene construction and a motion critic extend language-to-code from static scenes to scripted 4D dynamics; simulator readiness is a separate question.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, solver]
+  representation: [scene_program]
+  dynamics: [script]
+  feedback: [visual]
+  interaction: [editable, offline]
+  evaluation: [visual, physical]
+  domain: [general, physical]
+
+benchmarks:
+  - id: benchmark-code4d
+    name: Code4D
+    input: Text descriptions of 4D worlds
+    artifact: Generated scene code with scripted dynamics
+    checks: Scene generation quality, richness and dynamic fidelity
+    caveat: >-
+      Visual motion critique is not equivalent to simulator-enforced contact physics.
+    source: https://arxiv.org/abs/2602.11757
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2602.11757
-  provenance: https://arxiv.org/abs/2602.11757
-- kind: code
-  url: https://github.com/AIGeeksGroup/Code2Worlds
-  provenance: https://arxiv.org/abs/2602.11757
-- kind: project
-  url: https://aigeeksgroup.github.io/Code2Worlds
-  provenance: https://arxiv.org/abs/2602.11757
+  - id: code
+    kind: code
+    url: https://github.com/AIGeeksGroup/Code2Worlds
+    provenance: https://arxiv.org/abs/2602.11757
+  - id: project
+    kind: project
+    url: https://aigeeksgroup.github.io/Code2Worlds
+    provenance: https://arxiv.org/abs/2602.11757
+resources_checked: '2026-10-21'
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-10-21'
   source: https://arxiv.org/abs/2602.11757
-cross_categories: []
 added: '2026-10-21'
-classic: true
-classic_note: Language-to-code generation of dynamic 4D worlds
-collections:
-- b_creation
-benchmarks:
-- name: Code4D
-  input: Text descriptions of 4D worlds
-  artifact: Generated scene code with scripted dynamics
-  checks: Scene generation quality, richness and dynamic fidelity
-  caveat: Visual motion critique is not equivalent to simulator-enforced contact physics.
-  source: https://arxiv.org/abs/2602.11757
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-performance_note: ''
+
+abstract: >-
+  Achieving spatial intelligence requires moving beyond visual plausibility to build world simulators
+  grounded in physical laws. While coding LLMs have advanced static 3D scene generation, extending this
+  paradigm to 4D dynamics remains a critical frontier. This task presents two fundamental challenges:
+  multi-scale context entanglement, where monolithic generation fails to balance local object structures
+  with global environmental layouts; and a semantic-physical execution gap, where open-loop code generation
+  leads to physical hallucinations lacking dynamic fidelity. We introduce Code2Worlds, a framework that
+  formulates 4D generation as language-to-simulation code generation. First, we propose a dual-stream
+  architecture that disentangles retrieval-augmented object generation from hierarchical environmental
+  orchestration. Second, to ensure dynamic fidelity, we establish a physics-aware closed-loop mechanism
+  in which a PostProcess Agent scripts dynamics, coupled with a VLM-Motion Critic that performs self-reflection
+  to iteratively refine simulation code. Evaluations on the Code4D benchmark show Code2Worlds outperforms
+  baselines with a 41% SGS gain and 49% higher Richness, while uniquely generating physics-aware dynamics
+  absent in prior static methods. Code: https://github.com/AIGeeksGroup/Code2Worlds. Website: https://aigeeksgroup.github.io/Code2Worlds.

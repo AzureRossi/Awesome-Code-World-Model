@@ -1,77 +1,96 @@
-arxiv: '2611.36927'
-title: 'CodingVBench: Rethinking Video Quality Evaluation Beyond Generative Models'
-authors:
-- Yuxia Zhu
-- Junhan Zhu
-- Shiying Zhang
-- Xinglong Xu
-- Linzhuang Sun
-- Hao Liang
-- Caijun Jia
-- Qifeng Cai
-- Jincen Luo
-- Alden Cai
-- Asher Qin
-- Wentao Zhang
-- Cheng Tan
-published: '2026-11-27'
-updated: '2026-12-01'
-abstract: 'Video generation benchmarks such as VBench assess visual quality and prompt adherence using metrics validated against human judgments on pixel-generated clips. Coding agents now answer the same prompts through executable scene programs. Yet action scores can reverse visible completion: a code-rendered baby wakes and stretches but scores zero, while a pixel-generated baby stays asleep but scores one. Recognition-based semantic scores can accept familiar content without verifying the requested event. We introduce CodingVBench, a benchmark for testing video evaluators across both production routes. It contains 360 matched code-rendered and MiniMax-H3 videos labeled by three annotators for task completion and visual preference, and 60 controlled pairs in which an edit to a verified scene program either removes a required behavior or only shifts the hue. Native modules often give an edited video the same score as its original, accept videos that lack the requested event, and rank aesthetics
-  against human preference. Two eight-frame VLM judges outperform them in agreement with human completion, reaching 92.7% and 93.9% against 71.6%, and the primary judge ranks every behavioral violation below its original. Cross-route comparison therefore needs task completion, visual quality, and scoring coverage reported separately, and we will release the videos, labels, controlled pairs, and evaluation code.'
 id: codingvbench
+title: >-
+  CodingVBench: Rethinking Video Quality Evaluation Beyond Generative Models
 short_title: CodingVBench
-category: u_verification
-summary: Tests whether video evaluators judge code-rendered and pixel-generated videos fairly, using human-labeled matched pairs and program edits that remove a required behavior or only shift hue; it evaluates scorers, not generators.
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - verifier
-  representation:
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - none
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  - functional
-  domain:
-  - video
-type: preprint
+authors:
+  - Yuxia Zhu
+  - Junhan Zhu
+  - Shiying Zhang
+  - Xinglong Xu
+  - Linzhuang Sun
+  - Hao Liang
+  - Caijun Jia
+  - Qifeng Cai
+  - Jincen Luo
+  - Alden Cai
+  - Asher Qin
+  - Wentao Zhang
+  - Cheng Tan
+
+publications:
+  - type: preprint
+    date: '2026-11-27'
+    updated: '2026-12-01'
+    arxiv: '2611.36927'
+published: '2026-11-27'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Tests whether video evaluators judge code-rendered and pixel-generated videos fairly, using human-labeled
+  matched pairs and program edits that remove a required behavior or only shift hue; it evaluates scorers,
+  not generators.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, verifier]
+  representation: [scene_program]
+  dynamics: [script]
+  feedback: [none]
+  interaction: [offline]
+  evaluation: [visual, functional]
+  domain: [video]
+
+benchmarks:
+  - id: benchmark-codingvbench
+    name: CodingVBench
+    input: >-
+      360 matched code-rendered and MiniMax-H3 videos with three-annotator labels, plus 60 controlled
+      program-edit pairs
+    artifact: Evaluator scores for code-rendered and pixel-generated videos
+    checks: >-
+      Agreement with human task-completion and preference labels; sensitivity to behavior-removing versus
+      hue-only edits
+    caveat: >-
+      Evaluates video scorers rather than generators; videos, labels and evaluation code are promised
+      but not yet released.
+    source: https://arxiv.org/abs/2611.36927
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.36927
-  provenance: https://arxiv.org/abs/2611.36927
-- kind: project
-  url: https://openraiser.github.io/CodingVBench
-  provenance: https://arxiv.org/html/2611.36927v1
-- kind: project
-  url: https://github.com/OpenRaiser/CodingVBench
-  provenance: https://arxiv.org/html/2611.36927v1
+  - id: project
+    kind: project
+    url: https://openraiser.github.io/CodingVBench
+    provenance: https://arxiv.org/html/2611.36927v1
+  - id: project-2
+    kind: project
+    url: https://github.com/OpenRaiser/CodingVBench
+    provenance: https://arxiv.org/html/2611.36927v1
+resources_checked: '2026-12-08'
+resources_note: >-
+  Project page and repository linked from the arXiv HTML; the repository currently holds only README,
+  license and preview docs. No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.36927
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_video
-benchmarks:
-- name: CodingVBench
-  input: 360 matched code-rendered and MiniMax-H3 videos with three-annotator labels, plus 60 controlled program-edit pairs
-  artifact: Evaluator scores for code-rendered and pixel-generated videos
-  checks: Agreement with human task-completion and preference labels; sensitivity to behavior-removing versus hue-only edits
-  caveat: Evaluates video scorers rather than generators; videos, labels and evaluation code are promised but not yet released.
-  source: https://arxiv.org/abs/2611.36927
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Project page and repository linked from the arXiv HTML; the repository currently holds only README, license and preview docs. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Video generation benchmarks such as VBench assess visual quality and prompt adherence using metrics
+  validated against human judgments on pixel-generated clips. Coding agents now answer the same prompts
+  through executable scene programs. Yet action scores can reverse visible completion: a code-rendered
+  baby wakes and stretches but scores zero, while a pixel-generated baby stays asleep but scores one.
+  Recognition-based semantic scores can accept familiar content without verifying the requested event.
+  We introduce CodingVBench, a benchmark for testing video evaluators across both production routes. It
+  contains 360 matched code-rendered and MiniMax-H3 videos labeled by three annotators for task completion
+  and visual preference, and 60 controlled pairs in which an edit to a verified scene program either removes
+  a required behavior or only shifts the hue. Native modules often give an edited video the same score
+  as its original, accept videos that lack the requested event, and rank aesthetics against human preference.
+  Two eight-frame VLM judges outperform them in agreement with human completion, reaching 92.7% and 93.9%
+  against 71.6%, and the primary judge ranks every behavioral violation below its original. Cross-route
+  comparison therefore needs task completion, visual quality, and scoring coverage reported separately,
+  and we will release the videos, labels, controlled pairs, and evaluation code.

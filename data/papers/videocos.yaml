@@ -1,65 +1,70 @@
-arxiv: '2611.35375'
-title: 'VideoCoS: When Do Executable World States Help Video Reasoning and Generation?'
-authors:
-- Shoubin Yu
-- Daeun Lee
-- Zun Wang
-- Han Lin
-- Yue Zhang
-- Mohit Bansal
-published: '2026-11-26'
-updated: '2026-11-26'
-abstract: Video reasoning and generation often depend on the underlying world state, e.g., scene entities, their spatial layouts, and object and camera motion. We investigate whether and when representing this state as an executable program improves video reasoning, generation, and embodied planning. We introduce a unified read-write formulation that casts reasoning as state queries and generation as state edits, alongside Video Reasoning and Generation via Code States (VideoCoS), a decoupled agentic framework operating via Blender code. A perception-grounded codification agent first reconstructs a reusable scene program from raw video. A separate reasoning agent then works from this program alone, isolating the effect of the state, and reads it to answer questions or writes to it via edits, simulation, and rendering. Across seven read and write task families, three findings emerge. (1) Executable states help when a task reduces to explicit geometric operations on 3D structure, such as imagined-viewpoint
-  reasoning, novel-view rendering, and rigid object placement. (2) They fall short when answers combine several noisy state estimates (e.g., object order) or depend on physical realism, such as hand interaction, fluids, and photorealism. (3) Executable states outperform raw perception inputs, and their effectiveness in reasoning depends on the accuracy of task-relevant information rather than visual fidelity. Different tasks tolerate different levels of reconstruction error. We hope our study motivates hybrid world models that combine the complementary strengths of executable code and diffusion models, where code maintains persistent scene structure and supports planning, and diffusion models handle photorealistic and non-rigid rendering.
 id: videocos
+title: >-
+  VideoCoS: When Do Executable World States Help Video Reasoning and Generation?
 short_title: VideoCoS
-category: u_reasoning
-summary: Reconstructs videos into reusable Blender scene programs that a separate agent queries for reasoning or edits, simulates and renders for generation, mapping where executable states help (explicit 3D geometry) and where they fail (fluids, hands, photorealism).
+authors: [Shoubin Yu, Daeun Lee, Zun Wang, Han Lin, Yue Zhang, Mohit Bansal]
+
+publications:
+  - type: preprint
+    date: '2026-11-26'
+    updated: '2026-11-26'
+    arxiv: '2611.35375'
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Reconstructs videos into reusable Blender scene programs that a separate agent queries for reasoning
+  or edits, simulates and renders for generation, mapping where executable states help (explicit 3D geometry)
+  and where they fail (fluids, hands, photorealism).
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - proxy
-  representation:
-  - scene_program
-  dynamics:
-  - hybrid
-  feedback:
-  - none
-  interaction:
-  - editable
-  evaluation:
-  - reasoning
-  - visual
-  domain:
-  - video
-  - embodied
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, proxy]
+  representation: [scene_program]
+  dynamics: [hybrid]
+  feedback: [none]
+  interaction: [editable]
+  evaluation: [reasoning, visual]
+  domain: [video, embodied]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.35375
-  provenance: https://arxiv.org/abs/2611.35375
-- kind: project
-  url: https://videocos.github.io/
-  provenance: https://arxiv.org/abs/2611.35375
-- kind: code
-  url: https://github.com/Yui010206/VideoCoS-code
-  provenance: https://videocos.github.io/
+  - id: project
+    kind: project
+    url: https://videocos.github.io/
+    provenance: https://arxiv.org/abs/2611.35375
+  - id: code
+    kind: code
+    url: https://github.com/Yui010206/VideoCoS-code
+    provenance: https://videocos.github.io/
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; it links the official implementation repository (codification,
+  reasoning and render modules). A Hugging Face demo-data link could not be reached from this environment.
+  No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.35375
-cross_categories:
-- g_previs
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv page; it links the official implementation repository (codification, reasoning and render modules). A Hugging Face demo-data link could not be reached from this environment. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Video reasoning and generation often depend on the underlying world state, e.g., scene entities, their
+  spatial layouts, and object and camera motion. We investigate whether and when representing this state
+  as an executable program improves video reasoning, generation, and embodied planning. We introduce a
+  unified read-write formulation that casts reasoning as state queries and generation as state edits,
+  alongside Video Reasoning and Generation via Code States (VideoCoS), a decoupled agentic framework operating
+  via Blender code. A perception-grounded codification agent first reconstructs a reusable scene program
+  from raw video. A separate reasoning agent then works from this program alone, isolating the effect
+  of the state, and reads it to answer questions or writes to it via edits, simulation, and rendering.
+  Across seven read and write task families, three findings emerge. (1) Executable states help when a
+  task reduces to explicit geometric operations on 3D structure, such as imagined-viewpoint reasoning,
+  novel-view rendering, and rigid object placement. (2) They fall short when answers combine several noisy
+  state estimates (e.g., object order) or depend on physical realism, such as hand interaction, fluids,
+  and photorealism. (3) Executable states outperform raw perception inputs, and their effectiveness in
+  reasoning depends on the accuracy of task-relevant information rather than visual fidelity. Different
+  tasks tolerate different levels of reconstruction error. We hope our study motivates hybrid world models
+  that combine the complementary strengths of executable code and diffusion models, where code maintains
+  persistent scene structure and supports planning, and diffusion models handle photorealistic and non-rigid
+  rendering.

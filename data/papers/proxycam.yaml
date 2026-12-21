@@ -1,59 +1,65 @@
-arxiv: '2612.00794'
-title: 'ProxyCam: Extreme-View Video Reshooting with Proxy Representation'
-authors:
-- Seonggwan Ko
-- Cunjian Chen
-- Tien-Tsin Wong
-published: '2026-12-01'
-updated: '2026-12-01'
-abstract: We propose ProxyCam, a proxy-conditioned framework for video reshooting under extreme viewpoint changes. This requires accurately inferring how scene content appears from a new viewpoint and synthesizing previously unseen regions while preserving consistency with the source video. Existing camera-conditioned methods struggle to infer target-view structure from ambiguous geometric cues, while reconstruction-based methods provide insufficient guidance in regions missing from the recovered geometry. We find that coarse proxies composed of basic 3D primitives provide sufficient structural and motion guidance to reposition source content in target views and consistently synthesize previously unseen regions, without requiring detailed scene reconstruction. We use an off-the-shelf multimodal large language model to construct animated proxies from the source video, and render them along the source and target camera trajectories. To support training, we construct a proxy dataset pairing
-  source and target proxy videos with their corresponding videos. We then fine-tune a pretrained video model with LoRA on this dataset to establish associations between source content and target views, even under extreme viewpoint changes. Extensive experiments demonstrate that ProxyCam generates faithful extreme-view videos with significantly more accurate camera control than existing methods. We further analyze how proxy simplification and perturbation affect camera control, and demonstrate how proxy completion controls the content of newly revealed regions.
 id: proxycam
+title: 'ProxyCam: Extreme-View Video Reshooting with Proxy Representation'
 short_title: ProxyCam
-category: g_rendering
-summary: An MLLM builds animated proxies from basic 3D primitives for the source video, which are rendered along source and target cameras to condition a LoRA-tuned video model for extreme-view reshooting; proxies guide structure, not appearance.
+authors: [Seonggwan Ko, Cunjian Chen, Tien-Tsin Wong]
+
+publications:
+  - type: preprint
+    date: '2026-12-01'
+    updated: '2026-12-01'
+    arxiv: '2612.00794'
+published: '2026-12-01'
+date_basis: arxiv_first_submission
+
+summary: >-
+  An MLLM builds animated proxies from basic 3D primitives for the source video, which are rendered along
+  source and target cameras to condition a LoRA-tuned video model for extreme-view reshooting; proxies
+  guide structure, not appearance.
+
 scope: core
 dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - training
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - video
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [proxy]
+  representation: [proxy_video, scene_program]
+  dynamics: [script]
+  feedback: [training]
+  interaction: [offline]
+  evaluation: [visual]
+  domain: [video]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.00794
-  provenance: https://arxiv.org/abs/2612.00794
-- kind: project
-  url: https://seonggwanko.github.io/projects/proxycam
-  provenance: https://arxiv.org/html/2612.00794v1
-- kind: project
-  url: https://github.com/SeonggwanKo/ProxyCam
-  provenance: https://seonggwanko.github.io/projects/proxycam
+  - id: project
+    kind: project
+    url: https://seonggwanko.github.io/projects/proxycam
+    provenance: https://arxiv.org/html/2612.00794v1
+  - id: project-2
+    kind: project
+    url: https://github.com/SeonggwanKo/ProxyCam
+    provenance: https://seonggwanko.github.io/projects/proxycam
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv HTML; the linked repository README states code and dataset
+  will be released soon. No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.00794
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv HTML; the linked repository README states code and dataset will be released soon. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  We propose ProxyCam, a proxy-conditioned framework for video reshooting under extreme viewpoint changes.
+  This requires accurately inferring how scene content appears from a new viewpoint and synthesizing previously
+  unseen regions while preserving consistency with the source video. Existing camera-conditioned methods
+  struggle to infer target-view structure from ambiguous geometric cues, while reconstruction-based methods
+  provide insufficient guidance in regions missing from the recovered geometry. We find that coarse proxies
+  composed of basic 3D primitives provide sufficient structural and motion guidance to reposition source
+  content in target views and consistently synthesize previously unseen regions, without requiring detailed
+  scene reconstruction. We use an off-the-shelf multimodal large language model to construct animated
+  proxies from the source video, and render them along the source and target camera trajectories. To support
+  training, we construct a proxy dataset pairing source and target proxy videos with their corresponding
+  videos. We then fine-tune a pretrained video model with LoRA on this dataset to establish associations
+  between source content and target views, even under extreme viewpoint changes. Extensive experiments
+  demonstrate that ProxyCam generates faithful extreme-view videos with significantly more accurate camera
+  control than existing methods. We further analyze how proxy simplification and perturbation affect camera
+  control, and demonstrate how proxy completion controls the content of newly revealed regions.

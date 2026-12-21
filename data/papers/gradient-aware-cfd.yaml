@@ -1,55 +1,60 @@
-arxiv: '2611.16082'
-title: Gradient-Aware AI Agents for Autonomous Turbulence Model Discovery via Differentiable CFD
-authors:
-- Yi Liu
-- Xiantao Fan
-- Mingqi Xu
-- Jian-Xun Wang
-published: '2026-11-11'
-updated: '2026-11-11'
-abstract: 'Turbulence modeling relies on human choices of closure form, physical inputs, and tunable parameters. Training closures a posteriori is efficient only with gradients through long chaotic rollouts, which few solvers provide. Most a posteriori approaches therefore resort to gradient-free optimization, and nearly all fix the closure form in advance, learning only its parameters. In this work, we introduce a gradient-aware agentic framework that poses closure discovery as a bilevel problem: a multi-agent large language model (LLM) system searches over closure forms, while a GPU-native differentiable computational fluid dynamics (CFD) solver supplies gradients, making differentiable a posteriori learning an action of the autonomous AI agent. For each proposal, the agents construct a differentiable training program by embedding the analytical, neural, or hybrid closure in the solver, implementing a differentiable objective, and validating the gradient path. They then decide whether
-  to evaluate the closure, compute its parameter sensitivities, or train it a posteriori, select the optimization settings, and revise subsequent proposals using the simulation outcomes and returned gradients. Truncated-horizon gradients make this training usable under chaotic dynamics for closures with tens of thousands of parameters. Demonstrations include dissipation-law and subgrid-scale closure discovery in two-dimensional turbulence and wall-model discovery for large-eddy simulation of three-dimensional channel flow. With gradient-based training, the agent recovers reference coefficients that forward evaluation alone does not reach within the same budget, and autonomously discovers and trains analytical and neural closures that improve agreement with the targeted reference statistics. These results demonstrate the feasibility of end-to-end autonomous turbulence model development in time-resolved flows.'
 id: gradient-aware-cfd
+title: >-
+  Gradient-Aware AI Agents for Autonomous Turbulence Model Discovery via Differentiable CFD
 short_title: Gradient-Aware Turbulence Discovery
-category: u_real2sim
-summary: Uses LLM agents to propose and train turbulence closures inside a differentiable CFD solver, revising analytical, neural or hybrid models from simulated statistics and gradients.
+authors: [Yi Liu, Xiantao Fan, Mingqi Xu, Jian-Xun Wang]
+
+publications:
+  - type: preprint
+    date: '2026-11-11'
+    updated: '2026-11-11'
+    arxiv: '2611.16082'
+published: '2026-11-11'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Uses LLM agents to propose and train turbulence closures inside a differentiable CFD solver, revising
+  analytical, neural or hybrid models from simulated statistics and gradients.
+
 scope: core
 dimensions:
-  code_role:
-  - hypothesis
-  - solver
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - training
-  - physical
-  interaction:
-  - offline
-  evaluation:
-  - physical
-  domain:
-  - physical
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.16082
-  provenance: https://arxiv.org/abs/2611.16082
+  code_role: [hypothesis, solver]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [training, physical]
+  interaction: [offline]
+  evaluation: [physical]
+  domain: [physical]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.16082
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Turbulence modeling relies on human choices of closure form, physical inputs, and tunable parameters.
+  Training closures a posteriori is efficient only with gradients through long chaotic rollouts, which
+  few solvers provide. Most a posteriori approaches therefore resort to gradient-free optimization, and
+  nearly all fix the closure form in advance, learning only its parameters. In this work, we introduce
+  a gradient-aware agentic framework that poses closure discovery as a bilevel problem: a multi-agent
+  large language model (LLM) system searches over closure forms, while a GPU-native differentiable computational
+  fluid dynamics (CFD) solver supplies gradients, making differentiable a posteriori learning an action
+  of the autonomous AI agent. For each proposal, the agents construct a differentiable training program
+  by embedding the analytical, neural, or hybrid closure in the solver, implementing a differentiable
+  objective, and validating the gradient path. They then decide whether to evaluate the closure, compute
+  its parameter sensitivities, or train it a posteriori, select the optimization settings, and revise
+  subsequent proposals using the simulation outcomes and returned gradients. Truncated-horizon gradients
+  make this training usable under chaotic dynamics for closures with tens of thousands of parameters.
+  Demonstrations include dissipation-law and subgrid-scale closure discovery in two-dimensional turbulence
+  and wall-model discovery for large-eddy simulation of three-dimensional channel flow. With gradient-based
+  training, the agent recovers reference coefficients that forward evaluation alone does not reach within
+  the same budget, and autonomously discovers and trains analytical and neural closures that improve agreement
+  with the targeted reference statistics. These results demonstrate the feasibility of end-to-end autonomous
+  turbulence model development in time-resolved flows.

@@ -1,82 +1,91 @@
 id: caesr-bench
-arxiv: '2612.19738'
-title: 'CAESR-Bench: Benchmarking Coding Agents for Executable Scene Replication'
-authors:
-- Lin Zhang
-- Zhuoming Liu
-- Zhuoran Yu
-- Yue Fan
-- Xinyi Wang
-- Bangzheng Li
-- Zefan Cai
-- Yixuan Ren
-- Zhenggang Tang
-- Yin Li
-published: '2026-12-12'
-updated: '2026-12-12'
-abstract: 'Executable digital scene replicas for a target scene provide scalable environments for data generation, model training, and interactive experimentation. Coding agents offer a promising route to building these scene replicas by combining visual observation, code generation, and tool use. A useful scene replica requires not only 3D/4D visual fidelity, but also faithful responses to new inputs and reliable support for planning and control. This motivates our question: How far are \textbf{C}oding \textbf{A}gents from building faithful, \textbf{E}xecutable \textbf{S}cene \textbf{R}eplicas (CAESR) of target scenes? We introduce \textbf{\benchmark{}} (pronounced as ``Caesar Bench''''), which independently assesses four complementary capabilities: \textbf{Reconstruction}, \textbf{Simulation}, \textbf{Control}, and \textbf{Diagnosis}, through twelve task families and sixty tasks across fifteen primary domains. Evaluation combines executable testing with quantitative measurements of geometry,
-  appearance, motion, physical responses, and task outcomes under task-specific conditions, including novel inputs, without relying on subjective preferences or LLM judges. We evaluate eleven coding-agent systems over 1,320 runs, each with a one-hour development budget. GPT 6 Astra achieves the highest average score in each category, scoring 76.36/57.52/65.90/72.05 out of 100. The lowest scores are 39.16/14.99/2.89/17.81, revealing substantial gaps across agents. We further provide trace analysis to characterize tool use and development bottlenecks across capability categories. Our benchmark provides a comprehensive and systematic framework for assessing executable scene replication and inspiring future directions. Project webpage: https://caesr-bench.github.io/'
+title: >-
+  CAESR-Bench: Benchmarking Coding Agents for Executable Scene Replication
 short_title: CAESR-Bench
-category: u_real2sim
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - solver
-  - hypothesis
-  representation:
-  - physics_program
-  - scene_program
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  - visual
-  - physical
-  interaction:
-  - editable
-  - action
-  evaluation:
-  - execution
-  - physical
-  - visual
-  - functional
-  domain:
-  - physical
-  - embodied
-summary: Tests executable scene replication through four separate tasks. Agents reconstruct scenes, simulate responses to new controls, plan in provided simulators or diagnose changes to an existing model.
-type: preprint
+authors:
+  - Lin Zhang
+  - Zhuoming Liu
+  - Zhuoran Yu
+  - Yue Fan
+  - Xinyi Wang
+  - Bangzheng Li
+  - Zefan Cai
+  - Yixuan Ren
+  - Zhenggang Tang
+  - Yin Li
+
+publications:
+  - type: preprint
+    date: '2026-12-12'
+    updated: '2026-12-12'
+    arxiv: '2612.19738'
+published: '2026-12-12'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Tests executable scene replication through four separate tasks. Agents reconstruct scenes, simulate
+  responses to new controls, plan in provided simulators or diagnose changes to an existing model.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, solver, hypothesis]
+  representation: [physics_program, scene_program]
+  dynamics: [physics]
+  feedback: [execution, visual, physical]
+  interaction: [editable, action]
+  evaluation: [execution, physical, visual, functional]
+  domain: [physical, embodied]
+
+benchmarks:
+  - id: benchmark-caesr-bench
+    name: CAESR-Bench
+    input: >-
+      60 tasks in 12 families with observations, demonstrations or supplied simulator code
+    artifact: >-
+      A replica, simulator module, controller or repaired model, depending on the task
+    checks: >-
+      Run task-specific checks on geometry, physical response to controls, goal attainment and diagnosis.
+    caveat: >-
+      The four capabilities are evaluated independently. Control tasks provide the simulator.
+    source: https://arxiv.org/abs/2612.19738
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.19738
-  provenance: https://arxiv.org/abs/2612.19738
-- kind: project
-  url: https://caesr-bench.github.io/
-  provenance: https://arxiv.org/abs/2612.19738
+  - id: project
+    kind: project
+    url: https://caesr-bench.github.io/
+    provenance: https://arxiv.org/abs/2612.19738
+resources_checked: '2026-12-16'
+resources_note: >-
+  The authors provide an interactive benchmark page. The linked implementation could not be independently
+  accessed during review.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-16'
   source: https://arxiv.org/abs/2612.19738
-  reading_scope: Abstract and selected passages in v1, §§3.1–3.5 on the four task families and evaluation.
-cross_categories: []
+  reading_scope: >-
+    Abstract and selected passages in v1, §§3.1–3.5 on the four task families and evaluation.
 added: '2026-12-16'
-classic: false
-classic_note: ''
-collections:
-- b_reconstruction
-- b_physics
-- b_interaction
-benchmarks:
-- name: CAESR-Bench
-  input: 60 tasks in 12 families with observations, demonstrations or supplied simulator code
-  artifact: A replica, simulator module, controller or repaired model, depending on the task
-  checks: Run task-specific checks on geometry, physical response to controls, goal attainment and diagnosis.
-  caveat: The four capabilities are evaluated independently. Control tasks provide the simulator.
-  source: https://arxiv.org/abs/2612.19738
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-16'
-resources_note: The authors provide an interactive benchmark page. The linked implementation could not be independently accessed during review.
-performance_note: ''
+
+abstract: >-
+  Executable digital scene replicas for a target scene provide scalable environments for data generation,
+  model training, and interactive experimentation. Coding agents offer a promising route to building these
+  scene replicas by combining visual observation, code generation, and tool use. A useful scene replica
+  requires not only 3D/4D visual fidelity, but also faithful responses to new inputs and reliable support
+  for planning and control. This motivates our question: How far are \textbf{C}oding \textbf{A}gents from
+  building faithful, \textbf{E}xecutable \textbf{S}cene \textbf{R}eplicas (CAESR) of target scenes? We
+  introduce \textbf{\benchmark{}} (pronounced as ``Caesar Bench''), which independently assesses four
+  complementary capabilities: \textbf{Reconstruction}, \textbf{Simulation}, \textbf{Control}, and \textbf{Diagnosis},
+  through twelve task families and sixty tasks across fifteen primary domains. Evaluation combines executable
+  testing with quantitative measurements of geometry, appearance, motion, physical responses, and task
+  outcomes under task-specific conditions, including novel inputs, without relying on subjective preferences
+  or LLM judges. We evaluate eleven coding-agent systems over 1,320 runs, each with a one-hour development
+  budget. GPT 6 Astra achieves the highest average score in each category, scoring 76.36/57.52/65.90/72.05
+  out of 100. The lowest scores are 39.16/14.99/2.89/17.81, revealing substantial gaps across agents.
+  We further provide trace analysis to characterize tool use and development bottlenecks across capability
+  categories. Our benchmark provides a comprehensive and systematic framework for assessing executable
+  scene replication and inspiring future directions. Project webpage: https://caesr-bench.github.io/

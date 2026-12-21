@@ -1,94 +1,106 @@
 id: gamecraft-bench
-arxiv: '2606.17861'
-title: 'GameCraft-Bench: Can Agents Build Playable Games End-to-End in a Real Game Engine?'
-authors:
-- Tongxu Luo
-- Rongsheng Wang
-- Jiaxi Bi
-- Chenming Xu
-- Zhengyang Tang
-- Jianlong Chen
-- Juhao Liang
-- Ke Ji
-- Shuqi Guo
-- Yuhao Du
-- Fan Bu
-- Wenyu Du
-- Xiaotong Zhang
-- Kyle Li
-- Shaobo Wang
-- Linfeng Zhang
-- Yuxuan Liu
-- Xin Lai
-- Chenxin Li
-- Yiduo Guo
-- Zhexin Zhang
-- Xinyuan Wang
-- Tianyi Bai
-- Ziniu Li
-- Benyou Wang
-published: '2026-06-16'
-updated: '2026-06-16'
-abstract: 'Game generation is an emerging application of coding agents, requiring models to transform natural-language specifications into playable interactive systems. Unlike traditional coding tasks, game generation takes place within a game engine, where scripts, scenes, assets, rendering, and runtime interactions must jointly produce coherent gameplay. We formalize end-to-end game generation as the problem of producing a complete game artifact that realizes a specification through observable player-game interaction in a target environment. We argue that evaluating this setting requires three desiderata: Engine Grounding, Artifact Completeness, and Interactive Verification. We propose an interaction-grounded evaluation framework that assesses executable gameplay through replayed demonstrations and rubric-guided multimodal judging. We instantiate this framework as GameCraft-Bench, a benchmark comprising 140 Godot tasks across 15 game families. Evaluations of frontier coding agents show
-  that end-to-end game generation remains highly challenging: the strongest agent achieves only 41.46%, and most agents score below 40%. Further analysis reveals that while agents often implement recognizable mechanics, they struggle to deliver complete games with sufficient content, functional visual feedback, and coherent presentation. See https://tongxuluo.github.io/gamecraft-bench-website for demos, code, and data.'
+title: >-
+  GameCraft-Bench: Can Agents Build Playable Games End-to-End in a Real Game Engine?
 short_title: GameCraft-Bench
-category: g_game
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - transition
-  - verifier
-  representation:
-  - state_program
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - execution
-  - task
-  interaction:
-  - action
-  evaluation:
-  - execution
-  - functional
-  - visual
-  domain:
-  - games
-summary: Agents deliver complete Godot projects from natural-language specifications. The evaluator runs the game and replays submitted interactions to check that mechanics, content and visual feedback work together.
-type: preprint
+authors:
+  - Tongxu Luo
+  - Rongsheng Wang
+  - Jiaxi Bi
+  - Chenming Xu
+  - Zhengyang Tang
+  - Jianlong Chen
+  - Juhao Liang
+  - Ke Ji
+  - Shuqi Guo
+  - Yuhao Du
+  - Fan Bu
+  - Wenyu Du
+  - Xiaotong Zhang
+  - Kyle Li
+  - Shaobo Wang
+  - Linfeng Zhang
+  - Yuxuan Liu
+  - Xin Lai
+  - Chenxin Li
+  - Yiduo Guo
+  - Zhexin Zhang
+  - Xinyuan Wang
+  - Tianyi Bai
+  - Ziniu Li
+  - Benyou Wang
+
+publications:
+  - type: preprint
+    date: '2026-06-16'
+    updated: '2026-06-16'
+    arxiv: '2606.17861'
+published: '2026-06-16'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Agents deliver complete Godot projects from natural-language specifications. The evaluator runs the
+  game and replays submitted interactions to check that mechanics, content and visual feedback work together.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, transition, verifier]
+  representation: [state_program, scene_program]
+  dynamics: [script]
+  feedback: [execution, task]
+  interaction: [action]
+  evaluation: [execution, functional, visual]
+  domain: [games]
+
+benchmarks:
+  - id: benchmark-gamecraft-bench
+    name: GameCraft-Bench
+    input: 140 specifications across 15 game families in Godot
+    artifact: A runnable game project and a demonstration trace
+    checks: >-
+      Check that the project builds and launches, replay the trace and apply task rubrics to the observed
+      gameplay.
+    caveat: A demonstrated path provides limited coverage of other player choices.
+    source: https://arxiv.org/abs/2606.17861
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2606.17861
-  provenance: https://arxiv.org/abs/2606.17861
-- kind: project
-  url: https://tongxuluo.github.io/gamecraft-bench-website/
-  provenance: https://arxiv.org/abs/2606.17861
-- kind: code
-  url: https://github.com/FreedomIntelligence/gamecraft-bench
-  provenance: https://tongxuluo.github.io/gamecraft-bench-website/
+  - id: project
+    kind: project
+    url: https://tongxuluo.github.io/gamecraft-bench-website/
+    provenance: https://arxiv.org/abs/2606.17861
+  - id: code
+    kind: code
+    url: https://github.com/FreedomIntelligence/gamecraft-bench
+    provenance: https://tongxuluo.github.io/gamecraft-bench-website/
+resources_checked: '2026-12-19'
+resources_note: >-
+  The project links the benchmark implementation, including tasks and evaluation tools. 2026-12-19 recheck:
+  https://github.com/tongxuluo/gamecraft-bench resolves to https://github.com/FreedomIntelligence/gamecraft-bench;
+  use the reachable canonical resource.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-16'
   source: https://arxiv.org/abs/2606.17861
-  reading_scope: Abstract and selected passages in v1, the task design and replay protocol on pp. 3–7.
-cross_categories: []
+  reading_scope: >-
+    Abstract and selected passages in v1, the task design and replay protocol on pp. 3–7.
 added: '2026-12-16'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-benchmarks:
-- name: GameCraft-Bench
-  input: 140 specifications across 15 game families in Godot
-  artifact: A runnable game project and a demonstration trace
-  checks: Check that the project builds and launches, replay the trace and apply task rubrics to the observed gameplay.
-  caveat: A demonstrated path provides limited coverage of other player choices.
-  source: https://arxiv.org/abs/2606.17861
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-19'
-resources_note: 'The project links the benchmark implementation, including tasks and evaluation tools. 2026-12-19 recheck: https://github.com/tongxuluo/gamecraft-bench resolves to https://github.com/FreedomIntelligence/gamecraft-bench; use the reachable canonical resource.'
-performance_note: ''
+
+abstract: >-
+  Game generation is an emerging application of coding agents, requiring models to transform natural-language
+  specifications into playable interactive systems. Unlike traditional coding tasks, game generation takes
+  place within a game engine, where scripts, scenes, assets, rendering, and runtime interactions must
+  jointly produce coherent gameplay. We formalize end-to-end game generation as the problem of producing
+  a complete game artifact that realizes a specification through observable player-game interaction in
+  a target environment. We argue that evaluating this setting requires three desiderata: Engine Grounding,
+  Artifact Completeness, and Interactive Verification. We propose an interaction-grounded evaluation framework
+  that assesses executable gameplay through replayed demonstrations and rubric-guided multimodal judging.
+  We instantiate this framework as GameCraft-Bench, a benchmark comprising 140 Godot tasks across 15 game
+  families. Evaluations of frontier coding agents show that end-to-end game generation remains highly
+  challenging: the strongest agent achieves only 41.46%, and most agents score below 40%. Further analysis
+  reveals that while agents often implement recognizable mechanics, they struggle to deliver complete
+  games with sufficient content, functional visual feedback, and coherent presentation. See https://tongxuluo.github.io/gamecraft-bench-website
+  for demos, code, and data.

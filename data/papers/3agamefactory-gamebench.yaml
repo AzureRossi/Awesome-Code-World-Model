@@ -1,94 +1,109 @@
-arxiv: '2612.01413'
-title: '3AGameFactory-GameBench: A Benchmark for Evaluating LLMs'' Real-World Game Development Capabilities'
-authors:
-- Yifan Yang
-- Bohan Zeng
-- Kaixin Zhu
-- Tianqi Xiao
-- Yuanyi Yan
-- Jinhang Liu
-- Dongge Yu
-- Zhou Liu
-- Chengyu Shen
-- Zeli Su
-- Mingkun Chang
-- Daili Hua
-- Zihao Wu
-- Yifan Dai
-- Yuran Wang
-- Chengzhuo Tong
-- Hao Liang
-- Xiaochen Ma
-- Ruichuan An
-- Zhen Hao Wong
-- Mingrui Chen
-- Yang Shi
-- Hongcheng Gao
-- Heng Chang
-- ' jinhaozhang'
-- Tianyi Bai
-- Zeno Zeng
-- Penghao Zhao
-- Yuanbo Peng
-- Key Zhang
-- Qihui Zhao
-- Wentao Zhang
-published: '2026-12-01'
-updated: '2026-12-02'
-abstract: 'Recent advances in large language models (LLMs) and multimodal generative models have made automated game creation increasingly promising. However, whether current systems can build a complete, complex game remains unclear, as the long production pipeline makes end-to-end evaluation difficult and existing benchmarks cover only short or narrowly scoped game-generation tasks. We present \textit{3AGameFactory-GameBench}, a full-cycle game benchmark and, to our knowledge, the first to evaluate the capability of current models to build games across the entire production pipeline. Rather than judging only the final outcome, 3AGameFactory-GameBench decomposes game production into three stages: white-box construction, standalone asset generation, and playtesting with refinement. This design enables stage-level diagnosis while retaining the final integrated game as the ultimate evaluation target. We construct multiple complex game-production cases that cover a wide range of assets and
-  refinement tests, and evaluate LLM-based agents and state-of-the-art generative models at each stage. Our results show that current systems remain far from reliably producing complete games: reference consistency remains generally weak, while white-box quality varies substantially across models. Moreover, high-quality standalone assets do not guarantee successful integration into a playable game. We hope 3AGameFactory-GameBench provides a foundation for diagnosing bottlenecks and guiding future research on full-cycle game generation.'
 id: 3agamefactory-gamebench
+title: >-
+  3AGameFactory-GameBench: A Benchmark for Evaluating LLMs' Real-World Game Development Capabilities
 short_title: 3AGameFactory-GameBench
-category: g_game
-summary: Benchmarks full-cycle game production by LLM agents and generative models in three stages, white-box construction, asset generation and playtesting with refinement, while keeping the integrated playable game as the final target.
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - environment
-  representation:
-  - scene_program
-  - state_program
-  dynamics:
-  - unknown
-  feedback:
-  - task
-  interaction:
-  - unknown
-  evaluation:
-  - functional
-  - visual
-  domain:
-  - games
-type: preprint
+authors:
+  - Yifan Yang
+  - Bohan Zeng
+  - Kaixin Zhu
+  - Tianqi Xiao
+  - Yuanyi Yan
+  - Jinhang Liu
+  - Dongge Yu
+  - Zhou Liu
+  - Chengyu Shen
+  - Zeli Su
+  - Mingkun Chang
+  - Daili Hua
+  - Zihao Wu
+  - Yifan Dai
+  - Yuran Wang
+  - Chengzhuo Tong
+  - Hao Liang
+  - Xiaochen Ma
+  - Ruichuan An
+  - Zhen Hao Wong
+  - Mingrui Chen
+  - Yang Shi
+  - Hongcheng Gao
+  - Heng Chang
+  - ' jinhaozhang'
+  - Tianyi Bai
+  - Zeno Zeng
+  - Penghao Zhao
+  - Yuanbo Peng
+  - Key Zhang
+  - Qihui Zhao
+  - Wentao Zhang
+
+publications:
+  - type: preprint
+    date: '2026-12-01'
+    updated: '2026-12-02'
+    arxiv: '2612.01413'
+published: '2026-12-01'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Benchmarks full-cycle game production by LLM agents and generative models in three stages, white-box
+  construction, asset generation and playtesting with refinement, while keeping the integrated playable
+  game as the final target.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, environment]
+  representation: [scene_program, state_program]
+  dynamics: [unknown]
+  feedback: [task]
+  interaction: [unknown]
+  evaluation: [functional, visual]
+  domain: [games]
+
+benchmarks:
+  - id: benchmark-3agamefactory-gamebench
+    name: 3AGameFactory-GameBench
+    input: >-
+      Multiple complex game-production cases (count not given in the abstract)
+    artifact: White-box game build, standalone assets and integrated playable game
+    checks: >-
+      Stage-level scoring of white-box quality, asset generation and reference consistency, playtesting
+      and refinement
+    caveat: >-
+      High-quality standalone assets do not guarantee a working integrated game.
+    source: https://arxiv.org/abs/2612.01413
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.01413
-  provenance: https://arxiv.org/abs/2612.01413
-- kind: code
-  url: https://github.com/OpenDCAI/GameFactory-3A
-  provenance: https://arxiv.org/html/2612.01413v1
+  - id: code
+    kind: code
+    url: https://github.com/OpenDCAI/GameFactory-3A
+    provenance: https://arxiv.org/html/2612.01413v1
+resources_checked: '2026-12-08'
+resources_note: >-
+  Code repository linked from the arXiv HTML author block. No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.01413
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-benchmarks:
-- name: 3AGameFactory-GameBench
-  input: Multiple complex game-production cases (count not given in the abstract)
-  artifact: White-box game build, standalone assets and integrated playable game
-  checks: Stage-level scoring of white-box quality, asset generation and reference consistency, playtesting and refinement
-  caveat: High-quality standalone assets do not guarantee a working integrated game.
-  source: https://arxiv.org/abs/2612.01413
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Code repository linked from the arXiv HTML author block. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Recent advances in large language models (LLMs) and multimodal generative models have made automated
+  game creation increasingly promising. However, whether current systems can build a complete, complex
+  game remains unclear, as the long production pipeline makes end-to-end evaluation difficult and existing
+  benchmarks cover only short or narrowly scoped game-generation tasks. We present \textit{3AGameFactory-GameBench},
+  a full-cycle game benchmark and, to our knowledge, the first to evaluate the capability of current models
+  to build games across the entire production pipeline. Rather than judging only the final outcome, 3AGameFactory-GameBench
+  decomposes game production into three stages: white-box construction, standalone asset generation, and
+  playtesting with refinement. This design enables stage-level diagnosis while retaining the final integrated
+  game as the ultimate evaluation target. We construct multiple complex game-production cases that cover
+  a wide range of assets and refinement tests, and evaluate LLM-based agents and state-of-the-art generative
+  models at each stage. Our results show that current systems remain far from reliably producing complete
+  games: reference consistency remains generally weak, while white-box quality varies substantially across
+  models. Moreover, high-quality standalone assets do not guarantee successful integration into a playable
+  game. We hope 3AGameFactory-GameBench provides a foundation for diagnosing bottlenecks and guiding future
+  research on full-cycle game generation.

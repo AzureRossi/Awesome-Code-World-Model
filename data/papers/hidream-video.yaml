@@ -1,91 +1,101 @@
 id: hidream-video
-arxiv: '2612.22396'
-title: 'HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable, and Interactive Worlds'
-authors:
-- Hao Ai
-- Qi Cai
-- Jingwen Chen
-- Yang Chen
-- Chengmin Gao
-- Zijian Gong
-- Dong Li
-- Yehao Li
-- Chang Liu
-- Tao Mei
-- Yingwei Pan
-- Yi Peng
-- Zhaofan Qiu
-- Zhen Shen
-- Leilei Shi
-- Liwu Xu
-- Jing Wang
-- Shipeng Wang
-- Yimeng Wang
-- Ting Yao
-- Kai Yu
-- Yiheng Zhang
-- Rui Zheng
-published: '2026-12-14'
-updated: '2026-12-14'
-abstract: 'Video-generation intelligence depends not only on visual fidelity, but on faithful physical dynamics and causal consequences. This report introduces a series of HiDream Video models, namely \textbf{HiDream-O1-Video} and \textbf{HiDream-A1}, as complementary paths toward this objective. HiDream-O1-Video develops learned event coherence through multi-level causal binding at the levels of structure, distribution, and preference: event orchestration, native text--video--audio generation under synchronized audiovisual supervision, and diffusion reinforcement learning with multimodal rewards. It supports content-adaptive 5--20-second generation at 1080p and ranks first on the VBench leaderboard with a Total Score of 89.74. In Artificial Analysis''s Image-to-Video arena, HiDream-O1-Video-1.1 ranks fourth without audio (1131 Elo) and ninth with audio (1129 Elo). HiDream-A1 extends the same objective to agentic, programmable, and interactive worlds. A coding agent constructs executable
-  environments, and modify entity states, physical parameters, and behavior rules. Successive interventions update a persistent world state. Semantic rollouts guide video diffusion, while entity-grounded World Memory supports visual continuity. We specifically construct a new \textbf{API World Bench} to evaluate physical consistency, causal response, and counterfactual behavior in video generation across 38 task families and 1,064 episodes.'
+title: >-
+  HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable,
+  and Interactive Worlds
 short_title: HiDream Video / HiDream-A1
-category: g_hybrid
+authors:
+  - Hao Ai
+  - Qi Cai
+  - Jingwen Chen
+  - Yang Chen
+  - Chengmin Gao
+  - Zijian Gong
+  - Dong Li
+  - Yehao Li
+  - Chang Liu
+  - Tao Mei
+  - Yingwei Pan
+  - Yi Peng
+  - Zhaofan Qiu
+  - Zhen Shen
+  - Leilei Shi
+  - Liwu Xu
+  - Jing Wang
+  - Shipeng Wang
+  - Yimeng Wang
+  - Ting Yao
+  - Kai Yu
+  - Yiheng Zhang
+  - Rui Zheng
+
+publications:
+  - type: preprint
+    date: '2026-12-14'
+    updated: '2026-12-14'
+    arxiv: '2612.22396'
+published: '2026-12-14'
+date_basis: arxiv_first_submission
+
+summary: >-
+  In HiDream-A1, each instruction edits the world left by the previous turn. The engine advances the simulation,
+  including objects outside the camera view. The renderer uses semantic rollouts and retrieves appearance
+  references by entity ID.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - transition
-  - proxy
-  representation:
-  - state_program
-  - proxy_video
-  dynamics:
-  - hybrid
-  feedback:
-  - execution
-  - training
-  interaction:
-  - editable
-  - action
-  evaluation:
-  - functional
-  - physical
-  - visual
-  domain:
-  - video
-summary: In HiDream-A1, each instruction edits the world left by the previous turn. The engine advances the simulation, including objects outside the camera view. The renderer uses semantic rollouts and retrieves appearance references by entity ID.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, transition, proxy]
+  representation: [state_program, proxy_video]
+  dynamics: [hybrid]
+  feedback: [execution, training]
+  interaction: [editable, action]
+  evaluation: [functional, physical, visual]
+  domain: [video]
+
+benchmarks:
+  - id: benchmark-api-world-bench
+    name: API World Bench
+    input: >-
+      Initial image and instructions across 38 task families (1,064 episodes)
+    artifact: One generated video per episode
+    checks: >-
+      Score the requested events and, where applicable, measure physical quantities and responses to changes
+      in the instructions.
+    caveat: >-
+      Reported leaderboard results use refined generation prompts. The evaluator uses the original task
+      specifications.
+    source: https://github.com/HiDream-ai/API-World/tree/main/bench
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.22396
-  provenance: https://arxiv.org/abs/2612.22396
-- kind: code
-  url: https://github.com/HiDream-ai/API-World
-  provenance: https://arxiv.org/abs/2612.22396
+  - id: code
+    kind: code
+    url: https://github.com/HiDream-ai/API-World
+    provenance: https://arxiv.org/abs/2612.22396
+resources_checked: '2026-12-16'
+resources_note: >-
+  The repository provides the Godot harness and API World Bench evaluation tools.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-16'
   source: https://arxiv.org/abs/2612.22396
-  reading_scope: v1, §§4.1–4.4 on HiDream-A1 and API World Bench. Reviewed the benchmark README for prompt and scoring conventions.
-cross_categories: []
+  reading_scope: >-
+    v1, §§4.1–4.4 on HiDream-A1 and API World Bench. Reviewed the benchmark README for prompt and scoring
+    conventions.
 added: '2026-12-16'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-- d_harnesses
-benchmarks:
-- name: API World Bench
-  input: Initial image and instructions across 38 task families (1,064 episodes)
-  artifact: One generated video per episode
-  checks: Score the requested events and, where applicable, measure physical quantities and responses to changes in the instructions.
-  caveat: Reported leaderboard results use refined generation prompts. The evaluator uses the original task specifications.
-  source: https://github.com/HiDream-ai/API-World/tree/main/bench
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-16'
-resources_note: The repository provides the Godot harness and API World Bench evaluation tools.
-performance_note: ''
+
+abstract: >-
+  Video-generation intelligence depends not only on visual fidelity, but on faithful physical dynamics
+  and causal consequences. This report introduces a series of HiDream Video models, namely \textbf{HiDream-O1-Video}
+  and \textbf{HiDream-A1}, as complementary paths toward this objective. HiDream-O1-Video develops learned
+  event coherence through multi-level causal binding at the levels of structure, distribution, and preference:
+  event orchestration, native text--video--audio generation under synchronized audiovisual supervision,
+  and diffusion reinforcement learning with multimodal rewards. It supports content-adaptive 5--20-second
+  generation at 1080p and ranks first on the VBench leaderboard with a Total Score of 89.74. In Artificial
+  Analysis's Image-to-Video arena, HiDream-O1-Video-1.1 ranks fourth without audio (1131 Elo) and ninth
+  with audio (1129 Elo). HiDream-A1 extends the same objective to agentic, programmable, and interactive
+  worlds. A coding agent constructs executable environments, and modify entity states, physical parameters,
+  and behavior rules. Successive interventions update a persistent world state. Semantic rollouts guide
+  video diffusion, while entity-grounded World Memory supports visual continuity. We specifically construct
+  a new \textbf{API World Bench} to evaluate physical consistency, causal response, and counterfactual
+  behavior in video generation across 38 task families and 1,064 episodes.

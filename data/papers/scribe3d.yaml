@@ -1,57 +1,71 @@
-arxiv: '2611.39576'
-title: 'Scribe3D: Turning VR Sketch Coordinates into Registered and Editable 3D Part Programs without Training or 2D Detours'
-authors:
-- Yichen Yu
-- Qiao Jin
-published: '2026-11-29'
-updated: '2026-11-29'
-abstract: 'A VR sketch is drawn in 3D and placed where its object should be, yet training-free routes from a VR sketch to a 3D model pass through 2D, rendering the sketch to images and lifting the result back, and lose both depth and placement. We show that a minimal representation suffices instead: written down as coordinates in a normalized metric frame, the strokes let a general-purpose large language model (LLM) write a Blender program that builds the object as named parts in that same frame. The result is registered to the sketch, can be checked against it without ground truth, and can be edited one part at a time. On all 400 hand-drawn sketches of the VRSketch2Shape benchmark, our pipeline, Scribe3D, matches the trained state of the art without training (F-score 71.3 vs. 69.8, p = 0.005; no significant difference in the official Chamfer distance or in aligned F-score; worse in aligned Chamfer distance and normal consistency), and asking the LLM to follow the strokes strictly, a variant
-  we tested after the fact, gives 74.1 vs. 69.5 on the 320 sketches not used to develop it. The representation, more than our prompt or pipeline, carries this: an LL3M-style multi-agent pipeline given the same coordinates reaches a comparable level and two other frontier LLMs reach the trained model''s level, whereas line drawings of the strokes instead of the coordinates cost 7.8 points and a 2D detour through an image generator and an image-to-3D model reaches only 43.3. Because output and sketch share a frame, the strokes lie a median 0.54% of the sketch size from the surface without registration, and a 45-degree rotation costs 4.9 points against 25.2 for the trained model. Because the program has named parts, all 499 untouched parts were rebuilt bit-identically across 59 single-part text edits, whereas re-sketching with the trained model ignores the edit or moves the rest of the shape.'
 id: scribe3d
+title: >-
+  Scribe3D: Turning VR Sketch Coordinates into Registered and Editable 3D Part Programs without Training
+  or 2D Detours
 short_title: Scribe3D
-category: g_scene
-summary: Gives an LLM VR sketch strokes as metric coordinates so it writes a Blender program of named parts in the sketch frame, yielding registered, part-editable shapes; evaluated on 400 sketches and single-part text edits.
+authors: [Yichen Yu, Qiao Jin]
+
+publications:
+  - type: preprint
+    date: '2026-11-29'
+    updated: '2026-11-29'
+    arxiv: '2611.39576'
+published: '2026-11-29'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Gives an LLM VR sketch strokes as metric coordinates so it writes a Blender program of named parts in
+  the sketch frame, yielding registered, part-editable shapes; evaluated on 400 sketches and single-part
+  text edits.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  representation:
-  - scene_program
-  dynamics:
-  - none
-  feedback:
-  - none
-  interaction:
-  - editable
-  evaluation:
-  - visual
-  domain:
-  - general
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene]
+  representation: [scene_program]
+  dynamics: [none]
+  feedback: [none]
+  interaction: [editable]
+  evaluation: [visual]
+  domain: [general]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.39576
-  provenance: https://arxiv.org/abs/2611.39576
-- kind: project
-  url: https://yuyichen.net/scribe3d/
-  provenance: https://github.com/andyyuyc/scribe3d
-- kind: project
-  url: https://github.com/andyyuyc/scribe3d
-  provenance: https://github.com/andyyuyc/scribe3d
+  - id: project
+    kind: project
+    url: https://yuyichen.net/scribe3d/
+    provenance: https://github.com/andyyuyc/scribe3d
+  - id: project-2
+    kind: project
+    url: https://github.com/andyyuyc/scribe3d
+    provenance: https://github.com/andyyuyc/scribe3d
+resources_checked: '2026-12-08'
+resources_note: >-
+  Project-page repository found via GitHub search; its README names the paper and authors and points to
+  the live project page. No code release found. No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.39576
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Project-page repository found via GitHub search; its README names the paper and authors and points to the live project page. No code release found. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  A VR sketch is drawn in 3D and placed where its object should be, yet training-free routes from a VR
+  sketch to a 3D model pass through 2D, rendering the sketch to images and lifting the result back, and
+  lose both depth and placement. We show that a minimal representation suffices instead: written down
+  as coordinates in a normalized metric frame, the strokes let a general-purpose large language model
+  (LLM) write a Blender program that builds the object as named parts in that same frame. The result is
+  registered to the sketch, can be checked against it without ground truth, and can be edited one part
+  at a time. On all 400 hand-drawn sketches of the VRSketch2Shape benchmark, our pipeline, Scribe3D, matches
+  the trained state of the art without training (F-score 71.3 vs. 69.8, p = 0.005; no significant difference
+  in the official Chamfer distance or in aligned F-score; worse in aligned Chamfer distance and normal
+  consistency), and asking the LLM to follow the strokes strictly, a variant we tested after the fact,
+  gives 74.1 vs. 69.5 on the 320 sketches not used to develop it. The representation, more than our prompt
+  or pipeline, carries this: an LL3M-style multi-agent pipeline given the same coordinates reaches a comparable
+  level and two other frontier LLMs reach the trained model's level, whereas line drawings of the strokes
+  instead of the coordinates cost 7.8 points and a 2D detour through an image generator and an image-to-3D
+  model reaches only 43.3. Because output and sketch share a frame, the strokes lie a median 0.54% of
+  the sketch size from the surface without registration, and a 45-degree rotation costs 4.9 points against
+  25.2 for the trained model. Because the program has named parts, all 499 untouched parts were rebuilt
+  bit-identically across 59 single-part text edits, whereas re-sketching with the trained model ignores
+  the edit or moves the rest of the shape.

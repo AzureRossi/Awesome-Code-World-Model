@@ -1,77 +1,87 @@
-arxiv: '2610.37341'
-title: 'CodeCap-Bench: Can Code Serve as a Good Video Caption?'
-authors:
-- Jiafu Tang
-- Yifan Xu
-- Eric Tang
-- Junjie Zhao
-- Shipeng Luo
-- Te Sun
-- Haoxuan Hu
-- Yiyan Ji
-- Xinlong Chen
-- Zihao Wang
-- Yang Shi
-- Yuanxing Zhang
-- Pengfei Wan
-- Jiaheng Liu
-published: '2026-10-27'
-updated: '2026-10-27'
-abstract: Video captioning aims to preserve visual information through compact descriptions, predominantly using natural language. However, precisely expressing fine-grained spatial structures and temporal dynamics in natural language often leads to lengthy and potentially ambiguous descriptions. In this work, we explore Code as Video Caption, a paradigm where executable programs serve as a complementary representation of visual content through graphical primitives, layout rules, and functions of time. To examine whether code captions effectively preserve video information, we compare them with natural language captions on downstream question answering and video reconstruction tasks. Our results show that code captions achieve superior reasoning accuracy and reconstruction fidelity. Despite these advantages, realizing the potential of code captioning depends on whether current multimodal large language models (MLLMs) can generate faithful code captions. To systematically assess this capability,
-  we introduce CodeCap-Bench, which comprises 323 videos spanning five categories of structured 2D content, along with fine-grained annotations and a multi-level evaluation framework. Extensive experiments reveal that while leading proprietary MLLMs demonstrate promising code captioning capabilities, they still struggle to faithfully capture complex temporal dynamics, with open-source models lagging substantially behind.
 id: codecap-bench
+title: 'CodeCap-Bench: Can Code Serve as a Good Video Caption?'
 short_title: CodeCap-Bench
-category: u_inverse
-summary: Evaluates executable HTML/CSS/JavaScript captions of 323 structured 2D videos, measuring visual fidelity, spatiotemporal alignment and information retained for reconstruction and question answering.
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - hypothesis
-  - verifier
-  representation:
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - visual
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  - reasoning
-  domain:
-  - video
-  - general
-type: preprint
+authors:
+  - Jiafu Tang
+  - Yifan Xu
+  - Eric Tang
+  - Junjie Zhao
+  - Shipeng Luo
+  - Te Sun
+  - Haoxuan Hu
+  - Yiyan Ji
+  - Xinlong Chen
+  - Zihao Wang
+  - Yang Shi
+  - Yuanxing Zhang
+  - Pengfei Wan
+  - Jiaheng Liu
+
+publications:
+  - type: preprint
+    date: '2026-10-27'
+    updated: '2026-10-27'
+    arxiv: '2610.37341'
+published: '2026-10-27'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Evaluates executable HTML/CSS/JavaScript captions of 323 structured 2D videos, measuring visual fidelity,
+  spatiotemporal alignment and information retained for reconstruction and question answering.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, hypothesis, verifier]
+  representation: [scene_program]
+  dynamics: [script]
+  feedback: [visual]
+  interaction: [offline]
+  evaluation: [visual, reasoning]
+  domain: [video, general]
+
+benchmarks:
+  - id: benchmark-codecap-bench
+    name: CodeCap-Bench
+    input: 323 structured 2D videos from five categories
+    artifact: Executable HTML/CSS/JavaScript video captions
+    checks: >-
+      Visual fidelity, object-level spatiotemporal alignment and information retention
+    caveat: >-
+      Structured 2D video captioning is distinct from reconstructing physical 3D dynamics.
+    source: https://arxiv.org/abs/2610.37341
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.37341
-  provenance: https://arxiv.org/abs/2610.37341
-- kind: code
-  url: https://github.com/FrankYang-17/Coda/tree/main/CodeCap-Bench
-  provenance: https://github.com/FrankYang-17/Coda/blob/main/CodeCap-Bench/README.md
+  - id: code
+    kind: code
+    url: https://github.com/FrankYang-17/Coda/tree/main/CodeCap-Bench
+    provenance: https://github.com/FrankYang-17/Coda/blob/main/CodeCap-Bench/README.md
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.37341
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- b_reconstruction
-benchmarks:
-- name: CodeCap-Bench
-  input: 323 structured 2D videos from five categories
-  artifact: Executable HTML/CSS/JavaScript video captions
-  checks: Visual fidelity, object-level spatiotemporal alignment and information retention
-  caveat: Structured 2D video captioning is distinct from reconstructing physical 3D dynamics.
-  source: https://arxiv.org/abs/2610.37341
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Video captioning aims to preserve visual information through compact descriptions, predominantly using
+  natural language. However, precisely expressing fine-grained spatial structures and temporal dynamics
+  in natural language often leads to lengthy and potentially ambiguous descriptions. In this work, we
+  explore Code as Video Caption, a paradigm where executable programs serve as a complementary representation
+  of visual content through graphical primitives, layout rules, and functions of time. To examine whether
+  code captions effectively preserve video information, we compare them with natural language captions
+  on downstream question answering and video reconstruction tasks. Our results show that code captions
+  achieve superior reasoning accuracy and reconstruction fidelity. Despite these advantages, realizing
+  the potential of code captioning depends on whether current multimodal large language models (MLLMs)
+  can generate faithful code captions. To systematically assess this capability, we introduce CodeCap-Bench,
+  which comprises 323 videos spanning five categories of structured 2D content, along with fine-grained
+  annotations and a multi-level evaluation framework. Extensive experiments reveal that while leading
+  proprietary MLLMs demonstrate promising code captioning capabilities, they still struggle to faithfully
+  capture complex temporal dynamics, with open-source models lagging substantially behind.

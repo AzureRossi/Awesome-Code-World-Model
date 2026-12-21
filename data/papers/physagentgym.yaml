@@ -1,70 +1,80 @@
 id: physagentgym
-arxiv: '2612.23406'
-title: 'PhysAgentGym: Physical-Law Verifiers for Training Small Code-Reasoning Agents'
-authors:
-- Lama Moukheiber
-published: '2026-12-14'
-updated: '2026-12-14'
-abstract: Code-reasoning agents trained from rollouts rely on verifiers, such as expert annotation, hand-written unit tests, or learned reward models, each of which needs human effort for every new domain. However, in domains governed by closed-form physical laws, whether the laws themselves can serve as automatic verifiers remains unclear. We propose PhysAgentGym, an agentic code-execution gym for classical mechanics of point masses, in which a language model writes a Python program that simulates a physics scenario and a rule-based verifier compiles natural-language standards into checks on the emitted trajectory. The scores are annotation-free, since physical laws supply the ground truth and neither the agent nor the verifier reads the exact solution, and an audit against these withheld solutions shows that every highly scored test trajectory from Claude Sonnet 4.5, Claude Opus 4.8, GPT-5, and our trained 7B model matches its exact solution. Fine-tuning Qwen2.5-Coder on Claude Sonnet
-  4.5 rollouts selected by the verifier brings the 7B model statistically on par with Sonnet 4.5 and GPT-5. It matches Sonnet 4.5 on held-out Circular Motion and comes close on held-out Damping, a phenomenon absent from training. Frontier models already reach the highest score the verifier gives in practice, but on harder composite tasks with drag, orbits, and driven and coupled oscillators, where the exact solution earns nearly the full score, the verifier separates correct from wrong physics and Claude Opus 4.8 scores measurably above Sonnet 4.5.
+title: >-
+  PhysAgentGym: Physical-Law Verifiers for Training Small Code-Reasoning Agents
 short_title: PhysAgentGym
-category: u_verification
+authors: [Lama Moukheiber]
+
+publications:
+  - type: preprint
+    date: '2026-12-14'
+    updated: '2026-12-14'
+    arxiv: '2612.23406'
+published: '2026-12-14'
+date_basis: arxiv_first_submission
+
+summary: >-
+  An agent writes Python simulations of point-mass motion and receives feedback on each physical law.
+  The verifier checks the emitted trajectory without reading an exact solution. Held-out solutions support
+  a separate audit of the scores.
+
 scope: core
 dimensions:
-  code_role:
-  - verifier
-  - solver
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  - physical
-  - training
-  interaction:
-  - offline
-  evaluation:
-  - execution
-  - physical
-  - reasoning
-  domain:
-  - physical
-summary: An agent writes Python simulations of point-mass motion and receives feedback on each physical law. The verifier checks the emitted trajectory without reading an exact solution. Held-out solutions support a separate audit of the scores.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [verifier, solver]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [execution, physical, training]
+  interaction: [offline]
+  evaluation: [execution, physical, reasoning]
+  domain: [physical]
+
+benchmarks:
+  - id: benchmark-physagentgym
+    name: PhysAgentGym
+    input: >-
+      Classical mechanics tasks with motion specifications and physical standards
+    artifact: Python simulation and a sampled trajectory
+    checks: >-
+      Test individual physical laws, provide feedback for program revision and audit agreement with withheld
+      exact solutions.
+    caveat: >-
+      The main tasks cover point masses. Circular motion and damping are held out from training.
+    source: https://arxiv.org/abs/2612.23406
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.23406
-  provenance: https://arxiv.org/abs/2612.23406
-- kind: project
-  url: https://lamawmouk.github.io/PhysAgentGym/
-  provenance: https://arxiv.org/abs/2612.23406
-- kind: code
-  url: https://github.com/lamawmouk/PhysAgentGym
-  provenance: https://lamawmouk.github.io/PhysAgentGym/
+  - id: project
+    kind: project
+    url: https://lamawmouk.github.io/PhysAgentGym/
+    provenance: https://arxiv.org/abs/2612.23406
+  - id: code
+    kind: code
+    url: https://github.com/lamawmouk/PhysAgentGym
+    provenance: https://lamawmouk.github.io/PhysAgentGym/
+resources_checked: '2026-12-16'
+resources_note: The authors link an implementation with task data, scripts and tests.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-16'
   source: https://arxiv.org/abs/2612.23406
-  reading_scope: Abstract and selected passages in v1, Fig. 2 and the task suite and training split on pp. 4–5.
-cross_categories: []
+  reading_scope: >-
+    Abstract and selected passages in v1, Fig. 2 and the task suite and training split on pp. 4–5.
 added: '2026-12-16'
-classic: false
-classic_note: ''
-collections:
-- b_physics
-- d_harnesses
-benchmarks:
-- name: PhysAgentGym
-  input: Classical mechanics tasks with motion specifications and physical standards
-  artifact: Python simulation and a sampled trajectory
-  checks: Test individual physical laws, provide feedback for program revision and audit agreement with withheld exact solutions.
-  caveat: The main tasks cover point masses. Circular motion and damping are held out from training.
-  source: https://arxiv.org/abs/2612.23406
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-16'
-resources_note: The authors link an implementation with task data, scripts and tests.
-performance_note: ''
+
+abstract: >-
+  Code-reasoning agents trained from rollouts rely on verifiers, such as expert annotation, hand-written
+  unit tests, or learned reward models, each of which needs human effort for every new domain. However,
+  in domains governed by closed-form physical laws, whether the laws themselves can serve as automatic
+  verifiers remains unclear. We propose PhysAgentGym, an agentic code-execution gym for classical mechanics
+  of point masses, in which a language model writes a Python program that simulates a physics scenario
+  and a rule-based verifier compiles natural-language standards into checks on the emitted trajectory.
+  The scores are annotation-free, since physical laws supply the ground truth and neither the agent nor
+  the verifier reads the exact solution, and an audit against these withheld solutions shows that every
+  highly scored test trajectory from Claude Sonnet 4.5, Claude Opus 4.8, GPT-5, and our trained 7B model
+  matches its exact solution. Fine-tuning Qwen2.5-Coder on Claude Sonnet 4.5 rollouts selected by the
+  verifier brings the 7B model statistically on par with Sonnet 4.5 and GPT-5. It matches Sonnet 4.5 on
+  held-out Circular Motion and comes close on held-out Damping, a phenomenon absent from training. Frontier
+  models already reach the highest score the verifier gives in practice, but on harder composite tasks
+  with drag, orbits, and driven and coupled oscillators, where the exact solution earns nearly the full
+  score, the verifier separates correct from wrong physics and Claude Opus 4.8 scores measurably above
+  Sonnet 4.5.

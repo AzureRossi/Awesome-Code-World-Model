@@ -1,61 +1,68 @@
-arxiv: '2610.31466'
-title: 'AnyGameRenderer: Entity-Consistent Generative Rendering Across Games and an Entity-Level Benchmark'
-authors:
-- Ruicong Liu
-- Liangyang Ouyang
-- Fengbo Lan
-- Zhixiang Wang
-- Kaipeng Zhang
-published: '2026-10-22'
-updated: '2026-10-28'
-abstract: 'AI coding agents can now build small playable games in minutes, but the results usually look like programmer art: gray blockouts, colored geometric primitives, and flat semantic blobs. We present AnyGameRenderer, a video-to-video generative renderer that turns such footage into high-quality visuals with characters, motion detail, and effects. Throughout, it keeps the layout, camera, and every entity''s position and timing intact. Our AnyGameRenderer generalizes across a wide range of genres that agents build, such as tower defense, auto-battlers, top-down survivors, turn-based battles, kart racing, and crowd runners. AnyGameRenderer takes plain video as its game-state input, with no complex representations such as engine G-buffers, per-object class labels, or low-poly proxies. Gray blockouts, colored primitives, semantic maps, and wireframes all work as input. It also preserves entity correspondence: group counts stay correct, and entities appear and disappear on the right frame.
-  We implement AnyGameRenderer by LoRA fine-tuning MiniMax-H3 ref2va, a 33B reference-video-conditioned video generation model. Training uses ~10k paired clips from three sources: (i) multi-stream rendering data from 38 agent-made games; (ii) two-stream rendering data from Unreal Engine, with programmatically controlled crowds, count changes, and entity scales; and (iii) real gameplay recordings, with pairs reconstructed via 3D-box detection. To evaluate the entity correspondence, we propose an entity-level benchmark of 59 held-out cases with 753 entities, scored against ground-truth boxes. Compared with the base model, AnyGameRenderer better preserves entity correspondence: temporal match rises from 50.9% to 62.9%, missed count changes fall from 34.7% to 21.3%, and fewer entities are hallucinated or left unrendered. Project page: https://alaya-lab.github.io/AnyGameRenderer.'
 id: anygamerenderer
+title: >-
+  AnyGameRenderer: Entity-Consistent Generative Rendering Across Games and an Entity-Level Benchmark
 short_title: AnyGameRenderer
-category: g_rendering
-summary: Transforms agent-built game footage into detailed visuals while preserving entity correspondence; a held-out benchmark measures entity counts, timing and spatial matching.
+authors: [Ruicong Liu, Liangyang Ouyang, Fengbo Lan, Zhixiang Wang, Kaipeng Zhang]
+
+publications:
+  - type: preprint
+    date: '2026-10-22'
+    updated: '2026-10-28'
+    arxiv: '2610.31466'
+published: '2026-10-22'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Transforms agent-built game footage into detailed visuals while preserving entity correspondence; a
+  held-out benchmark measures entity counts, timing and spatial matching.
+
 scope: core
 dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  dynamics:
-  - none
-  feedback:
-  - training
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - games
-  - video
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [proxy]
+  representation: [proxy_video]
+  dynamics: [none]
+  feedback: [training]
+  interaction: [offline]
+  evaluation: [visual]
+  domain: [games, video]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.31466
-  provenance: https://arxiv.org/abs/2610.31466
-- kind: project
-  url: https://alaya-lab.github.io/AnyGameRenderer
-  provenance: https://arxiv.org/abs/2610.31466
-- kind: code
-  url: https://github.com/AlayaLab/AnyGameRenderer
-  provenance: https://github.com/AlayaLab/AnyGameRenderer
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/AnyGameRenderer
+    provenance: https://arxiv.org/abs/2610.31466
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/AnyGameRenderer
+    provenance: https://github.com/AlayaLab/AnyGameRenderer
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.31466
-cross_categories: []
 added: '2026-11-24'
-classic: true
-classic_note: Entity-consistent generative rendering of agent-built game footage across genres, with an entity-level benchmark
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  AI coding agents can now build small playable games in minutes, but the results usually look like programmer
+  art: gray blockouts, colored geometric primitives, and flat semantic blobs. We present AnyGameRenderer,
+  a video-to-video generative renderer that turns such footage into high-quality visuals with characters,
+  motion detail, and effects. Throughout, it keeps the layout, camera, and every entity's position and
+  timing intact. Our AnyGameRenderer generalizes across a wide range of genres that agents build, such
+  as tower defense, auto-battlers, top-down survivors, turn-based battles, kart racing, and crowd runners.
+  AnyGameRenderer takes plain video as its game-state input, with no complex representations such as engine
+  G-buffers, per-object class labels, or low-poly proxies. Gray blockouts, colored primitives, semantic
+  maps, and wireframes all work as input. It also preserves entity correspondence: group counts stay correct,
+  and entities appear and disappear on the right frame. We implement AnyGameRenderer by LoRA fine-tuning
+  MiniMax-H3 ref2va, a 33B reference-video-conditioned video generation model. Training uses ~10k paired
+  clips from three sources: (i) multi-stream rendering data from 38 agent-made games; (ii) two-stream
+  rendering data from Unreal Engine, with programmatically controlled crowds, count changes, and entity
+  scales; and (iii) real gameplay recordings, with pairs reconstructed via 3D-box detection. To evaluate
+  the entity correspondence, we propose an entity-level benchmark of 59 held-out cases with 753 entities,
+  scored against ground-truth boxes. Compared with the base model, AnyGameRenderer better preserves entity
+  correspondence: temporal match rises from 50.9% to 62.9%, missed count changes fall from 34.7% to 21.3%,
+  and fewer entities are hallucinated or left unrendered. Project page: https://alaya-lab.github.io/AnyGameRenderer.

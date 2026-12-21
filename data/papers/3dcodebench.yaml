@@ -1,82 +1,103 @@
-arxiv: '2606.01057'
-title: '3DCodeBench: Benchmarking Agentic Procedural 3D Modeling Via Code'
-authors:
-- Yipeng Gao
-- Lei Shu
-- Genzhi Ye
-- Xi Xiong
-- Ameesh Makadia
-- Meiqi Guo
-- Laurent Itti
-- Jindong Chen
-published: '2026-05-31'
-updated: '2026-05-31'
-abstract: 'Procedural 3D modeling through code is emerging as a versatile paradigm, offering deterministic, engine-ready, and precisely editable assets that neural 3D generators inherently lack. Authoring such procedural content, however, demands deep expertise in 3D software APIs, parametric design, and code-level geometric reasoning. In this paper, we propose 3DCodeBench, a systematic benchmark for evaluating vision-language model (VLM) agents for procedural 3D generation in 3D modeling software. Specifically, 3DCodeBench evaluates how effectively 12 advanced VLMs can serve as procedural 3D modelers by translating text and image references into procedural code for 3D modeling software. Recognizing that automated metrics may not fully capture the perceptual quality of 3D shapes, we build 3DCodeArena, a ranking platform based on pairwise human preferences over generated 3D outputs. From extensive evaluations and results, we observe that: (1) Failures mostly arise from API mismatches, while
-  successful renders still suffer from disconnected or floating 3D geometric components. (2) Test-time scaling, such as higher thinking budgets and multi-turn refinement, improves performance overall. Our findings highlight a critical need for high-quality procedural coding data to advance commercial VLMs. Furthermore, effective procedural 3D modeling requires a robust execution environment that provides high-fidelity feedback for iterative refinement. We release 3DCodeBench, including the curated large-scale dataset of multimodal (text/image) prompts, procedural code, 3D object triplets, evaluation protocol, and the public 3DCodeArena platform as a foundational toolkit for exploring VLM-based procedural 3D modelers.'
 id: 3dcodebench
+title: '3DCodeBench: Benchmarking Agentic Procedural 3D Modeling Via Code'
 short_title: 3DCodeBench / 3DCodeArena
-category: g_scene
-scope: foundation
-dimensions:
-  code_role:
-  - scene
-  representation:
-  - scene_program
-  dynamics:
-  - none
-  feedback:
-  - execution
-  - visual
-  interaction:
-  - editable
-  evaluation:
-  - execution
-  - visual
-  domain:
-  - general
-summary: Text and image references are translated into procedural 3D code. 3DCodeArena adds human preference judgments; successful rendering can still conceal floating or disconnected geometry. A precursor to the 3DCodeVerse data ecosystem.
-type: preprint
+authors:
+  - Yipeng Gao
+  - Lei Shu
+  - Genzhi Ye
+  - Xi Xiong
+  - Ameesh Makadia
+  - Meiqi Guo
+  - Laurent Itti
+  - Jindong Chen
+
+publications:
+  - type: preprint
+    date: '2026-05-31'
+    updated: '2026-05-31'
+    arxiv: '2606.01057'
+published: '2026-05-31'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Text and image references are translated into procedural 3D code. 3DCodeArena adds human preference
+  judgments; successful rendering can still conceal floating or disconnected geometry. A precursor to
+  the 3DCodeVerse data ecosystem.
+
+scope: foundation
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene]
+  representation: [scene_program]
+  dynamics: [none]
+  feedback: [execution, visual]
+  interaction: [editable]
+  evaluation: [execution, visual]
+  domain: [general]
+
+datasets:
+  - id: dataset-3dcodebench
+    name: 3DCodeBench
+    origin: new
+    access: public
+    scale_note: null
+    resource: data
+
+benchmarks:
+  - id: benchmark-3dcodebench-3dcodearena
+    name: 3DCodeBench / 3DCodeArena
+    input: Text and image references
+    artifact: Procedural 3D modeling code
+    checks: >-
+      Execution and 3D output quality; pairwise human preference in 3DCodeArena
+    caveat: >-
+      Static asset quality does not by itself establish executable physical dynamics.
+    source: https://www.3dcodebench.com/
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2606.01057
-  provenance: https://arxiv.org/abs/2606.01057
-- kind: code
-  url: https://github.com/gaoypeng/3dcodebench
-  provenance: https://www.3dcodebench.com/
-- kind: project
-  url: https://www.3dcodebench.com/
-  provenance: https://www.3dcodebench.com/
-- kind: data
-  url: https://huggingface.co/datasets/YipengGao/3DCodeBench
-  provenance: https://www.3dcodebench.com/
+  - id: code
+    kind: code
+    url: https://github.com/gaoypeng/3dcodebench
+    provenance: https://www.3dcodebench.com/
+  - id: project
+    kind: project
+    url: https://www.3dcodebench.com/
+    provenance: https://www.3dcodebench.com/
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/YipengGao/3DCodeBench
+    provenance: https://www.3dcodebench.com/
+resources_checked: '2026-12-19'
+resources_note: >-
+  Public-resource convention of the reference list: code, weights, data or official project. A paper alone
+  does not qualify. 2026-12-19 recheck: https://huggingface.co/datasets/YipengGao/3DCode resolves to https://huggingface.co/datasets/YipengGao/3DCodeBench;
+  use the reachable canonical resource. 2026-12-19 recheck: The new dataset path resolves and its public
+  listing includes executable scripts and prompt files.
+
 verification:
   status: verified
   basis: official_project
   checked: '2026-10-21'
   source: https://www.3dcodebench.com/
-cross_categories: []
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections:
-- b_creation
-- d_corpora
-benchmarks:
-- name: 3DCodeBench / 3DCodeArena
-  input: Text and image references
-  artifact: Procedural 3D modeling code
-  checks: Execution and 3D output quality; pairwise human preference in 3DCodeArena
-  caveat: Static asset quality does not by itself establish executable physical dynamics.
-  source: https://www.3dcodebench.com/
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-19'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify. 2026-12-19 recheck: https://huggingface.co/datasets/YipengGao/3DCode resolves to https://huggingface.co/datasets/YipengGao/3DCodeBench; use the reachable canonical resource. 2026-12-19 recheck: The new dataset path resolves and its public listing includes executable scripts and prompt files.'
-performance_note: ''
-datasets:
-- name: 3DCodeBench
-  origin: new
-  access: public
-  scale: null
-  url: https://huggingface.co/datasets/YipengGao/3DCodeBench
+
+abstract: >-
+  Procedural 3D modeling through code is emerging as a versatile paradigm, offering deterministic, engine-ready,
+  and precisely editable assets that neural 3D generators inherently lack. Authoring such procedural content,
+  however, demands deep expertise in 3D software APIs, parametric design, and code-level geometric reasoning.
+  In this paper, we propose 3DCodeBench, a systematic benchmark for evaluating vision-language model (VLM)
+  agents for procedural 3D generation in 3D modeling software. Specifically, 3DCodeBench evaluates how
+  effectively 12 advanced VLMs can serve as procedural 3D modelers by translating text and image references
+  into procedural code for 3D modeling software. Recognizing that automated metrics may not fully capture
+  the perceptual quality of 3D shapes, we build 3DCodeArena, a ranking platform based on pairwise human
+  preferences over generated 3D outputs. From extensive evaluations and results, we observe that: (1)
+  Failures mostly arise from API mismatches, while successful renders still suffer from disconnected or
+  floating 3D geometric components. (2) Test-time scaling, such as higher thinking budgets and multi-turn
+  refinement, improves performance overall. Our findings highlight a critical need for high-quality procedural
+  coding data to advance commercial VLMs. Furthermore, effective procedural 3D modeling requires a robust
+  execution environment that provides high-fidelity feedback for iterative refinement. We release 3DCodeBench,
+  including the curated large-scale dataset of multimodal (text/image) prompts, procedural code, 3D object
+  triplets, evaluation protocol, and the public 3DCodeArena platform as a foundational toolkit for exploring
+  VLM-based procedural 3D modelers.

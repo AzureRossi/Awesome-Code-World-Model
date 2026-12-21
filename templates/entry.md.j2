@@ -1,6 +1,5 @@
 {%- macro entry(p, recent=false, star=true, update_date=none) -%}
 {%- set stamp = update_date if recent and update_date else (p.published if recent else p.published[:7]) if p.published else 'Date TBC' -%}
-{%- set primary = p.resources|selectattr('kind', 'equalto', 'paper')|first|default({'url': p.verification.source}) -%}
-{%- set classic = p.classic and star and not recent -%}
-{{ '**' if classic else '' }}[{{ stamp }}] {{ '✅' if p.resource_status.status == 'available' else '❌' }} {% if classic %}🌟 ({{ p.classic_note }}) {% endif %}[{{ p.title|replace('[','\\[')|replace(']','\\]') }}]({{ primary.url }}){% if not recent %}{% for r in p.resources if r.kind != 'paper' and r.url != primary.url %} · [{{ r.kind|title }}]({{ r.url }}){% endfor %}{% endif %}{{ '**' if classic else '' }}
+{%- set primary = p|primary_url -%}
+[{{ stamp }}] {{ '✅' if p.resource_status.status == 'available' else '❌' }} [{{ p|preferred_title|replace('[','\\[')|replace(']','\\]') }}]({{ primary }}){% if not recent %}{% set resource_urls = p.get('resources', [])|map(attribute='url')|list %}{% for link in p|publication_links if link != primary and link not in resource_urls %} · [{{ 'arXiv' if link.startswith('https://arxiv.org/') else 'DOI' if link.startswith('https://doi.org/') else 'OpenReview' if link.startswith('https://openreview.net/') else 'Publication' }}]({{ link }}){% endfor %}{% for r in p.get('resources', []) if r.url != primary %} · [{{ {'hf_paper':'HF Paper', 'paper':'Paper'}.get(r.kind, r.kind|title) }}]({{ r.url }}){% endfor %}{% endif %}
 {%- endmacro -%}

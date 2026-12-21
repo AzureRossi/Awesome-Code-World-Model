@@ -1,77 +1,94 @@
-arxiv: '2611.34457'
-title: 'ProxyGenBench: Benchmarking Proxy-Guided Video Generation'
-authors:
-- Zhenchen Tang
-- Haolin Lu
-- Songlin Yang
-- Xiaotong Zhao
-- Ran Zhang
-- Bo Peng
-- Shuai Li
-- Haotian Fan
-- Haobin Zhong
-- Yanni Zhang
-- Songlian Li
-- Ning Zhang
-- Xun Gao
-- Alan Zhao
-- Jing Dong
-published: '2026-11-25'
-updated: '2026-11-25'
-abstract: Recent video generators produce realistic videos, yet controlling how scenes unfold remains challenging. Structural proxies, such as animated 3D blockouts, guide generation by specifying scene layout, motion, camera behavior, and event order. However, these coarse inputs leave details unspecified and may contain artifacts that should not be reproduced. Successful proxy-guided generation must therefore Preserve intended structure, Complete missing content and correct proxy artifacts, and Bind text, image, and audio conditions to the right entities and events. We introduce ProxyGenBench to study these interacting requirements, with 312 evaluation cases from 60 scenes across three scene tasks and controlled variations in proxy fidelity, text detail, and multimodal inputs. We evaluate five video generators using verified, case-specific checklists. Experiments show that proxies improve spatiotemporal control, but greater proxy detail can coincide with poorer completion, while strong
-  structural adherence does not ensure correct binding.
 id: proxygenbench
+title: 'ProxyGenBench: Benchmarking Proxy-Guided Video Generation'
 short_title: ProxyGenBench
-category: g_rendering
-summary: Benchmarks video generators guided by animated 3D blockout proxies, using 312 cases from 60 scenes to test structure preservation, completion of missing content and binding of text, image and audio conditions.
-scope: core
-dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  dynamics:
-  - unknown
-  feedback:
-  - none
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - video
-type: preprint
+authors:
+  - Zhenchen Tang
+  - Haolin Lu
+  - Songlin Yang
+  - Xiaotong Zhao
+  - Ran Zhang
+  - Bo Peng
+  - Shuai Li
+  - Haotian Fan
+  - Haobin Zhong
+  - Yanni Zhang
+  - Songlian Li
+  - Ning Zhang
+  - Xun Gao
+  - Alan Zhao
+  - Jing Dong
+
+publications:
+  - type: preprint
+    date: '2026-11-25'
+    updated: '2026-11-25'
+    arxiv: '2611.34457'
+published: '2026-11-25'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Benchmarks video generators guided by animated 3D blockout proxies, using 312 cases from 60 scenes to
+  test structure preservation, completion of missing content and binding of text, image and audio conditions.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [proxy]
+  representation: [proxy_video]
+  dynamics: [unknown]
+  feedback: [none]
+  interaction: [offline]
+  evaluation: [visual]
+  domain: [video]
+
+benchmarks:
+  - id: benchmark-proxygenbench
+    name: ProxyGenBench
+    input: >-
+      312 cases from 60 scenes across three scene tasks, varying proxy fidelity, text detail and multimodal
+      inputs
+    artifact: Proxy-guided generated video
+    checks: >-
+      Structure preservation, completion and artifact correction, and condition binding via verified case-specific
+      checklists
+    caveat: >-
+      The abstract does not state that proxies are produced by executable code; only video generation
+      is evaluated.
+    source: https://arxiv.org/abs/2611.34457
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.34457
-  provenance: https://arxiv.org/abs/2611.34457
-- kind: project
-  url: https://2kxx.github.io/ProxyGenBench/
-  provenance: https://arxiv.org/html/2611.34457v1
-- kind: code
-  url: https://github.com/2kxx/ProxyGenBench
-  provenance: https://2kxx.github.io/ProxyGenBench/
+  - id: project
+    kind: project
+    url: https://2kxx.github.io/ProxyGenBench/
+    provenance: https://arxiv.org/html/2611.34457v1
+  - id: code
+    kind: code
+    url: https://github.com/2kxx/ProxyGenBench
+    provenance: https://2kxx.github.io/ProxyGenBench/
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv HTML and a benchmark repository linked from it. A linked
+  Hugging Face dataset could not be reached from this environment and is not listed. No code execution
+  or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.34457
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_video
-benchmarks:
-- name: ProxyGenBench
-  input: 312 cases from 60 scenes across three scene tasks, varying proxy fidelity, text detail and multimodal inputs
-  artifact: Proxy-guided generated video
-  checks: Structure preservation, completion and artifact correction, and condition binding via verified case-specific checklists
-  caveat: The abstract does not state that proxies are produced by executable code; only video generation is evaluated.
-  source: https://arxiv.org/abs/2611.34457
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv HTML and a benchmark repository linked from it. A linked Hugging Face dataset could not be reached from this environment and is not listed. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Recent video generators produce realistic videos, yet controlling how scenes unfold remains challenging.
+  Structural proxies, such as animated 3D blockouts, guide generation by specifying scene layout, motion,
+  camera behavior, and event order. However, these coarse inputs leave details unspecified and may contain
+  artifacts that should not be reproduced. Successful proxy-guided generation must therefore Preserve
+  intended structure, Complete missing content and correct proxy artifacts, and Bind text, image, and
+  audio conditions to the right entities and events. We introduce ProxyGenBench to study these interacting
+  requirements, with 312 evaluation cases from 60 scenes across three scene tasks and controlled variations
+  in proxy fidelity, text detail, and multimodal inputs. We evaluate five video generators using verified,
+  case-specific checklists. Experiments show that proxies improve spatiotemporal control, but greater
+  proxy detail can coincide with poorer completion, while strong structural adherence does not ensure
+  correct binding.

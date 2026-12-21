@@ -1,6 +1,6 @@
 <nav class="{{ nav_class }}" aria-label="Main navigation">
 {% for name, label in navigation %}
-<a href="{{ name }}.html"{% if name == current_page %} aria-current="page"{% endif %}>{{ label }}</a>
+<a href="{{ 'index.html?mode=taxonomy' if name == 'taxonomy' and current_page != name else name ~ '.html' }}"{% if name == current_page %} aria-current="page"{% endif %}>{{ label }}</a>
 {% endfor %}
 <a id="github-home-link" class="github-link" href="{{ GITHUB|e }}">GitHub</a>
 </nav>

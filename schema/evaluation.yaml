@@ -1,0 +1,126 @@
+# Evaluation contexts and comparison references.
+properties:
+  evaluations:
+    type: array
+    items:
+      type: object
+      properties:
+        suite:
+          $ref: '#/$defs/text'
+        version:
+          $ref: '#/$defs/text'
+        task:
+          $ref: '#/$defs/text'
+        split:
+          $ref: '#/$defs/text'
+        role:
+          $ref: '#/$defs/local_id'
+        datasets:
+          type: array
+          items:
+            $ref: '#/$defs/local_id'
+          uniqueItems: true
+          minItems: 1
+        protocol:
+          type: object
+          description: Exact documented benchmark protocol evaluated in this context.
+          properties:
+            paper:
+              $ref: '#/$defs/local_id'
+            benchmark:
+              $ref: '#/$defs/local_id'
+          required: [paper, benchmark]
+          additionalProperties: false
+        dataset_refs:
+          type: array
+          description: Explicit evaluation dataset objects from independently identified work records.
+          items:
+            type: object
+            properties:
+              paper:
+                $ref: '#/$defs/local_id'
+              dataset:
+                $ref: '#/$defs/local_id'
+            required: [paper, dataset]
+            additionalProperties: false
+          uniqueItems: true
+          minItems: 1
+        comparisons:
+          type: array
+          items:
+            $ref: '#/$defs/comparison'
+          uniqueItems: true
+          minItems: 1
+        evidence:
+          $ref: '#/$defs/evidence'
+        other_terms:
+          type: array
+          items:
+            $ref: '#/$defs/other_term'
+          uniqueItems: true
+          minItems: 1
+      required:
+      - evidence
+      additionalProperties: false
+      anyOf:
+      - required:
+        - suite
+      - required:
+        - task
+      - required:
+        - comparisons
+      - required:
+        - protocol
+    uniqueItems: true
+    minItems: 1
+    description: Each group binds suite/version, task, split, evidence location and actual external comparisons
+      reported in the same experimental context.
+$defs:
+  reference:
+    type: object
+    properties:
+      arxiv:
+        $ref: '#/$defs/identifier_text'
+      doi:
+        $ref: '#/$defs/identifier_text'
+      openreview:
+        $ref: '#/$defs/identifier_text'
+      identifiers:
+        $ref: '#/$defs/identifier_set'
+    required: []
+    additionalProperties: false
+    anyOf:
+    - required:
+      - arxiv
+    - required:
+      - doi
+    - required:
+      - openreview
+    - required:
+      - identifiers
+  comparison:
+    type: object
+    properties:
+      label:
+        $ref: '#/$defs/text'
+        description: Full method row name and variant as reported in the experiment. Stable identifiers link to
+          a reference only when established.
+      kind:
+        enum: [comparison, ablation]
+        description: Defaults to an external experimental comparison; ablation rows are not baselines.
+      reference:
+        $ref: '#/$defs/reference'
+      result_source:
+        $ref: '#/$defs/local_id'
+        description: Whether results were quoted or rerun, if explicitly stated.
+      evidence:
+        $ref: '#/$defs/evidence'
+      other_terms:
+        type: array
+        items:
+          $ref: '#/$defs/other_term'
+        uniqueItems: true
+        minItems: 1
+    required:
+    - label
+    additionalProperties: false

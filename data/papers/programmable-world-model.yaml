@@ -1,77 +1,84 @@
-arxiv: '2609.10540'
-title: Programmable World Model
-authors:
-- Zheng-Hui Huang
-- Guixu Lin
-- Jiacheng Lin
-- Yi-Chuan Huang
-- Ruihan Yu
-- Muyao Niu
-- Siqi Yang
-- Yu-Lun Liu
-- Yung-Yu Chuang
-- Kaipeng Zhang
-- Zhixiang Wang
-published: '2026-09-09'
-updated: '2026-10-13'
-abstract: Recent video world models generate increasingly realistic and interactive visual experiences, yet lack reliable mechanisms for maintaining persistent world state and enforcing programmable rules over extended interactions. We introduce Programmable World Model, a framework that decouples world-state evolution from visual observation generation. An agent translates natural-language instructions into executable programs that specify entity states and state-transition rules, enabling direct control over individual entities and their interactions. A lightweight engine executes these programs to update and maintain an explicit, persistent global world state, including off-screen entities and non-visual attributes. To connect world state with visual generation, we introduce state-augmented 3D oriented bounding boxes (OBBs) as an intermediate representation. This representation, together with the target camera trajectory, is deterministically compiled into pixel-aligned spatiotemporal
-  conditioning signals for a pretrained video model serving as the generative renderer. This design allows users to create playable games with predefined mechanics, direct control over individual entities, and persistent world state throughout gameplay. We further introduce CombatStateBench, a benchmark for evaluating programmable world models. On CombatStateBench, our method achieves 94% Count Accuracy and 98% State Accuracy, substantially outperforming existing interactive video world models while supporting coherent long-horizon generation. These results demonstrate the effectiveness of separating explicit state evolution from generative rendering for building persistent, programmable worlds.
 id: programmable-world-model
+title: Programmable World Model
 short_title: Programmable World Model
-category: g_hybrid
+authors:
+  - Zheng-Hui Huang
+  - Guixu Lin
+  - Jiacheng Lin
+  - Yi-Chuan Huang
+  - Ruihan Yu
+  - Muyao Niu
+  - Siqi Yang
+  - Yu-Lun Liu
+  - Yung-Yu Chuang
+  - Kaipeng Zhang
+  - Zhixiang Wang
+
+publications:
+  - type: preprint
+    date: '2026-09-09'
+    updated: '2026-10-13'
+    arxiv: '2609.10540'
+published: '2026-09-09'
+date_basis: arxiv_first_submission
+
+summary: >-
+  An explicit global state includes off-screen entities and non-visual attributes. State-augmented 3D
+  boxes bridge programmable rules and visual observations.
+
 scope: core
 dimensions:
-  code_role:
-  - transition
-  - proxy
-  representation:
-  - state_program
-  dynamics:
-  - script
-  feedback:
-  - training
-  interaction:
-  - closed_loop
-  - editable
-  evaluation:
-  - visual
-  - functional
-  domain:
-  - games
-  - general
-summary: An explicit global state includes off-screen entities and non-visual attributes. State-augmented 3D boxes bridge programmable rules and visual observations.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [transition, proxy]
+  representation: [state_program]
+  dynamics: [script]
+  feedback: [training]
+  interaction: [closed_loop, editable]
+  evaluation: [visual, functional]
+  domain: [games, general]
+
+benchmarks:
+  - id: benchmark-combatstatebench
+    name: CombatStateBench
+    input: Programmable combat worlds
+    artifact: State-driven interactive visual world
+    checks: Entity count and state accuracy
+    caveat: >-
+      Count/state fidelity does not exhaust general world intelligence or physical correctness.
+    source: https://arxiv.org/abs/2609.10540
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2609.10540
-  provenance: https://arxiv.org/abs/2609.10540
-- kind: project
-  url: https://alaya-lab.github.io/pwm
-  provenance: https://arxiv.org/abs/2609.10540
-- kind: code
-  url: https://github.com/AlayaLab/pwm
-  provenance: https://arxiv.org/abs/2609.10540
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/pwm
+    provenance: https://arxiv.org/abs/2609.10540
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/pwm
+    provenance: https://arxiv.org/abs/2609.10540
+resources_checked: '2026-10-21'
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-10-21'
   source: https://arxiv.org/abs/2609.10540
-cross_categories: []
 added: '2026-10-21'
-classic: true
-classic_note: Explicit global state, including off-screen entities and non-visual attributes, decoupled from observation generation
-collections:
-- b_interaction
-benchmarks:
-- name: CombatStateBench
-  input: Programmable combat worlds
-  artifact: State-driven interactive visual world
-  checks: Entity count and state accuracy
-  caveat: Count/state fidelity does not exhaust general world intelligence or physical correctness.
-  source: https://arxiv.org/abs/2609.10540
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-performance_note: ''
+
+abstract: >-
+  Recent video world models generate increasingly realistic and interactive visual experiences, yet lack
+  reliable mechanisms for maintaining persistent world state and enforcing programmable rules over extended
+  interactions. We introduce Programmable World Model, a framework that decouples world-state evolution
+  from visual observation generation. An agent translates natural-language instructions into executable
+  programs that specify entity states and state-transition rules, enabling direct control over individual
+  entities and their interactions. A lightweight engine executes these programs to update and maintain
+  an explicit, persistent global world state, including off-screen entities and non-visual attributes.
+  To connect world state with visual generation, we introduce state-augmented 3D oriented bounding boxes
+  (OBBs) as an intermediate representation. This representation, together with the target camera trajectory,
+  is deterministically compiled into pixel-aligned spatiotemporal conditioning signals for a pretrained
+  video model serving as the generative renderer. This design allows users to create playable games with
+  predefined mechanics, direct control over individual entities, and persistent world state throughout
+  gameplay. We further introduce CombatStateBench, a benchmark for evaluating programmable world models.
+  On CombatStateBench, our method achieves 94% Count Accuracy and 98% State Accuracy, substantially outperforming
+  existing interactive video world models while supporting coherent long-horizon generation. These results
+  demonstrate the effectiveness of separating explicit state evolution from generative rendering for building
+  persistent, programmable worlds.

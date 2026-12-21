@@ -1,89 +1,96 @@
-arxiv: '2610.17288'
-title: 'PhysCodeGym: Benchmarking Coding Agents for Physically Verifiable 4D Reconstruction'
-authors:
-- Shuai Shao
-- Jinchen He
-- Cunxin Fan
-- Zihan Guo
-- Shijian Wang
-- Qihan Ren
-- Kangning Zhang
-- Zunnan Xu
-- Haoyuan Li
-- Hao Wang
-- Jianghao Lin
-- Weiwen Liu
-- Weinan Zhang
-published: '2026-10-12'
-updated: '2026-10-12'
-abstract: Building physical simulations from video requires coding agents to translate observations into executable models and refine them through tool use. We introduce PhysCodeGym, a benchmark for physically verifiable 4D reconstruction with $156$ tasks covering rigid-body, liquid, deformable, and wind-driven motion. Agents autonomously inspect videos, write and run Blender programs, and revise their scenes using simulation feedback. Six metrics combine rule-based measurements with rubric-based judgments to assess visual and physical reconstruction quality. Program inspection, scene measurements, and counterfactual interventions test physical consistency under original and modified conditions. Experiments with frontier coding agents reveal a tradeoff between artifact quality and completion across reasoning-effort settings, while harness comparisons and agent traces link verification behavior with reconstruction performance. Case studies show that matching visible objects and events can
-  coexist with physical defects. Counterfactual tests further expose latent contact and support failures in reconstructions that pass ordinary physical checks, highlighting the gap between reproducing observations and building reliable physical models. Code is available at https://github.com/ShaoShuai0605/PhysCodeGym.
 id: physcodegym
+title: >-
+  PhysCodeGym: Benchmarking Coding Agents for Physically Verifiable 4D Reconstruction
 short_title: PhysCodeGym
-category: u_real2sim
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - solver
-  - hypothesis
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  - visual
-  - physical
-  interaction:
-  - editable
-  - offline
-  evaluation:
-  - execution
-  - visual
-  - physical
-  domain:
-  - physical
-summary: 156 video-to-Blender tasks combine visual metrics with program inspection and physical measurements. Counterfactual checks in 43 tasks expose contact or support defects hidden in ordinary replay.
-type: preprint
+authors:
+  - Shuai Shao
+  - Jinchen He
+  - Cunxin Fan
+  - Zihan Guo
+  - Shijian Wang
+  - Qihan Ren
+  - Kangning Zhang
+  - Zunnan Xu
+  - Haoyuan Li
+  - Hao Wang
+  - Jianghao Lin
+  - Weiwen Liu
+  - Weinan Zhang
+
+publications:
+  - type: preprint
+    date: '2026-10-12'
+    updated: '2026-10-12'
+    arxiv: '2610.17288'
+published: '2026-10-12'
 date_basis: arxiv_first_submission
+
+summary: >-
+  156 video-to-Blender tasks combine visual metrics with program inspection and physical measurements.
+  Counterfactual checks in 43 tasks expose contact or support defects hidden in ordinary replay.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, solver, hypothesis]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [execution, visual, physical]
+  interaction: [editable, offline]
+  evaluation: [execution, visual, physical]
+  domain: [physical]
+
+datasets:
+  - id: dataset-physcodegym
+    name: PhysCodeGym
+    origin: new
+    access: public
+    scale_note: 156 tasks; 43 with counterfactual checks
+    resource: data
+
+benchmarks:
+  - id: benchmark-physcodegym
+    name: PhysCodeGym
+    input: 156 videos across rigid, liquid, deformable and wind-driven motion
+    artifact: Executable Blender simulation
+    checks: >-
+      Visual metrics, object/event rubrics, native physical measurements; 43 tasks with counterfactual
+      checks
+    caveat: >-
+      Counterfactual coverage is a subset, not a guarantee over arbitrary interventions.
+    source: https://github.com/ShaoShuai0605/PhysCodeGym
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.17288
-  provenance: https://arxiv.org/abs/2610.17288
-- kind: code
-  url: https://github.com/ShaoShuai0605/PhysCodeGym
-  provenance: https://github.com/ShaoShuai0605/PhysCodeGym
-- kind: data
-  url: https://huggingface.co/datasets/ShaoShuai0605/PhysCodeGym
-  provenance: https://github.com/ShaoShuai0605/PhysCodeGym
+  - id: code
+    kind: code
+    url: https://github.com/ShaoShuai0605/PhysCodeGym
+    provenance: https://github.com/ShaoShuai0605/PhysCodeGym
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/ShaoShuai0605/PhysCodeGym
+    provenance: https://github.com/ShaoShuai0605/PhysCodeGym
+resources_checked: '2026-10-21'
+
 verification:
   status: verified
   basis: official_project
   checked: '2026-10-21'
   source: https://github.com/ShaoShuai0605/PhysCodeGym
-cross_categories: []
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections:
-- b_reconstruction
-- b_physics
-benchmarks:
-- name: PhysCodeGym
-  input: 156 videos across rigid, liquid, deformable and wind-driven motion
-  artifact: Executable Blender simulation
-  checks: Visual metrics, object/event rubrics, native physical measurements; 43 tasks with counterfactual checks
-  caveat: Counterfactual coverage is a subset, not a guarantee over arbitrary interventions.
-  source: https://github.com/ShaoShuai0605/PhysCodeGym
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-performance_note: ''
-datasets:
-- name: PhysCodeGym
-  origin: new
-  access: public
-  scale: 156 tasks; 43 with counterfactual checks
-  url: https://huggingface.co/datasets/ShaoShuai0605/PhysCodeGym
+
+abstract: >-
+  Building physical simulations from video requires coding agents to translate observations into executable
+  models and refine them through tool use. We introduce PhysCodeGym, a benchmark for physically verifiable
+  4D reconstruction with $156$ tasks covering rigid-body, liquid, deformable, and wind-driven motion.
+  Agents autonomously inspect videos, write and run Blender programs, and revise their scenes using simulation
+  feedback. Six metrics combine rule-based measurements with rubric-based judgments to assess visual and
+  physical reconstruction quality. Program inspection, scene measurements, and counterfactual interventions
+  test physical consistency under original and modified conditions. Experiments with frontier coding agents
+  reveal a tradeoff between artifact quality and completion across reasoning-effort settings, while harness
+  comparisons and agent traces link verification behavior with reconstruction performance. Case studies
+  show that matching visible objects and events can coexist with physical defects. Counterfactual tests
+  further expose latent contact and support failures in reconstructions that pass ordinary physical checks,
+  highlighting the gap between reproducing observations and building reliable physical models. Code is
+  available at https://github.com/ShaoShuai0605/PhysCodeGym.

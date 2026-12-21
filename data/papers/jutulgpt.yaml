@@ -1,61 +1,68 @@
 id: jutulgpt
-arxiv: '2603.00214'
-title: 'Agentic Scientific Simulation: Execution-Grounded Model Construction and Reconstruction'
-authors:
-- Knut-Andreas Lie
-- Olav Møyner
-- Elling Svee
-- Jakob Torben
-published: '2026-02-27'
-updated: '2026-02-27'
-abstract: 'LLM agents are increasingly used for code generation, but physics-based simulation poses a deeper challenge: natural-language descriptions of simulation models are inherently underspecified, and different admissible resolutions of implicit choices produce physically valid but scientifically distinct configurations. Without explicit detection and resolution of these ambiguities, neither the correctness of the result nor its reproducibility from the original description can be assured. This paper investigates agentic scientific simulation, where model construction is organized as an execution-grounded interpret-act-validate loop and the simulator serves as the authoritative arbiter of physical validity rather than merely a runtime. We present JutulGPT, a reference implementation built on the fully differentiable Julia-based reservoir simulator JutulDarcy. The agent combines structured retrieval of documentation and examples with code synthesis, static analysis, execution, and systematic
-  interpretation of solver diagnostics. Underspecified modelling choices are detected explicitly and resolved either autonomously (with logged assumptions) or through targeted user queries. The results demonstrate that agent-mediated model construction can be grounded in simulator validation, while also revealing a structural limitation: choices resolved tacitly through simulator defaults are invisible to the assumption log and to any downstream representation. A secondary experiment with autonomous reconstruction of a reference model from progressively abstract textual descriptions shows that reconstruction variability exposes latent degrees of freedom in simulation descriptions and provides a practical methodology for auditing reproducibility. All code, prompts, and agent logs are publicly available.'
+title: >-
+  Agentic Scientific Simulation: Execution-Grounded Model Construction and Reconstruction
 short_title: JutulGPT
-category: g_scisim
+authors: [Knut-Andreas Lie, Olav Møyner, Elling Svee, Jakob Torben]
+
+publications:
+  - type: preprint
+    date: '2026-02-27'
+    updated: '2026-02-27'
+    arxiv: '2603.00214'
+published: '2026-02-27'
+date_basis: arxiv_first_submission
+
+summary: >-
+  An agent writes and revises Julia configurations for the JutulDarcy reservoir simulator. Solver diagnostics
+  check physical consistency, while unresolved modeling choices are tracked because several valid configurations
+  can fit an underspecified request.
+
 scope: core
 dimensions:
-  code_role:
-  - solver
-  - verifier
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  - physical
-  interaction:
-  - editable
-  evaluation:
-  - execution
-  - physical
-  domain:
-  - physical
-summary: An agent writes and revises Julia configurations for the JutulDarcy reservoir simulator. Solver diagnostics check physical consistency, while unresolved modeling choices are tracked because several valid configurations can fit an underspecified request.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [solver, verifier]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [execution, physical]
+  interaction: [editable]
+  evaluation: [execution, physical]
+  domain: [physical]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2603.00214
-  provenance: https://arxiv.org/abs/2603.00214
-- kind: code
-  url: https://github.com/SINTEF-agentlab/JutulGPT
-  provenance: https://arxiv.org/pdf/2603.00214v1
+  - id: code
+    kind: code
+    url: https://github.com/SINTEF-agentlab/JutulGPT
+    provenance: https://arxiv.org/pdf/2603.00214v1
+resources_checked: '2026-12-16'
+resources_note: >-
+  The authors link their JutulGPT implementation in the paper. The repository contains examples, documentation
+  and tests.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-16'
   source: https://arxiv.org/abs/2603.00214
-  reading_scope: Abstract and selected passages in v1, the JutulGPT implementation and model construction examples on pp. 5–12.
-cross_categories: []
+  reading_scope: >-
+    Abstract and selected passages in v1, the JutulGPT implementation and model construction examples
+    on pp. 5–12.
 added: '2026-12-16'
-classic: false
-classic_note: ''
-collections:
-- d_harnesses
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-16'
-resources_note: The authors link their JutulGPT implementation in the paper. The repository contains examples, documentation and tests.
-performance_note: ''
+
+abstract: >-
+  LLM agents are increasingly used for code generation, but physics-based simulation poses a deeper challenge:
+  natural-language descriptions of simulation models are inherently underspecified, and different admissible
+  resolutions of implicit choices produce physically valid but scientifically distinct configurations.
+  Without explicit detection and resolution of these ambiguities, neither the correctness of the result
+  nor its reproducibility from the original description can be assured. This paper investigates agentic
+  scientific simulation, where model construction is organized as an execution-grounded interpret-act-validate
+  loop and the simulator serves as the authoritative arbiter of physical validity rather than merely a
+  runtime. We present JutulGPT, a reference implementation built on the fully differentiable Julia-based
+  reservoir simulator JutulDarcy. The agent combines structured retrieval of documentation and examples
+  with code synthesis, static analysis, execution, and systematic interpretation of solver diagnostics.
+  Underspecified modelling choices are detected explicitly and resolved either autonomously (with logged
+  assumptions) or through targeted user queries. The results demonstrate that agent-mediated model construction
+  can be grounded in simulator validation, while also revealing a structural limitation: choices resolved
+  tacitly through simulator defaults are invisible to the assumption log and to any downstream representation.
+  A secondary experiment with autonomous reconstruction of a reference model from progressively abstract
+  textual descriptions shows that reconstruction variability exposes latent degrees of freedom in simulation
+  descriptions and provides a practical methodology for auditing reproducibility. All code, prompts, and
+  agent logs are publicly available.

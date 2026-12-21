@@ -1,100 +1,121 @@
 id: 3dscenebench
-arxiv: '2612.25847'
-title: '3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?'
-authors:
-- Yani Zhang
-- Xinyu Wang
-- Hanwei Wu
-- Jindu Wang
-- Evan Sun
-- Wenkai Li
-- Siyuan Luo
-- Xinyuan Fu
-- Zonglin Di
-- Yiyou Sun
-- Yi Zhu
-published: '2026-12-16'
-updated: '2026-12-16'
-abstract: Can coding agents build one simulated world that supports a scene's many activities? Existing benchmarks often assess appearance or how well a scene reproduces one event. We introduce 3DSceneBench, whose hidden tests act on one submitted world, from single physical interactions to multistage tasks, and compare each outcome with the one in a human-verified reference world. The benchmark covers 49 whole-room scenes in seven categories, with 14219 objects, 471 public tasks, and 36871 object tests. Across ten models, the top performers reach 79.3 on appearance and 62.1 on geometry, but only 42.1 on functionality, and the leading agents complete about a quarter of their tasks in full. About half of what they lose comes from tests that find no object to act on, mostly because the object was never built, and the objects they do build often work in one way and fail in another. Progress should be measured by how reliably one world supports its activities without rebuilding, a prerequisite
-  for training and evaluating policies in it.
+title: >-
+  3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?
 short_title: 3DSceneBench
-category: g_simulation
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - solver
-  - verifier
-  representation:
-  - physics_program
-  - scene_program
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  - visual
-  - physical
-  interaction:
-  - editable
-  - action
-  evaluation:
-  - execution
-  - visual
-  - physical
-  - functional
-  domain:
-  - physical
-  - embodied
-summary: Tests whether coding agents can construct a single executable MuJoCo room world from multi-view observations that supports diverse physical activities without rebuilding. Hidden tests act on the submitted world across 49 rooms and 36,871 object checks, using MuJoCo for rigid behavior and Genesis for non-rigid behavior.
-type: preprint
+authors:
+  - Yani Zhang
+  - Xinyu Wang
+  - Hanwei Wu
+  - Jindu Wang
+  - Evan Sun
+  - Wenkai Li
+  - Siyuan Luo
+  - Xinyuan Fu
+  - Zonglin Di
+  - Yiyou Sun
+  - Yi Zhu
+
+publications:
+  - type: preprint
+    date: '2026-12-16'
+    updated: '2026-12-16'
+    arxiv: '2612.25847'
+published: '2026-12-16'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Tests whether coding agents can construct a single executable MuJoCo room world from multi-view observations
+  that supports diverse physical activities without rebuilding. Hidden tests act on the submitted world
+  across 49 rooms and 36,871 object checks, using MuJoCo for rigid behavior and Genesis for non-rigid
+  behavior.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, solver, verifier]
+  representation: [physics_program, scene_program]
+  dynamics: [physics]
+  feedback: [execution, visual, physical]
+  interaction: [editable, action]
+  evaluation: [execution, visual, physical, functional]
+  domain: [physical, embodied]
+
+datasets:
+  - id: dataset-3dscenebench-full-benchmark
+    name: 3DSceneBench (full benchmark)
+    origin: new
+    coverage: partial
+    scale_note: 49 rooms; 7 released
+    resource: null
+  - id: dataset-3dscenebench-mini
+    name: 3DSceneBench-mini
+    parent: dataset-3dscenebench-full-benchmark
+    origin: new
+    access: public
+    scale_note: 7 rooms
+    resource: data
+
+benchmarks:
+  - id: benchmark-3dscenebench
+    name: 3DSceneBench
+    input: >-
+      49 whole-room scenes in seven categories (14,219 objects, 471 public tasks) provided as 8 main views
+      plus up to 16 detail views with camera poses and intrinsics (L0), or with added specifications (L1)
+    artifact: One submitted MuJoCo scene file with assets per room
+    checks: >-
+      One-to-one object matching against a human-verified reference world, held-out appearance and geometry
+      scoring, 36,871 hidden object tests and separate multistage task checks using MuJoCo (rigid) and
+      Genesis (non-rigid).
+    caveat: >-
+      The paper evaluates 49 rooms; the official repository documents the seven-scene 3DSceneBench-mini
+      release on Harbor Hub and marks the other 42 as coming soon.
+    source: https://arxiv.org/abs/2612.25847
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.25847
-  provenance: https://arxiv.org/abs/2612.25847
-- kind: project
-  url: https://pranalabs.github.io/3DSceneBench/
-  provenance: https://arxiv.org/abs/2612.25847
-- kind: code
-  url: https://github.com/PranaLabs/3DSceneBench
-  provenance: https://arxiv.org/html/2612.25847
-- kind: data
-  url: https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini
-  provenance: https://github.com/PranaLabs/3DSceneBench
+  - id: project
+    kind: project
+    url: https://pranalabs.github.io/3DSceneBench/
+    provenance: https://arxiv.org/abs/2612.25847
+  - id: code
+    kind: code
+    url: https://github.com/PranaLabs/3DSceneBench
+    provenance: https://arxiv.org/html/2612.25847
+  - id: data
+    kind: data
+    url: >-
+      https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini
+    provenance: https://github.com/PranaLabs/3DSceneBench
+resources_checked: '2026-12-19'
+resources_note: >-
+  Official project page and GitHub repository linked from arXiv. The repository includes checker, Docker
+  harness, scripts and tests. The official README links the seven-scene 3DSceneBench-mini release hosted
+  on Harbor Hub; the other 42 scenes are marked coming soon. The Harbor Hub listing was linked by the
+  authors but the download was not independently checked. No execution or reproduction was performed.
+  2026-12-19 recheck: https://hub.harborframework.com/datasets/pranalabs-ai-team/3dscenebench-mini resolves
+  to https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini; use the reachable
+  canonical resource.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-18'
   source: https://arxiv.org/abs/2612.25847
-  reading_scope: Abstract and selected passages in v1, §§3.1–3.3 on reference worlds, L0/L1 settings and MuJoCo/Genesis grading.
-cross_categories:
-- u_real2sim
+  reading_scope: >-
+    Abstract and selected passages in v1, §§3.1–3.3 on reference worlds, L0/L1 settings and MuJoCo/Genesis
+    grading.
 added: '2026-12-18'
-classic: false
-classic_note: ''
-collections:
-- b_physics
-- b_interaction
-benchmarks:
-- name: 3DSceneBench
-  input: 49 whole-room scenes in seven categories (14,219 objects, 471 public tasks) provided as 8 main views plus up to 16 detail views with camera poses and intrinsics (L0), or with added specifications (L1)
-  artifact: One submitted MuJoCo scene file with assets per room
-  checks: One-to-one object matching against a human-verified reference world, held-out appearance and geometry scoring, 36,871 hidden object tests and separate multistage task checks using MuJoCo (rigid) and Genesis (non-rigid).
-  caveat: The paper evaluates 49 rooms; the official repository documents the seven-scene 3DSceneBench-mini release on Harbor Hub and marks the other 42 as coming soon.
-  source: https://arxiv.org/abs/2612.25847
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-19'
-resources_note: 'Official project page and GitHub repository linked from arXiv. The repository includes checker, Docker harness, scripts and tests. The official README links the seven-scene 3DSceneBench-mini release hosted on Harbor Hub; the other 42 scenes are marked coming soon. The Harbor Hub listing was linked by the authors but the download was not independently checked. No execution or reproduction was performed. 2026-12-19 recheck: https://hub.harborframework.com/datasets/pranalabs-ai-team/3dscenebench-mini resolves to https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini; use the reachable canonical resource.'
-performance_note: ''
-datasets:
-- name: 3DSceneBench (full benchmark)
-  origin: new
-  access: partial
-  scale: 49 rooms; 7 released
-  url: null
-- name: 3DSceneBench-mini
-  origin: new
-  access: public
-  scale: 7 rooms
-  url: https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini
+
+abstract: >-
+  Can coding agents build one simulated world that supports a scene's many activities? Existing benchmarks
+  often assess appearance or how well a scene reproduces one event. We introduce 3DSceneBench, whose hidden
+  tests act on one submitted world, from single physical interactions to multistage tasks, and compare
+  each outcome with the one in a human-verified reference world. The benchmark covers 49 whole-room scenes
+  in seven categories, with 14219 objects, 471 public tasks, and 36871 object tests. Across ten models,
+  the top performers reach 79.3 on appearance and 62.1 on geometry, but only 42.1 on functionality, and
+  the leading agents complete about a quarter of their tasks in full. About half of what they lose comes
+  from tests that find no object to act on, mostly because the object was never built, and the objects
+  they do build often work in one way and fail in another. Progress should be measured by how reliably
+  one world supports its activities without rebuilding, a prerequisite for training and evaluating policies
+  in it.

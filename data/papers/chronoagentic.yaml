@@ -1,66 +1,68 @@
 id: chronoagentic
-arxiv: '2605.14398'
-title: 'ChronoAgentic: A Code-based Multi-Agent World Simulator for Physically Grounded Simulation Construction'
-authors:
-- Hongyu Wang
-- Jingquan Wang
-- Ashvin Anilkumar
-- Bocheng Zou
-- Radu Serban
-- Dan Negrut
-published: '2026-05-14'
-updated: '2026-08-20'
-abstract: 'Video-based world models generate visually plausible rollouts, but since they infer dynamics in latent states, they enforce no explicit physical constraints: contacts drift, shapes distort, and motion loses consistency. We present ChronoAgentic, a multi-agent framework that instead constructs the world as executable simulation code. The plan agent converts the natural-language prompt into a structured scene plan that the user can inspect and approve. The code agent implements the plan as an executable PyChrono program, grounded in a curated skill library, a generative 3D asset pipeline, and retrieval over the simulator source. After execution, the visual-analysis agent describes the rendered rollout, while deterministic physics checks scan the simulated trajectories for anomalies. The review agent evaluates this execution evidence, and the code agent iteratively repairs the program until it satisfies the plan objectives and physical constraints. On a suite of 80 demos selected
-  from the PhyWorldBench benchmark, ChronoAgentic satisfies the benchmark''s full correctness criterion--semantic adherence and physical correctness judged jointly---on 82.5% of demos, against 52.5% for the strongest of ten text-to-video models, scored under the same criterion on their officially released benchmark videos. The same construction loop extends to interactive use, including a live ROS driving environment in a generated city. The project page is available at https://uwsbel.github.io/chrono-agentic-website/.'
+title: >-
+  ChronoAgentic: A Code-based Multi-Agent World Simulator for Physically Grounded Simulation Construction
 short_title: ChronoAgentic
-category: g_simulation
+authors:
+  - Hongyu Wang
+  - Jingquan Wang
+  - Ashvin Anilkumar
+  - Bocheng Zou
+  - Radu Serban
+  - Dan Negrut
+
+publications:
+  - type: preprint
+    date: '2026-05-14'
+    updated: '2026-08-20'
+    arxiv: '2605.14398'
+published: '2026-05-14'
+date_basis: arxiv_first_submission
+
+summary: >-
+  A structured scene plan is compiled into PyChrono code. The Chrono engine computes trajectories, while
+  visual review and deterministic contact and motion checks guide program repair.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - solver
-  - verifier
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  - physical
-  - visual
-  interaction:
-  - editable
-  evaluation:
-  - execution
-  - physical
-  - visual
-  domain:
-  - physical
-summary: A structured scene plan is compiled into PyChrono code. The Chrono engine computes trajectories, while visual review and deterministic contact and motion checks guide program repair.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, solver, verifier]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [execution, physical, visual]
+  interaction: [editable]
+  evaluation: [execution, physical, visual]
+  domain: [physical]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2605.14398
-  provenance: https://arxiv.org/abs/2605.14398
-- kind: project
-  url: https://uwsbel.github.io/chrono-agentic-website/
-  provenance: https://arxiv.org/abs/2605.14398
+  - id: project
+    kind: project
+    url: https://uwsbel.github.io/chrono-agentic-website/
+    provenance: https://arxiv.org/abs/2605.14398
+resources_checked: '2026-12-16'
+resources_note: >-
+  The paper links the authors’ project site. The underlying Chrono engine is a separate resource.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-16'
   source: https://arxiv.org/abs/2605.14398
-  reading_scope: Abstract and selected passages in v3, the construction and simulation review pipeline on pp. 3–5.
-cross_categories: []
+  reading_scope: >-
+    Abstract and selected passages in v3, the construction and simulation review pipeline on pp. 3–5.
 added: '2026-12-16'
-classic: false
-classic_note: ''
-collections:
-- d_harnesses
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-16'
-resources_note: The paper links the authors’ project site. The underlying Chrono engine is a separate resource.
-performance_note: ''
+
+abstract: >-
+  Video-based world models generate visually plausible rollouts, but since they infer dynamics in latent
+  states, they enforce no explicit physical constraints: contacts drift, shapes distort, and motion loses
+  consistency. We present ChronoAgentic, a multi-agent framework that instead constructs the world as
+  executable simulation code. The plan agent converts the natural-language prompt into a structured scene
+  plan that the user can inspect and approve. The code agent implements the plan as an executable PyChrono
+  program, grounded in a curated skill library, a generative 3D asset pipeline, and retrieval over the
+  simulator source. After execution, the visual-analysis agent describes the rendered rollout, while deterministic
+  physics checks scan the simulated trajectories for anomalies. The review agent evaluates this execution
+  evidence, and the code agent iteratively repairs the program until it satisfies the plan objectives
+  and physical constraints. On a suite of 80 demos selected from the PhyWorldBench benchmark, ChronoAgentic
+  satisfies the benchmark's full correctness criterion--semantic adherence and physical correctness judged
+  jointly---on 82.5% of demos, against 52.5% for the strongest of ten text-to-video models, scored under
+  the same criterion on their officially released benchmark videos. The same construction loop extends
+  to interactive use, including a live ROS driving environment in a generated city. The project page is
+  available at https://uwsbel.github.io/chrono-agentic-website/.

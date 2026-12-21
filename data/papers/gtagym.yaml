@@ -1,75 +1,92 @@
-arxiv: '2611.13028'
-title: 'GTAGym: AAA Game Tasks Environment for Evaluation and Reinforcement Learning'
-authors:
-- Jiajun Chen
-- Shicheng Fang
-- Jiahao Lu
-- Yuxin Wang
-- Xipeng Qiu
-published: '2026-11-09'
-updated: '2026-11-11'
-abstract: AAA games offer a rich testbed for evaluating agent perception, reasoning, and control. However, evaluating whether agents can complete tasks in AAA games is challenging and often human-annotated because task outcomes are often difficult to verify automatically, let alone applying it for Reinforcement Learning (RL). We introduce GTAGym, an environment and framework for evaluation and RL on GTA V tasks. Its evaluation benchmark, GTAVBench, derived from GTA V main-story missions, contains 103 online tasks reconstructed across nine task families, alongside 47 image-based shooting and sniping tasks using GTA V imagery. A web server provides access to the online environment and evaluation interface, supporting parallel testing through screenshots and keyboard-mouse actions with automatic engine-state outcome checks. We evaluate six frontier LLMs on GTAVBench with textual task instructions and on its GTAVBench-AGI branch, where instructions appear only in the first screenshot and a harness
-  automatically compresses interaction history. The best configuration achieves 70.9% overall accuracy in GTAVBench-AGI, yet aerial navigation, evasion and interception remain difficult. GTAGym also provides a scalable generator that samples task parameters within user-specified ranges and option sets under fixed templates, creating batches of 3D and image-based shooting environments for RL with automatic reward and termination signals. LoRA RL of Qwen3.8-27B on generated on-foot navigation tasks improves the in-domain performance and transfers to out-of-domain task categories, and native GTA V tasks from 15% to 23%.
 id: gtagym
+title: >-
+  GTAGym: AAA Game Tasks Environment for Evaluation and Reinforcement Learning
 short_title: GTAGym / GTAVBench
-category: g_learning
-summary: Provides GTA V-derived browser tasks with automatic engine-state checks and parameterized task generation for reinforcement learning. GTAVBench separates 103 online tasks from 47 image-based tasks; transfer to native GTA V is evaluated separately.
-scope: core
-dimensions:
-  code_role:
-  - environment
-  - verifier
-  representation:
-  - scene_program
-  - state_program
-  dynamics:
-  - script
-  feedback:
-  - task
-  interaction:
-  - closed_loop
-  evaluation:
-  - functional
-  domain:
-  - games
-type: preprint
+authors: [Jiajun Chen, Shicheng Fang, Jiahao Lu, Yuxin Wang, Xipeng Qiu]
+
+publications:
+  - type: preprint
+    date: '2026-11-09'
+    updated: '2026-11-11'
+    arxiv: '2611.13028'
+published: '2026-11-09'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Provides GTA V-derived browser tasks with automatic engine-state checks and parameterized task generation
+  for reinforcement learning. GTAVBench separates 103 online tasks from 47 image-based tasks; transfer
+  to native GTA V is evaluated separately.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [environment, verifier]
+  representation: [scene_program, state_program]
+  dynamics: [script]
+  feedback: [task]
+  interaction: [closed_loop]
+  evaluation: [functional]
+  domain: [games]
+
+datasets:
+  - id: dataset-gtavbench
+    name: GTAVBench
+    origin: new
+    access: public
+    scale_note: 103 online tasks and 47 image-based tasks
+    resource: data
+
+benchmarks:
+  - id: benchmark-gtavbench-gtavbench-agi
+    name: GTAVBench / GTAVBench-AGI
+    input: >-
+      103 online GTA V tasks in nine families and 47 image-based shooting/sniping tasks
+    artifact: Screenshot/keyboard-mouse agent interactions
+    checks: >-
+      Automatic engine-state outcomes; AGI branch gives instructions in the first screenshot
+    caveat: >-
+      Browser reconstructions of GTA V-derived tasks with fixed generation templates; native GTA V transfer
+      is a separate human-video-verified evaluation.
+    source: https://arxiv.org/abs/2611.13028
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.13028
-  provenance: https://arxiv.org/abs/2611.13028
-- kind: code
-  url: https://github.com/ljbro/GTAGym
-  provenance: https://github.com/ljbro/GTAGym
-- kind: data
-  url: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
-  provenance: https://github.com/ljbro/GTAGym
+  - id: code
+    kind: code
+    url: https://github.com/ljbro/GTAGym
+    provenance: https://github.com/ljbro/GTAGym
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+    provenance: https://github.com/ljbro/GTAGym
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official code implements browser reconstructions of GTA V-derived tasks, fixed task templates and evaluation
+  runners. Native GTA V transfer is evaluated separately with human video verification. HF dataset URL
+  is confirmed via official README only.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.13028
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-benchmarks:
-- name: GTAVBench / GTAVBench-AGI
-  input: 103 online GTA V tasks in nine families and 47 image-based shooting/sniping tasks
-  artifact: Screenshot/keyboard-mouse agent interactions
-  checks: Automatic engine-state outcomes; AGI branch gives instructions in the first screenshot
-  caveat: Browser reconstructions of GTA V-derived tasks with fixed generation templates; native GTA V transfer is a separate human-video-verified evaluation.
-  source: https://arxiv.org/abs/2611.13028
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official code implements browser reconstructions of GTA V-derived tasks, fixed task templates and evaluation runners. Native GTA V transfer is evaluated separately with human video verification. HF dataset URL is confirmed via official README only.
-performance_note: ''
-datasets:
-- name: GTAVBench
-  origin: new
-  access: public
-  scale: 103 online tasks and 47 image-based tasks
-  url: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+
+abstract: >-
+  AAA games offer a rich testbed for evaluating agent perception, reasoning, and control. However, evaluating
+  whether agents can complete tasks in AAA games is challenging and often human-annotated because task
+  outcomes are often difficult to verify automatically, let alone applying it for Reinforcement Learning
+  (RL). We introduce GTAGym, an environment and framework for evaluation and RL on GTA V tasks. Its evaluation
+  benchmark, GTAVBench, derived from GTA V main-story missions, contains 103 online tasks reconstructed
+  across nine task families, alongside 47 image-based shooting and sniping tasks using GTA V imagery.
+  A web server provides access to the online environment and evaluation interface, supporting parallel
+  testing through screenshots and keyboard-mouse actions with automatic engine-state outcome checks. We
+  evaluate six frontier LLMs on GTAVBench with textual task instructions and on its GTAVBench-AGI branch,
+  where instructions appear only in the first screenshot and a harness automatically compresses interaction
+  history. The best configuration achieves 70.9% overall accuracy in GTAVBench-AGI, yet aerial navigation,
+  evasion and interception remain difficult. GTAGym also provides a scalable generator that samples task
+  parameters within user-specified ranges and option sets under fixed templates, creating batches of 3D
+  and image-based shooting environments for RL with automatic reward and termination signals. LoRA RL
+  of Qwen3.8-27B on generated on-foot navigation tasks improves the in-domain performance and transfers
+  to out-of-domain task categories, and native GTA V tasks from 15% to 23%.

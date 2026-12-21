@@ -1,90 +1,102 @@
-arxiv: '2612.14021'
-title: 'RobotDLSS: Sim-to-Real Rendering from Reference Images'
-authors:
-- Xinyu Zhang
-- Tobias Jülg
-- Naman Shah
-- Max Argus
-- Jason Lee
-- Winson Han
-- Sumeet Batra
-- Rohun Tripathi
-- Jiafei Duan
-- Dieter Fox
-published: '2026-12-08'
-updated: '2026-12-10'
-abstract: 'Simulation is fundamental to scaling robot learning, yet images rendered in simulation differ significantly from real images. This visual sim-to-real gap limits the use of simulated data. No standardized sim-to-real rendering technique yet exists for robotics. Existing methods generalize poorly beyond specific scenarios, have weak geometric consistency, and lack flexibility across robotics applications. We present RobotDLSS, a one-step diffusion renderer inspired by DLSS for video games. Given simulated images and a few reference real images of target scenes and objects, RobotDLSS synthesizes photorealistic, pixel-aligned video frames grounded in the references. RobotDLSS outperforms existing image-editing, video-generation, and neural-rendering methods on image quality for static and moving cameras over diverse robots, while running at 14.5 FPS on a single H100. We demonstrate two robotics applications: (i) RobotDLSS generates realistic training data. We train diffusion policy,
-  $π_{0.5}$ and MolmoBot entirely on simulated data. They generalize to real-robot manipulation tasks and improve significantly over ray-tracing with texture-swap augmentation. (ii) RobotDLSS enables accurate evaluation of real robot policies in simulation, outperforming hand-tuned visual matching in SIMPLER. Code and models: https://allenai.github.io/RobotDLSS'
 id: robotdlss
+title: 'RobotDLSS: Sim-to-Real Rendering from Reference Images'
 short_title: RobotDLSS
-category: g_rendering
-cross_categories: []
+authors:
+  - Xinyu Zhang
+  - Tobias Jülg
+  - Naman Shah
+  - Max Argus
+  - Jason Lee
+  - Winson Han
+  - Sumeet Batra
+  - Rohun Tripathi
+  - Jiafei Duan
+  - Dieter Fox
+
+publications:
+  - type: preprint
+    date: '2026-12-08'
+    updated: '2026-12-10'
+    arxiv: '2612.14021'
+published: '2026-12-08'
+date_basis: arxiv_first_submission
+
+summary: >-
+  A reference-conditioned one-step diffusion renderer converts simulator images into aligned realistic
+  frames for robotics. The underlying simulator supplies the geometry and action state; the learned component
+  closes the appearance gap for training and evaluation.
+
 scope: core
 dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  dynamics:
-  - none
-  feedback:
-  - training
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  - functional
-  - latency
-  domain:
-  - video
-  - embodied
-summary: A reference-conditioned one-step diffusion renderer converts simulator images into aligned realistic frames for robotics. The underlying simulator supplies the geometry and action state; the learned component closes the appearance gap for training and evaluation.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [proxy]
+  representation: [proxy_video]
+  dynamics: [none]
+  feedback: [training]
+  interaction: [offline]
+  evaluation: [visual, functional, latency]
+  domain: [video, embodied]
+
+model_overview:
+  inference_acceleration:
+    supported: true
+    techniques: [one-step diffusion]
+    note: >-
+      Single-step reference-conditioned inference; no causal world-streaming claim derived from frame
+      throughput.
+
+datasets:
+  - id: dataset-robotdlss-molmospaces
+    name: RobotDLSS-MolmoSpaces
+    origin: new
+    access: public
+    scale_note: null
+    resource: data
+
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.14021
-  provenance: https://arxiv.org/abs/2612.14021
-- kind: project
-  url: https://allenai.github.io/RobotDLSS/
-  provenance: https://arxiv.org/abs/2612.14021
-- kind: code
-  url: https://github.com/allenai/RobotDLSS
-  provenance: https://allenai.github.io/RobotDLSS/
-- kind: weights
-  url: https://huggingface.co/allenai/RobotDLSS
-  provenance: https://allenai.github.io/RobotDLSS/
-- kind: data
-  url: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
-  provenance: https://allenai.github.io/RobotDLSS/
+  - id: project
+    kind: project
+    url: https://allenai.github.io/RobotDLSS/
+    provenance: https://arxiv.org/abs/2612.14021
+  - id: code
+    kind: code
+    url: https://github.com/allenai/RobotDLSS
+    provenance: https://allenai.github.io/RobotDLSS/
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/allenai/RobotDLSS
+    provenance: https://allenai.github.io/RobotDLSS/
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
+    provenance: https://allenai.github.io/RobotDLSS/
+resources_checked: '2026-12-19'
+resources_note: >-
+  Official project links code, the model checkpoint and MolmoSpaces data. The code tree includes inference
+  and rerendering; public Hugging Face listings contain model.safetensors and dataset archives. No independent
+  inference or training reproduction.
+
+performance_note: >-
+  The abstract reports 14.5 FPS on one H100 for the renderer, not robot control latency.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-19'
   source: https://arxiv.org/abs/2612.14021
 added: '2026-12-19'
-classic: false
-classic_note: ''
-collections:
-- d_corpora
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-19'
-resources_note: Official project links code, the model checkpoint and MolmoSpaces data. The code tree includes inference and rerendering; public Hugging Face listings contain model.safetensors and dataset archives. No independent inference or training reproduction.
-performance_note: The abstract reports 14.5 FPS on one H100 for the renderer, not robot control latency.
-datasets:
-- name: RobotDLSS-MolmoSpaces
-  origin: new
-  access: public
-  scale: null
-  url: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: true
-    techniques:
-    - one-step diffusion
-    note: Single-step reference-conditioned inference; no causal world-streaming claim derived from frame throughput.
-  engines: []
+
+abstract: >-
+  Simulation is fundamental to scaling robot learning, yet images rendered in simulation differ significantly
+  from real images. This visual sim-to-real gap limits the use of simulated data. No standardized sim-to-real
+  rendering technique yet exists for robotics. Existing methods generalize poorly beyond specific scenarios,
+  have weak geometric consistency, and lack flexibility across robotics applications. We present RobotDLSS,
+  a one-step diffusion renderer inspired by DLSS for video games. Given simulated images and a few reference
+  real images of target scenes and objects, RobotDLSS synthesizes photorealistic, pixel-aligned video
+  frames grounded in the references. RobotDLSS outperforms existing image-editing, video-generation, and
+  neural-rendering methods on image quality for static and moving cameras over diverse robots, while running
+  at 14.5 FPS on a single H100. We demonstrate two robotics applications: (i) RobotDLSS generates realistic
+  training data. We train diffusion policy, $π_{0.5}$ and MolmoBot entirely on simulated data. They generalize
+  to real-robot manipulation tasks and improve significantly over ray-tracing with texture-swap augmentation.
+  (ii) RobotDLSS enables accurate evaluation of real robot policies in simulation, outperforming hand-tuned
+  visual matching in SIMPLER. Code and models: https://allenai.github.io/RobotDLSS

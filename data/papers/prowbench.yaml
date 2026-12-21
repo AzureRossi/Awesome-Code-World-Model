@@ -1,71 +1,82 @@
-arxiv: '2610.02205'
-title: 'PROWBench: Do Video Models Render What the Program Specifies?'
-authors:
-- Zheng-Hui Huang
-- Guixu Lin
-- Yu-Ju Tsai
-- Jian-Kai Zhu
-- Fengbo Lan
-- Yu-Lun Liu
-- Yung-Yu Chuang
-- Kaipeng Zhang
-- Zhixiang Wang
-published: '2026-10-01'
-updated: '2026-10-05'
-abstract: Programmable world models separate executable dynamics from visual generation, offering a promising foundation for next-generation game engines. However, their visual adherence to explicit rules and interactions remains insufficiently evaluated. Existing benchmarks assess visual quality, controllability, and instruction or physical adherence, but rarely test fidelity to fine-grained, program-specified world events. We introduce PROWBench, comprising 170 programmatically constructed episodes and 600 proxy videos covering diverse scenes and interactions. PROWBench logs entity states and timestamped events, including those outside the camera's field of view, as replayable world records, from which it renders synchronized views and proxy representations. This enables generated videos to be checked against the observable consequences of program execution. An extensible framework constructs scenes, controls behaviors, and can render each camera view in different representations, such
-  as coarse 3D, and bounding boxes. The benchmark covers first- and third-person perspectives, with synchronized multi-view observations available for a subset of episodes. Grounded in these records, PROWBench evaluates entity control, long-horizon memory, and, with two VLM-based metrics, Logic-Render Alignment and Interaction Success Rate, adherence to the prescribed timeline and the visual realization of timestamped engine-recorded events.
 id: prowbench
+title: 'PROWBench: Do Video Models Render What the Program Specifies?'
 short_title: PROWBench
-category: g_rendering
-summary: Evaluates whether generated video follows program-specified events using synchronized proxies and replayable world records for 170 episodes and 600 proxy videos.
-scope: core
-dimensions:
-  code_role:
-  - proxy
-  - verifier
-  representation:
-  - scene_program
-  - proxy_video
-  dynamics:
-  - script
-  feedback:
-  - none
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - games
-  - video
-type: preprint
+authors:
+  - Zheng-Hui Huang
+  - Guixu Lin
+  - Yu-Ju Tsai
+  - Jian-Kai Zhu
+  - Fengbo Lan
+  - Yu-Lun Liu
+  - Yung-Yu Chuang
+  - Kaipeng Zhang
+  - Zhixiang Wang
+
+publications:
+  - type: preprint
+    date: '2026-10-01'
+    updated: '2026-10-05'
+    arxiv: '2610.02205'
+published: '2026-10-01'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Evaluates whether generated video follows program-specified events using synchronized proxies and replayable
+  world records for 170 episodes and 600 proxy videos.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [proxy, verifier]
+  representation: [scene_program, proxy_video]
+  dynamics: [script]
+  feedback: [none]
+  interaction: [offline]
+  evaluation: [visual]
+  domain: [games, video]
+
+benchmarks:
+  - id: benchmark-prowbench
+    name: PROWBench
+    input: 170 episodes and 600 proxies with replayable entity/event records
+    artifact: Generated videos conditioned on synchronized proxies
+    checks: >-
+      Entity control, memory, Logic-Render Alignment and Interaction Success Rate
+    caveat: >-
+      Some events are outside the view; VLM scores concern visible realization and are not perfect physical
+      validators.
+    source: https://arxiv.org/abs/2610.02205
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.02205
-  provenance: https://arxiv.org/abs/2610.02205
-- kind: code
-  url: https://github.com/AlayaLab/PROWBench
-  provenance: https://github.com/AlayaLab/PROWBench
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/PROWBench
+    provenance: https://github.com/AlayaLab/PROWBench
+resources_checked: '2026-11-24'
+resources_note: >-
+  Evaluation/data utilities are released; world-generation pipeline is still pending.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.02205
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- b_video
-benchmarks:
-- name: PROWBench
-  input: 170 episodes and 600 proxies with replayable entity/event records
-  artifact: Generated videos conditioned on synchronized proxies
-  checks: Entity control, memory, Logic-Render Alignment and Interaction Success Rate
-  caveat: Some events are outside the view; VLM scores concern visible realization and are not perfect physical validators.
-  source: https://arxiv.org/abs/2610.02205
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Evaluation/data utilities are released; world-generation pipeline is still pending.
-performance_note: ''
+
+abstract: >-
+  Programmable world models separate executable dynamics from visual generation, offering a promising
+  foundation for next-generation game engines. However, their visual adherence to explicit rules and interactions
+  remains insufficiently evaluated. Existing benchmarks assess visual quality, controllability, and instruction
+  or physical adherence, but rarely test fidelity to fine-grained, program-specified world events. We
+  introduce PROWBench, comprising 170 programmatically constructed episodes and 600 proxy videos covering
+  diverse scenes and interactions. PROWBench logs entity states and timestamped events, including those
+  outside the camera's field of view, as replayable world records, from which it renders synchronized
+  views and proxy representations. This enables generated videos to be checked against the observable
+  consequences of program execution. An extensible framework constructs scenes, controls behaviors, and
+  can render each camera view in different representations, such as coarse 3D, and bounding boxes. The
+  benchmark covers first- and third-person perspectives, with synchronized multi-view observations available
+  for a subset of episodes. Grounded in these records, PROWBench evaluates entity control, long-horizon
+  memory, and, with two VLM-based metrics, Logic-Render Alignment and Interaction Success Rate, adherence
+  to the prescribed timeline and the visual realization of timestamped engine-recorded events.

@@ -1,71 +1,82 @@
-arxiv: '2611.21845'
-title: 'EmbedGym: Letting Coding Agents Develop and Debug Embedded Firmware Without Physical Hardware'
-authors:
-- Minghui Zhao
-- Yiming Li
-- Sophie Zhu
-- Maxwell Khor
-- Lauren Ouyang
-- Hai "Helen" Li
-- Yiran Chen
-- Tingjun Chen
-published: '2026-11-16'
-updated: '2026-11-16'
-abstract: 'Modern coding agents perform well on general software benchmarks because they can run code and unit tests in a closed loop. Embedded firmware development, however, breaks this loop: a program that compiles can still fail on real hardware due to pin polarity, bus protocol, timing, or networking bugs that an agent at a text terminal cannot observe. Existing embedded coding agents either skip hardware execution, drive GPIO-only simulators with multi-second delays, or test on physical boards in a static environment. In this paper, we present EmbedGym, an interactive virtual hardware environment that lets coding agents develop and debug embedded firmware without physical hardware. EmbedGym uses instruction-level microcontroller unit (MCU) emulators to execute the same binary that would be flashed onto a physical board, connects them to 41 peripheral models, an analog circuit simulator, and virtual WiFi/Bluetooth Low Energy (BLE) endpoints, and exposes an interface for agents to change
-  sensor inputs, press buttons, and inspect hardware states. On top of it, we build EmbedGym-Bench, which consists of 598 tasks across 6 MCU-framework pairs graded by hidden timed test vectors, using a five-stage multi-agent workflow that synthesizes peripheral models and tasks from datasheets and driver libraries. We expose EmbedGym to a coding agent at three levels and evaluate eight models over more than 14K trajectories. Even when compilation succeeds 99.7% of the time, 19.9% of compiled firmwares fail at runtime (up to 73% on individual targets). In contrast, interactive hardware testing in EmbedGym increases pass rates across models by +4.9% to +14.7% (up to +31% on individual targets). Our results also show that an agent with EmbedGym outperforms prior embedded agent frameworks, and lightweight models with EmbedGym match frontier models without it at 30-70x lower cost.'
 id: embedgym
+title: >-
+  EmbedGym: Letting Coding Agents Develop and Debug Embedded Firmware Without Physical Hardware
 short_title: EmbedGym
-category: a_software
-summary: Builds virtual hardware environments from emulators and synthesized peripheral models; EmbedGym-Bench tests firmware with hidden timed interactions rather than compilation alone.
+authors:
+  - Minghui Zhao
+  - Yiming Li
+  - Sophie Zhu
+  - Maxwell Khor
+  - Lauren Ouyang
+  - Hai "Helen" Li
+  - Yiran Chen
+  - Tingjun Chen
+
+publications:
+  - type: preprint
+    date: '2026-11-16'
+    updated: '2026-11-16'
+    arxiv: '2611.21845'
+published: '2026-11-16'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Builds virtual hardware environments from emulators and synthesized peripheral models; EmbedGym-Bench
+  tests firmware with hidden timed interactions rather than compilation alone.
+
 scope: adjacent
 dimensions:
-  code_role:
-  - environment
-  - transition
-  - verifier
-  representation:
-  - state_program
-  - execution_trace
-  dynamics:
-  - script
-  feedback:
-  - execution
-  interaction:
-  - closed_loop
-  evaluation:
-  - functional
-  domain:
-  - software
-  - physical
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [environment, transition, verifier]
+  representation: [state_program, execution_trace]
+  dynamics: [script]
+  feedback: [execution]
+  interaction: [closed_loop]
+  evaluation: [functional]
+  domain: [software, physical]
+
+benchmarks:
+  - id: benchmark-embedgym-bench
+    name: EmbedGym-Bench
+    input: 598 firmware tasks across six MCU-framework pairs
+    artifact: Firmware executed with virtual hardware/peripheral models
+    checks: Hidden timed test vectors and engine-side interaction checks
+    caveat: Virtual-hardware success is not physical-device certification.
+    source: https://arxiv.org/abs/2611.21845
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.21845
-  provenance: https://arxiv.org/abs/2611.21845
-- kind: project
-  url: https://embedgym.github.io/
-  provenance: https://embedgym.github.io/
+  - id: project
+    kind: project
+    url: https://embedgym.github.io/
+    provenance: https://embedgym.github.io/
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.21845
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-benchmarks:
-- name: EmbedGym-Bench
-  input: 598 firmware tasks across six MCU-framework pairs
-  artifact: Firmware executed with virtual hardware/peripheral models
-  checks: Hidden timed test vectors and engine-side interaction checks
-  caveat: Virtual-hardware success is not physical-device certification.
-  source: https://arxiv.org/abs/2611.21845
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Modern coding agents perform well on general software benchmarks because they can run code and unit
+  tests in a closed loop. Embedded firmware development, however, breaks this loop: a program that compiles
+  can still fail on real hardware due to pin polarity, bus protocol, timing, or networking bugs that an
+  agent at a text terminal cannot observe. Existing embedded coding agents either skip hardware execution,
+  drive GPIO-only simulators with multi-second delays, or test on physical boards in a static environment.
+  In this paper, we present EmbedGym, an interactive virtual hardware environment that lets coding agents
+  develop and debug embedded firmware without physical hardware. EmbedGym uses instruction-level microcontroller
+  unit (MCU) emulators to execute the same binary that would be flashed onto a physical board, connects
+  them to 41 peripheral models, an analog circuit simulator, and virtual WiFi/Bluetooth Low Energy (BLE)
+  endpoints, and exposes an interface for agents to change sensor inputs, press buttons, and inspect hardware
+  states. On top of it, we build EmbedGym-Bench, which consists of 598 tasks across 6 MCU-framework pairs
+  graded by hidden timed test vectors, using a five-stage multi-agent workflow that synthesizes peripheral
+  models and tasks from datasheets and driver libraries. We expose EmbedGym to a coding agent at three
+  levels and evaluate eight models over more than 14K trajectories. Even when compilation succeeds 99.7%
+  of the time, 19.9% of compiled firmwares fail at runtime (up to 73% on individual targets). In contrast,
+  interactive hardware testing in EmbedGym increases pass rates across models by +4.9% to +14.7% (up to
+  +31% on individual targets). Our results also show that an agent with EmbedGym outperforms prior embedded
+  agent frameworks, and lightweight models with EmbedGym match frontier models without it at 30-70x lower
+  cost.

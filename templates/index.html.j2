@@ -7,7 +7,7 @@
 <title>Awesome Code World Model · Papers & projects</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css">
-<script src="catalog.js" defer></script><script src="app.js" defer></script>
+<script src="catalog.js" defer></script><script src="identity.js" defer></script><script src="query.js" defer></script><script src="views.js" defer></script><script src="app.js" defer></script>
 </head>
 <body class="command-home">
 <a class="skip-link" href="#results">Skip to results</a>
@@ -37,13 +37,18 @@
 <div class="hero-actions"><a id="github-star-link" class="hero-cta" href="{{GITHUB}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9Z"/></svg>Star on GitHub</a><a class="hero-secondary" href="readme.html">Read the overview <span aria-hidden="true">→</span></a></div>
 <dl class="collection-stats">
 <div><dt>Papers &amp; projects</dt><dd id="catalog-count">{{PAPERS}}</dd></div>
-<div><dt>Benchmark suites</dt><dd>{{BENCHMARKS}}</dd></div>
-<div><dt>Research categories</dt><dd>{{CATEGORY_COUNT}}</dd></div>
+<div><dt>Benchmark protocols</dt><dd>{{BENCHMARKS}}</dd></div>
+<div><dt>Datasets</dt><dd>{{DATASETS}}</dd></div>
 <div><dt>Code links</dt><dd>{{CODE}}</dd></div>
 </dl>
 </div>
 </header>
 <main id="library">
+<div class="library-mode" role="group" aria-label="Library mode">
+<button type="button" data-mode="discovery" aria-pressed="true"><strong>Discovery</strong><span>All reviewed records</span></button>
+<button type="button" data-mode="taxonomy" aria-pressed="false"><strong>Taxonomy</strong><span>Curated questions and reading</span></button>
+</div>
+<nav id="taxonomy-tabs" class="taxonomy-tabs" aria-label="Taxonomy sections" hidden></nav>
 <section class="command-toolbar" aria-label="Search the collection">
 <div class="command-toolbar-inner">
 <label class="search-label sr-only" for="search">Search papers</label>
@@ -60,46 +65,45 @@
 </div>
 <div class="filter-bar">
 <div class="filter-bar-inner">
-<div class="browse-tags" aria-label="Research direction and public resources">
-<div id="browse-tags" class="tag-cloud" role="group" aria-label="Browse papers by tag"></div>
-<div id="direction-topics" class="direction-topics tag-cloud" role="group" aria-label="Research subcategories" hidden></div>
-</div>
-<div class="quick-category"><label for="quick-category">Category</label><select id="quick-category" data-facet="cat"><option value="all">All categories</option>{% for c in taxonomy.categories %}<option value="{{ c.id }}">{{ c.name|e }}</option>{% endfor %}</select></div>
+<div class="browse-tags" aria-label="Common fact filters"><div id="browse-tags" class="tag-cloud" role="group" aria-label="Browse by facts"></div></div>
+<div class="quick-scope"><label for="quick-scope">Scope</label><select id="quick-scope" data-facet="scope"><option value="all">All scopes</option></select></div>
 <div class="quick-year"><label class="sr-only" for="quick-year">Published year</label><select id="quick-year" data-facet="year"><option value="all">All years</option></select></div>
-</div>
-<div class="reading-path-bar"><span>Reading paths</span><div id="reading-paths" role="group" aria-label="Reading paths"></div></div>
-</div>
+</div></div>
 </section>
 <div class="command-layout">
+<aside id="taxonomy-sidebar" class="taxonomy-sidebar" aria-label="Taxonomy nodes" hidden><div class="commit-sticky"><label class="sr-only" for="taxonomy-mobile">Choose a research question</label><select id="taxonomy-mobile"></select><nav id="taxonomy-tree" aria-label="Research questions"></nav></div></aside>
+<section id="taxonomy-content" class="taxonomy-content" aria-label="Curated reading" hidden></section>
 <aside class="commit-log" aria-label="Result distribution"><div class="commit-sticky"><h2><span id="distribution-label">Published</span> <span id="month-total"></span></h2><nav id="month-nav" aria-label="Result groups"></nav></div></aside>
 <section class="command-results" id="results" tabindex="-1" aria-label="Research results">
 <div class="results-toolbar"><div class="results-summary"><p id="result-count" role="status" aria-live="polite" aria-atomic="true">Loading collection...</p><label class="sr-only" for="result-sort">Sort papers</label><select id="result-sort" data-facet="sort" aria-label="Sort papers"><option value="newest">Newest</option></select></div>
-<div class="view-switch" role="group" aria-label="Display format"><button data-view="list" aria-pressed="true">List</button><button data-view="matrix" aria-pressed="false">Table</button><button data-view="categories" aria-pressed="false">Categories</button><button data-view="tasks" aria-pressed="false" hidden>Tasks</button><button data-view="benchmarks" aria-pressed="false">Benchmarks</button><button data-view="datasets" aria-pressed="false">Datasets</button><button data-view="timeline" aria-pressed="false">Timeline</button></div>
-<div class="display-actions"><select id="view-preset" aria-label="Display preset"><option value="">Presets</option><option value="reading">Reading</option><option value="datasets">Datasets</option><option value="mechanisms">Mechanisms</option></select><button id="display-open" type="button" aria-haspopup="dialog">Display</button><button id="save-search" type="button">Save search</button><button id="tour-open" type="button" aria-label="Replay quick tour" title="Quick tour">Help</button></div></div>
+<div class="entity-switch" role="group" aria-label="Browse entities"><button data-entity="papers" aria-pressed="true">Papers</button><button data-entity="benchmarks" aria-pressed="false">Benchmarks</button><button data-entity="datasets" aria-pressed="false">Datasets</button></div>
+<div class="view-switch" role="group" aria-label="Display format"><button data-view="list" aria-pressed="true">List</button><button data-view="table" aria-pressed="false">Table</button></div><div class="display-actions"><select id="view-preset" aria-label="Display preset"><option value="">Presets</option><option value="reading">Reading</option><option value="datasets">Datasets</option><option value="mechanisms">Mechanisms</option></select><button id="display-open" type="button" aria-haspopup="dialog">Display</button><button id="save-search" type="button">Save search</button><button id="search-presets-open" type="button" aria-haspopup="dialog">Search presets</button><button id="tour-open" type="button" aria-label="Replay quick tour" title="Quick tour">Help</button></div></div>
 <div id="display-guide" class="display-guide" role="region" aria-label="Quick tour" hidden><p id="guide-tip"></p><div><button type="button" id="guide-skip" class="text-link">Skip</button><button type="button" id="guide-next" class="button primary">Next</button></div></div>
 <div id="query-status" class="query-status" role="status" aria-live="polite"></div>
 <div id="active-filters" class="command-active"></div>
 <div id="result-context" class="result-context" hidden></div>
 <div id="paper-list"><p class="loading">Reading the research index...</p></div>
-<noscript><p>Search needs JavaScript. Read the <a href="readme.html">complete static collection</a> or access the <a href="index.json">data index</a> and <a href="papers.json">full JSON</a>.</p></noscript>
+<noscript><p>Search needs JavaScript. Read the <a href="readme.html">complete static collection</a>, browse <a href="readme.html#taxonomy">curated questions</a>, or access the <a href="index.json">data index</a>, <a href="papers.json">full JSON</a> and <a href="curation.json">curation index</a>.</p></noscript>
 <aside class="index-end" aria-label="Contribute to the collection"><div><h2>Missing a paper?</h2><p>The list grows through community pull requests. Suggest an addition, or star the repository to follow new releases.</p></div><div class="index-end-actions"><a class="index-end-primary" href="contributing.html">Suggest a paper</a><a id="github-end-link" class="index-end-secondary" href="{{GITHUB}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9Z"/></svg>Star on GitHub</a></div></aside>
 </section></div>
 </main>
-<footer class="command-footer"><div class="command-footer-inner"><div class="footer-brand"><img src="icon.svg" width="22" height="22" alt=""><span>Awesome Code World Model</span><span id="checked-date"></span></div><nav aria-label="More resources"><a href="taxonomy.html">Taxonomy</a><a href="research.html">Research notes</a><a href="contributing.html">Contribute</a><a id="github-link" href="{{GITHUB}}">GitHub</a><a href="llms.txt">Agent guide</a><a href="index.json">Data index</a><a href="#" id="export-bib" download>BibTeX</a><a href="#" id="export-csv" download>CSV</a><button id="export-json" type="button" class="text-link">JSON</button></nav></div></footer>
+<footer class="command-footer"><div class="command-footer-inner"><div class="footer-brand"><img src="icon.svg" width="22" height="22" alt=""><span>Awesome Code World Model</span><span id="checked-date"></span></div><nav aria-label="More resources"><a href="taxonomy.html">Taxonomy</a><a href="data-guide.html">Data guide</a><a href="contributing.html">Contribute</a><a id="github-link" href="{{GITHUB}}">GitHub</a><a href="llms.txt">Agent guide</a><a href="index.json">Data index</a><a href="#" id="export-bib" download>BibTeX</a><a href="#" id="export-csv" download>CSV</a><button id="export-json" type="button" class="text-link">JSON</button></nav></div></footer>
 <dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title"><div class="dialog-top"><div><span class="eyebrow">ADVANCED FILTERS</span><h2 id="filter-title">Filter the collection</h2></div><button class="close-dialog" aria-label="Close filters">&times;</button></div>
 <p class="filter-intro">Every selection becomes a command in the search bar.</p>
 <div id="home-facets" class="home-facets"></div>
 <div class="filter-dialog-footer"><button data-reset class="text-link">Clear filters</button><button id="filter-done" class="button primary">Show results</button></div></dialog>
 <dialog id="syntax-dialog" aria-labelledby="syntax-title"><div class="dialog-top"><h2 id="syntax-title">Search syntax</h2><button class="close-dialog" aria-label="Close query help">&times;</button></div>
-<p>Paste an arXiv ID or link, or mix words with commands. Different fields combine with AND. Use <code>,</code> for any of several values in one field, or <code>+</code> for all values of a dimension. Repeating a field replaces its previous value. Quoted text searches an exact phrase.</p>
-<pre class="bibtex">physics track:understand code:yes
-track:generate dim:representation=scene_program
-collection:benchmarks month:2026-10 sort:oldest</pre>
+<p>Paste an arXiv ID or link, or mix words with commands. Different fields combine with AND. Use <code>,</code> for any of several values in one field, or <code>+</code> for all values of a dimension. Repeating a field is an error. Number distinct component groups, for example <code>component2_kind:training</code>. Quoted text searches an exact phrase.</p>
+<pre class="bibtex">physics code:yes
+scope:core dim:representation=scene_program
+component_kind:inference component_release:released component2_kind:training component2_release:not_released
+author_term:"world model"</pre>
 <dl id="syntax-reference" class="syntax-reference"></dl><p><kbd>/</kbd> or <kbd>Ctrl K</kbd> to search. <kbd>Esc</kbd> clears. <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to choose, <kbd>Enter</kbd> / <kbd>Tab</kbd> to complete.</p></dialog>
 <div id="compare-tray" class="compare-tray" hidden><span id="compare-count"></span><button id="compare-open" class="button primary">Compare selected</button><button id="compare-clear" class="text-link">Clear</button></div>
 <dialog id="detail-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span class="eyebrow">RESEARCH RECORD</span><button class="close-dialog" aria-label="Close paper details">&times;</button></div><div id="detail-content"></div></dialog>
 <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title"><div class="dialog-top"><h2 id="compare-title">Compare selected papers</h2><button class="close-dialog" aria-label="Close comparison">&times;</button></div><div class="compare-controls"><label><input type="checkbox" id="compare-differences"> Only differences</label><label><input type="checkbox" id="compare-hide-empty" checked> Hide empty rows</label><button id="compare-export" type="button" class="text-link">Export display fields</button></div><div id="compare-content"></div></dialog>
 <dialog id="display-dialog" aria-labelledby="display-title"><div class="dialog-top"><h2 id="display-title">Display</h2><button class="close-dialog" aria-label="Close display settings">&times;</button></div><p class="muted">Choose columns and list fields. Your filters and comparison selection stay active.</p><div id="display-fields" class="display-fields"></div><label class="density-select">Density <select id="display-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><div class="display-dialog-actions"><button type="button" id="display-reset">Restore defaults</button><button type="button" id="display-export">Export view</button><button type="button" id="display-import">Load view</button><input type="file" id="display-file" accept=".json,application/json" hidden><button type="button" id="display-done" class="button primary">Apply</button></div><p id="display-status" role="status"></p></dialog>
-<dialog id="export-dialog" aria-labelledby="export-title"><div class="dialog-top"><h2 id="export-title">Export matching papers</h2><button class="close-dialog" aria-label="Close export">&times;</button></div><p>JSON includes the current set of paper records and recorded evidence. Fields absent from a record have not been collected.</p><label><input id="export-query" type="checkbox"> Include the search text and filters</label><div><button id="export-json-confirm" class="button primary" type="button">Download JSON</button></div></dialog>
+<dialog id="export-dialog" aria-labelledby="export-title"><div class="dialog-top"><h2 id="export-title">Export matching records</h2><button class="close-dialog" aria-label="Close export">&times;</button></div><p>JSON includes the selected paper and object records, their evidence, the catalog date and review coverage for the full catalog. Fields absent from a record have not been collected.</p><label><input id="export-query" type="checkbox"> Include the search text and filters</label><div><button id="export-json-confirm" class="button primary" type="button">Download JSON</button></div></dialog>
+<dialog id="search-presets-dialog" aria-labelledby="search-presets-title"><div class="dialog-top"><h2 id="search-presets-title">Search presets</h2><button class="close-dialog" aria-label="Close search presets">&times;</button></div><p>Save or load the current query, entity, sort and display fields as a JSON file.</p><div class="display-dialog-actions"><button id="search-preset-export" type="button">Export search</button><button id="search-preset-import" type="button">Load search</button><input type="file" id="search-preset-file" accept=".json,application/json" hidden></div><p role="status" id="search-preset-status"></p></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 </body></html>

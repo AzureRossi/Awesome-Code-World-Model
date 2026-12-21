@@ -1,62 +1,72 @@
-arxiv: '2611.38025'
-title: 'PlayRender: Streaming Neural Rendering for Interactive Worlds'
-authors:
-- Ruiqi Wang
-published: '2026-11-24'
-updated: '2026-11-24'
-abstract: 'Rendering a game simulation into game-quality video with a generative model offers a path toward neural rendering for interactive worlds, provided that the video follows the simulation precisely and is produced as the simulation unfolds. We introduce PlayRender, a streaming neural renderer behind a game engine: the engine rasterizes its untextured 3D proxies and thereby determines what happens, including motion and contacts between characters, and a first frame and reference images of the characters and the scene determine how it looks. A bidirectional teacher learns this control by packing control and target latents into the same frames of a video diffusion transformer, and we distill it into a block-causal four-step student: because control and target share latent frames, one mask makes both causal, so the student generates chunk by chunk from past and present control only, with the references kept as an attention sink. On held-out engine renders of two unseen characters, the
-  student stays within 1.0 dB PSNR of its teacher at 11.7x less time, and a change of control takes effect in the first frame of the next chunk. Over one-minute rollouts the references in its cache reduce appearance drift, and it renders 4.5 frames per second on one A100 and 17, above real time, with one denoising step on three. Released renderers of the same size, not trained on our data, stay 3.7 dB behind it on average, and not only in image quality: where the silhouettes of two characters meet, a pixel measure finds the moving weapon or limb at its frame and place in 68% of the measurable events for our student and in 4 to 14% for them. Where it is a weapon, ten volunteers, blind to the method, find it missing in 16% of their answers for our student and in 51 and 65% for a released model driven by our proxies or by skeletons, although our student shows it fully in only 31% (ground truth: 95%).'
 id: playrender
+title: 'PlayRender: Streaming Neural Rendering for Interactive Worlds'
 short_title: PlayRender
-category: g_rendering
-summary: A game engine rasterizes untextured 3D proxies that fix motion and contacts, and a distilled block-causal video diffusion student renders them chunk by chunk from reference images; evaluated on fidelity to engine renders, control response and drift. World logic stays in the engine.
-performance_note: 'Abstract: the student "renders 4.5 frames per second on one A100 and 17, above real time, with one denoising step on three"; it stays within 1.0 dB PSNR of its teacher at 11.7x less time (held-out engine renders).'
+authors: [Ruiqi Wang]
+
+publications:
+  - type: preprint
+    date: '2026-11-24'
+    updated: '2026-11-24'
+    arxiv: '2611.38025'
+published: '2026-11-24'
+date_basis: arxiv_first_submission
+
+summary: >-
+  A game engine rasterizes untextured 3D proxies that fix motion and contacts, and a distilled block-causal
+  video diffusion student renders them chunk by chunk from reference images; evaluated on fidelity to
+  engine renders, control response and drift. World logic stays in the engine.
+
 scope: core
 dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  dynamics:
-  - hybrid
-  feedback:
-  - training
-  interaction:
-  - action
-  evaluation:
-  - visual
-  - latency
-  domain:
-  - games
-  - video
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.38025
-  provenance: https://arxiv.org/abs/2611.38025
+  code_role: [proxy]
+  representation: [proxy_video]
+  dynamics: [hybrid]
+  feedback: [training]
+  interaction: [action]
+  evaluation: [visual, latency]
+  domain: [games, video]
+
+model_overview:
+  delivery: [streaming]
+  inference_acceleration:
+    supported: null
+    note: >-
+      Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
+  due to API rate limit); absence here is not proof that none exists.
+
+performance_note: >-
+  Abstract: the student "renders 4.5 frames per second on one A100 and 17, above real time, with one denoising
+  step on three"; it stays within 1.0 dB PSNR of its teacher at 11.7x less time (held-out engine renders).
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.38025
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- d_streaming
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped due to API rate limit); absence here is not proof that none exists.
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: null
-    techniques:
-    - streaming
-    note: Source establishes delivery mode; acceleration is not established by streaming alone.
-  engines: []
+
+abstract: >-
+  Rendering a game simulation into game-quality video with a generative model offers a path toward neural
+  rendering for interactive worlds, provided that the video follows the simulation precisely and is produced
+  as the simulation unfolds. We introduce PlayRender, a streaming neural renderer behind a game engine:
+  the engine rasterizes its untextured 3D proxies and thereby determines what happens, including motion
+  and contacts between characters, and a first frame and reference images of the characters and the scene
+  determine how it looks. A bidirectional teacher learns this control by packing control and target latents
+  into the same frames of a video diffusion transformer, and we distill it into a block-causal four-step
+  student: because control and target share latent frames, one mask makes both causal, so the student
+  generates chunk by chunk from past and present control only, with the references kept as an attention
+  sink. On held-out engine renders of two unseen characters, the student stays within 1.0 dB PSNR of its
+  teacher at 11.7x less time, and a change of control takes effect in the first frame of the next chunk.
+  Over one-minute rollouts the references in its cache reduce appearance drift, and it renders 4.5 frames
+  per second on one A100 and 17, above real time, with one denoising step on three. Released renderers
+  of the same size, not trained on our data, stay 3.7 dB behind it on average, and not only in image quality:
+  where the silhouettes of two characters meet, a pixel measure finds the moving weapon or limb at its
+  frame and place in 68% of the measurable events for our student and in 4 to 14% for them. Where it is
+  a weapon, ten volunteers, blind to the method, find it missing in 16% of their answers for our student
+  and in 51 and 65% for a released model driven by our proxies or by skeletons, although our student shows
+  it fully in only 31% (ground truth: 95%).

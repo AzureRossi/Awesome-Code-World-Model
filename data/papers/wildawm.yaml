@@ -1,70 +1,80 @@
-arxiv: '2610.26828'
-title: 'Agent World Model in the Wild: Computer-Use Agent Environment Synthesis'
-authors:
-- Zhaoyang Wang
-- Qianhui Wu
-- Haorui Wang
-- Simon Yu
-- Baolin Peng
-- Canwen Xu
-- Hao Cheng
-- Wenlin Yao
-- Boyi Liu
-- Yite Wang
-- Jianfeng Gao
-- Huaxiu Yao
-published: '2026-10-19'
-updated: '2026-10-19'
-abstract: 'Agent learning is shifting from learning from human data toward learning through interaction with the world. However, scaling such learning directly in real-world computer systems is challenging and can introduce substantial security risks. We therefore propose Agent World Model in the Wild (WildAWM), a scalable pipeline for synthesizing controllable environments and tasks for training general computer-use agents (CUAs). Whereas existing approaches typically specialize in a single agent interaction interface, we construct executable environments that jointly support graphical user interfaces, model context protocol services, and command-line interfaces, allowing agents to flexibly combine visual interaction, tool use, and code execution. WildAWM is entirely powered by open-source models, demonstrating that high-quality computer-use environments can be generated without proprietary frontier models. Beyond environments, we address three recurring challenges in task synthesis: ensuring
-  solvability, maintaining sufficient difficulty, and producing reliable verifiers, by introducing execution-based quality gates that combine heterogeneous agent rollouts, cross-judge consistency checks, and counterfactual probes of judgment robustness. The resulting pipeline synthesizes 341 long-horizon environment-task pairs that can require over 100 agent steps to solve and remain challenging even for frontier models, with GPT-6-Astra solving only 60% of them. We train two Qwen models of different sizes exclusively in these synthetic worlds. Both models achieve substantial gains across 8 out-of-distribution benchmarks spanning web, claw, and computer-use agents, demonstrating that learning in WildAWM''s synthesized worlds generalizes broadly to unseen computer-use tasks. The code is publicly available at https://github.com/MSR-Orchard/WildAWM.'
 id: wildawm
+title: >-
+  Agent World Model in the Wild: Computer-Use Agent Environment Synthesis
 short_title: WildAWM
-category: a_software
-summary: Synthesizes executable computer-use environments spanning GUI, command-line and tool interfaces, using execution-based quality gates to create long-horizon training tasks.
+authors:
+  - Zhaoyang Wang
+  - Qianhui Wu
+  - Haorui Wang
+  - Simon Yu
+  - Baolin Peng
+  - Canwen Xu
+  - Hao Cheng
+  - Wenlin Yao
+  - Boyi Liu
+  - Yite Wang
+  - Jianfeng Gao
+  - Huaxiu Yao
+
+publications:
+  - type: preprint
+    date: '2026-10-19'
+    updated: '2026-10-19'
+    arxiv: '2610.26828'
+published: '2026-10-19'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Synthesizes executable computer-use environments spanning GUI, command-line and tool interfaces, using
+  execution-based quality gates to create long-horizon training tasks.
+
 scope: adjacent
 dimensions:
-  code_role:
-  - environment
-  representation:
-  - state_program
-  dynamics:
-  - script
-  feedback:
-  - execution
-  - task
-  interaction:
-  - closed_loop
-  evaluation:
-  - functional
-  - execution
-  domain:
-  - software
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [environment]
+  representation: [state_program]
+  dynamics: [script]
+  feedback: [execution, task]
+  interaction: [closed_loop]
+  evaluation: [functional, execution]
+  domain: [software]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.26828
-  provenance: https://arxiv.org/abs/2610.26828
-- kind: code
-  url: https://github.com/MSR-Orchard/WildAWM
-  provenance: https://arxiv.org/abs/2610.26828
-- kind: project
-  url: https://msr-orchard.github.io/WildAWM/
-  provenance: https://msr-orchard.github.io/WildAWM/
+  - id: code
+    kind: code
+    url: https://github.com/MSR-Orchard/WildAWM
+    provenance: https://arxiv.org/abs/2610.26828
+  - id: project
+    kind: project
+    url: https://msr-orchard.github.io/WildAWM/
+    provenance: https://msr-orchard.github.io/WildAWM/
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.26828
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- d_corpora
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Agent learning is shifting from learning from human data toward learning through interaction with the
+  world. However, scaling such learning directly in real-world computer systems is challenging and can
+  introduce substantial security risks. We therefore propose Agent World Model in the Wild (WildAWM),
+  a scalable pipeline for synthesizing controllable environments and tasks for training general computer-use
+  agents (CUAs). Whereas existing approaches typically specialize in a single agent interaction interface,
+  we construct executable environments that jointly support graphical user interfaces, model context protocol
+  services, and command-line interfaces, allowing agents to flexibly combine visual interaction, tool
+  use, and code execution. WildAWM is entirely powered by open-source models, demonstrating that high-quality
+  computer-use environments can be generated without proprietary frontier models. Beyond environments,
+  we address three recurring challenges in task synthesis: ensuring solvability, maintaining sufficient
+  difficulty, and producing reliable verifiers, by introducing execution-based quality gates that combine
+  heterogeneous agent rollouts, cross-judge consistency checks, and counterfactual probes of judgment
+  robustness. The resulting pipeline synthesizes 341 long-horizon environment-task pairs that can require
+  over 100 agent steps to solve and remain challenging even for frontier models, with GPT-6-Astra solving
+  only 60% of them. We train two Qwen models of different sizes exclusively in these synthetic worlds.
+  Both models achieve substantial gains across 8 out-of-distribution benchmarks spanning web, claw, and
+  computer-use agents, demonstrating that learning in WildAWM's synthesized worlds generalizes broadly
+  to unseen computer-use tasks. The code is publicly available at https://github.com/MSR-Orchard/WildAWM.

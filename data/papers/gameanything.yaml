@@ -1,72 +1,84 @@
-arxiv: '2611.29238'
-title: 'GameAnything: From Any Inspirations to Playable Game Worlds'
-authors:
-- Wenyi Wu
-- Siqi Liu
-- Yuru Feng
-- Zixuan Song
-- Aayush Salvi
-- Sibo Zhu
-- Kun Zhou
-- Biwei Huang
-published: '2026-11-22'
-updated: '2026-11-22'
-abstract: AI-driven game development holds the potential to transform diverse human inspirations into interactive experiences. However, existing systems and benchmarks primarily focus on explicit development specifications, with limited support for adapting multimodal references and evaluating actual gameplay experiences. We introduce GameAnything, an open-source agentic platform that transforms multimodal inspirations into playable extensions of existing games through iterative development. GameAnything integrates coding agents with an independent playtesting critic, persistent development state, and reusable experience memory to support continuous refinement. We further present GameAnything-Bench, a benchmark spanning diverse reference modalities, game creation objectives, and gaming environments, with exploratory gameplay testing to assess both functional correctness and gameplay quality. Evaluations of nine coding agent configurations reveal that current agents can adapt reference content
-  but still struggle with playable interactions and precise modifications. Moreover, multimodal references improve content fidelity, while iterative refinement yields substantial but varying improvements across agents. These findings highlight both the potential and remaining challenges of inspiration-driven game development.
 id: gameanything
+title: 'GameAnything: From Any Inspirations to Playable Game Worlds'
 short_title: GameAnything
-category: g_game
-summary: An agentic platform where coding agents turn multimodal references into playable mods of existing games, refined by a separate playtesting critic; its benchmark scores both functional correctness and gameplay quality through exploratory play.
+authors:
+  - Wenyi Wu
+  - Siqi Liu
+  - Yuru Feng
+  - Zixuan Song
+  - Aayush Salvi
+  - Sibo Zhu
+  - Kun Zhou
+  - Biwei Huang
+
+publications:
+  - type: preprint
+    date: '2026-11-22'
+    updated: '2026-11-22'
+    arxiv: '2611.29238'
+published: '2026-11-22'
+date_basis: arxiv_first_submission
+
+summary: >-
+  An agentic platform where coding agents turn multimodal references into playable mods of existing games,
+  refined by a separate playtesting critic; its benchmark scores both functional correctness and gameplay
+  quality through exploratory play.
+
 scope: core
 dimensions:
-  code_role:
-  - environment
-  - verifier
-  representation:
-  - state_program
-  dynamics:
-  - script
-  feedback:
-  - execution
-  - task
-  interaction:
-  - closed_loop
-  evaluation:
-  - functional
-  domain:
-  - games
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [environment, verifier]
+  representation: [state_program]
+  dynamics: [script]
+  feedback: [execution, task]
+  interaction: [closed_loop]
+  evaluation: [functional]
+  domain: [games]
+
+benchmarks:
+  - id: benchmark-gameanything-bench
+    name: GameAnything-Bench
+    input: >-
+      Multimodal references (video, image, text, mixed) plus existing game environments and creation objectives
+    artifact: Playable mod/extension of an existing game
+    checks: >-
+      Exploratory gameplay testing of functional correctness and gameplay quality
+    caveat: >-
+      Scores depend on the automated playtesting judge; benchmark size is not given in the abstract.
+    source: https://arxiv.org/abs/2611.29238
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.29238
-  provenance: https://arxiv.org/abs/2611.29238
-- kind: code
-  url: https://github.com/AetherLabsAI/GameAnything
-  provenance: https://arxiv.org/html/2611.29238v1
-- kind: data
-  url: https://github.com/AetherLabsAI/GameAnything-Bench
-  provenance: https://arxiv.org/html/2611.29238v1
+  - id: code
+    kind: code
+    url: https://github.com/AetherLabsAI/GameAnything
+    provenance: https://arxiv.org/html/2611.29238v1
+  - id: data
+    kind: data
+    url: https://github.com/AetherLabsAI/GameAnything-Bench
+    provenance: https://arxiv.org/html/2611.29238v1
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official toolkit and benchmark repositories linked from the arXiv HTML; the benchmark README states
+  code, tasks and data are released. A linked Hugging Face Space could not be reached from this environment
+  and is omitted. No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.29238
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-benchmarks:
-- name: GameAnything-Bench
-  input: Multimodal references (video, image, text, mixed) plus existing game environments and creation objectives
-  artifact: Playable mod/extension of an existing game
-  checks: Exploratory gameplay testing of functional correctness and gameplay quality
-  caveat: Scores depend on the automated playtesting judge; benchmark size is not given in the abstract.
-  source: https://arxiv.org/abs/2611.29238
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official toolkit and benchmark repositories linked from the arXiv HTML; the benchmark README states code, tasks and data are released. A linked Hugging Face Space could not be reached from this environment and is omitted. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  AI-driven game development holds the potential to transform diverse human inspirations into interactive
+  experiences. However, existing systems and benchmarks primarily focus on explicit development specifications,
+  with limited support for adapting multimodal references and evaluating actual gameplay experiences.
+  We introduce GameAnything, an open-source agentic platform that transforms multimodal inspirations into
+  playable extensions of existing games through iterative development. GameAnything integrates coding
+  agents with an independent playtesting critic, persistent development state, and reusable experience
+  memory to support continuous refinement. We further present GameAnything-Bench, a benchmark spanning
+  diverse reference modalities, game creation objectives, and gaming environments, with exploratory gameplay
+  testing to assess both functional correctness and gameplay quality. Evaluations of nine coding agent
+  configurations reveal that current agents can adapt reference content but still struggle with playable
+  interactions and precise modifications. Moreover, multimodal references improve content fidelity, while
+  iterative refinement yields substantial but varying improvements across agents. These findings highlight
+  both the potential and remaining challenges of inspiration-driven game development.

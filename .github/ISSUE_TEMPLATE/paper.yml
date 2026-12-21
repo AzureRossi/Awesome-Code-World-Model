@@ -1,5 +1,5 @@
-name: Suggest a paper or project
-description: Add or correct a source-backed executable-world research contribution
+name: Structured paper submission or correction
+description: Share research context and evidence for draft preparation and independent review. Only the source is required.
 title: '[Paper] '
 labels: [paper]
 body:
@@ -7,9 +7,19 @@ body:
     id: source
     attributes:
       label: Primary source URL / arXiv ID
-      description: arXiv ID or URL, publisher, or official project
+      description: arXiv ID or URL, DOI, OpenReview ID (openreview:ID) or URL, publisher, or official project URL
     validations:
       required: true
+  - type: input
+    id: short_title
+    attributes:
+      label: Preferred short title
+      description: Optional concise English name. An internal ID is allocated automatically.
+  - type: textarea
+    id: identifiers
+    attributes:
+      label: Additional stable identifiers
+      description: Optional known arXiv, DOI or OpenReview identifiers, one per line. Include a prior version when proposing a formal publication update.
   - type: textarea
     id: summary
     attributes:
@@ -19,19 +29,58 @@ body:
     id: resources
     attributes:
       label: Official resources
-      description: Optional. Links from the authors, project or publisher, one per line.
+      description: Optional. Links from authors, projects or publishers, one per line. Agent reviewers will investigate these and other applicable resources.
       placeholder: |
         Code: https://...
         Project: https://...
         Data: https://...
         Weights: https://...
+        Hugging Face Paper: https://...
+        Demo: https://...
+        Blog: https://...
+        Docs: https://...
   - type: textarea
     id: correction
     attributes:
-      label: Corrections or classification notes
+      label: Corrections or fact notes
       description: Optional. Include the affected paper or field and evidence if suggesting a correction.
   - type: textarea
     id: comparison
     attributes:
       label: Experiment table or section
       description: Optional. Give the paper version, table or section, benchmark, and method names as shown in the source.
+
+  - type: dropdown
+    id: relationship
+    attributes:
+      label: Relationship to this work
+      options:
+        - Author or project maintainer
+        - Reader or other contributor
+  - type: textarea
+    id: mechanism
+    attributes:
+      label: Research question and mechanism
+      description: Explain the research question, what code controls, what advances state and how observations are rendered. Include section references.
+  - type: textarea
+    id: training
+    attributes:
+      label: Models and training data
+      description: Give one model and stage per entry. Separate training from evaluation and distinguish the full corpus from released subsets.
+      placeholder: "Renderer / fine-tuning / dataset, access, quantity and source location"
+  - type: textarea
+    id: availability
+    attributes:
+      label: Component releases
+      description: Separate inference, training, evaluation, weights and datasets. Include official links for available components or announcements.
+      placeholder: "Component / full, partial, planned or unknown / access / evidence"
+  - type: textarea
+    id: statement
+    attributes:
+      label: Author statements
+      description: Authors may clarify facts missing from public materials. Identify the speaker, role, claim and scope. These public statements are reviewed separately. Omit confidential details.
+  - type: textarea
+    id: curation
+    attributes:
+      label: Curation suggestions
+      description: Optional. Suggest a reading topic and rationale. Maintainers consider suggestions separately from factual inclusion.

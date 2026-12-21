@@ -1,0 +1,151 @@
+# External resources and independent release facts.
+properties:
+  resources:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      properties:
+        id:
+          $ref: '#/$defs/local_id'
+        kind:
+          enum: [paper, project, code, hf_paper, weights, data, demo, blog, docs]
+          description: Paper denotes an alternate, non-derivable publication link.
+        url:
+          $ref: '#/$defs/https_url'
+        provenance:
+          $ref: '#/$defs/https_url'
+        note:
+          $ref: '#/$defs/text'
+        role:
+          $ref: '#/$defs/local_id'
+          description: Official implementation, third-party resource or upstream dependency established by evidence.
+        reachability:
+          $ref: '#/$defs/local_id'
+          description: Observed reachability, independent of historical release and access rights.
+        checked:
+          $ref: '#/$defs/date'
+        evidence:
+          $ref: '#/$defs/evidence'
+      required: [id, kind, url, provenance]
+      additionalProperties: false
+  resources_checked:
+    $ref: '#/$defs/date'
+    description: Date of the paper-level resource survey.
+  resources_note:
+    $ref: '#/$defs/text'
+    description: Scope, limitations or observations from the resource survey.
+$defs:
+  release_fields:
+    type: object
+    properties:
+      applicable:
+        type: boolean
+        description: False indicates that release does not apply and precludes release status, access and plan.
+      released:
+        type:
+        - boolean
+        - 'null'
+        description: Historical fact. True requires coverage and access; false confirms no release; null means checked
+          but undetermined.
+      coverage:
+        enum:
+        - full
+        - partial
+        - unknown
+        description: Extent of the named release, independent of rights and current availability.
+      access:
+        $ref: '#/$defs/local_id'
+        description: Access rights when released; independent of link reachability.
+      plan:
+        enum:
+        - announced
+        - explicitly_not_planned
+        - undisclosed
+        - unknown
+        description: For confirmed unreleased or partially released materials. Explicit plans and refusals require
+          direct evidence.
+      resource:
+        $ref: '#/$defs/local_id'
+      released_on:
+        $ref: '#/$defs/date'
+      evidence:
+        $ref: '#/$defs/evidence'
+    minProperties: 1
+    allOf:
+    - if:
+        properties:
+          applicable:
+            const: false
+        required:
+        - applicable
+      then:
+        not:
+          anyOf:
+          - required:
+            - released
+          - required:
+            - coverage
+          - required:
+            - access
+          - required:
+            - plan
+          - required:
+            - resource
+          - required:
+            - released_on
+    - if:
+        properties:
+          released:
+            const: true
+        required:
+        - released
+      then:
+        required:
+        - coverage
+        - access
+      else:
+        not:
+          anyOf:
+          - required:
+            - coverage
+          - required:
+            - access
+          - required:
+            - released_on
+    - if:
+        required:
+        - plan
+      then:
+        anyOf:
+        - properties:
+            released:
+              const: false
+          required:
+          - released
+        - allOf:
+          - properties:
+              released:
+                const: true
+            required:
+            - released
+          - properties:
+              coverage:
+                const: partial
+            required:
+            - coverage
+    - if:
+        properties:
+          plan:
+            enum:
+            - announced
+            - explicitly_not_planned
+        required:
+        - plan
+      then:
+        required:
+        - evidence
+  release:
+    allOf:
+    - $ref: '#/$defs/release_fields'
+    unevaluatedProperties: false

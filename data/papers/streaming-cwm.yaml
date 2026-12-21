@@ -1,64 +1,54 @@
 id: streaming-cwm
-arxiv: null
 title: Streaming Code World Model
 short_title: Streaming Code World Model
-authors:
-- Tingting Liao
-- Guangyi Liu
+authors: [Tingting Liao, Guangyi Liu]
+
 published: null
-updated: null
 date_basis: unknown
-type: project
+
+summary: >-
+  A community streaming extension of Code World Model uses causal chunks and four-step distillation. Its
+  README explicitly reports 5.1 seconds per 0.71-second chunk on one H200: streaming does not mean real
+  time.
+
 scope: core
-category: g_rendering
-cross_categories: []
-abstract: ''
-summary: 'A community streaming extension of Code World Model uses causal chunks and four-step distillation. Its README explicitly reports 5.1 seconds per 0.71-second chunk on one H200: streaming does not mean real time.'
 dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  dynamics:
-  - none
-  feedback:
-  - training
-  interaction:
-  - unknown
-  evaluation:
-  - visual
-  - latency
-  domain:
-  - video
+  code_role: [proxy]
+  representation: [proxy_video]
+  dynamics: [none]
+  feedback: [training]
+  interaction: [unknown]
+  evaluation: [visual, latency]
+  domain: [video]
+
+model_overview:
+  delivery: [streaming]
+  inference_acceleration:
+    supported: null
+    note: >-
+      Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
 resources:
-- kind: code
-  url: https://github.com/TingtingLiao/streaming-code-world-model
-  provenance: https://github.com/TingtingLiao/streaming-code-world-model
-- kind: weights
-  url: https://huggingface.co/Luffuly/streaming-code-world-model
-  provenance: https://github.com/TingtingLiao/streaming-code-world-model
+  - id: code
+    kind: code
+    url: https://github.com/TingtingLiao/streaming-code-world-model
+    provenance: https://github.com/TingtingLiao/streaming-code-world-model
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/Luffuly/streaming-code-world-model
+    provenance: https://github.com/TingtingLiao/streaming-code-world-model
+resources_checked: '2026-10-21'
+
+performance_note: >-
+  README: 1344×768; 0.71 s output chunks cost 5.1 s each on one H200. Four held-out CARLA clips, one seed;
+  not real time.
+
 verification:
   status: verified
   basis: official_project
   checked: '2026-10-21'
   source: https://github.com/TingtingLiao/streaming-code-world-model
 added: '2026-10-21'
-performance_note: 'README: 1344×768; 0.71 s output chunks cost 5.1 s each on one H200. Four held-out CARLA clips, one seed; not real time.'
-classic: false
-classic_note: ''
-collections:
-- d_streaming
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: null
-    techniques:
-    - streaming
-    note: Source establishes delivery mode; acceleration is not established by streaming alone.
-  engines: []
+
+abstract: ''

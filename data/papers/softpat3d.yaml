@@ -1,60 +1,65 @@
-arxiv: '2611.11087'
-title: 'SoftPAT3D: Physics-Augmented Text-to-3D Scene Generation with Deformables'
-authors:
-- Lei Shu
-- Alberta Longhini
-- Leonidas Guibas
-- Gordon Wetzstein
-- Jeannette Bohg
-published: '2026-11-08'
-updated: '2026-11-08'
-abstract: We present SoftPAT3D, a physics-augmented framework for text-to-3D scene generation in which deformable objects, such as cloth, stuffed toys and ropes, are generated as physically valid, simulation-ready bodies and placed in intersection-free contact with the furniture that supports them, with one another and with themselves. Existing physics-augmented pipelines simulate rigid bodies only and cannot accommodate a generated deformable object, which text-to-3D generation returns as a geometrically invalid mesh, sometimes self-intersecting, that has no rest shape, no material model and no admissible initial state. These are the inputs a deformable simulation requires, and we construct each from information already in the pipeline. The rest shape comes from how the object is manufactured rather than from the generated physically inconsistent deformed configuration, and a material library assigns each deformable object its initial elastic parameters, which can then be optimized. The
-  occluded support is regenerated and converted into a watertight collision mesh, each object is released from an optimizable placement above the supporting part that the prompt specifies, and the complete scene is driven to static equilibrium under one unified contact model, with completion verified by geometric checks and a vision-language model. When a scene fails the prompt, a grid search over placements corrects it, and the adjoint of a differentiable simulation of the same contact energy reaches the targets the grid does not, places several bodies jointly and recovers and optimizes material parameters. Multi-body scenes equilibrate in a single simulation, and the pipeline also runs from the text prompt alone. On all sixty-five prompts, SoftPAT3D produces no undesired interpenetration of any kind, whereas every other system does, and its scenes directly support scene editing and robotic manipulation.
 id: softpat3d
+title: >-
+  SoftPAT3D: Physics-Augmented Text-to-3D Scene Generation with Deformables
 short_title: SoftPAT3D
-category: g_scene
-summary: Builds deformable rest shapes, materials and supporting geometry for text-conditioned scenes, using contact simulation and optimization to produce editable, simulation-ready arrangements.
+authors:
+  - Lei Shu
+  - Alberta Longhini
+  - Leonidas Guibas
+  - Gordon Wetzstein
+  - Jeannette Bohg
+
+publications:
+  - type: preprint
+    date: '2026-11-08'
+    updated: '2026-11-08'
+    arxiv: '2611.11087'
+published: '2026-11-08'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Builds deformable rest shapes, materials and supporting geometry for text-conditioned scenes, using
+  contact simulation and optimization to produce editable, simulation-ready arrangements.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - solver
-  representation:
-  - scene_program
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - physical
-  - visual
-  interaction:
-  - editable
-  evaluation:
-  - physical
-  - visual
-  domain:
-  - physical
-  - embodied
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.11087
-  provenance: https://arxiv.org/abs/2611.11087
+  code_role: [scene, solver]
+  representation: [scene_program, physics_program]
+  dynamics: [physics]
+  feedback: [physical, visual]
+  interaction: [editable]
+  evaluation: [physical, visual]
+  domain: [physical, embodied]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.11087
-cross_categories:
-- g_simulation
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  We present SoftPAT3D, a physics-augmented framework for text-to-3D scene generation in which deformable
+  objects, such as cloth, stuffed toys and ropes, are generated as physically valid, simulation-ready
+  bodies and placed in intersection-free contact with the furniture that supports them, with one another
+  and with themselves. Existing physics-augmented pipelines simulate rigid bodies only and cannot accommodate
+  a generated deformable object, which text-to-3D generation returns as a geometrically invalid mesh,
+  sometimes self-intersecting, that has no rest shape, no material model and no admissible initial state.
+  These are the inputs a deformable simulation requires, and we construct each from information already
+  in the pipeline. The rest shape comes from how the object is manufactured rather than from the generated
+  physically inconsistent deformed configuration, and a material library assigns each deformable object
+  its initial elastic parameters, which can then be optimized. The occluded support is regenerated and
+  converted into a watertight collision mesh, each object is released from an optimizable placement above
+  the supporting part that the prompt specifies, and the complete scene is driven to static equilibrium
+  under one unified contact model, with completion verified by geometric checks and a vision-language
+  model. When a scene fails the prompt, a grid search over placements corrects it, and the adjoint of
+  a differentiable simulation of the same contact energy reaches the targets the grid does not, places
+  several bodies jointly and recovers and optimizes material parameters. Multi-body scenes equilibrate
+  in a single simulation, and the pipeline also runs from the text prompt alone. On all sixty-five prompts,
+  SoftPAT3D produces no undesired interpenetration of any kind, whereas every other system does, and its
+  scenes directly support scene editing and robotic manipulation.

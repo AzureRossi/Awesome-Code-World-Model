@@ -1,82 +1,95 @@
 id: film-world-model
-arxiv: '2612.24488'
 title: 'Film World Model: Films as Observations of Executable Worlds'
-authors:
-- Jialong Zuo
-- Haotong Zuo
-- Yongtai Deng
-- Akide Liu
-- Ziyun Dai
-- Chen Li
-- Yujie Wei
-- Quanhao Li
-- Yuchen Zhong
-- Jiyuan Xia
-- Nong Sang
-- Chenwei Xie
-- Chaojie Mao
-- Xiang Wang
-- Shiwei Zhang
-- Changxin Gao
-published: '2026-12-15'
-updated: '2026-12-15'
-abstract: Existing novel-to-film generation methods coordinate per-shot synthesis via descriptions and references. Lacking an explicit shared world, they reconstruct rather than inherit scene states across cuts. We instead reformulate this task as coupled world execution and observation, evolving a persistent story world and deriving every shot as a camera observation. To realize this paradigm, we propose Film World Model, which grounds film generation in explicit world simulation. From the input novel, our model constructs a dynamic world graph of evolving entity states and relations, and compiles it into global visual designs and scene-level execution-observation schedules. A 3D world simulator then executes these scheduled events along a unified timeline to render camera-specific proxy observations. These proxies govern spatial geometry, motion, and state outcomes, while reference images and text prompts supply appearance and performance cues, anchoring every synthesized shot in the persistent
-  world. To systematically evaluate this capability, we further construct SceneWorldBench, a diagnostic benchmark probing world persistence across six dimensions in continuous multi-shot scenes. Extensive experiments demonstrate that our model substantially outperforms existing methods in maintaining spatiotemporal coherence from single-scene to full-novel adaptation.
 short_title: Film World Model
-category: g_previs
+authors:
+  - Jialong Zuo
+  - Haotong Zuo
+  - Yongtai Deng
+  - Akide Liu
+  - Ziyun Dai
+  - Chen Li
+  - Yujie Wei
+  - Quanhao Li
+  - Yuchen Zhong
+  - Jiyuan Xia
+  - Nong Sang
+  - Chenwei Xie
+  - Chaojie Mao
+  - Xiang Wang
+  - Shiwei Zhang
+  - Changxin Gao
+
+publications:
+  - type: preprint
+    date: '2026-12-15'
+    updated: '2026-12-15'
+    arxiv: '2612.24488'
+published: '2026-12-15'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Compiles a novel into a dynamic world graph of evolving entity states and scene execution–observation
+  schedules, then executes events in a shared 3D proxy simulator along a unified timeline to render camera-specific
+  proxies anchoring multi-shot video synthesis. Introduces SceneWorldBench to diagnose world persistence
+  across cuts.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - transition
-  - proxy
-  representation:
-  - state_program
-  - proxy_video
-  dynamics:
-  - script
-  feedback:
-  - execution
-  interaction:
-  - offline
-  - editable
-  evaluation:
-  - visual
-  - functional
-  domain:
-  - video
-  - general
-summary: Compiles a novel into a dynamic world graph of evolving entity states and scene execution–observation schedules, then executes events in a shared 3D proxy simulator along a unified timeline to render camera-specific proxies anchoring multi-shot video synthesis. Introduces SceneWorldBench to diagnose world persistence across cuts.
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, transition, proxy]
+  representation: [state_program, proxy_video]
+  dynamics: [script]
+  feedback: [execution]
+  interaction: [offline, editable]
+  evaluation: [visual, functional]
+  domain: [video, general]
+
+benchmarks:
+  - id: benchmark-sceneworldbench
+    name: SceneWorldBench
+    input: >-
+      20 controlled multi-shot scripts across four diagnostic categories (state evolution, interactions,
+      spatial maneuvering and partial camera observation)
+    artifact: Continuous multi-shot rendered film sequences
+    checks: >-
+      400 diagnostic questions (10 category-specific, 5 narrative-fidelity and 5 entity-consistency items
+      per script) probing world persistence across cuts.
+    caveat: >-
+      Diagnoses cross-shot world persistence in generated multi-shot films rather than interactive physics
+      or runtime control.
+    source: https://arxiv.org/abs/2612.24488
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.24488
-  provenance: https://arxiv.org/abs/2612.24488
-- kind: project
-  url: https://filmworldmodel.github.io
-  provenance: https://arxiv.org/abs/2612.24488
+  - id: project
+    kind: project
+    url: https://filmworldmodel.github.io
+    provenance: https://arxiv.org/abs/2612.24488
+resources_checked: '2026-12-18'
+resources_note: >-
+  Official project page linked from arXiv showing rendered film examples. No public code repository or
+  benchmark download was confirmed during review.
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-12-18'
   source: https://arxiv.org/abs/2612.24488
-  reading_scope: Abstract and selected passages in v1, §§3.1, 3.4, 4 and 8.1 on dynamic world graph compilation, proxy simulation and SceneWorldBench.
-cross_categories: []
+  reading_scope: >-
+    Abstract and selected passages in v1, §§3.1, 3.4, 4 and 8.1 on dynamic world graph compilation, proxy
+    simulation and SceneWorldBench.
 added: '2026-12-18'
-classic: false
-classic_note: ''
-collections:
-- b_video
-benchmarks:
-- name: SceneWorldBench
-  input: 20 controlled multi-shot scripts across four diagnostic categories (state evolution, interactions, spatial maneuvering and partial camera observation)
-  artifact: Continuous multi-shot rendered film sequences
-  checks: 400 diagnostic questions (10 category-specific, 5 narrative-fidelity and 5 entity-consistency items per script) probing world persistence across cuts.
-  caveat: Diagnoses cross-shot world persistence in generated multi-shot films rather than interactive physics or runtime control.
-  source: https://arxiv.org/abs/2612.24488
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-18'
-resources_note: Official project page linked from arXiv showing rendered film examples. No public code repository or benchmark download was confirmed during review.
-performance_note: ''
+
+abstract: >-
+  Existing novel-to-film generation methods coordinate per-shot synthesis via descriptions and references.
+  Lacking an explicit shared world, they reconstruct rather than inherit scene states across cuts. We
+  instead reformulate this task as coupled world execution and observation, evolving a persistent story
+  world and deriving every shot as a camera observation. To realize this paradigm, we propose Film World
+  Model, which grounds film generation in explicit world simulation. From the input novel, our model constructs
+  a dynamic world graph of evolving entity states and relations, and compiles it into global visual designs
+  and scene-level execution-observation schedules. A 3D world simulator then executes these scheduled
+  events along a unified timeline to render camera-specific proxy observations. These proxies govern spatial
+  geometry, motion, and state outcomes, while reference images and text prompts supply appearance and
+  performance cues, anchoring every synthesized shot in the persistent world. To systematically evaluate
+  this capability, we further construct SceneWorldBench, a diagnostic benchmark probing world persistence
+  across six dimensions in continuous multi-shot scenes. Extensive experiments demonstrate that our model
+  substantially outperforms existing methods in maintaining spatiotemporal coherence from single-scene
+  to full-novel adaptation.

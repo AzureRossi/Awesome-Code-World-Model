@@ -1,98 +1,119 @@
-arxiv: '2612.11498'
-title: 'Humanoid World: A Comprehensive Benchmark for Humanoid Loco-Manipulation from Simulation to the Real World'
-authors:
-- Kuangji Zuo
-- Jiaqi Bai
-- Zhuoyuan Yu
-- Wenqi Liang
-- Chuhao Zhou
-- Bofan Lyu
-- Hengyu Dai
-- Junpeng Zhang
-- Tong Li
-- Yiyan He
-- Zhiqin Zhang
-- Fengrui Huang
-- Wenrui Hu
-- Daoyuan Zhu
-- Yuhang Zhang
-- Yuman Gao
-- Jindou Jia
-- Jiahua Dong
-- Jianfei Yang
-published: '2026-12-07'
-updated: '2026-12-07'
-abstract: Humanoid robots need to coordinate locomotion, posture, and dexterous hand actions in human environments, yet collecting demonstrations by teleoperation is costly and hard to scale across embodiments. Simulation is a scalable alternative, but existing humanoid benchmarks assemble scenes from modeled assets rather than real deployment spaces, lack visual and geometric fidelity, focus on rigid and articulated objects, and rarely support cross-embodiment or cross-scene evaluation. To address these challenges, we propose Humanoid World, a comprehensive sim-to-real benchmark for whole-body loco-manipulation and dexterous manipulation. Specifically, we reconstruct 50 scenes from real-world homes, hotels, restaurants, and offices with LiDAR and 3D Gaussian Splatting, and a coding agent builds 1K physically validated assets spanning rigid, articulated, deformable, granular, and liquid interactions. A coding agent also generates demonstrations in these scenes, physically verifying each
-  stage and reusing validated skills across tasks and embodiments. The benchmark provides 100 tasks for multiple humanoids, including 40 foundational interaction, 20 dexterous manipulation, and 40 long-horizon compositional tasks, and supports within-scene, cross-scene, and sim-to-real evaluation. On Humanoid World, representative imitation-learning policies, vision-language-action models, and world action models struggle with long-horizon execution and dexterous manipulation and achieve limited success in unseen scenes. On the real Unitree G1, policies trained in simulation transfer zero-shot to foundational interaction tasks, whereas long-horizon compositional tasks require few-shot fine-tuning on real demonstrations for deployment.
 id: humanoid-world
+title: >-
+  Humanoid World: A Comprehensive Benchmark for Humanoid Loco-Manipulation from Simulation to the Real
+  World
 short_title: Humanoid World
-category: g_learning
-cross_categories:
-- g_scene
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - environment
-  representation:
-  - scene_program
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - physical
-  - execution
-  - task
-  interaction:
-  - closed_loop
-  evaluation:
-  - functional
-  - physical
-  domain:
-  - embodied
-summary: Benchmarks whole-body humanoid manipulation in reconstructed deployment spaces using agent-authored, physics-checked assets and demonstrations. The evaluation tests policy behavior across tasks, environments and embodiments rather than image realism alone.
-type: preprint
+authors:
+  - Kuangji Zuo
+  - Jiaqi Bai
+  - Zhuoyuan Yu
+  - Wenqi Liang
+  - Chuhao Zhou
+  - Bofan Lyu
+  - Hengyu Dai
+  - Junpeng Zhang
+  - Tong Li
+  - Yiyan He
+  - Zhiqin Zhang
+  - Fengrui Huang
+  - Wenrui Hu
+  - Daoyuan Zhu
+  - Yuhang Zhang
+  - Yuman Gao
+  - Jindou Jia
+  - Jiahua Dong
+  - Jianfei Yang
+
+publications:
+  - type: preprint
+    date: '2026-12-07'
+    updated: '2026-12-07'
+    arxiv: '2612.11498'
+published: '2026-12-07'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Benchmarks whole-body humanoid manipulation in reconstructed deployment spaces using agent-authored,
+  physics-checked assets and demonstrations. The evaluation tests policy behavior across tasks, environments
+  and embodiments rather than image realism alone.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, environment]
+  representation: [scene_program, physics_program]
+  dynamics: [physics]
+  feedback: [physical, execution, task]
+  interaction: [closed_loop]
+  evaluation: [functional, physical]
+  domain: [embodied]
+
+datasets:
+  - id: dataset-humanoid-world-asset-collection
+    name: Humanoid World asset collection
+    origin: new
+    access: public
+    scale_note: Paper reports 1K validated assets; 50 reconstructed scenes
+    resource: data
+
+benchmarks:
+  - id: benchmark-humanoid-world
+    name: Humanoid World
+    input: >-
+      100 humanoid tasks in reconstructed real settings (40 foundational, 20 dexterous, 40 long-horizon
+      compositional)
+    artifact: >-
+      Policy rollouts in physically modeled scenes across humanoid embodiments
+    checks: >-
+      Task outcomes for within-scene, cross-scene and real-robot transfer tests
+    caveat: >-
+      Zero-shot transfer is reported for foundational tasks; long-horizon real-robot deployment required
+      few-shot adaptation.
+    source: https://arxiv.org/abs/2612.11498
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.11498
-  provenance: https://arxiv.org/abs/2612.11498
-- kind: project
-  url: https://humanoidworld.github.io/
-  provenance: https://arxiv.org/abs/2612.11498
-- kind: code
-  url: https://github.com/NTUMARS/HumanoidWorld/
-  provenance: https://humanoidworld.github.io/
-- kind: data
-  url: https://huggingface.co/datasets/ntumars/HumanoidWorld
-  provenance: https://humanoidworld.github.io/
+  - id: project
+    kind: project
+    url: https://humanoidworld.github.io/
+    provenance: https://arxiv.org/abs/2612.11498
+  - id: code
+    kind: code
+    url: https://github.com/NTUMARS/HumanoidWorld/
+    provenance: https://humanoidworld.github.io/
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/ntumars/HumanoidWorld
+    provenance: https://humanoidworld.github.io/
+resources_checked: '2026-12-19'
+resources_note: >-
+  Official project page links code and data; the repository includes evaluation, simulation, controller
+  and training code, and the public Hugging Face listing contains asset files. The source reports 50 reconstructed
+  scenes and about 1,000 validated assets; full download/reproduction was not attempted.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-19'
   source: https://arxiv.org/abs/2612.11498
 added: '2026-12-19'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-- d_corpora
-- d_harnesses
-benchmarks:
-- name: Humanoid World
-  input: 100 humanoid tasks in reconstructed real settings (40 foundational, 20 dexterous, 40 long-horizon compositional)
-  artifact: Policy rollouts in physically modeled scenes across humanoid embodiments
-  checks: Task outcomes for within-scene, cross-scene and real-robot transfer tests
-  caveat: Zero-shot transfer is reported for foundational tasks; long-horizon real-robot deployment required few-shot adaptation.
-  source: https://arxiv.org/abs/2612.11498
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-19'
-resources_note: Official project page links code and data; the repository includes evaluation, simulation, controller and training code, and the public Hugging Face listing contains asset files. The source reports 50 reconstructed scenes and about 1,000 validated assets; full download/reproduction was not attempted.
-performance_note: ''
-datasets:
-- name: Humanoid World asset collection
-  origin: new
-  access: public
-  scale: Paper reports 1K validated assets; 50 reconstructed scenes
-  url: https://huggingface.co/datasets/ntumars/HumanoidWorld
+
+abstract: >-
+  Humanoid robots need to coordinate locomotion, posture, and dexterous hand actions in human environments,
+  yet collecting demonstrations by teleoperation is costly and hard to scale across embodiments. Simulation
+  is a scalable alternative, but existing humanoid benchmarks assemble scenes from modeled assets rather
+  than real deployment spaces, lack visual and geometric fidelity, focus on rigid and articulated objects,
+  and rarely support cross-embodiment or cross-scene evaluation. To address these challenges, we propose
+  Humanoid World, a comprehensive sim-to-real benchmark for whole-body loco-manipulation and dexterous
+  manipulation. Specifically, we reconstruct 50 scenes from real-world homes, hotels, restaurants, and
+  offices with LiDAR and 3D Gaussian Splatting, and a coding agent builds 1K physically validated assets
+  spanning rigid, articulated, deformable, granular, and liquid interactions. A coding agent also generates
+  demonstrations in these scenes, physically verifying each stage and reusing validated skills across
+  tasks and embodiments. The benchmark provides 100 tasks for multiple humanoids, including 40 foundational
+  interaction, 20 dexterous manipulation, and 40 long-horizon compositional tasks, and supports within-scene,
+  cross-scene, and sim-to-real evaluation. On Humanoid World, representative imitation-learning policies,
+  vision-language-action models, and world action models struggle with long-horizon execution and dexterous
+  manipulation and achieve limited success in unseen scenes. On the real Unitree G1, policies trained
+  in simulation transfer zero-shot to foundational interaction tasks, whereas long-horizon compositional
+  tasks require few-shot fine-tuning on real demonstrations for deployment.

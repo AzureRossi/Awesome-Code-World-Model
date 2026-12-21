@@ -1,70 +1,85 @@
-arxiv: '2611.36484'
-title: 'MeshAxiom: An Agent-Native 3D Foundation Stack for Programmable Worlds'
-authors:
-- Yonghao Yu
-- Ruihan Yu
-- Sho Kuno
-- Muyao Niu
-- Yu-Ju Tsai
-- Zheng-Hui Huang
-- Fengbo Lan
-- Guixu Lin
-- Runyi Li
-- Chuanhao Li
-- Ming-Hsuan Yang
-- Kaipeng Zhang
-- Zhixiang Wang
-published: '2026-11-26'
-updated: '2026-11-26'
-abstract: Agents that build 3D worlds need assets they can inspect, edit and reuse through code, yet dense generators such as TRELLIS.2 and Pixal3D produce hundreds of thousands to millions of triangles from one image. We present MeshAxiom, an agent-native 3D foundation stack for building programmable worlds from explicit low-polygon meshes. Its geometry backend, MeshAxiom-Base, generates vertices and triangles from a single image and a target face count. We train it on 600,000 real-world Unreal Engine (UE) assets, each with fewer than 20,000 faces. On a development set of 500 objects, MeshAxiom-Base at 2K, 4K and 8K requested faces obtains lower Chamfer, Hausdorff and edge distances and higher ULIP similarity than TRELLIS, TRELLIS.2 and Pixal3D after their official simplification to 8K faces. Requests of 2K, 4K and 8K faces yield 1,978, 4,188 and 8,837 faces on average. At a budget of 4K faces, generation takes a median of 6.7 s on one NVIDIA H200 GPU. In our export, rigging and assembly
-  tests, the agent used 2% to 32% fewer language model tokens and took 7% to 76% less time with low-polygon inputs than with dense inputs. The agent checks geometry, makes bounded repairs to mesh files and calls external tools to refine materials. It records accepted assets for reuse in assembly and scene programs. In a pilot of skill-level recursive self-improvement (RSI) with fixed model weights, a workflow learned from episode traces used fewer tokens and took less time per successful asset than the original workflow under the same quality checks. We use the stack to build 123 assets, 19 assemblies and 12 animated scenes. The asset library, inference code and model weights are publicly available.
 id: meshaxiom
+title: 'MeshAxiom: An Agent-Native 3D Foundation Stack for Programmable Worlds'
 short_title: MeshAxiom
-category: g_scene
-summary: Generates low-polygon meshes at a requested face count from a single image and wraps them in an agent stack that inspects, repairs and assembles assets through code into reusable scene programs; evaluated on geometry fidelity and agent token and time cost.
-performance_note: 'Abstract: "At a budget of 4K faces, generation takes a median of 6.7 s on one NVIDIA H200 GPU"; in export, rigging and assembly tests the agent took 7% to 76% less time with low-polygon inputs than with dense inputs.'
+authors:
+  - Yonghao Yu
+  - Ruihan Yu
+  - Sho Kuno
+  - Muyao Niu
+  - Yu-Ju Tsai
+  - Zheng-Hui Huang
+  - Fengbo Lan
+  - Guixu Lin
+  - Runyi Li
+  - Chuanhao Li
+  - Ming-Hsuan Yang
+  - Kaipeng Zhang
+  - Zhixiang Wang
+
+publications:
+  - type: preprint
+    date: '2026-11-26'
+    updated: '2026-11-26'
+    arxiv: '2611.36484'
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Generates low-polygon meshes at a requested face count from a single image and wraps them in an agent
+  stack that inspects, repairs and assembles assets through code into reusable scene programs; evaluated
+  on geometry fidelity and agent token and time cost.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  representation:
-  - scene_program
-  dynamics:
-  - unknown
-  feedback:
-  - training
-  - task
-  interaction:
-  - editable
-  evaluation:
-  - visual
-  - latency
-  domain:
-  - general
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene]
+  representation: [scene_program]
+  dynamics: [unknown]
+  feedback: [training, task]
+  interaction: [editable]
+  evaluation: [visual, latency]
+  domain: [general]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.36484
-  provenance: https://arxiv.org/abs/2611.36484
-- kind: project
-  url: https://alaya-lab.github.io/MeshAxiom/
-  provenance: https://arxiv.org/html/2611.36484v1
-- kind: code
-  url: https://github.com/AlayaLab/MeshAxiom
-  provenance: https://arxiv.org/html/2611.36484v1
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/MeshAxiom/
+    provenance: https://arxiv.org/html/2611.36484v1
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/MeshAxiom
+    provenance: https://arxiv.org/html/2611.36484v1
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page and repository linked from the arXiv HTML; repository README lists inference code
+  and model weights as released. No code execution or independent reproduction.
+
+performance_note: >-
+  Abstract: "At a budget of 4K faces, generation takes a median of 6.7 s on one NVIDIA H200 GPU"; in export,
+  rigging and assembly tests the agent took 7% to 76% less time with low-polygon inputs than with dense
+  inputs.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.36484
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page and repository linked from the arXiv HTML; repository README lists inference code and model weights as released. No code execution or independent reproduction.
+
+abstract: >-
+  Agents that build 3D worlds need assets they can inspect, edit and reuse through code, yet dense generators
+  such as TRELLIS.2 and Pixal3D produce hundreds of thousands to millions of triangles from one image.
+  We present MeshAxiom, an agent-native 3D foundation stack for building programmable worlds from explicit
+  low-polygon meshes. Its geometry backend, MeshAxiom-Base, generates vertices and triangles from a single
+  image and a target face count. We train it on 600,000 real-world Unreal Engine (UE) assets, each with
+  fewer than 20,000 faces. On a development set of 500 objects, MeshAxiom-Base at 2K, 4K and 8K requested
+  faces obtains lower Chamfer, Hausdorff and edge distances and higher ULIP similarity than TRELLIS, TRELLIS.2
+  and Pixal3D after their official simplification to 8K faces. Requests of 2K, 4K and 8K faces yield 1,978,
+  4,188 and 8,837 faces on average. At a budget of 4K faces, generation takes a median of 6.7 s on one
+  NVIDIA H200 GPU. In our export, rigging and assembly tests, the agent used 2% to 32% fewer language
+  model tokens and took 7% to 76% less time with low-polygon inputs than with dense inputs. The agent
+  checks geometry, makes bounded repairs to mesh files and calls external tools to refine materials. It
+  records accepted assets for reuse in assembly and scene programs. In a pilot of skill-level recursive
+  self-improvement (RSI) with fixed model weights, a workflow learned from episode traces used fewer tokens
+  and took less time per successful asset than the original workflow under the same quality checks. We
+  use the stack to build 123 assets, 19 assemblies and 12 animated scenes. The asset library, inference
+  code and model weights are publicly available.

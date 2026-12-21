@@ -1,65 +1,71 @@
-arxiv: '2611.31976'
-title: 'CodeHOI: Code with Agents for Physically Plausible 4D Hand-Object Interaction'
-authors:
-- Seonghwan Park
-- Inho Chang
-- Min-Gyu Park
-published: '2026-11-24'
-updated: '2026-11-24'
-abstract: Modeling 4D hand-object interaction (HOI) is fundamental to understanding manipulation. This requires physics, since hands move objects only by touch and each material responds differently. Yet existing methods ignore this physics or simulate only a narrow range of matter. Programs can instead describe any matter with its physics, but coding agents omit the hand that drives the interaction. We close this gap with CodeHOI, to our knowledge the first agentic framework that writes physically plausible 4D HOI as programs. To write one, an Object Agent first builds each object with the physics of its matter. An HOI Agent then specifies the hands by their contacts and simulates each kind of matter with an established physics solver. Finally, an Evaluator Agent checks each result against physical laws. We also introduce CodeHOI-Bench with 100 reconstruction and generation tasks across four kinds of matter. With off-the-shelf frontier models, CodeHOI writes interactions that are plausible
-  for every kind of matter and remain so when transferred to an independent physics engine. It thereby enables coding agents to write physically plausible HOI across diverse matter.
 id: codehoi
+title: >-
+  CodeHOI: Code with Agents for Physically Plausible 4D Hand-Object Interaction
 short_title: CodeHOI
-category: g_simulation
-summary: 'Agents write 4D hand-object interactions as programs: objects are built with matter-specific physics, hands are specified by contacts and simulated with established solvers, and an evaluator agent checks results against physical laws across four kinds of matter.'
+authors: [Seonghwan Park, Inho Chang, Min-Gyu Park]
+
+publications:
+  - type: preprint
+    date: '2026-11-24'
+    updated: '2026-11-24'
+    arxiv: '2611.31976'
+published: '2026-11-24'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Agents write 4D hand-object interactions as programs: objects are built with matter-specific physics,
+  hands are specified by contacts and simulated with established solvers, and an evaluator agent checks
+  results against physical laws across four kinds of matter.
+
 scope: core
 dimensions:
-  code_role:
-  - solver
-  - scene
-  - verifier
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - physical
-  interaction:
-  - offline
-  evaluation:
-  - physical
-  domain:
-  - physical
-  - embodied
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [solver, scene, verifier]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [physical]
+  interaction: [offline]
+  evaluation: [physical]
+  domain: [physical, embodied]
+
+benchmarks:
+  - id: benchmark-codehoi-bench
+    name: CodeHOI-Bench
+    input: 100 reconstruction and generation tasks across four kinds of matter
+    artifact: >-
+      Program that simulates hand-driven 4D object interaction with an established physics solver
+    checks: >-
+      Physical plausibility per matter type, including transfer to an independent physics engine
+    caveat: >-
+      Physical plausibility does not establish fidelity to a specific observed hand motion.
+    source: https://arxiv.org/abs/2611.31976
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.31976
-  provenance: https://arxiv.org/abs/2611.31976
-- kind: project
-  url: https://shpark97.github.io/CodeHOI/
-  provenance: https://arxiv.org/abs/2611.31976
+  - id: project
+    kind: project
+    url: https://shpark97.github.io/CodeHOI/
+    provenance: https://arxiv.org/abs/2611.31976
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; no code repository linked from it. No code execution
+  or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.31976
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_physics
-benchmarks:
-- name: CodeHOI-Bench
-  input: 100 reconstruction and generation tasks across four kinds of matter
-  artifact: Program that simulates hand-driven 4D object interaction with an established physics solver
-  checks: Physical plausibility per matter type, including transfer to an independent physics engine
-  caveat: Physical plausibility does not establish fidelity to a specific observed hand motion.
-  source: https://arxiv.org/abs/2611.31976
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv page; no code repository linked from it. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Modeling 4D hand-object interaction (HOI) is fundamental to understanding manipulation. This requires
+  physics, since hands move objects only by touch and each material responds differently. Yet existing
+  methods ignore this physics or simulate only a narrow range of matter. Programs can instead describe
+  any matter with its physics, but coding agents omit the hand that drives the interaction. We close this
+  gap with CodeHOI, to our knowledge the first agentic framework that writes physically plausible 4D HOI
+  as programs. To write one, an Object Agent first builds each object with the physics of its matter.
+  An HOI Agent then specifies the hands by their contacts and simulates each kind of matter with an established
+  physics solver. Finally, an Evaluator Agent checks each result against physical laws. We also introduce
+  CodeHOI-Bench with 100 reconstruction and generation tasks across four kinds of matter. With off-the-shelf
+  frontier models, CodeHOI writes interactions that are plausible for every kind of matter and remain
+  so when transferred to an independent physics engine. It thereby enables coding agents to write physically
+  plausible HOI across diverse matter.

@@ -1,83 +1,90 @@
 id: worldstream
-arxiv: '2610.28827'
-title: 'WorldStream: Streaming Interactive 3D Worlds with Hierarchical Planning and Persistent State'
+title: >-
+  WorldStream: Streaming Interactive 3D Worlds with Hierarchical Planning and Persistent State
 short_title: WorldStream
 authors:
-- Xiaoxiao Ma
-- Weiyang Jin
-- Yanwen Ma
-- Haoran Li
-- Zhixiang Wei
-- Songchun Zhang
-- Yaowei Li
-- Junhao Zhuang
-- Zeyue Xue
-- Yuming Li
-- Zheming Fu
-- Haoyang Huang
-- Nan Duan
-- Feng Zhao
+  - Xiaoxiao Ma
+  - Weiyang Jin
+  - Yanwen Ma
+  - Haoran Li
+  - Zhixiang Wei
+  - Songchun Zhang
+  - Yaowei Li
+  - Junhao Zhuang
+  - Zeyue Xue
+  - Yuming Li
+  - Zheming Fu
+  - Haoyang Huang
+  - Nan Duan
+  - Feng Zhao
+
+publications:
+  - type: preprint
+    date: '2026-10-20'
+    updated: '2026-10-20'
+    arxiv: '2610.28827'
 published: '2026-10-20'
-updated: '2026-10-20'
 date_basis: arxiv_first_submission
-type: preprint
+
+summary: >-
+  Hierarchical semantic plans feed local procedural generators as exploration expands. Object identities
+  and accepted edits survive geometry unloading. The planner selects structured capabilities; streaming
+  here means world expansion, and code is still announced as coming soon.
+
 scope: core
-category: g_hybrid
-cross_categories: []
-abstract: 'We present WorldStream, an open-ended 3D world model with three simultaneous capabilities: it extends playable terrain beyond any pre-specified map, acts on open-ended language in the running world, and restores visited places with their edits. A hierarchical planner over a typed decision model emits structured decision state: Macro fixes settlement, ecology, transport, and hydrological structure across a group of tiles; Micro specializes that contract into tile semantics under measured terrain and accepted neighbor commitments. Deterministic local code compiles accepted plans into terrain, roads, settlements, vegetation, and entities. Streaming separates their reach: plans run ahead along the predicted corridor, compilation only where movement will soon need it, geometry behind the user released. One world record retains plans, seeds, object identities and mutable state, boundary commitments, and edits by attribute, revised as the user advances and edits; returning tiles recompile
-  from it. The same record grounds interaction: the model acts on existing entities, including stateful NPCs that update as they act, edits the present region, or attaches intent to unplanned regions. Together they yield a world expanding under bounded budgets, connected across independently planned tiles, and interactive.'
-summary: Hierarchical semantic plans feed local procedural generators as exploration expands. Object identities and accepted edits survive geometry unloading. The planner selects structured capabilities; streaming here means world expansion, and code is still announced as coming soon.
 dimensions:
-  code_role:
-  - scene
-  - transition
-  representation:
-  - state_program
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - execution
-  interaction:
-  - editable
-  - closed_loop
-  evaluation:
-  - functional
-  - latency
-  domain:
-  - games
+  code_role: [scene, transition]
+  representation: [state_program, scene_program]
+  dynamics: [script]
+  feedback: [execution]
+  interaction: [editable, closed_loop]
+  evaluation: [functional, latency]
+  domain: [games]
+
+model_overview:
+  delivery: [world_expansion]
+  inference_acceleration:
+    supported: null
+    note: >-
+      Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.28827
-  provenance: https://arxiv.org/abs/2610.28827
-- kind: project
-  url: https://krennic999.github.io/WorldStream/
-  provenance: https://krennic999.github.io/WorldStream/
-- kind: project
-  url: https://github.com/krennic999/WorldStream
-  provenance: https://krennic999.github.io/WorldStream/
+  - id: project
+    kind: project
+    url: https://krennic999.github.io/WorldStream/
+    provenance: https://krennic999.github.io/WorldStream/
+  - id: project-2
+    kind: project
+    url: https://github.com/krennic999/WorldStream
+    provenance: https://krennic999.github.io/WorldStream/
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official repository says Coming soon; the formal arXiv paper is now available.
+
+performance_note: >-
+  Official blog estimates about 2.3 s plan-to-scene latency under warm-cache conditions (about 0.7 s planning
+  plus 1.6 s processing/rendering). This is not diffusion-render throughput. Code: coming soon; the blog
+  update of 2026-10-04 is not treated as a first-release date.
+
 verification:
   status: verified
   basis: official_project
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.28827
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections:
-- d_streaming
-benchmarks: []
-performance_note: 'Official blog estimates about 2.3 s plan-to-scene latency under warm-cache conditions (about 0.7 s planning plus 1.6 s processing/rendering). This is not diffusion-render throughput. Code: coming soon; the blog update of 2026-10-04 is not treated as a first-release date.'
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official repository says Coming soon; the formal arXiv paper is now available.
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: null
-    techniques:
-    - world_streaming
-    note: Source establishes delivery mode; acceleration is not established by streaming alone.
-  engines: []
+
+abstract: >-
+  We present WorldStream, an open-ended 3D world model with three simultaneous capabilities: it extends
+  playable terrain beyond any pre-specified map, acts on open-ended language in the running world, and
+  restores visited places with their edits. A hierarchical planner over a typed decision model emits structured
+  decision state: Macro fixes settlement, ecology, transport, and hydrological structure across a group
+  of tiles; Micro specializes that contract into tile semantics under measured terrain and accepted neighbor
+  commitments. Deterministic local code compiles accepted plans into terrain, roads, settlements, vegetation,
+  and entities. Streaming separates their reach: plans run ahead along the predicted corridor, compilation
+  only where movement will soon need it, geometry behind the user released. One world record retains plans,
+  seeds, object identities and mutable state, boundary commitments, and edits by attribute, revised as
+  the user advances and edits; returning tiles recompile from it. The same record grounds interaction:
+  the model acts on existing entities, including stateful NPCs that update as they act, edits the present
+  region, or attaches intent to unplanned regions. Together they yield a world expanding under bounded
+  budgets, connected across independently planned tiles, and interactive.

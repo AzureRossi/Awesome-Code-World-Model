@@ -1,66 +1,72 @@
-arxiv: '2612.04169'
-title: 'DriveBlox: Driving Video Generation from Code-Defined Blocks World with Instance-Level Memory'
-authors:
-- Min-Seop Kwak
-- Hyelin Nam
-- Yunhao Luo
-- Praveen Abbaraju
-- Subrata Kumar Kundu
-- Seungryong Kim
-- Jeong Joon Park
-published: '2026-12-02'
-updated: '2026-12-02'
-abstract: 'Video generative models promise driving simulators that can render arbitrary traffic scenarios, but this requires both precise control over the scene and consistency across long rollouts. Existing driving generators condition only on traffic participants and road layout, leaving the static world, and with it the ego motion, underspecified, while frame-level memories grow quickly and cannot tell which cached tokens belong to which instance. We present DriveBlox, a driving video diffusion model conditioned on a code-defined blocks world, a controllable abstraction of the world defined in code that a closed-loop coding agent builds from a single image or video. This representation densely specifies both instance motion and the ego trajectory, and enables instance-level KV caching: each instance''s tokens are cached from its most complete observations and re-embedded where its block projects when it reappears, attending to far fewer tokens than frame-level caching. DriveBlox achieves
-  the most accurate instance placement and ego-motion control among driving generators with competitive visual quality, faithfully places vehicles performing unseen maneuvers such as spin-outs, and substantially improves the identity consistency of returning vehicles. Project page: https://minseop-kwak.github.io/DriveBlox/.'
 id: driveblox
+title: >-
+  DriveBlox: Driving Video Generation from Code-Defined Blocks World with Instance-Level Memory
 short_title: DriveBlox
-category: g_memory
-summary: A driving video diffusion model conditioned on a code-defined blocks world that a closed-loop coding agent builds from an image or video, with per-instance KV caching for returning vehicles; evaluated on placement, ego-motion control and identity consistency.
+authors:
+  - Min-Seop Kwak
+  - Hyelin Nam
+  - Yunhao Luo
+  - Praveen Abbaraju
+  - Subrata Kumar Kundu
+  - Seungryong Kim
+  - Jeong Joon Park
+
+publications:
+  - type: preprint
+    date: '2026-12-02'
+    updated: '2026-12-02'
+    arxiv: '2612.04169'
+published: '2026-12-02'
+date_basis: arxiv_first_submission
+
+summary: >-
+  A driving video diffusion model conditioned on a code-defined blocks world that a closed-loop coding
+  agent builds from an image or video, with per-instance KV caching for returning vehicles; evaluated
+  on placement, ego-motion control and identity consistency.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - proxy
-  representation:
-  - scene_program
-  - video_latents
-  dynamics:
-  - script
-  feedback:
-  - training
-  interaction:
-  - editable
-  evaluation:
-  - visual
-  domain:
-  - video
-  - embodied
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, proxy]
+  representation: [scene_program, video_latents]
+  dynamics: [script]
+  feedback: [training]
+  interaction: [editable]
+  evaluation: [visual]
+  domain: [video, embodied]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.04169
-  provenance: https://arxiv.org/abs/2612.04169
-- kind: project
-  url: https://minseop-kwak.github.io/DriveBlox/
-  provenance: https://arxiv.org/abs/2612.04169
-- kind: project
-  url: https://github.com/minseop-kwak/DriveBlox
-  provenance: https://minseop-kwak.github.io/DriveBlox/
+  - id: project
+    kind: project
+    url: https://minseop-kwak.github.io/DriveBlox/
+    provenance: https://arxiv.org/abs/2612.04169
+  - id: project-2
+    kind: project
+    url: https://github.com/minseop-kwak/DriveBlox
+    provenance: https://minseop-kwak.github.io/DriveBlox/
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked in the arXiv abstract; the linked repository currently holds README/assets
+  only and marks checkpoints as coming soon, so it is recorded as a project placeholder. No code execution
+  or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.04169
-cross_categories:
-- g_rendering
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked in the arXiv abstract; the linked repository currently holds README/assets only and marks checkpoints as coming soon, so it is recorded as a project placeholder. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Video generative models promise driving simulators that can render arbitrary traffic scenarios, but
+  this requires both precise control over the scene and consistency across long rollouts. Existing driving
+  generators condition only on traffic participants and road layout, leaving the static world, and with
+  it the ego motion, underspecified, while frame-level memories grow quickly and cannot tell which cached
+  tokens belong to which instance. We present DriveBlox, a driving video diffusion model conditioned on
+  a code-defined blocks world, a controllable abstraction of the world defined in code that a closed-loop
+  coding agent builds from a single image or video. This representation densely specifies both instance
+  motion and the ego trajectory, and enables instance-level KV caching: each instance's tokens are cached
+  from its most complete observations and re-embedded where its block projects when it reappears, attending
+  to far fewer tokens than frame-level caching. DriveBlox achieves the most accurate instance placement
+  and ego-motion control among driving generators with competitive visual quality, faithfully places vehicles
+  performing unseen maneuvers such as spin-outs, and substantially improves the identity consistency of
+  returning vehicles. Project page: https://minseop-kwak.github.io/DriveBlox/.

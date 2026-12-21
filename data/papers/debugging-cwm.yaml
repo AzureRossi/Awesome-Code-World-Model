@@ -1,51 +1,52 @@
-arxiv: '2602.07672'
-title: Debugging code world models
-authors:
-- Babak Rahmani
-published: '2026-02-07'
-updated: '2026-02-14'
-abstract: 'Code World Models (CWMs) are language models trained to simulate program execution by predicting explicit runtime state after every executed command. This execution-based world modeling enables internal verification within the model, offering an alternative to natural language chain-of-thought reasoning. However, the sources of errors and the nature of CWMs'' limitations remain poorly understood. We study CWMs from two complementary perspectives: local semantic execution and long-horizon state tracking. On real-code benchmarks, we identify two dominant failure regimes. First, dense runtime state reveals produce token-intensive execution traces, leading to token-budget exhaustion on programs with long execution histories. Second, failures disproportionately concentrate in string-valued state, which we attribute to limitations of subword tokenization rather than program structure. To study long-horizon behavior, we use a controlled permutation-tracking benchmark that isolates state
-  propagation under action execution. We show that long-horizon degradation is driven primarily by incorrect action generation: when actions are replaced with ground-truth commands, a Transformer-based CWM propagates state accurately over long horizons, despite known limitations of Transformers in long-horizon state tracking. These findings suggest directions for more efficient supervision and state representations in CWMs that are better aligned with program execution and data types.'
 id: debugging-cwm
+title: Debugging code world models
 short_title: Debugging Code World Models
-category: a_software
+authors: [Babak Rahmani]
+
+publications:
+  - type: preprint
+    date: '2026-02-07'
+    updated: '2026-02-14'
+    arxiv: '2602.07672'
+published: '2026-02-07'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Execution-state prediction is analyzed for token-budget exhaustion, string-state errors and long-horizon
+  action mistakes.
+
 scope: adjacent
 dimensions:
-  code_role:
-  - target
-  representation:
-  - execution_trace
-  dynamics:
-  - learned
-  feedback:
-  - execution
-  interaction:
-  - action
-  evaluation:
-  - reasoning
-  - execution
-  domain:
-  - software
-summary: Execution-state prediction is analyzed for token-budget exhaustion, string-state errors and long-horizon action mistakes.
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2602.07672
-  provenance: https://arxiv.org/abs/2602.07672
+  code_role: [target]
+  representation: [execution_trace]
+  dynamics: [learned]
+  feedback: [execution]
+  interaction: [action]
+  evaluation: [reasoning, execution]
+  domain: [software]
+
+resources_checked: '2026-10-21'
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-10-21'
   source: https://arxiv.org/abs/2602.07672
-cross_categories: []
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-performance_note: ''
+
+abstract: >-
+  Code World Models (CWMs) are language models trained to simulate program execution by predicting explicit
+  runtime state after every executed command. This execution-based world modeling enables internal verification
+  within the model, offering an alternative to natural language chain-of-thought reasoning. However, the
+  sources of errors and the nature of CWMs' limitations remain poorly understood. We study CWMs from two
+  complementary perspectives: local semantic execution and long-horizon state tracking. On real-code benchmarks,
+  we identify two dominant failure regimes. First, dense runtime state reveals produce token-intensive
+  execution traces, leading to token-budget exhaustion on programs with long execution histories. Second,
+  failures disproportionately concentrate in string-valued state, which we attribute to limitations of
+  subword tokenization rather than program structure. To study long-horizon behavior, we use a controlled
+  permutation-tracking benchmark that isolates state propagation under action execution. We show that
+  long-horizon degradation is driven primarily by incorrect action generation: when actions are replaced
+  with ground-truth commands, a Transformer-based CWM propagates state accurately over long horizons,
+  despite known limitations of Transformers in long-horizon state tracking. These findings suggest directions
+  for more efficient supervision and state representations in CWMs that are better aligned with program
+  execution and data types.

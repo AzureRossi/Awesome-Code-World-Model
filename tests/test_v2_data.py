@@ -1,4 +1,4 @@
-"""V2 optional facts preserve object context and the legacy catalog contract."""
+"""Optional facts preserve object context, evidence and the publication contract."""
 
 from copy import deepcopy
 
@@ -6,8 +6,10 @@ import pytest
 import yaml
 from jsonschema import Draft202012Validator
 
-from catalog import ROOT, load_catalog, validate_catalog
+from catalog import ROOT, load_catalog, validate_catalog, resource_status
+from identifiers import preferred_identifier
 from facts import coverage_counts, descendants, resolve_term
+from schema import load_schema
 
 
 EVIDENCE = {'source':'https://example.com/paper/v1', 'location':'Section 3 and Table 2', 'checked':'2026-12-19'}
@@ -16,9 +18,11 @@ EVIDENCE = {'source':'https://example.com/paper/v1', 'location':'Section 3 and T
 @pytest.fixture
 def facts(catalog_data):
     catalog, taxonomy = deepcopy(catalog_data)
-    # Keep a realistic verified core and legacy resources. All new facts below
+    # Keep a realistic verified core. All new facts below
     # are synthetic test fixtures describing one model/stage/subset at a time.
-    p = catalog['papers'][0]
+    p = next(p for p in catalog['papers'] if p['id'] not in catalog['curation']['reverse']
+             and p.get('publications') and p.get('resources')
+             and p['verification']['checked'] >= EVIDENCE['checked'])
     p['models'] = [{'id':'renderer','role':'renderer','generates':['rgb']}, {'id':'teacher','role':'teacher'}]
     p['conditioning'] = [
         {'target':'renderer','signal':'depth','stages':['inference'],'role':'input'},
@@ -29,7 +33,7 @@ def facts(catalog_data):
          'releases':[{'subset':'eval','released':True,'coverage':'partial','access':'public',
                       'purpose':['evaluation'],'evidence':EVIDENCE,
                       'scale':[{'value':2000,'unit':'clips','qualifier':'exact'}]}]},
-        {'id':'pairs','name':'Public paired data','origin':'existing','access':'public','url':None,
+        {'id':'pairs','name':'Public paired data','origin':'existing','access':'public','resource':None,
          'purpose':['training'],'scale':[{'minimum':100,'maximum':200,'unit':'hours','qualifier':'range'}],
          'scale_note':'100–200 hours in the original table.'},
         {'id':'derived','name':'Derived set','parent':'pairs','paired_with':['corpus']},
@@ -38,7 +42,9 @@ def facts(catalog_data):
         'parameter_updates':['lora'], 'data_disclosure':'complete', 'sampling_complete':True,
         'data':[{'dataset':'corpus','sampling_ratio':0.6,'ratio_basis':'samples'},
                 {'dataset':'pairs','sampling_ratio':0.4,'ratio_basis':'samples'}]}]}
-    p['resources'][0]['id'] = 'official_paper'
+    p.setdefault('resources', []).append({'id':'official_paper', 'kind':'paper',
+                                         'url':'https://example.com/paper/pdf', 'provenance':EVIDENCE['source']})
+    p['resource_status'] = resource_status(p)
     p['components'] = [{'id':'train_code','kind':'pretraining','model':'renderer',
                         'release':{'applicable':True,'released':False,'plan':'announced','evidence':EVIDENCE}},
                        {'id':'weights','kind':'weights','model':'renderer',
@@ -52,12 +58,10 @@ def facts(catalog_data):
     return catalog, taxonomy, p
 
 
-def test_v2_schema_and_coverage_are_additive(catalog_data, facts):
-    import json
-    Draft202012Validator.check_schema(json.loads((ROOT/'schema/paper.schema.json').read_text()))
+def test_schema_and_coverage_are_independent(catalog_data, facts):
+    Draft202012Validator.check_schema(load_schema())
     baseline, taxonomy = catalog_data
-    assert baseline['schema_version'] == 2
-    assert baseline['taxonomy_version'] == taxonomy['version']
+    assert 'schema_version' not in baseline and 'taxonomy_version' not in baseline
     assert baseline['module_coverage'] == coverage_counts(baseline['papers'])
     assert all(sum(counts.values()) == len(baseline['papers']) for counts in baseline['module_coverage'].values())
     c, t, p = facts
@@ -99,7 +103,7 @@ def test_release_history_is_independent_of_unreachable_resources(facts):
     p['resources'].append({'id':'weights_resource','kind':'weights','url':'https://example.com/weights',
                            'provenance':EVIDENCE['source'],'role':'official','reachability':'unreachable',
                            'checked':'2026-12-19','evidence':EVIDENCE})
-    # A source record is normally loaded from YAML, where the legacy status is derived.
+    # A source record is normally loaded from YAML, where resource status is derived.
     p['resource_status']['evidence'].append('https://example.com/weights')
     p['resource_status']['status'] = 'available'
     p['components'][1]['release']['resource'] = 'weights_resource'
@@ -165,30 +169,32 @@ def test_evaluation_subset_does_not_establish_training_access(facts):
 
 def test_canonical_doi_and_resource_url_uniqueness(facts):
     c,t,p = facts
-    p['doi'] = '10.1000/V2.Example'
-    p['publication'] = {'venue':None,'badges':[],'doi':'10.1000/v2.example'}
+    p['publications'].insert(0, {'type':'journal','doi':'10.1000/V2.Example'})
     assert not validate_catalog(c,t)
-    other = c['papers'][1]
-    other['publication'] = {'venue':None,'badges':[],'doi':'10.1000/V2.EXAMPLE'}
-    assert any(e.field=='doi' and e.code=='duplicate' for e in validate_catalog(c,t))
+    p['identifiers'] = {'doi':['10.1000/v2.example']}
+    assert any(e.code=='duplicate' for e in validate_catalog(c,t))
+    del p['identifiers']
+    other = next(record for record in c['papers'] if record['id'] != p['id'] and record.get('publications'))
+    other['publications'].insert(0, {'type':'journal','doi':'10.1000/V2.EXAMPLE'})
+    assert any(e.field=='publications.0.doi' and e.code=='duplicate' for e in validate_catalog(c,t))
     p['resources'].append({**p['resources'][0], 'id':'second_resource', 'kind':'project'})
     assert any(e.field=='resources' and e.code=='duplicate' for e in validate_catalog(c,t))
 
 
 def test_comparison_reference_cannot_point_to_two_papers_or_itself(facts):
     c,t,p = facts
-    target = next(x for x in c['papers'] if x['arxiv']=='2612.11702')
-    target['doi'] = '10.1234/target'
-    target['publication'] = {'venue':None,'badges':[],'doi':'10.1234/formal-target'}
+    target = next(x for x in c['papers'] if preferred_identifier(x, 'arxiv')=='2612.11702')
+    target['identifiers'] = {'doi':['10.1234/target']}
+    target['publications'].insert(0, {'type':'journal','doi':'10.1234/formal-target'})
     reference = p['evaluations'][0]['comparisons'][0]['reference']
     reference['doi'] = '10.1234/FORMAL-TARGET'
     assert not validate_catalog(c,t)
     other = next(x for x in c['papers'] if x['id'] not in (target['id'],p['id']))
-    other['doi'] = '10.1234/other'
+    other['identifiers'] = {'doi':['10.1234/other']}
     reference['doi'] = '10.1234/other'
     assert any(e.code=='reference' and 'different indexed papers' in e.message for e in validate_catalog(c,t))
     reference.pop('doi')
-    reference['arxiv'] = p['arxiv']
+    reference['arxiv'] = preferred_identifier(p, 'arxiv')
     assert any(e.code=='reference' and 'source paper itself' in e.message for e in validate_catalog(c,t))
 
 
@@ -244,6 +250,10 @@ def test_evidence_scopes_and_other_terms(facts):
     p['conditioning'][0]['other_terms'] = [{'vocabulary':'condition_signal','label':'Z-buffers in original format',
         'reason':'The source specifies a different packed representation','evidence':EVIDENCE}]
     assert not validate_catalog(c,t)
+    term = p['conditioning'][0]['other_terms'][0]
+    term['label'] = 'Surface normals'
+    assert any(e.code == 'other' and e.field == 'conditioning.0.signal' for e in validate_catalog(c,t))
+    term['label'] = 'Z-buffers in original format'
     p['conditioning'][0]['stages'] = ['unknown','inference']
     assert any(e.code=='contradiction' and e.field=='conditioning.0.stages' for e in validate_catalog(c,t))
     p['conditioning'][0]['stages'] = ['inference']
@@ -251,17 +261,16 @@ def test_evidence_scopes_and_other_terms(facts):
     assert any(e.code=='taxonomy' and e.field=='conditioning.0.role' for e in validate_catalog(c,t))
 
 
-def test_vocabulary_hierarchy_aliases_and_retirement(facts):
+def test_vocabulary_hierarchy_and_aliases(facts):
     c,t,p = facts
     v = t['vocabularies']['training_method']
-    v['retired'] = {'old_step_distill':'step_distillation'}
-    v['aliases'] = {'old_alias':'old_step_distill'}
-    assert resolve_term(v, 'old_alias') == 'step_distillation'
+    v['aliases'] = {'step_distill':'step_distillation', 'step_distill_alias':'step_distill'}
+    assert resolve_term(v, 'step_distill_alias') == 'step_distillation'
     assert descendants(v, 'distillation') == {'distillation','step_distillation'}
-    assert descendants(v, 'old_alias') == {'step_distillation'}
+    assert descendants(v, 'step_distill_alias') == {'step_distillation'}
     assert not validate_catalog(c,t)
     v['parents']['distillation'] = 'step_distillation'
-    v['aliases']['old_alias'] = 'old_alias'
+    v['aliases']['step_distill_alias'] = 'step_distill_alias'
     errors = validate_catalog(c,t)
     assert any('Cyclic hierarchy' in e.message for e in errors)
     assert any('Unresolved or cyclic alias' in e.message for e in errors)
@@ -271,13 +280,16 @@ def test_nested_yaml_dates_are_normalized_without_modifying_source(tmp_path, fac
     c,t,p = facts
     root = tmp_path
     (root/'data/papers').mkdir(parents=True)
-    for name in ('taxonomy.json','site.json'):
+    for name in ('vocabularies.yaml','site.json'):
         (root/'data'/name).write_text((ROOT/'data'/name).read_text())
     from datetime import date
-    raw = {k:v for k,v in p.items() if k not in ('track','resource_status')}
+    raw = {k:v for k,v in p.items() if k != 'resource_status'}
     raw['module_coverage']['models']['evidence'] = {**EVIDENCE,'checked':date.fromisoformat('2026-12-19')}
     source = root/'data/papers'/f'{p["id"]}.yaml'
-    content = yaml.safe_dump(raw)
+    class PlainDumper(yaml.SafeDumper):
+        def ignore_aliases(self, data):
+            return True
+    content = yaml.dump(raw, Dumper=PlainDumper)
     source.write_text(content)
     loaded, _ = load_catalog(root)
     assert source.read_text() == content
@@ -286,10 +298,27 @@ def test_nested_yaml_dates_are_normalized_without_modifying_source(tmp_path, fac
 
 def test_duplicate_yaml_keys_are_rejected_without_losing_facts(tmp_path):
     (tmp_path/'data/papers').mkdir(parents=True)
-    for name in ('taxonomy.json','site.json'):
+    for name in ('vocabularies.yaml','site.json'):
         (tmp_path/'data'/name).write_text((ROOT/'data'/name).read_text())
     source = tmp_path/'data/papers/example.yaml'
     source.write_text('id: example\nrelease: {released: true, released: false}\n')
     catalog,taxonomy = load_catalog(tmp_path)
     errors = validate_catalog(catalog,taxonomy)
     assert any(e.code=='yaml' and 'Duplicate mapping key: released' in e.message for e in errors)
+
+
+def test_work_level_delivery_does_not_assert_inference_acceleration(catalog_data):
+    catalog, _ = catalog_data
+    by_id = {paper['id']: paper for paper in catalog['papers']}
+    streaming = by_id['streaming-cwm']['model_overview']
+    assert streaming['delivery'] == ['streaming']
+    assert streaming['inference_acceleration']['supported'] is None
+    assert 'techniques' not in streaming['inference_acceleration']
+    accelerated = by_id['worldscape-3']['model_overview']
+    assert accelerated['delivery'] == ['streaming', 'world_expansion']
+    assert accelerated['inference_acceleration']['supported'] is True
+    assert accelerated['inference_acceleration']['techniques'] == ['few-step distillation', 'adaptive KV cache']
+    for paper in by_id.values():
+        overview = paper.get('model_overview', {})
+        techniques = overview.get('inference_acceleration', {}).get('techniques', [])
+        assert not {'streaming', 'world_streaming'} & set(techniques)

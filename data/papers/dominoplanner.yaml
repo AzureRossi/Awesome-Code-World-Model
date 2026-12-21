@@ -1,75 +1,80 @@
-arxiv: '2612.02403'
-title: 'DominoPlanner: Making Physical Dynamics Programmable in Video Generation'
-authors:
-- Jinfa Huang
-- Yusheng Xie
-- Yipeng Gao
-- Junzhe Sun
-- Tianyi Xiong
-- Chenxi Liu
-- Tan Wang
-- Quanzeng You
-- Mubarak Shah
-- Ali Thabet
-- Jiebo Luo
-published: '2026-12-01'
-updated: '2026-12-01'
-abstract: Physically grounded video generation aims to synthesize visually realistic videos that faithfully obey physical laws. While existing approaches offer effective control over appearance and coarse motion, they struggle to model complex physical interactions and their underlying causal dependencies. To address this deficiency, we propose DominoPlanner, a framework that learns to compose code tools into physically grounded, executable plans, explicitly computing interactions and coordinating dependent events prior to video synthesis. To turn these symbolic plans into reliable generator inputs, we introduce PhyHarness to execute each plan and verify it against event specifications. It then routes the resulting numerical, structural, and appearance controls into frozen video generators across diverse conditioning modes. Training a planner to produce the verifiable plans requires supervision over tool execution. Therefore, we curate DominoPlanner-100K, a dataset of verified code tool
-  trajectories and routing decisions. With it, we employ supervised finetuning to bootstrap tool composition and reinforcement learning to further refine decisions via solver feedback and selective video rollouts. Extensive experiments on PhyGenBench, VideoPhy-2, and the VBench-2.0 physics suite demonstrate consistent improvements across diverse general video generation backbones. To further evaluate cascading causal interactions beyond single events, we propose DominoChainBench, a benchmark of multistage event chains on which our method achieves substantial gains in causal consistency. In essence, physical reasoning becomes a policy over executable controls, shifting causal dynamics from implicit pixel prediction to verifiable code execution.
 id: dominoplanner
+title: >-
+  DominoPlanner: Making Physical Dynamics Programmable in Video Generation
 short_title: DominoPlanner
-category: g_previs
-summary: Trains a planner to compose code tools into executable physical plans that a harness runs and verifies against event specifications before routing numerical and structural controls to frozen video generators; adds a multistage causal-chain benchmark.
+authors:
+  - Jinfa Huang
+  - Yusheng Xie
+  - Yipeng Gao
+  - Junzhe Sun
+  - Tianyi Xiong
+  - Chenxi Liu
+  - Tan Wang
+  - Quanzeng You
+  - Mubarak Shah
+  - Ali Thabet
+  - Jiebo Luo
+
+publications:
+  - type: preprint
+    date: '2026-12-01'
+    updated: '2026-12-01'
+    arxiv: '2612.02403'
+published: '2026-12-01'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Trains a planner to compose code tools into executable physical plans that a harness runs and verifies
+  against event specifications before routing numerical and structural controls to frozen video generators;
+  adds a multistage causal-chain benchmark.
+
 scope: core
 dimensions:
-  code_role:
-  - proxy
-  - solver
-  - verifier
-  representation:
-  - physics_program
-  - proxy_video
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  - physical
-  - training
-  interaction:
-  - offline
-  evaluation:
-  - physical
-  - visual
-  domain:
-  - video
-  - physical
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [proxy, solver, verifier]
+  representation: [physics_program, proxy_video]
+  dynamics: [physics]
+  feedback: [execution, physical, training]
+  interaction: [offline]
+  evaluation: [physical, visual]
+  domain: [video, physical]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.02403
-  provenance: https://arxiv.org/abs/2612.02403
-- kind: project
-  url: https://infaaa.github.io/DominoPlanner
-  provenance: https://arxiv.org/abs/2612.02403
-- kind: project
-  url: https://github.com/inFaaa/DominoPlanner
-  provenance: https://infaaa.github.io/DominoPlanner
+  - id: project
+    kind: project
+    url: https://infaaa.github.io/DominoPlanner
+    provenance: https://arxiv.org/abs/2612.02403
+  - id: project-2
+    kind: project
+    url: https://github.com/inFaaa/DominoPlanner
+    provenance: https://infaaa.github.io/DominoPlanner
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; the linked repository hosts the page and a bench folder,
+  recorded as project since release of planner code was not confirmed. No code execution or independent
+  reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.02403
-cross_categories:
-- g_simulation
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- d_corpora
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv page; the linked repository hosts the page and a bench folder, recorded as project since release of planner code was not confirmed. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Physically grounded video generation aims to synthesize visually realistic videos that faithfully obey
+  physical laws. While existing approaches offer effective control over appearance and coarse motion,
+  they struggle to model complex physical interactions and their underlying causal dependencies. To address
+  this deficiency, we propose DominoPlanner, a framework that learns to compose code tools into physically
+  grounded, executable plans, explicitly computing interactions and coordinating dependent events prior
+  to video synthesis. To turn these symbolic plans into reliable generator inputs, we introduce PhyHarness
+  to execute each plan and verify it against event specifications. It then routes the resulting numerical,
+  structural, and appearance controls into frozen video generators across diverse conditioning modes.
+  Training a planner to produce the verifiable plans requires supervision over tool execution. Therefore,
+  we curate DominoPlanner-100K, a dataset of verified code tool trajectories and routing decisions. With
+  it, we employ supervised finetuning to bootstrap tool composition and reinforcement learning to further
+  refine decisions via solver feedback and selective video rollouts. Extensive experiments on PhyGenBench,
+  VideoPhy-2, and the VBench-2.0 physics suite demonstrate consistent improvements across diverse general
+  video generation backbones. To further evaluate cascading causal interactions beyond single events,
+  we propose DominoChainBench, a benchmark of multistage event chains on which our method achieves substantial
+  gains in causal consistency. In essence, physical reasoning becomes a policy over executable controls,
+  shifting causal dynamics from implicit pixel prediction to verifiable code execution.

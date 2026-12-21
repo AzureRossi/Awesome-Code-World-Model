@@ -1,75 +1,78 @@
-arxiv: '2611.25838'
-title: 'ContextRenderer: Dynamic-Context Video Generation for Interactive Game Worlds'
-authors:
-- Runze Wang
-- Fei Zha
-- Bing He
-- Ke Xu
-- Zhongyuan Wu
-- Yuxuan Xie
-- Wenzheng Wu
-- Zhongyuan Liu
-- Youcheng Cai
-- Ligang Liu
-published: '2026-11-19'
-updated: '2026-11-19'
-abstract: 'Interactive game world models separate executable world evolution from visual generation, using video models to render engine-provided scene representations into detailed observations. During sustained gameplay, however, existing generative renderers struggle to follow changing conditions while preserving visual continuity across diverse proxies and target styles. We therefore introduce ContextRenderer, an autoregressive video diffusion framework designed for both dynamic conditioning and cross-proxy generalization. It couples Dynamic-Context Learning (DCL) for chunk-level interaction supervision with Recurrent History Compression (RHC) to follow condition updates while preserving visual continuity within a bounded token budget. Across proxy representations, Cross-Representation Flow Alignment (CRFA) connects proxy reconstruction with appearance and interaction variation through a shared high-fidelity reconstruction. WorldPrism, our interaction-centric dataset constructed from
-  agent-built worlds, AAA gameplay, and open-source videos, supplies the corresponding renderings and chunk-level annotations for these learning tasks. Experiments on GWM-Bench and Solar-Bench show improved reconstruction and visual quality, while qualitative results demonstrate minute-long interactive rendering under changing prompts and subject references. Project page: https://rainzor.github.io/contextrenderer/'
 id: context-renderer
+title: >-
+  ContextRenderer: Dynamic-Context Video Generation for Interactive Game Worlds
 short_title: ContextRenderer
-category: g_rendering
-summary: Uses dynamic-context learning and recurrent history compression for game rendering under changing prompts and references; WorldPrism supplies paired observations across proxy types.
+authors:
+  - Runze Wang
+  - Fei Zha
+  - Bing He
+  - Ke Xu
+  - Zhongyuan Wu
+  - Yuxuan Xie
+  - Wenzheng Wu
+  - Zhongyuan Liu
+  - Youcheng Cai
+  - Ligang Liu
+
+publications:
+  - type: preprint
+    date: '2026-11-19'
+    updated: '2026-11-19'
+    arxiv: '2611.25838'
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Uses dynamic-context learning and recurrent history compression for game rendering under changing prompts
+  and references; WorldPrism supplies paired observations across proxy types.
+
 scope: core
 dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  - video_latents
-  dynamics:
-  - none
-  feedback:
-  - training
-  interaction:
-  - action
-  evaluation:
-  - visual
-  domain:
-  - games
-  - video
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [proxy]
+  representation: [proxy_video, video_latents]
+  dynamics: [none]
+  feedback: [training]
+  interaction: [action]
+  evaluation: [visual]
+  domain: [games, video]
+
+model_overview:
+  delivery: [streaming]
+  inference_acceleration:
+    supported: null
+    note: >-
+      Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.25838
-  provenance: https://arxiv.org/abs/2611.25838
-- kind: project
-  url: https://rainzor.github.io/contextrenderer/
-  provenance: https://arxiv.org/abs/2611.25838
+  - id: project
+    kind: project
+    url: https://rainzor.github.io/contextrenderer/
+    provenance: https://arxiv.org/abs/2611.25838
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.25838
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- d_streaming
-- d_corpora
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: null
-    techniques:
-    - streaming
-    note: Source establishes delivery mode; acceleration is not established by streaming alone.
-  engines: []
+
+abstract: >-
+  Interactive game world models separate executable world evolution from visual generation, using video
+  models to render engine-provided scene representations into detailed observations. During sustained
+  gameplay, however, existing generative renderers struggle to follow changing conditions while preserving
+  visual continuity across diverse proxies and target styles. We therefore introduce ContextRenderer,
+  an autoregressive video diffusion framework designed for both dynamic conditioning and cross-proxy generalization.
+  It couples Dynamic-Context Learning (DCL) for chunk-level interaction supervision with Recurrent History
+  Compression (RHC) to follow condition updates while preserving visual continuity within a bounded token
+  budget. Across proxy representations, Cross-Representation Flow Alignment (CRFA) connects proxy reconstruction
+  with appearance and interaction variation through a shared high-fidelity reconstruction. WorldPrism,
+  our interaction-centric dataset constructed from agent-built worlds, AAA gameplay, and open-source videos,
+  supplies the corresponding renderings and chunk-level annotations for these learning tasks. Experiments
+  on GWM-Bench and Solar-Bench show improved reconstruction and visual quality, while qualitative results
+  demonstrate minute-long interactive rendering under changing prompts and subject references. Project
+  page: https://rainzor.github.io/contextrenderer/

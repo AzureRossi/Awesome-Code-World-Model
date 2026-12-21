@@ -1,115 +1,135 @@
-arxiv: '2611.38800'
-title: 'AAAWorld: How Far Are We From Generating AAA Games With a Single Prompt?'
-authors:
-- Pengfei Zhou
-- Yixing Ma
-- Weidong Tang
-- Hexin Wang
-- Shuo Liang
-- Yi Zhang
-- Ruizhi Qiu
-- Meng Luo
-- Yanlin Li
-- Hongzhan Lin
-- Bowen Li
-- Jiancheng Pan
-- Zhongjie Lao
-- Qinglong Cao
-- Zhengfeiyang Zhang
-- Haoyuan Chen
-- Bin Xu
-- Yingxuan Ren
-- Xiaoda Yang
-- Yuhui Xie
-- Jianye Pang
-- Siyao Wang
-- Chongbin Yu
-- Siyuan Ma
-- Jiachen Luo
-- Jiaqi Lang
-- Run Liu
-- Longtao Wu
-- Shusheng Li
-- Zeyu Yan
-- Da Peng
-- Xiao Cui
-- Zhaokai Wang
-- Mingyang Wang
-- Suhan Duan
-- Anqi Li
-- Jiangming Wang
-- Yixu Huang
-- Lekang Jiang
-- Yaxi Qu
-- Wentong Zhao
-- Chunlin Liu
-- Mo Zhang
-- Shengrui Han
-- Xinfeng Yang
-- Ruilin Tang
-- Zhenglin Wan
-- Yeying Jin
-- Kaipeng Zhang
-- Wangbo Zhao
-- Yang You
-published: '2026-11-28'
-updated: '2026-11-28'
-abstract: 'As Large Language Models (LLMs) advance in programming, complex game generation has emerged as a challenging testbed for spatial reasoning capability. However, evaluating generated games beyond runnability remains difficult: existing benchmarks rely mainly on programmatic checks or LLM-as-judges, overlooking the open-ended, subjective nature of player experience. We introduce AAAWorld, a human-grounded benchmark of 1,001 games across 15 primary and 42 secondary genres. Our play-before-judge protocol pairs synchronized gameplay recordings and inputs with human ratings to measure Reference Attainment (RA), the percentage of quality achieved relative to the reference game. We propose an Efficient Elimination Evaluation (EEE) mechanism to facilitate game generation evaluation across Easy, Medium, and Hard tasks, plus a 15-task challenge comparing five harnesses and four-round feedback strategies. In the main study, certified annotators contributed 11,794 qualified evaluations over
-  979 playable versions across eight models and five harnesses. GPT-6 Astra achieves the highest RA in all three OpenCode tiers and outperforms Opus 5.5 on Easy and Medium despite lower Auto checklist scores. Multi-round analysis shows player feedback outperforms Reward-driven Self-Improvement (RSI) guided by Auto reports across both playability bottlenecks and overall experience. Our trained Game Reviewer Agent (GRA) produces scores closer to human judgments than those of the frozen baselines, with DEV/TEST mean absolute errors of 6.92/7.45 when scoring shared human replays (GRA-35B) and 7.58/7.85 when playing and scoring its own trajectories (GRA-GRPO-9B).'
 id: aaaworld
+title: >-
+  AAAWorld: How Far Are We From Generating AAA Games With a Single Prompt?
 short_title: AAAWorld
-category: g_game
-summary: A human-grounded benchmark of LLM-generated games in which annotators play before judging, scoring quality relative to reference games; also compares harnesses and feedback strategies and trains a reviewer agent to approximate human ratings.
-scope: core
-dimensions:
-  code_role:
-  - environment
-  representation:
-  - state_program
-  dynamics:
-  - script
-  feedback:
-  - execution
-  - task
-  interaction:
-  - closed_loop
-  evaluation:
-  - functional
-  - execution
-  domain:
-  - games
-type: preprint
+authors:
+  - Pengfei Zhou
+  - Yixing Ma
+  - Weidong Tang
+  - Hexin Wang
+  - Shuo Liang
+  - Yi Zhang
+  - Ruizhi Qiu
+  - Meng Luo
+  - Yanlin Li
+  - Hongzhan Lin
+  - Bowen Li
+  - Jiancheng Pan
+  - Zhongjie Lao
+  - Qinglong Cao
+  - Zhengfeiyang Zhang
+  - Haoyuan Chen
+  - Bin Xu
+  - Yingxuan Ren
+  - Xiaoda Yang
+  - Yuhui Xie
+  - Jianye Pang
+  - Siyao Wang
+  - Chongbin Yu
+  - Siyuan Ma
+  - Jiachen Luo
+  - Jiaqi Lang
+  - Run Liu
+  - Longtao Wu
+  - Shusheng Li
+  - Zeyu Yan
+  - Da Peng
+  - Xiao Cui
+  - Zhaokai Wang
+  - Mingyang Wang
+  - Suhan Duan
+  - Anqi Li
+  - Jiangming Wang
+  - Yixu Huang
+  - Lekang Jiang
+  - Yaxi Qu
+  - Wentong Zhao
+  - Chunlin Liu
+  - Mo Zhang
+  - Shengrui Han
+  - Xinfeng Yang
+  - Ruilin Tang
+  - Zhenglin Wan
+  - Yeying Jin
+  - Kaipeng Zhang
+  - Wangbo Zhao
+  - Yang You
+
+publications:
+  - type: preprint
+    date: '2026-11-28'
+    updated: '2026-11-28'
+    arxiv: '2611.38800'
+published: '2026-11-28'
 date_basis: arxiv_first_submission
+
+summary: >-
+  A human-grounded benchmark of LLM-generated games in which annotators play before judging, scoring quality
+  relative to reference games; also compares harnesses and feedback strategies and trains a reviewer agent
+  to approximate human ratings.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [environment]
+  representation: [state_program]
+  dynamics: [script]
+  feedback: [execution, task]
+  interaction: [closed_loop]
+  evaluation: [functional, execution]
+  domain: [games]
+
+benchmarks:
+  - id: benchmark-aaaworld
+    name: AAAWorld
+    input: >-
+      1,001 game-generation tasks across 15 primary and 42 secondary genres (Easy/Medium/Hard) with reference
+      games
+    artifact: Generated playable game
+    checks: >-
+      Play-before-judge human ratings as Reference Attainment against the reference game
+    caveat: >-
+      Human experience ratings can diverge from automated checklists; scores are relative to chosen references.
+    source: https://arxiv.org/abs/2611.38800
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.38800
-  provenance: https://arxiv.org/abs/2611.38800
-- kind: project
-  url: https://bench.cardinal-agi.com/aaaworld
-  provenance: https://arxiv.org/abs/2611.38800
-- kind: code
-  url: https://github.com/InfRec-Cardinal/AAAWorld
-  provenance: https://bench.cardinal-agi.com/aaaworld
+  - id: project
+    kind: project
+    url: https://bench.cardinal-agi.com/aaaworld
+    provenance: https://arxiv.org/abs/2611.38800
+  - id: code
+    kind: code
+    url: https://github.com/InfRec-Cardinal/AAAWorld
+    provenance: https://bench.cardinal-agi.com/aaaworld
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; it links a repository with generation, scoring and
+  arena code. Dataset and reviewer-weight links on Hugging Face could not be reached from this environment.
+  No code execution or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.38800
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-benchmarks:
-- name: AAAWorld
-  input: 1,001 game-generation tasks across 15 primary and 42 secondary genres (Easy/Medium/Hard) with reference games
-  artifact: Generated playable game
-  checks: Play-before-judge human ratings as Reference Attainment against the reference game
-  caveat: Human experience ratings can diverge from automated checklists; scores are relative to chosen references.
-  source: https://arxiv.org/abs/2611.38800
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv page; it links a repository with generation, scoring and arena code. Dataset and reviewer-weight links on Hugging Face could not be reached from this environment. No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  As Large Language Models (LLMs) advance in programming, complex game generation has emerged as a challenging
+  testbed for spatial reasoning capability. However, evaluating generated games beyond runnability remains
+  difficult: existing benchmarks rely mainly on programmatic checks or LLM-as-judges, overlooking the
+  open-ended, subjective nature of player experience. We introduce AAAWorld, a human-grounded benchmark
+  of 1,001 games across 15 primary and 42 secondary genres. Our play-before-judge protocol pairs synchronized
+  gameplay recordings and inputs with human ratings to measure Reference Attainment (RA), the percentage
+  of quality achieved relative to the reference game. We propose an Efficient Elimination Evaluation (EEE)
+  mechanism to facilitate game generation evaluation across Easy, Medium, and Hard tasks, plus a 15-task
+  challenge comparing five harnesses and four-round feedback strategies. In the main study, certified
+  annotators contributed 11,794 qualified evaluations over 979 playable versions across eight models and
+  five harnesses. GPT-6 Astra achieves the highest RA in all three OpenCode tiers and outperforms Opus
+  5.5 on Easy and Medium despite lower Auto checklist scores. Multi-round analysis shows player feedback
+  outperforms Reward-driven Self-Improvement (RSI) guided by Auto reports across both playability bottlenecks
+  and overall experience. Our trained Game Reviewer Agent (GRA) produces scores closer to human judgments
+  than those of the frozen baselines, with DEV/TEST mean absolute errors of 6.92/7.45 when scoring shared
+  human replays (GRA-35B) and 7.58/7.85 when playing and scoring its own trajectories (GRA-GRPO-9B).

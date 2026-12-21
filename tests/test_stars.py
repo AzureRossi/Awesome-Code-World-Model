@@ -43,13 +43,14 @@ def test_missing_token_never_requests(monkeypatch):
 
 def test_repository_roles_and_hf_identity(monkeypatch):
     catalog = {'papers': [{
-        'id': 'a', 'arxiv': '2510.02387',
+        'id': 'a', 'publications':[{'type':'preprint','arxiv':'2510.02387'}],
         'resources': [
             {'kind': 'code', 'url': 'https://github.com/org/code', 'role': 'official'},
             {'kind': 'code', 'url': 'https://github.com/third-party/repo', 'role': 'third_party'},
             {'kind': 'data', 'url': 'https://github.com/org/data', 'role': 'official'},
-        ], 'publication': {'badges': [{'label': 'HF Daily', 'url': stars.HF_PAPERS + '2510.02387'}]},
-    }, {'id': 'b', 'arxiv': '2510.02388', 'resources': []}]}
+            {'kind':'hf_paper','url':stars.HF_PAPERS + '2510.02387'},
+        ],
+    }, {'id': 'b', 'publications':[{'type':'preprint','arxiv':'2510.02388'}], 'resources': []}]}
     assert stars.repository_roles(catalog['papers'][0]) == {
         ('org', 'code'): 'official', ('third-party', 'repo'): 'third_party', ('org', 'data'): 'unknown'}
     monkeypatch.setattr(stars, 'fetch_stars', Mock(return_value={}))
@@ -71,18 +72,18 @@ def test_repository_roles_and_hf_identity(monkeypatch):
 
 
 def test_cached_signal_fallback_and_private_invalidation(tmp_path, monkeypatch):
-    paper = {'id': 'a', 'arxiv': '2510.02387', 'resources': [
+    paper = {'id': 'a', 'publications':[{'type':'preprint','arxiv':'2510.02387'}], 'resources': [
         {'kind': 'code', 'url': 'https://github.com/org/code', 'role': 'official'},
-        {'kind': 'paper', 'url': stars.HF_PAPERS + '2510.02387'},
+        {'kind': 'hf_paper', 'url': stars.HF_PAPERS + '2510.02387'},
     ]}
     catalog = {'papers': [paper]}
     stamp = '2025-01-03T00:00:00+00:00'
     cache = tmp_path/'signal-cache.json'
     github = {'repository': 'org/code', 'url': 'https://github.com/org/code', 'stars': 21,
               'source': stars.GITHUB_API, 'checked_at': stamp}
-    hf = {'arxiv': paper['arxiv'], 'upvotes': 11, 'url': stars.HF_PAPERS + paper['arxiv'],
-          'source': stars.HF_API + paper['arxiv'], 'checked_at': stamp}
-    stars.save_cache(cache, {('org', 'code'): github}, {paper['arxiv']: hf})
+    hf = {'arxiv': paper['publications'][0]['arxiv'], 'upvotes': 11, 'url': stars.HF_PAPERS + paper['publications'][0]['arxiv'],
+          'source': stars.HF_API + paper['publications'][0]['arxiv'], 'checked_at': stamp}
+    stars.save_cache(cache, {('org', 'code'): github}, {paper['publications'][0]['arxiv']: hf})
     opener = Mock(side_effect=HTTPError(stars.GITHUB_API, 429, 'rate limit', {}, None))
     monkeypatch.setattr(stars, 'urlopen', opener)
     result = stars.enrich_stars(catalog, 'test', cache, include_hf=True)['papers'][0]
@@ -98,10 +99,10 @@ def test_cached_signal_fallback_and_private_invalidation(tmp_path, monkeypatch):
 
 def test_malformed_cache_and_api_results_are_ignored(tmp_path, monkeypatch):
     path = tmp_path/'cache.json'
-    path.write_text(json.dumps({'version': 1, 'github': {'owner/repo': {'url': 'https://[malformed'}}, 'hf': ['bad']}))
+    path.write_text(json.dumps({'github': {'owner/repo': {'url': 'https://[malformed'}}, 'hf': ['bad']}))
     assert stars.load_cache(path) == ({}, {})
     stamp = datetime.now(timezone.utc).isoformat(timespec='seconds')
-    path.write_text(json.dumps({'version': 1, 'github': {'owner/repo': {
+    path.write_text(json.dumps({'github': {'owner/repo': {
         'url': 'https://github.com/owner/repo', 'repository': 'owner/repo', 'stars': True,
         'checked_at': stamp, 'source': stars.GITHUB_API}}, 'hf': {}}))
     assert stars.load_cache(path) == ({}, {})
@@ -113,7 +114,7 @@ def test_malformed_cache_and_api_results_are_ignored(tmp_path, monkeypatch):
 
 
 def test_hf_throttle_and_unavailable_service_stop_bounded_refresh(monkeypatch):
-    papers = [{'arxiv': f'2510.{i:05d}', 'resources': []} for i in range(30)]
+    papers = [{'publications':[{'type':'preprint','arxiv':f'2510.{i:05d}'}], 'resources': []} for i in range(30)]
     for error in (HTTPError(stars.HF_API, 429, 'rate limited', {}, None), TimeoutError()):
         opener = Mock(side_effect=error)
         monkeypatch.setattr(stars, 'urlopen', opener)

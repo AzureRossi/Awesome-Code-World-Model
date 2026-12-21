@@ -1,76 +1,87 @@
-arxiv: '2611.15602'
-title: 'CoCode-World: Shared 3D Proxy Representation for Multi-Player World Models'
-authors:
-- Qirui Li
-- Xin Zhang
-- Yabo Chen
-- Jinkun Hao
-- Paul L Rosin
-- Yu-Kun Lai
-- Haibin Huang
-- Yin Chen
-- Ran Yi
-- Chi Zhang
-published: '2026-11-11'
-updated: '2026-11-11'
-abstract: 'Multiplayer generative world models must produce observations that agree on shared entities despite different camera motions and occlusions. Explicit world representations provide spatial control, but precise modeling of individual game maps limits scene diversity, while shared geometry alone cannot ensure consistent appearance across views. We present CoCode-World, a shared 3D proxy framework that separates structural control from visual synthesis for two-player video generation. Programmable proxies specify scene layout, motion, and occlusion, while RGB references guide character and scene appearance. To coordinate visual details across players, we concatenate paired proxy videos, appearance references, and target views in a consistent spatial layout and generate both views jointly with a pretrained video model. This formulation uses the model''s native attention for cross-view communication within a single generation branch, with LoRA adaptation learning proxy adherence and
-  appearance correspondence from paired observations. We construct a two-player GTA~V dataset that pairs synchronized RGB observations with proxy videos derived from shared map geometry and game-engine state. Experiments demonstrate appearance transfer to characters and scene styles unseen during training, with improvements in video quality and cross-view player identity over the evaluated baseline. Ablations further examine how proxy construction and cross-view communication affect generation. Project page: https://iapple233.github.io/CCW/.'
 id: cocode-world
+title: >-
+  CoCode-World: Shared 3D Proxy Representation for Multi-Player World Models
 short_title: CoCode-World
-category: g_hybrid
-summary: Uses shared programmable 3D proxies and joint two-view generation to align player identities and scene appearance across synchronized multiplayer observations.
+authors:
+  - Qirui Li
+  - Xin Zhang
+  - Yabo Chen
+  - Jinkun Hao
+  - Paul L Rosin
+  - Yu-Kun Lai
+  - Haibin Huang
+  - Yin Chen
+  - Ran Yi
+  - Chi Zhang
+
+publications:
+  - type: preprint
+    date: '2026-11-11'
+    updated: '2026-11-11'
+    arxiv: '2611.15602'
+published: '2026-11-11'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Uses shared programmable 3D proxies and joint two-view generation to align player identities and scene
+  appearance across synchronized multiplayer observations.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - proxy
-  representation:
-  - scene_program
-  - proxy_video
-  dynamics:
-  - hybrid
-  feedback:
-  - training
-  interaction:
-  - action
-  evaluation:
-  - visual
-  domain:
-  - games
-  - video
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, proxy]
+  representation: [scene_program, proxy_video]
+  dynamics: [hybrid]
+  feedback: [training]
+  interaction: [action]
+  evaluation: [visual]
+  domain: [games, video]
+
+datasets:
+  - id: dataset-cocode-world-data
+    name: CoCode World Data
+    origin: new
+    access: public
+    scale_note: 5,000 paired dual-view proxy and target training clips
+    resource: data
+
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.15602
-  provenance: https://arxiv.org/abs/2611.15602
-- kind: project
-  url: https://iapple233.github.io/CCW/
-  provenance: https://arxiv.org/abs/2611.15602
-- kind: data
-  url: https://huggingface.co/datasets/iapple1/CoCode-World-Data
-  provenance: https://iapple233.github.io/CCW/
+  - id: project
+    kind: project
+    url: https://iapple233.github.io/CCW/
+    provenance: https://arxiv.org/abs/2611.15602
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/iapple1/CoCode-World-Data
+    provenance: https://iapple233.github.io/CCW/
+resources_checked: '2026-12-19'
+resources_note: >-
+  2026-11-24: repository content was temporarily offline for review; the URL was retained as a project
+  reference. 2026-12-19 recheck: The previously linked GitHub repository returns 404; the official project
+  remains reachable. The linked CoCode-World-Data dataset is public, contains training archives and index
+  files, and its card documents 5,000 paired clips with state and compiler provenance. The linked model
+  API returned 401; no public model release was confirmed.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.15602
-cross_categories:
-- g_rendering
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- d_corpora
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-19'
-resources_note: '2026-11-24: repository content was temporarily offline for review; the URL was retained as a project reference. 2026-12-19 recheck: The previously linked GitHub repository returns 404; the official project remains reachable. The linked CoCode-World-Data dataset is public, contains training archives and index files, and its card documents 5,000 paired clips with state and compiler provenance. The linked model API returned 401; no public model release was confirmed.'
-performance_note: ''
-datasets:
-- name: CoCode World Data
-  origin: new
-  access: public
-  scale: 5,000 paired dual-view proxy and target training clips
-  url: https://huggingface.co/datasets/iapple1/CoCode-World-Data
+
+abstract: >-
+  Multiplayer generative world models must produce observations that agree on shared entities despite
+  different camera motions and occlusions. Explicit world representations provide spatial control, but
+  precise modeling of individual game maps limits scene diversity, while shared geometry alone cannot
+  ensure consistent appearance across views. We present CoCode-World, a shared 3D proxy framework that
+  separates structural control from visual synthesis for two-player video generation. Programmable proxies
+  specify scene layout, motion, and occlusion, while RGB references guide character and scene appearance.
+  To coordinate visual details across players, we concatenate paired proxy videos, appearance references,
+  and target views in a consistent spatial layout and generate both views jointly with a pretrained video
+  model. This formulation uses the model's native attention for cross-view communication within a single
+  generation branch, with LoRA adaptation learning proxy adherence and appearance correspondence from
+  paired observations. We construct a two-player GTA~V dataset that pairs synchronized RGB observations
+  with proxy videos derived from shared map geometry and game-engine state. Experiments demonstrate appearance
+  transfer to characters and scene styles unseen during training, with improvements in video quality and
+  cross-view player identity over the evaluated baseline. Ablations further examine how proxy construction
+  and cross-view communication affect generation. Project page: https://iapple233.github.io/CCW/.

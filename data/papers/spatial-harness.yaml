@@ -1,62 +1,59 @@
-arxiv: '2611.11344'
-title: 'Spatial Harness: Grounding Spatial Reasoning in Executable World States with Physics Engines'
-authors:
-- Chentao Cao
-- Zhanke Zhou
-- Sangni Duan
-- Bo Han
-- Hang Li
-published: '2026-11-08'
-updated: '2026-11-08'
-abstract: 'Spatial reasoning requires understanding how objects and observers are arranged in a scene and how their relations change with viewpoint or movement. Vision-language models (VLMs) typically perform both steps through model-internal reasoning, forming an implicit scene interpretation from partial views and imagining the consequences of spatial transformations. A misread scene can lead to a wrong answer, while even a correct interpretation does not ensure that imagined transformations satisfy spatial constraints. We introduce Spatial Harness, which represents scenes as explicit and executable world states to ground spatial reasoning in physics-engine feedback. A Perceiver integrates scene constraints extracted from the question with specialized visual estimates to place objects and cameras in a shared coordinate frame. The resulting state is instantiated in a physics engine, where a Reasoner executes viewpoint changes and uses computed measurements and rendered views to guide reasoning.
-  We evaluate on MindCube, SAT, MMSI-Bench, and SpatialRGPT-Bench with open- and closed-weight VLMs. On MindCube, Spatial Harness improves Qwen3.5-27B from 52.70% to 71.14%, surpassing pySpatial by 7.52 percentage points. Given identical annotated object and camera poses, it reaches 98.25% versus 71.81% for model-internal reasoning. Code is publicly available at: https://github.com/tmlr-group/Spatial-Harness'
 id: spatial-harness
+title: >-
+  Spatial Harness: Grounding Spatial Reasoning in Executable World States with Physics Engines
 short_title: Spatial Harness
-category: u_reasoning
-summary: Instantiates estimated objects and cameras in a physics engine so spatial questions can be answered using executed viewpoint changes, measurements and rendered evidence.
+authors: [Chentao Cao, Zhanke Zhou, Sangni Duan, Bo Han, Hang Li]
+
+publications:
+  - type: preprint
+    date: '2026-11-08'
+    updated: '2026-11-08'
+    arxiv: '2611.11344'
+published: '2026-11-08'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Instantiates estimated objects and cameras in a physics engine so spatial questions can be answered
+  using executed viewpoint changes, measurements and rendered evidence.
+
 scope: core
 dimensions:
-  code_role:
-  - hypothesis
-  - solver
-  representation:
-  - scene_program
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - visual
-  - physical
-  interaction:
-  - offline
-  evaluation:
-  - reasoning
-  domain:
-  - general
-  - physical
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [hypothesis, solver]
+  representation: [scene_program, physics_program]
+  dynamics: [physics]
+  feedback: [visual, physical]
+  interaction: [offline]
+  evaluation: [reasoning]
+  domain: [general, physical]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.11344
-  provenance: https://arxiv.org/abs/2611.11344
-- kind: project
-  url: https://github.com/tmlr-group/Spatial-Harness
-  provenance: https://arxiv.org/abs/2611.11344
+  - id: project
+    kind: project
+    url: https://github.com/tmlr-group/Spatial-Harness
+    provenance: https://arxiv.org/abs/2611.11344
+resources_checked: '2026-11-24'
+resources_note: >-
+  Repository is a paper/code announcement, not a released implementation.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.11344
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- d_harnesses
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Repository is a paper/code announcement, not a released implementation.
-performance_note: ''
+
+abstract: >-
+  Spatial reasoning requires understanding how objects and observers are arranged in a scene and how their
+  relations change with viewpoint or movement. Vision-language models (VLMs) typically perform both steps
+  through model-internal reasoning, forming an implicit scene interpretation from partial views and imagining
+  the consequences of spatial transformations. A misread scene can lead to a wrong answer, while even
+  a correct interpretation does not ensure that imagined transformations satisfy spatial constraints.
+  We introduce Spatial Harness, which represents scenes as explicit and executable world states to ground
+  spatial reasoning in physics-engine feedback. A Perceiver integrates scene constraints extracted from
+  the question with specialized visual estimates to place objects and cameras in a shared coordinate frame.
+  The resulting state is instantiated in a physics engine, where a Reasoner executes viewpoint changes
+  and uses computed measurements and rendered views to guide reasoning. We evaluate on MindCube, SAT,
+  MMSI-Bench, and SpatialRGPT-Bench with open- and closed-weight VLMs. On MindCube, Spatial Harness improves
+  Qwen3.5-27B from 52.70% to 71.14%, surpassing pySpatial by 7.52 percentage points. Given identical annotated
+  object and camera poses, it reaches 98.25% versus 71.81% for model-internal reasoning. Code is publicly
+  available at: https://github.com/tmlr-group/Spatial-Harness

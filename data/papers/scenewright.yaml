@@ -1,67 +1,83 @@
-arxiv: '2611.40692'
-title: 'SceneWright: Benchmarking Coding Agents on Multi-View Procedural 3D Modeling of Outdoor Scenes'
-authors:
-- Yuning Zhang
-- Haotian Chen
-- Yangmiao Zhang
-- Tiexin Li
-- Yuanbin Zhu
-- Xiaosong Gao
-- Binxuan Hu
-- Linxi Yu
-- Weikai Huang
-- Xinke Li
-published: '2026-11-30'
-updated: '2026-11-30'
-abstract: 'Can a coding agent reconstruct an outdoor scene in code from calibrated views? We study multi-view procedural 3D modeling, in which an agent writes Blender code to build class-labeled entities in the metric frame of posed cameras. Existing evaluations fall short in this setting: scoring 2D rendered views can hide flawed 3D geometry, while aligning predicted meshes to ground truth leaves pose and scale untested. We introduce SceneWright, a benchmark of 50 script-built outdoor scenes paired with exact Blender ground truth. Each scene is posed as both a sparse-view image task and a dense survey-video task, for 100 tasks in total. Submitted scenes are scored directly against ground truth across four dimensions: layout, semantic composition, and geometric and visual fidelity. We test 11 models, each under its vendor CLI and under OpenCode, for 22 configurations. Our results show that the underlying model largely dictates the performance tier, while the effect of the agent harness varies
-  from model to model, and higher token spend does not translate to better reconstructions. Agents differ far more in metric structure than in surface appearance, and under the current interface they gain little from a dense survey video over sparse views, using under 1% of its frames. Finally, turning the inspection, iterative refinement, and photogrammetric practices of top-performing agents into harness skills lifts two weaker models without weight updates, pointing to the harness as a lever worth exploring.'
 id: scenewright
+title: >-
+  SceneWright: Benchmarking Coding Agents on Multi-View Procedural 3D Modeling of Outdoor Scenes
 short_title: SceneWright
-category: u_inverse
-summary: Benchmarks coding agents that write Blender code to rebuild outdoor scenes in the metric frame of posed cameras, scoring layout, semantics, geometry and appearance directly against exact script-built ground truth.
-scope: core
-dimensions:
-  code_role:
-  - scene
-  representation:
-  - scene_program
-  dynamics:
-  - none
-  feedback:
-  - visual
-  - execution
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - general
-type: preprint
+authors:
+  - Yuning Zhang
+  - Haotian Chen
+  - Yangmiao Zhang
+  - Tiexin Li
+  - Yuanbin Zhu
+  - Xiaosong Gao
+  - Binxuan Hu
+  - Linxi Yu
+  - Weikai Huang
+  - Xinke Li
+
+publications:
+  - type: preprint
+    date: '2026-11-30'
+    updated: '2026-11-30'
+    arxiv: '2611.40692'
+published: '2026-11-30'
 date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.40692
-  provenance: https://arxiv.org/abs/2611.40692
+
+summary: >-
+  Benchmarks coding agents that write Blender code to rebuild outdoor scenes in the metric frame of posed
+  cameras, scoring layout, semantics, geometry and appearance directly against exact script-built ground
+  truth.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene]
+  representation: [scene_program]
+  dynamics: [none]
+  feedback: [visual, execution]
+  interaction: [offline]
+  evaluation: [visual]
+  domain: [general]
+
+benchmarks:
+  - id: benchmark-scenewright
+    name: SceneWright
+    input: >-
+      50 script-built outdoor scenes posed as sparse-view and dense survey-video tasks (100 tasks)
+    artifact: >-
+      Blender code producing class-labeled entities in the camera metric frame
+    checks: >-
+      Layout, semantic composition, geometric and visual fidelity against exact Blender ground truth
+    caveat: >-
+      Static synthetic scenes only; no dynamics or physical behavior is tested.
+    source: https://arxiv.org/abs/2611.40692
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
+  search API skipped due to rate limits); absence here is not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.40692
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_reconstruction
-benchmarks:
-- name: SceneWright
-  input: 50 script-built outdoor scenes posed as sparse-view and dense survey-video tasks (100 tasks)
-  artifact: Blender code producing class-labeled entities in the camera metric frame
-  checks: Layout, semantic composition, geometric and visual fidelity against exact Blender ground truth
-  caveat: Static synthetic scenes only; no dynamics or physical behavior is tested.
-  source: https://arxiv.org/abs/2611.40692
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub search API skipped due to rate limits); absence here is not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Can a coding agent reconstruct an outdoor scene in code from calibrated views? We study multi-view procedural
+  3D modeling, in which an agent writes Blender code to build class-labeled entities in the metric frame
+  of posed cameras. Existing evaluations fall short in this setting: scoring 2D rendered views can hide
+  flawed 3D geometry, while aligning predicted meshes to ground truth leaves pose and scale untested.
+  We introduce SceneWright, a benchmark of 50 script-built outdoor scenes paired with exact Blender ground
+  truth. Each scene is posed as both a sparse-view image task and a dense survey-video task, for 100 tasks
+  in total. Submitted scenes are scored directly against ground truth across four dimensions: layout,
+  semantic composition, and geometric and visual fidelity. We test 11 models, each under its vendor CLI
+  and under OpenCode, for 22 configurations. Our results show that the underlying model largely dictates
+  the performance tier, while the effect of the agent harness varies from model to model, and higher token
+  spend does not translate to better reconstructions. Agents differ far more in metric structure than
+  in surface appearance, and under the current interface they gain little from a dense survey video over
+  sparse views, using under 1% of its frames. Finally, turning the inspection, iterative refinement, and
+  photogrammetric practices of top-performing agents into harness skills lifts two weaker models without
+  weight updates, pointing to the harness as a lever worth exploring.

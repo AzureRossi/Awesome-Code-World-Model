@@ -1,72 +1,75 @@
-arxiv: '2611.09894'
-title: 'Video-Coder: Reinforcing Agentic Coding for Video Generation'
-authors:
-- Chaoyang Wang
-- Sicheng Gao
-- Junan Hu
-- Kunyang Li
-- Dongyang Chen
-- Yiyang Zhou
-- Huaxiu Yao
-- Yong Jae Lee
-- Radu Timofte
-- Yuzhang Shang
-published: '2026-11-06'
-updated: '2026-11-06'
-abstract: Recent years have witnessed remarkable progress in video generation in terms of visual quality and temporal consistency. However, generating videos with precise spatial structure, coherent motion dynamics, and controllable scene composition remains challenging. In this paper, we introduce Video-Coder, the first attempt to train a code-driven video generation agent, which autonomously writes and executes code to construct a dynamic 3D scene (Draft Video) that provides structure and motion signals to downstream video generators. To support this paradigm, we design a dedicated data pipeline and curate two high-quality datasets, Video-Coder-SFT-6k and Video-Coder-RL-2k, which contain diverse prompts and ground-truth reference videos. We further develop the Video- Coder Harness, a unified interactive environment integrating code execution, 3D scene rendering, and execution feedback for agent training and inference. We then train Video-Coder with SFT fol- lowed by harness-native agentic
-  reinforcement learning with dual reward feedback, which combines execution-based and video-based rewards. Additionally, we design an annealing training strategy that gradually reduces the execution reward over time, allowing the model to rely more on the video reward in the later training stages. Experiments show that Video-Coder achieves significant gains, improving Minimax-H3 by approximately 7 points on PhyGenBench and 24 points on VBench-2.0. We hope this work can serve as an open foundation for coding agents in video generation, and we fully open-source our data, models, and code
 id: video-coder
+title: 'Video-Coder: Reinforcing Agentic Coding for Video Generation'
 short_title: Video-Coder
-category: g_previs
-summary: Trains an agent to write and execute dynamic 3D scene programs for video generation, using supervised trajectories and reinforcement learning from execution and video feedback.
+authors:
+  - Chaoyang Wang
+  - Sicheng Gao
+  - Junan Hu
+  - Kunyang Li
+  - Dongyang Chen
+  - Yiyang Zhou
+  - Huaxiu Yao
+  - Yong Jae Lee
+  - Radu Timofte
+  - Yuzhang Shang
+
+publications:
+  - type: preprint
+    date: '2026-11-06'
+    updated: '2026-11-06'
+    arxiv: '2611.09894'
+published: '2026-11-06'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Trains an agent to write and execute dynamic 3D scene programs for video generation, using supervised
+  trajectories and reinforcement learning from execution and video feedback.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - proxy
-  representation:
-  - scene_program
-  - proxy_video
-  dynamics:
-  - script
-  feedback:
-  - execution
-  - visual
-  - training
-  interaction:
-  - offline
-  evaluation:
-  - execution
-  - visual
-  domain:
-  - video
-  - physical
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, proxy]
+  representation: [scene_program, proxy_video]
+  dynamics: [script]
+  feedback: [execution, visual, training]
+  interaction: [offline]
+  evaluation: [execution, visual]
+  domain: [video, physical]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.09894
-  provenance: https://arxiv.org/abs/2611.09894
-- kind: project
-  url: https://cywang735.github.io/Video-Coder/
-  provenance: https://arxiv.org/abs/2611.09894
-- kind: code
-  url: https://github.com/CYWang735/Video-Coder
-  provenance: https://arxiv.org/abs/2611.09894
+  - id: project
+    kind: project
+    url: https://cywang735.github.io/Video-Coder/
+    provenance: https://arxiv.org/abs/2611.09894
+  - id: code
+    kind: code
+    url: https://github.com/CYWang735/Video-Coder
+    provenance: https://arxiv.org/abs/2611.09894
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.09894
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- d_corpora
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Recent years have witnessed remarkable progress in video generation in terms of visual quality and temporal
+  consistency. However, generating videos with precise spatial structure, coherent motion dynamics, and
+  controllable scene composition remains challenging. In this paper, we introduce Video-Coder, the first
+  attempt to train a code-driven video generation agent, which autonomously writes and executes code to
+  construct a dynamic 3D scene (Draft Video) that provides structure and motion signals to downstream
+  video generators. To support this paradigm, we design a dedicated data pipeline and curate two high-quality
+  datasets, Video-Coder-SFT-6k and Video-Coder-RL-2k, which contain diverse prompts and ground-truth reference
+  videos. We further develop the Video- Coder Harness, a unified interactive environment integrating code
+  execution, 3D scene rendering, and execution feedback for agent training and inference. We then train
+  Video-Coder with SFT fol- lowed by harness-native agentic reinforcement learning with dual reward feedback,
+  which combines execution-based and video-based rewards. Additionally, we design an annealing training
+  strategy that gradually reduces the execution reward over time, allowing the model to rely more on the
+  video reward in the later training stages. Experiments show that Video-Coder achieves significant gains,
+  improving Minimax-H3 by approximately 7 points on PhyGenBench and 24 points on VBench-2.0. We hope this
+  work can serve as an open foundation for coding agents in video generation, and we fully open-source
+  our data, models, and code

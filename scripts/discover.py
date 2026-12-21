@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""本地论文发现：分页检索、去重和候选报告。"""
+"""Local paper discovery with pagination, deduplication and candidate reports."""
 import argparse
 import hashlib
 import json
@@ -11,10 +11,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from copy import deepcopy
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from catalog import load_catalog
+from catalog import load_catalog, validate_catalog
+from yaml_source import decode_yaml, read_bytes
+from identifiers import identifier_index, normalize_identifier, paper_keys, publication_links
 
 ROOT=Path(__file__).resolve().parents[1]
 NS={'a':'http://www.w3.org/2005/Atom','o':'http://a9.com/-/spec/opensearch/1.1/'}
@@ -26,19 +29,8 @@ def normalized_title(title):
 
 
 def canonical_arxiv(value):
-    value = value.strip()
-    parsed = urllib.parse.urlsplit(value)
-    if parsed.scheme in ('http', 'https'):
-        if parsed.hostname not in ('arxiv.org', 'www.arxiv.org', 'export.arxiv.org'):
-            return None
-        match = re.fullmatch(r'/(?:abs|pdf|html)/([^/]+)/?', parsed.path)
-        if not match:
-            return None
-        value = match.group(1).removesuffix('.pdf')
-    else:
-        value = re.sub(r'^arxiv:', '', value, flags=re.I)
-    match = re.fullmatch(r'(\d{4}\.\d{4,5})(?:v\d+)?', value)
-    return match.group(1) if match else None
+    normalized = normalize_identifier(value, 'arxiv')
+    return normalized[1] if normalized else None
 
 
 def parse_atom(data):
@@ -48,85 +40,149 @@ def parse_atom(data):
         link=e.findtext('a:id',default='',namespaces=NS)
         arxiv=canonical_arxiv(link)
         if not arxiv:
-            raise ValueError('arXiv 返回错误条目或不支持的 ID: '+link[:150])
+            raise ValueError('arXiv returned an error entry or unsupported ID: '+link[:150])
         title=' '.join(e.findtext('a:title',default='',namespaces=NS).split())
         published=e.findtext('a:published',default='',namespaces=NS)
         if not title or not published:
-            raise ValueError('arXiv 条目缺少标题或首次提交日期')
-        result.append({'id':'arxiv-'+arxiv,'arxiv':arxiv,'title':title,
+            raise ValueError('arXiv entry is missing its title or first submission date')
+        first_submission = date.fromisoformat(published[:10]).isoformat()
+        publication = {'type': 'preprint', 'arxiv': arxiv, 'date': first_submission}
+        updated = e.findtext('a:updated', default='', namespaces=NS)
+        if updated:
+            publication['updated'] = date.fromisoformat(updated[:10]).isoformat()
+            if publication['updated'] < first_submission:
+                raise ValueError('arXiv update predates the first submission')
+        source_path = urllib.parse.unquote(urllib.parse.urlsplit(link).path)
+        if version := re.search(r'(v[1-9][0-9]*)(?:\.pdf)?/?$', source_path):
+            publication['version'] = version.group(1)
+        result.append({'id':'arxiv-'+arxiv,'publications':[publication],'title':title,
             'authors':[a.findtext('a:name',default='',namespaces=NS) for a in e.findall('a:author',NS)],
-            'published':published[:10], 'updated':e.findtext('a:updated',default='',namespaces=NS)[:10],
-            'abstract':' '.join(e.findtext('a:summary',default='',namespaces=NS).split()),
+            'published':first_submission,
+            'abstract':e.findtext('a:summary',default='',namespaces=NS),
             'url':'https://arxiv.org/abs/'+arxiv,'source_type':'arxiv'})
     return result,int(root.findtext('o:totalResults',default=str(len(result)),namespaces=NS))
 
 
 def suggest(item):
     text=(item['title']+' '+item.get('abstract','')).casefold()
-    rules=[
-        ('a_software',['software engineering','python execution','docker-free','execution trace']),
-        ('u_real2sim',['video-to-simulation','system identification','real2sim','real-to-sim','digital twin']),
-        ('u_inverse',['reconstruct','inverse graphics','video-to-code','image-to-code']),
-        ('g_supervision',['privileged','distillation','synthetic supervision','verifiable reward']),
-        ('g_previs',['previs','previsualization','code-to-video','blockout']),
-        ('g_memory',['revisit','appearance memory','appearance persistence']),
-        ('g_game',['game generation','game creation','playtest']),
-        ('u_verification',['verification','benchmark','evaluation','obligation']),
-        ('u_reasoning',['physical reasoning','solver generation','abductive']),
-        ('u_planning',['planning','monte carlo','model-predictive','transition function']),
-        ('g_learning',['curriculum','agent learning','evolving agents','train agents']),
-        ('g_rendering',['renderer','rendering','proxy video','diffusion']),
-        ('g_hybrid',['persistent','gameplay','programmable','playable']),
-        ('g_simulation',['simulation','physics engine','physical world']),
-        ('g_scene',['3d scene','scene program','3d code','asset'])]
-    matches=[(category,[term for term in terms if term in text]) for category,terms in rules]
-    hits=[(category,terms) for category,terms in matches if terms]
+    cues = [
+        'software engineering', 'python execution', 'execution trace',
+        'video-to-simulation', 'system identification', 'real2sim', 'real-to-sim', 'digital twin',
+        'reconstruct', 'inverse graphics', 'video-to-code', 'image-to-code',
+        'privileged', 'distillation', 'synthetic supervision', 'verifiable reward',
+        'previsualization', 'code-to-video', 'blockout', 'revisit', 'appearance memory',
+        'game generation', 'game creation', 'playtest', 'verification', 'benchmark', 'evaluation',
+        'physical reasoning', 'solver generation', 'abductive', 'planning', 'monte carlo',
+        'model-predictive', 'transition function', 'curriculum', 'agent learning',
+        'renderer', 'rendering', 'proxy video', 'diffusion', 'persistent', 'gameplay',
+        'programmable', 'playable', 'simulation', 'physics engine', 'physical world',
+        '3d scene', 'scene program', '3d code', 'asset'
+    ]
+    hits = [term for term in cues if term in text]
     relevant=[term for term in ['code world','executable world','world program','coding agent','program synthesis','code generation','generative render'] if term in text]
-    return {'category':hits[0][0] if hits else None,'confidence':'low',
-        'matched_terms':sorted(set(relevant+[term for _,terms in hits for term in terms])),
-        'relevance_score':len(relevant)*3+sum(len(terms) for _,terms in hits),
-        'note':'规则只用于排序；主分类必须阅读来源后确认。生成代码不一定属于生成主线。'}
+    return {'matched_terms': sorted(set(relevant + hits)),
+        'relevance_score': len(relevant)*3 + len(hits),
+        'note': 'Keyword ranking identifies candidates for primary-source review. It establishes neither facts, inclusion nor taxonomy membership.'}
 
 
 def merge_candidates(existing, incoming, curated, today):
-    known_arxiv={p['arxiv'] for p in curated if p.get('arxiv')}
-    known_titles={normalized_title(p['title']) for p in curated}
-    known_urls={r['url'].rstrip('/').casefold() for p in curated for r in p.get('resources',[])}
-    result=[dict(p) for p in existing]
-    by_arxiv={p['arxiv']:p for p in result if p.get('arxiv')}
-    by_title={normalized_title(p['title']):p for p in result}
-    by_url={p['url'].rstrip('/').casefold():p for p in result}
-    counts={'new':0,'updated':0,'already_curated':0,'duplicates':0}
-    for item in incoming:
-        aid=item.get('arxiv');title=normalized_title(item['title']);url=item['url'].rstrip('/').casefold()
-        if aid and aid in known_arxiv or title in known_titles or url in known_urls:
-            counts['already_curated']+=1
-            continue
-        old=by_arxiv.get(aid) if aid else None
-        old=old or by_title.get(title) or by_url.get(url)
-        if old:
-            if old.get('source_type')=='arxiv' and item.get('source_type')=='github':
-                # 同名项目只能补充关联资源，不能覆盖论文身份、日期或摘要。
-                old['related_urls']=sorted(set(old.get('related_urls',[])+[item['url']]))
-                by_url[url]=old
-                counts['duplicates']+=1
+    known = identifier_index(curated)['by_external']
+    draft_ids = {paper['id'] for paper in curated if paper.get('verification', {}).get('status') == 'draft'}
+    result = deepcopy(existing)
+    by_key = {}
+    by_candidate = {}
+    by_id = {}
+
+    def register(candidate):
+        by_candidate[candidate.get('source_type'), candidate['id']] = candidate
+        by_id[candidate['id']] = candidate
+        for key in paper_keys(candidate):
+            by_key.setdefault(key, set()).add(candidate['id'])
+
+    for candidate in result:
+        register(candidate)
+    counts = {'new': 0, 'updated': 0, 'already_curated': 0, 'already_drafted': 0, 'duplicates': 0}
+
+    def possible_matches(item):
+        title = normalized_title(item['title'])
+        url = item['url'].rstrip('/').lower()
+        matches = []
+        for paper in [*curated, *result]:
+            if paper['id'] == item['id']:
                 continue
-            # 保留人工决定与首次发现时间；只有新元数据才更新。
-            changed=any(old.get(k)!=item.get(k) for k in ['title','abstract','updated'])
-            if changed and item.get('updated','')>=old.get('updated',''):
-                preserved={k:v for k,v in old.items() if k in {'id','status','decision_reason','discovered_at','reviewed_at'}}
-                old.update(item);old.update(preserved);old['suggestion']=suggest(item)
-                counts['updated']+=1
-            else:counts['duplicates']+=1
-            if aid:by_arxiv[aid]=old
-            by_title[title]=old;by_url[url]=old
+            urls = [r['url'] for r in paper.get('resources', [])] + publication_links(paper)
+            if paper.get('url'):
+                urls.append(paper['url'])
+            if normalized_title(paper['title']) == title or any(link.rstrip('/').lower() == url for link in urls):
+                matches.append(paper['id'])
+        return sorted(set(matches))
+
+    for item in incoming:
+        keys = paper_keys(item)
+        known_ids = {known[key] for key in keys if key in known}
+        if keys and all(key in known for key in keys) and len(known_ids) == 1:
+            field = 'already_drafted' if known_ids <= draft_ids else 'already_curated'
+            counts[field] += 1
             continue
-        candidate={**item,'status':'pending','discovered_at':today,'suggestion':suggest(item)}
+        candidate_ids = set().union(*(by_key.get(key, set()) for key in keys))
+        exact_source = by_candidate.get((item.get('source_type'), item['id']))
+        old = by_id[next(iter(candidate_ids))] if len(candidate_ids) == 1 and not known_ids else None
+        if not keys:
+            old = exact_source
+        if old:
+            retained = set(paper_keys(old)) | set(keys)
+            incoming_publication = next(iter(item.get('publications', [])), {})
+            incoming_arxiv = canonical_arxiv(incoming_publication.get('arxiv'))
+            old_publication = next((record for record in old.get('publications', [])
+                                    if incoming_arxiv and canonical_arxiv(record.get('arxiv')) == incoming_arxiv), {})
+            old_updated = old_publication.get('updated') or old.get('repository_updated', '')
+            incoming_updated = incoming_publication.get('updated') or item.get('repository_updated', '')
+            changed = (old_updated != incoming_updated or
+                       any(old.get(k) != item.get(k) for k in ('title', 'abstract', 'authors', 'published')) or
+                       any(incoming_publication.get(k) != old_publication.get(k) for k in ('date', 'version')))
+            old_version = re.fullmatch(r'v([1-9][0-9]*)', old_publication.get('version', ''))
+            incoming_version = re.fullmatch(r'v([1-9][0-9]*)', incoming_publication.get('version', ''))
+            older_version = old_version and incoming_version and int(incoming_version[1]) < int(old_version[1])
+            if changed and not older_version and incoming_updated >= old_updated and old.get('source_type') == item.get('source_type'):
+                preserve = {'id','status','decision_reason','discovered_at','reviewed_at',
+                            'identifiers','publications','url','related_urls'}
+                old.update({key:value for key,value in item.items() if key not in preserve})
+                if old_publication:
+                    for field in ('date', 'updated', 'version'):
+                        if field in incoming_publication:
+                            old_publication[field] = incoming_publication[field]
+                old['suggestion'] = suggest(item)
+            else:
+                changed = False
+            added = retained - set(paper_keys(old))
+            for key in sorted(added):
+                kind, value = key.split(':', 1)
+                old.setdefault('identifiers', {}).setdefault(kind, []).append(value)
+            if item['url'] != old['url']:
+                links = set(old.get('related_urls', [])) | {item['url']}
+                if links != set(old.get('related_urls', [])):
+                    old['related_urls'] = sorted(links)
+                    changed = True
+            register(old)
+            counts['updated' if changed or added else 'duplicates'] += 1
+            continue
+        matches = set(possible_matches(item)) | known_ids | candidate_ids
+        if exact_source:
+            # A conflicting source ID is a review candidate, never an overwrite.
+            review = sorted(set(exact_source.get('review_identifiers', [])) | set(keys))
+            possible = sorted((set(exact_source.get('possible_matches', [])) | matches) - {exact_source['id']})
+            changed = review != exact_source.get('review_identifiers', []) or possible != exact_source.get('possible_matches', [])
+            exact_source.update(review_identifiers=review, possible_matches=possible)
+            counts['updated' if changed else 'duplicates'] += 1
+            continue
+        candidate = {**item, 'status':'pending', 'discovered_at':today, 'suggestion':suggest(item)}
+        if matches:
+            candidate['possible_matches'] = sorted(matches)
         result.append(candidate)
-        if aid:by_arxiv[aid]=candidate
-        by_title[title]=candidate;by_url[url]=candidate;counts['new']+=1
-    result.sort(key=lambda p:(p['discovered_at'],p['id']),reverse=True)
-    return result,counts
+        register(candidate)
+        counts['new'] += 1
+    result.sort(key=lambda p:(p['discovered_at'],p['id']), reverse=True)
+    return result, counts
 
 
 def fetch(url, retries=3, opener=urllib.request.urlopen, sleep=time.sleep):
@@ -178,8 +234,8 @@ def github_pages(query):
         incomplete |= result.get('incomplete_results', False)
         for r in result['items']:
             rows.append({'id':'github-'+hashlib.sha256(r['full_name'].casefold().encode()).hexdigest()[:16],
-                         'arxiv':None,'title':r['name'].replace('-',' '),'authors':[],'published':None,
-                         'updated':r['pushed_at'][:10],'abstract':r.get('description') or '',
+                         'title':r['name'].replace('-',' '),'authors':[],'published':None,
+                         'repository_updated':r['pushed_at'][:10],'abstract':r.get('description') or '',
                          'url':r['html_url'],'source_type':'github','repository_created':r['created_at'][:10]})
         if not result['items'] or len(rows) >= min(total, 1000):
             break
@@ -193,7 +249,11 @@ def main():
     parser.add_argument('--output', type=Path)
     parser.add_argument('--skip-github', action='store_true')
     args = parser.parse_args()
-    config = json.loads((ROOT/'data/discovery.json').read_text())
+    catalog, taxonomy = load_catalog(ROOT)
+    errors = validate_catalog(catalog, taxonomy, allow_draft=True)
+    if errors:
+        parser.error(f'Invalid catalog: {errors[0].file}: {errors[0].field}: {errors[0].message}')
+    _, config = decode_yaml(read_bytes(ROOT/'data/discovery.yaml'))
     now = datetime.now(timezone.utc)
     days = args.days if args.days is not None else config['lookback_days']
     if days < 1:
@@ -224,8 +284,7 @@ def main():
                 full = query+f' created:>={since:%Y-%m-%d}'
                 collect('github',full,lambda:github_pages(full))
     succeeded = sum(s['ok'] for s in sources)
-    curated = load_catalog(ROOT)[0]['papers']
-    candidates, counts = merge_candidates([], incoming, curated, now.date().isoformat())
+    candidates, counts = merge_candidates([], incoming, catalog['papers'], now.date().isoformat())
     report = {'run_at':now.isoformat(),'status':'ok' if succeeded==len(sources) else 'partial' if succeeded else 'failed',
               'sources':sources,'counts':counts,'candidates':candidates}
     if args.output:

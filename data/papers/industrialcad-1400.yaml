@@ -1,65 +1,74 @@
-arxiv: '2610.24789'
-title: 'IndustrialCAD-1400: Benchmarking Detailed Industrial Assemblies from Text'
-authors:
-- Hebao Zhu
-- Kang An
-- Zhuoke Liao
-- Faqiang Qian
-- Ziliang Wang
-- Mingang Chen
-- Qibing Ren
-published: '2026-10-17'
-updated: '2026-10-17'
-abstract: 'Industrial assemblies require more than a recognizable shape: functional parts, interfaces, dimensions and service features must satisfy a detailed request together. We introduce IndustrialCAD-1400, a text-to-CAD benchmark for this industrial setting. Its 1,400 requests combine 400 equipment categories across 40 domains with 250 four-case design families. Family requests specify a median of 17 named component or configuration roles and six explicit numeric targets; controlled variants test whether dimensions change while shared structure is retained. Task construction draws on documented manufacturer information, owner specifications and engineering guidance. Models generate geometry programs from requests, and a common Blender environment executes them to produce scenes, optional measurements, and standardized views for evaluation. A request assessment of front, isometric, and top views measures visible component, arrangement, and interface fulfillment without requiring a single
-  reference geometry. Five stratified panels preserve complete families while covering the benchmark exactly once, enabling balanced comparisons and separating industrial breadth from controlled numerical responsiveness. In conclusion, IndustrialCAD-1400 extends text-to-CAD from recognizable part geometry to industrial assembly synthesis under joint component, interface, spatial, and numerical specifications.'
 id: industrialcad-1400
+title: >-
+  IndustrialCAD-1400: Benchmarking Detailed Industrial Assemblies from Text
 short_title: IndustrialCAD-1400
-category: g_scene
-summary: Evaluates text-to-program generation of detailed industrial assemblies across 1,400 requests, including component structure, interfaces and numerical design variations.
-scope: core
-dimensions:
-  code_role:
-  - scene
-  - verifier
-  representation:
-  - scene_program
-  dynamics:
-  - none
-  feedback:
-  - execution
-  interaction:
-  - offline
-  evaluation:
-  - execution
-  - visual
-  domain:
-  - physical
-type: preprint
+authors:
+  - Hebao Zhu
+  - Kang An
+  - Zhuoke Liao
+  - Faqiang Qian
+  - Ziliang Wang
+  - Mingang Chen
+  - Qibing Ren
+
+publications:
+  - type: preprint
+    date: '2026-10-17'
+    updated: '2026-10-17'
+    arxiv: '2610.24789'
+published: '2026-10-17'
 date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.24789
-  provenance: https://arxiv.org/abs/2610.24789
+
+summary: >-
+  Evaluates text-to-program generation of detailed industrial assemblies across 1,400 requests, including
+  component structure, interfaces and numerical design variations.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [scene, verifier]
+  representation: [scene_program]
+  dynamics: [none]
+  feedback: [execution]
+  interaction: [offline]
+  evaluation: [execution, visual]
+  domain: [physical]
+
+benchmarks:
+  - id: benchmark-industrialcad-1400
+    name: IndustrialCAD-1400
+    input: 1,400 industrial assembly requests
+    artifact: Executable CAD assembly programs
+    checks: Component structure, interfaces and numerical design response
+    caveat: Design/geometry evaluation does not certify manufacturing safety.
+    source: https://arxiv.org/abs/2610.24789
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.24789
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- b_creation
-benchmarks:
-- name: IndustrialCAD-1400
-  input: 1,400 industrial assembly requests
-  artifact: Executable CAD assembly programs
-  checks: Component structure, interfaces and numerical design response
-  caveat: Design/geometry evaluation does not certify manufacturing safety.
-  source: https://arxiv.org/abs/2610.24789
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Industrial assemblies require more than a recognizable shape: functional parts, interfaces, dimensions
+  and service features must satisfy a detailed request together. We introduce IndustrialCAD-1400, a text-to-CAD
+  benchmark for this industrial setting. Its 1,400 requests combine 400 equipment categories across 40
+  domains with 250 four-case design families. Family requests specify a median of 17 named component or
+  configuration roles and six explicit numeric targets; controlled variants test whether dimensions change
+  while shared structure is retained. Task construction draws on documented manufacturer information,
+  owner specifications and engineering guidance. Models generate geometry programs from requests, and
+  a common Blender environment executes them to produce scenes, optional measurements, and standardized
+  views for evaluation. A request assessment of front, isometric, and top views measures visible component,
+  arrangement, and interface fulfillment without requiring a single reference geometry. Five stratified
+  panels preserve complete families while covering the benchmark exactly once, enabling balanced comparisons
+  and separating industrial breadth from controlled numerical responsiveness. In conclusion, IndustrialCAD-1400
+  extends text-to-CAD from recognizable part geometry to industrial assembly synthesis under joint component,
+  interface, spatial, and numerical specifications.

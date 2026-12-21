@@ -1,69 +1,61 @@
 id: code-video-model
-arxiv: null
 title: Code Video Model
 short_title: Code Video Model
-authors:
-- Code Video Model Team
+authors: [Code Video Model Team]
+
+publications:
+  - type: report
+    updated: null
+    source: https://code-video-model.github.io/tech_report.pdf
+    provenance: https://code-video-model.github.io/
 published: null
-updated: null
 date_basis: unknown
-type: report
+
+summary: >-
+  Executable Three.js previs controls layout, motion and camera; training-free early-step conditioning
+  preserves proxy structure while releasing its flat appearance. This is a code-to-video pipeline rather
+  than necessarily a live interactive simulator.
+
 scope: core
-category: g_previs
-cross_categories:
-- g_rendering
-abstract: ''
-summary: Executable Three.js previs controls layout, motion and camera; training-free early-step conditioning preserves proxy structure while releasing its flat appearance. This is a code-to-video pipeline rather than necessarily a live interactive simulator.
 dimensions:
-  code_role:
-  - scene
-  - proxy
-  representation:
-  - proxy_video
-  dynamics:
-  - script
-  feedback:
-  - none
-  interaction:
-  - offline
-  - editable
-  evaluation:
-  - visual
-  - physical
-  domain:
-  - video
+  code_role: [scene, proxy]
+  representation: [proxy_video]
+  dynamics: [script]
+  feedback: [none]
+  interaction: [offline, editable]
+  evaluation: [visual, physical]
+  domain: [video]
+
+benchmarks:
+  - id: benchmark-codevideobench
+    name: CodeVideoBench
+    input: Complex video-generation requests
+    artifact: Code-built previs followed by diffusion video
+    checks: Composition, motion and spatiotemporal control in generated video
+    caveat: >-
+      Video-generation evaluation does not establish a persistent interactive state machine.
+    source: https://code-video-model.github.io/
+
 resources:
-- kind: project
-  url: https://code-video-model.github.io/
-  provenance: https://code-video-model.github.io/
-- kind: paper
-  url: https://code-video-model.github.io/tech_report.pdf
-  provenance: https://code-video-model.github.io/
-- kind: code
-  url: https://github.com/code-video-model/CodeVideoModel
-  provenance: https://code-video-model.github.io/
-- kind: data
-  url: https://huggingface.co/datasets/code-video-model/CodeVideoBench
-  provenance: https://code-video-model.github.io/
+  - id: project
+    kind: project
+    url: https://code-video-model.github.io/
+    provenance: https://code-video-model.github.io/
+  - id: code
+    kind: code
+    url: https://github.com/code-video-model/CodeVideoModel
+    provenance: https://code-video-model.github.io/
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/code-video-model/CodeVideoBench
+    provenance: https://code-video-model.github.io/
+resources_checked: '2026-10-21'
+
 verification:
   status: verified
   basis: official_project
   checked: '2026-10-21'
   source: https://code-video-model.github.io/
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections:
-- b_video
-benchmarks:
-- name: CodeVideoBench
-  input: Complex video-generation requests
-  artifact: Code-built previs followed by diffusion video
-  checks: Composition, motion and spatiotemporal control in generated video
-  caveat: Video-generation evaluation does not establish a persistent interactive state machine.
-  source: https://code-video-model.github.io/
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-performance_note: ''
+
+abstract: ''

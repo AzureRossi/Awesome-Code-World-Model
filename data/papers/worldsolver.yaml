@@ -1,70 +1,84 @@
-arxiv: '2610.08720'
-title: 'WorldSolver: Can LLM Agents Simulate the Physical Dynamics via Solver Generation?'
-authors:
-- Siru Jiang
-- Yongzhe Lyu
-- Shuo Lu
-- Yubin Wang
-- Yuxiang Zhang
-- Yue Liao
-- Bin Wang
-- Jian Liang
-- Tieniu Tan
-published: '2026-10-06'
-updated: '2026-10-06'
-abstract: 'LLM-based agents are increasingly advancing scientific and engineering problem solving, with physics simulation emerging as a challenging yet practical testbed for reproducing complex physical phenomena with application in embodied AI, games and films. As the workhorse of such simulation, a solver computes how the state of a dynamic system evolves over time. Building such solvers requires physical understanding to identify appropriate models, mathematical reasoning to formulate the underlying dynamics, and software engineering to implement them as executable code, yet this capability of LLM agents remains underexplored. To this end, we introduce WorldSolver, a benchmark of 168 simulation tasks derived from physical phenomena in 61 classic computer graphics papers, spanning 7 physical domains. Each task contains a code scaffold that provides a fixed simulation environment for the scene, with the solver implementation left for the agent to complete. Specifically, we evaluate them
-  along three dimensions: Execution Checks for successful execution, Visual Fidelity for reproducing the intended dynamic behavior in the rendered simulation, and Physical Plausibility for physics-grounded verification of the generated dynamics. Experiments on frontier agents reveal that producing executable solvers is difficult itself, and satisfying visual and physical correctness is even harder. GPT-5.6-Sol and Claude-Opus-5 perform comparatively better than the other evaluated agents, yet achieve overall scores of only 48.7% and 46.7%, respectively. WorldSolver is an early step toward agentic solver generation, and we hope it helps drive progress toward agents that can faithfully simulate the dynamic physical world. Code is available at https://github.com/sirujiang/WorldSolver.'
 id: worldsolver
+title: >-
+  WorldSolver: Can LLM Agents Simulate the Physical Dynamics via Solver Generation?
 short_title: WorldSolver
-category: u_reasoning
-scope: core
-dimensions:
-  code_role:
-  - solver
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - execution
-  interaction:
-  - offline
-  evaluation:
-  - execution
-  - visual
-  - physical
-  domain:
-  - physical
-summary: Agents implement numerical solvers inside frozen scaffolds, with compile checks and limited implementation-error corrections during generation. After submission, frozen solver code is executed, rendered and scored for executability, visual fidelity and physical plausibility; evaluation metrics are hidden from the generation agents.
-type: preprint
+authors:
+  - Siru Jiang
+  - Yongzhe Lyu
+  - Shuo Lu
+  - Yubin Wang
+  - Yuxiang Zhang
+  - Yue Liao
+  - Bin Wang
+  - Jian Liang
+  - Tieniu Tan
+
+publications:
+  - type: preprint
+    date: '2026-10-06'
+    updated: '2026-10-06'
+    arxiv: '2610.08720'
+published: '2026-10-06'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Agents implement numerical solvers inside frozen scaffolds, with compile checks and limited implementation-error
+  corrections during generation. After submission, frozen solver code is executed, rendered and scored
+  for executability, visual fidelity and physical plausibility; evaluation metrics are hidden from the
+  generation agents.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [solver]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [execution]
+  interaction: [offline]
+  evaluation: [execution, visual, physical]
+  domain: [physical]
+
+benchmarks:
+  - id: benchmark-worldsolver
+    name: WorldSolver
+    input: 168 tasks from 61 graphics papers across seven physical domains
+    artifact: Solver code completed inside a fixed scaffold
+    checks: Execution checks, visual fidelity and physical plausibility
+    caveat: >-
+      Solver completion assumes a supplied environment; it is not unrestricted world reconstruction.
+    source: https://arxiv.org/abs/2610.08720
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.08720
-  provenance: https://arxiv.org/abs/2610.08720
-- kind: code
-  url: https://github.com/sirujiang/WorldSolver
-  provenance: https://arxiv.org/abs/2610.08720
+  - id: code
+    kind: code
+    url: https://github.com/sirujiang/WorldSolver
+    provenance: https://arxiv.org/abs/2610.08720
+resources_checked: '2026-10-21'
+
 verification:
   status: verified
   basis: full_text
   checked: '2026-10-25'
   source: https://arxiv.org/html/2610.08720v1
-cross_categories: []
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections:
-- b_physics
-benchmarks:
-- name: WorldSolver
-  input: 168 tasks from 61 graphics papers across seven physical domains
-  artifact: Solver code completed inside a fixed scaffold
-  checks: Execution checks, visual fidelity and physical plausibility
-  caveat: Solver completion assumes a supplied environment; it is not unrestricted world reconstruction.
-  source: https://arxiv.org/abs/2610.08720
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-performance_note: ''
+
+abstract: >-
+  LLM-based agents are increasingly advancing scientific and engineering problem solving, with physics
+  simulation emerging as a challenging yet practical testbed for reproducing complex physical phenomena
+  with application in embodied AI, games and films. As the workhorse of such simulation, a solver computes
+  how the state of a dynamic system evolves over time. Building such solvers requires physical understanding
+  to identify appropriate models, mathematical reasoning to formulate the underlying dynamics, and software
+  engineering to implement them as executable code, yet this capability of LLM agents remains underexplored.
+  To this end, we introduce WorldSolver, a benchmark of 168 simulation tasks derived from physical phenomena
+  in 61 classic computer graphics papers, spanning 7 physical domains. Each task contains a code scaffold
+  that provides a fixed simulation environment for the scene, with the solver implementation left for
+  the agent to complete. Specifically, we evaluate them along three dimensions: Execution Checks for successful
+  execution, Visual Fidelity for reproducing the intended dynamic behavior in the rendered simulation,
+  and Physical Plausibility for physics-grounded verification of the generated dynamics. Experiments on
+  frontier agents reveal that producing executable solvers is difficult itself, and satisfying visual
+  and physical correctness is even harder. GPT-5.6-Sol and Claude-Opus-5 perform comparatively better
+  than the other evaluated agents, yet achieve overall scores of only 48.7% and 46.7%, respectively. WorldSolver
+  is an early step toward agentic solver generation, and we hope it helps drive progress toward agents
+  that can faithfully simulate the dynamic physical world. Code is available at https://github.com/sirujiang/WorldSolver.

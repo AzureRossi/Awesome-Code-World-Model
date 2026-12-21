@@ -1,4 +1,4 @@
-"""Public contracts and compatibility with the pre-V2 research library."""
+"""Public research catalog contracts."""
 import copy
 import csv
 import io
@@ -10,33 +10,42 @@ from playwright.sync_api import sync_playwright
 
 from catalog import ROOT
 from render import build_site, machine_files
+from schema import load_schema
+from identifiers import preferred_identifier
 
 
-def test_machine_records_are_versioned_complete_and_compact(catalog_data, built_site):
+def test_machine_records_are_complete_and_compact(catalog_data, built_site):
     catalog, taxonomy = catalog_data
     index = json.loads((built_site/'index.json').read_text())
-    assert index['schema_version'] == catalog['schema_version']
-    assert index['taxonomy_version'] == taxonomy['version']
+    assert 'schema_version' not in index and 'taxonomy_version' not in index
     assert index['paper_count'] == len(index['papers']) == len(catalog['papers'])
     assert index['module_coverage'] == catalog['module_coverage']
     assert all(sum(counts.values()) == index['paper_count'] for counts in index['module_coverage'].values())
     assert len({p['id'] for p in index['papers']}) == index['paper_count']
-    assert json.loads((built_site/'taxonomy.json').read_text()) == taxonomy
+    assert json.loads((built_site/'vocabularies.json').read_text()) == taxonomy
+    assert json.loads((built_site/'curation.json').read_text()) == catalog['curation']
+    assert not (built_site/'taxonomy.json').exists()
     schema = json.loads((built_site/'schema.json').read_text())
-    assert schema == json.loads((ROOT/'schema/paper.schema.json').read_text())
-    assert schema['x_schema_version'] == index['schema_version']
+    assert schema == load_schema()
+    assert 'x_schema_version' not in schema
     by_id = {p['id']: p for p in catalog['papers']}
+    for kind in ('benchmarks','datasets'):
+        singular = kind[:-1]
+        expected = {(p['id'], row['id']) for p in catalog['papers'] for row in p.get(kind, [])}
+        assert {(row['paper'], row[singular]) for row in index['objects'][kind]} == expected
+        assert len(index['objects'][kind]) == len(expected) == index[singular+'_count']
+    assert set(catalog['curation']['reverse']) < set(by_id)
     for entry in index['papers']:
         paper = by_id[entry['id']]
         assert 'abstract' not in entry and 'summary' not in entry
+        assert not {'category','track','cross_categories','classic','collections'} & entry.keys()
         assert entry['source'] == paper['verification']['source']
         assert entry['public_data'] == any(d.get('access')=='public' for d in paper.get('datasets', []))
-        assert entry['resource_kinds'] == sorted({r['kind'] for r in paper['resources']})
+        assert entry['resource_kinds'] == sorted({r['kind'] for r in paper.get('resources', [])})
         assert entry['detail_url'] == f"papers/{paper['id']}.json"
         detail = json.loads((built_site/entry['detail_url']).read_text())
         assert detail['paper'] == paper
-        assert detail['schema_version'] == index['schema_version']
-        assert detail['taxonomy_version'] == index['taxonomy_version']
+        assert 'schema_version' not in detail and 'taxonomy_version' not in detail
         assert detail['page_url'] == entry['page_url'] == f"index.html?paper={paper['id']}"
         assert detail['source'] == entry['source']
     assert (built_site/'index.json').stat().st_size < (built_site/'papers.json').stat().st_size
@@ -58,7 +67,26 @@ def test_compact_index_accepts_sparse_structured_data(catalog_data):
     paper['datasets'] = [{'id':'corpus', 'name':'Only the name is established'}]
     entry = machine_files(catalog,taxonomy)['index.json']['papers'][0]
     assert entry['dataset_count'] == 1
-    assert entry['public_data'] is False  # The legacy existence flag.
+    assert entry['public_data'] is False
+
+
+def test_exact_object_reference_index(catalog_data):
+    catalog, vocabulary = copy.deepcopy(catalog_data)
+    defining = next(p for p in catalog['papers'] if p.get('benchmarks'))
+    protocol = defining['benchmarks'][0]
+    dataset_paper = next(p for p in catalog['papers'] if p.get('datasets'))
+    dataset = dataset_paper['datasets'][0]
+    using = next(p for p in catalog['papers'] if p['id'] not in (defining['id'], dataset_paper['id']))
+    evidence = {'source':'https://example.org/paper','location':'Section 4','checked':'2026-12-20'}
+    using['evaluations'] = [
+        {'suite':protocol['name'],'evidence':evidence}, # a name alone does not resolve the object
+        {'suite':protocol['name'],'evidence':evidence,'protocol':{'paper':defining['id'], 'benchmark':protocol['id']},
+         'dataset_refs':[{'paper':dataset_paper['id'], 'dataset':dataset['id']}]}
+    ]
+    objects = machine_files(catalog, vocabulary)['index.json']['objects']
+    one = next(row for row in objects['benchmarks'] if row['paper']==defining['id'] and row['benchmark']==protocol['id'])
+    two = next(row for row in objects['datasets'] if row['paper']==dataset_paper['id'] and row['dataset']==dataset['id'])
+    assert one['evaluated_by'] == two['evaluated_by'] == [{'paper':using['id'],'suite':protocol['name'],'evidence':evidence}]
 
 
 def test_comparison_reverse_index_links_only_exact_identifiers(catalog_data):
@@ -70,7 +98,7 @@ def test_comparison_reverse_index_links_only_exact_identifiers(catalog_data):
     evidence = {'source':'https://example.org/version1','location':'Table 1','checked':'2026-12-19'}
     source['evaluations'] = [
         {'suite':'Example test','task':'A','evidence':evidence,'comparisons':[
-            {'label':'Renderer A','reference':{'arxiv':target['arxiv']},'result_source':'rerun'},
+            {'label':'Renderer A','reference':{'arxiv':preferred_identifier(target,'arxiv')},'result_source':'rerun'},
             {'label':target['short_title']}]},
         {'suite':'Other test','task':'B','evidence':{**evidence,'location':'Table 2'},'comparisons':[
             {'label':'Renderer A v2','reference':{'doi':'10.1234/unindexed'}}]}
@@ -81,7 +109,7 @@ def test_comparison_reverse_index_links_only_exact_identifiers(catalog_data):
     assert reverse['source_count'] == 1
     assert reverse['entries'][0]['target_id'] == target['id']
     assert 'target_id' not in reverse['entries'][1] and 'target_id' not in reverse['entries'][2]
-    assert reverse['by_reference'][f"arxiv:{target['arxiv']}"] == [0]
+    assert reverse['by_reference'][f"arxiv:{preferred_identifier(target,'arxiv')}"] == [0]
     assert reverse['by_suite']['Other test'] == [2]
     assert reverse['entries'][2]['evaluation_evidence']['location'] == 'Table 2'
     assert all(row['source_id']==source['id'] for row in reverse['entries'])
@@ -92,16 +120,16 @@ def query_cli(built_site, command, *options):
                            *options, command], capture_output=True, text=True, check=True).stdout
 
 
-def test_agent_legacy_queries_and_exports(catalog_data, built_site):
+def test_agent_queries_and_exports(catalog_data, built_site):
     catalog, taxonomy = catalog_data
     papers = catalog['papers']
     # Match against independent predicates, with no frozen global count or order.
     cases = {
-        'track:generate code:yes': lambda p: p['track']=='generation' and any(r['kind']=='code' for r in p['resources']),
-        'data:yes weights:yes': lambda p: {'data','weights'} <= {r['kind'] for r in p['resources']},
-        'public_data:yes': lambda p: any(d['access']=='public' for d in p.get('datasets', [])),
-        'cat:a_streaming': lambda p: 'd_streaming' in p['collections'],
-        'dim:interaction=closed_loop': lambda p: 'closed_loop' in p['dimensions']['interaction'],
+        'code:yes': lambda p: any(r['kind']=='code' for r in p.get('resources', [])),
+        'data:yes weights:yes': lambda p: {'data','weights'} <= {r['kind'] for r in p.get('resources', [])},
+        'public_data:yes': lambda p: any(d.get('access')=='public' for d in p.get('datasets', [])),
+        'dataset_coverage:partial': lambda p: any(d.get('coverage')=='partial' for d in p.get('datasets', [])),
+        'dim:interaction=closed_loop': lambda p: 'closed_loop' in p.get('dimensions', {}).get('interaction', []),
         'https://arxiv.org/pdf/2612.11702v1.pdf#page=3': lambda p: p['id']=='worldrender',
     }
     for command, predicate in cases.items():
@@ -114,18 +142,21 @@ def test_agent_legacy_queries_and_exports(catalog_data, built_site):
         assert all(p['verification']['source'].startswith('https://') for p in response['papers'])
         rows = csv.DictReader(io.StringIO(query_cli(built_site, command, '--format', 'csv')))
         assert {r['id'] for r in rows} == ids
-        assert query_cli(built_site, command, '--format', 'bibtex').count('@misc{') == len(ids)
-    paths = taxonomy['reading_paths']
-    for reading_path in paths:
-        response = json.loads(query_cli(built_site, '', '--path', reading_path['id'], '--ids'))
-        assert response['papers'] == reading_path['papers']
+        assert len([line for line in query_cli(built_site, command, '--format', 'bibtex').splitlines() if line.startswith('@')]) == len(ids)
+    for tab in catalog['curation']['tabs']:
+        # All nodes have independent source/derived membership tests. Exercise a
+        # CLI invocation per tab here, including descendant expansion.
+        node = tab['nodes'][0]
+        response = json.loads(query_cli(built_site, '', '--node', node['id'], '--ids'))
+        assert set(response['papers']) == {m['paper'] for m in node['all_members']}
 
 
 def test_website_cli_and_exports_share_ids(server_url, built_site):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(accept_downloads=True)
-        for command in ['public_data:yes', 'track:understand code:yes sort:oldest', 'cat:a_streaming']:
+        node = json.loads((built_site/'curation.json').read_text())['tabs'][0]['nodes'][0]['id']
+        for command in ['public_data:yes', 'code:yes sort:oldest', f'node:{node}']:
             expected = json.loads(query_cli(built_site, command, '--ids'))['papers']
             page.goto(server_url)
             page.locator('#search').fill(command)
@@ -140,6 +171,39 @@ def test_website_cli_and_exports_share_ids(server_url, built_site):
         browser.close()
 
 
+def test_exact_curated_objects_across_browser_cli_and_exports(server_url, built_site):
+    from urllib.parse import urlencode
+    curation = json.loads((built_site/'curation.json').read_text())
+    from render import curation_nodes
+    datasets = next(tab for tab in curation['tabs'] if tab['id']=='datasets')
+    node = next(item for item, _, _ in curation_nodes(datasets['nodes']) if item['id']=='generation-paired-data')
+    expected = {(member['paper'], member['dataset']) for member in node['all_members'] if 'dataset' in member}
+    worldrender = ('worldrender', 'dataset-worldrender-main-training-dataset')
+    assert worldrender in expected
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(accept_downloads=True)
+        for command, members in [(f'node:{node["id"]}', expected),
+                                  ('object:' + worldrender[0] + '/dataset/' + worldrender[1], {worldrender})]:
+            cli = json.loads(query_cli(built_site, command, '--entity', 'datasets', '--ids'))
+            assert {(row['paper'], row['id']) for row in cli['objects']} == members
+            assert cli['count'] == len(members)
+            page.goto(server_url+'/?'+urlencode({'entity':'datasets','layout':'table','q':command}))
+            page.wait_for_function('(n) => document.querySelectorAll(".dataset-table [data-object]").length===n', arg=len(members))
+            rows = page.locator('.dataset-table [data-object]').evaluate_all('els=>els.map(el=>[el.dataset.dataset,el.dataset.object])')
+            assert {tuple(row) for row in rows} == members
+            with page.expect_download() as event:
+                page.locator('#export-csv').click()
+            with event.value.path().open() as stream:
+                assert {(row['paper'], row['id']) for row in csv.DictReader(stream)} == members
+            page.locator('#export-json').click()
+            with page.expect_download() as event:
+                page.locator('#export-json-confirm').click()
+            payload = json.loads(event.value.path().read_text())
+            assert {(row['paper'], row['id']) for row in payload['objects']} == members
+        browser.close()
+
+
 def test_linked_fact_query_parity(catalog_data, server_url, tmp_path):
     catalog, taxonomy = copy.deepcopy(catalog_data)
     positive, negative = catalog['papers'][:2]
@@ -151,8 +215,19 @@ def test_linked_fact_query_parity(catalog_data, server_url, tmp_path):
                                  'required':True,'evidence':evidence}]
     negative['conditioning'] = [{'target':'renderer','signal':'depth','role':'supervision','stages':['training']},
                                 {'target':'other','signal':'depth','role':'input','stages':['inference'],'required':True}]
+    positive['datasets'] = [{
+        'id':'corpus', 'name':'Training corpus', 'access':'private',
+        'releases': [
+            {'subset':'actual training subset','released':True,'access':'public','purpose':['training'],'evidence':evidence},
+            {'subset':'unrelated release subset','released':True,'access':'public','purpose':['training'],'evidence':evidence},
+        ],
+    }]
+    positive['training'] = {'stages':[{
+        'id':'adapt', 'model':'renderer', 'methods':['distillation'],
+        'data':[{'dataset':'corpus','subset':'actual training subset'}], 'evidence':evidence,
+    }]}
     (tmp_path/'papers.json').write_text(json.dumps(catalog))
-    (tmp_path/'taxonomy.json').write_text(json.dumps(taxonomy))
+    (tmp_path/'vocabularies.json').write_text(json.dumps(taxonomy))
     command = 'model_role:renderer condition_signal:depth condition_role:input condition_stage:inference condition_required:yes'
     response = json.loads(query_cli(tmp_path, command))
     assert [p['id'] for p in response['papers']] == [positive['id']]
@@ -160,7 +235,7 @@ def test_linked_fact_query_parity(catalog_data, server_url, tmp_path):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(accept_downloads=True)
-        payload = {**catalog, 'taxonomy':taxonomy}
+        payload = {**catalog, 'vocabularies':taxonomy}
         page.route('**/catalog.js', lambda route: route.fulfill(content_type='application/javascript',
                    body='window.CWM_CATALOG = '+json.dumps(payload)+';'))
         page.goto(server_url)
@@ -174,4 +249,14 @@ def test_linked_fact_query_parity(catalog_data, server_url, tmp_path):
         exported = json.loads(event.value.path().read_text())
         assert [p['id'] for p in exported['papers']] == [positive['id']]
         assert exported['papers'][0]['conditioning'][0]['evidence'] == evidence
+        joined = 'training_method:distillation dataset_release_access:public'
+        page.locator('#search').fill(joined)
+        page.locator('#search').press('Enter')
+        page.wait_for_function('document.querySelector(".matched-facts")?.textContent.includes("actual training subset")')
+        assert 'unrelated release subset' not in page.locator('.matched-facts').inner_text()
+        assert [p['id'] for p in json.loads(query_cli(tmp_path, joined))['papers']] == [positive['id']]
+        page.locator('[data-entity="datasets"]').click()
+        page.locator('[data-view="table"]').click()
+        assert 'actual training subset' in page.locator('.dataset-table').inner_text()
+        assert 'unrelated release subset' not in page.locator('.dataset-table').inner_text()
         browser.close()

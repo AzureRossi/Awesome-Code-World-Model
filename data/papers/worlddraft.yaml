@@ -1,75 +1,88 @@
-arxiv: '2611.16217'
-title: 'WorldDraft: If Code Builds the World, Can Video Models Just Render It?'
-authors:
-- Zhiyu Hou
-- Wen-Jie Shu
-- Harold Haodong Chen
-- Weilin Ruan
-- Chenfei Liao
-- Liuzhou Zhang
-- Disen Lan
-- Xiaogang Xu
-- Qi Chen
-- Ser-Nam Lim
-published: '2026-11-12'
-updated: '2026-11-19'
-abstract: 'Multimodal coding agents decouple 4D world construction from visual generation, repurposing video models from world generators toward generative renderers. This division of labor raises a fundamental question: if code builds the world, can video models just render it? A reliable generative renderer hinges on two complementary criteria: (i) world preservation, retaining prescribed 4D kinematics and camera paths; and (ii) visual realization, persistently binding text-specified target attributes over time. To evaluate this capability, we introduce WorldDraft, a benchmark of $432$ strictly paired test cases across $48$ executable 4D world families spanning six dynamic challenge categories. Under a $3 \times 3$ factorial design, WorldDraft orthogonally crosses draft granularity (abstract proxy to previs) and appearance alignment (neutral to conflicting) under identical dynamics. Extensive evaluations across $12$ representative models reveal that: (I) world preservation and visual realization
-  remain in stark operational tension; (II) richer draft scaffolding anchors structure but paradoxically impairs appearance fidelity; and (III) conflicting source cues trigger severe source leakage (up to $64\%$), exposing fragile cross-modal disentanglement. To mitigate these bottlenecks, we propose WorldDraft-Primer, a plug-and-play visual prompting strategy that consistently improves both objectives across frozen video renderers. Together, WorldDraft and WorldDraft-Primer lay a foundation for bridging programmatic 4D simulation with video generation, advancing physically grounded generative rendering.'
 id: worlddraft
+title: 'WorldDraft: If Code Builds the World, Can Video Models Just Render It?'
 short_title: WorldDraft
-category: g_rendering
-summary: Benchmarks code-guided video rendering with 432 paired cases across 48 executable world families, separating preservation of motion and cameras from realization of requested appearance.
-scope: core
-dimensions:
-  code_role:
-  - proxy
-  - verifier
-  representation:
-  - proxy_video
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - none
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - video
-  - physical
-type: preprint
+authors:
+  - Zhiyu Hou
+  - Wen-Jie Shu
+  - Harold Haodong Chen
+  - Weilin Ruan
+  - Chenfei Liao
+  - Liuzhou Zhang
+  - Disen Lan
+  - Xiaogang Xu
+  - Qi Chen
+  - Ser-Nam Lim
+
+publications:
+  - type: preprint
+    date: '2026-11-12'
+    updated: '2026-11-19'
+    arxiv: '2611.16217'
+published: '2026-11-12'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Benchmarks code-guided video rendering with 432 paired cases across 48 executable world families, separating
+  preservation of motion and cameras from realization of requested appearance.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [proxy, verifier]
+  representation: [proxy_video, scene_program]
+  dynamics: [script]
+  feedback: [none]
+  interaction: [offline]
+  evaluation: [visual]
+  domain: [video, physical]
+
+benchmarks:
+  - id: benchmark-worlddraft
+    name: WorldDraft
+    input: 432 paired cases from 48 executable 4D world families
+    artifact: Proxy-conditioned generated video
+    checks: Preservation of motion/cameras and realization of requested appearance
+    caveat: >-
+      Rendering fidelity is distinct from correctness of the world-generating program.
+    source: https://arxiv.org/abs/2611.16217
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.16217
-  provenance: https://arxiv.org/abs/2611.16217
-- kind: project
-  url: https://haroldchen19.github.io/WorldDraft-site/
-  provenance: https://arxiv.org/abs/2611.16217
-- kind: code
-  url: https://github.com/KevinHuge/WorldDraft
-  provenance: https://github.com/KevinHuge/WorldDraft
+  - id: project
+    kind: project
+    url: https://haroldchen19.github.io/WorldDraft-site/
+    provenance: https://arxiv.org/abs/2611.16217
+  - id: code
+    kind: code
+    url: https://github.com/KevinHuge/WorldDraft
+    provenance: https://github.com/KevinHuge/WorldDraft
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.16217
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- b_video
-benchmarks:
-- name: WorldDraft
-  input: 432 paired cases from 48 executable 4D world families
-  artifact: Proxy-conditioned generated video
-  checks: Preservation of motion/cameras and realization of requested appearance
-  caveat: Rendering fidelity is distinct from correctness of the world-generating program.
-  source: https://arxiv.org/abs/2611.16217
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Multimodal coding agents decouple 4D world construction from visual generation, repurposing video models
+  from world generators toward generative renderers. This division of labor raises a fundamental question:
+  if code builds the world, can video models just render it? A reliable generative renderer hinges on
+  two complementary criteria: (i) world preservation, retaining prescribed 4D kinematics and camera paths;
+  and (ii) visual realization, persistently binding text-specified target attributes over time. To evaluate
+  this capability, we introduce WorldDraft, a benchmark of $432$ strictly paired test cases across $48$
+  executable 4D world families spanning six dynamic challenge categories. Under a $3 \times 3$ factorial
+  design, WorldDraft orthogonally crosses draft granularity (abstract proxy to previs) and appearance
+  alignment (neutral to conflicting) under identical dynamics. Extensive evaluations across $12$ representative
+  models reveal that: (I) world preservation and visual realization remain in stark operational tension;
+  (II) richer draft scaffolding anchors structure but paradoxically impairs appearance fidelity; and (III)
+  conflicting source cues trigger severe source leakage (up to $64\%$), exposing fragile cross-modal disentanglement.
+  To mitigate these bottlenecks, we propose WorldDraft-Primer, a plug-and-play visual prompting strategy
+  that consistently improves both objectives across frozen video renderers. Together, WorldDraft and WorldDraft-Primer
+  lay a foundation for bridging programmatic 4D simulation with video generation, advancing physically
+  grounded generative rendering.

@@ -1,90 +1,107 @@
-arxiv: '2611.31002'
-title: 'RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments'
-authors:
-- Jinkun Liu
-- Yingze Wang
-- Situ Wang
-- Deyao Hong
-- Mingju Gao
-- Wenyi Li
-- Yizhe Chi
-- Youjie Zheng
-- Kaisen Yang
-- Xiangyang Wang
-- Bingxiang He
-- Yuxin Zuo
-- Boyuan Chen
-- Yue Chen
-- Cheng Qian
-- Tianxing Chen
-- Huichi Zhou
-- Huaxiu Yao
-- Hao Tang
-- Hao Zhou
-- Ya-Qin Zhang
-- Calvin Xiao
-- Tiga Altman
-- Huan-ang Gao
-published: '2026-11-23'
-updated: '2026-11-23'
-abstract: 'Agentic Robotics, in which foundation models act as coding agents to control robots through executable programs, has emerged as a compelling paradigm for embodied intelligence. Yet unlike software engineering, where massive executable environments power post-training, robotics remains constrained by small, manual benchmarks and in-distribution evaluation. To bridge this gap, we introduce RoboUniverse-10K, 10,807 interactive, resettable, and verifiable physics environments built from real-world videos via an automated Real2Sim and quality assurance pipeline. Each runs in an isolated, Harbor-compatible harness that hides privileged states and grading logic to mirror real-world sensing. From the same pipeline, we hold out 500 unseen tasks to establish RoboUniverse-Verified, an expert-verified zero-shot benchmark. Evaluating 11 closed- and open-source models reveals a huge gap: frontier models reach 85.8\% success, while open-source baselines lag at 2.6\% to 10.0\%, bottlenecked by
-  low-level grasping, deformable-object manipulation, and post-contact physical control. Finally, we collect about 17K multi-turn trajectories totaling 0.79B tokens with GPT-6 Astra and perform full-parameter supervised fine-tuning on Qwen3.6-35B-A3B, yielding RoboUniverse-35B-A3B. Our model achieves substantial zero-shot gains on RoboUniverse-Verified, lifting the success rate from 0.8\% to 21.2\%, while achieving zero-shot task completions across LIBERO-MAX, RoboCasa, RoboTwin 2.0, and a real Franka arm. We open-source the RL-ready environments and model to lay the foundation for large-scale reinforcement learning in Agentic Robotics.'
 id: robouniverse-10k
+title: >-
+  RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments
 short_title: RoboUniverse-10K
-category: g_learning
-summary: Builds 10,807 resettable physics environments from real-world videos via an automated Real2Sim pipeline, in which coding agents control robots through programs; a held-out 500-task split benchmarks zero-shot success and supports fine-tuning an open model.
-scope: core
-dimensions:
-  code_role:
-  - environment
-  - scene
-  representation:
-  - physics_program
-  - scene_program
-  dynamics:
-  - physics
-  feedback:
-  - task
-  - training
-  interaction:
-  - closed_loop
-  evaluation:
-  - functional
-  domain:
-  - embodied
-type: preprint
+authors:
+  - Jinkun Liu
+  - Yingze Wang
+  - Situ Wang
+  - Deyao Hong
+  - Mingju Gao
+  - Wenyi Li
+  - Yizhe Chi
+  - Youjie Zheng
+  - Kaisen Yang
+  - Xiangyang Wang
+  - Bingxiang He
+  - Yuxin Zuo
+  - Boyuan Chen
+  - Yue Chen
+  - Cheng Qian
+  - Tianxing Chen
+  - Huichi Zhou
+  - Huaxiu Yao
+  - Hao Tang
+  - Hao Zhou
+  - Ya-Qin Zhang
+  - Calvin Xiao
+  - Tiga Altman
+  - Huan-ang Gao
+
+publications:
+  - type: preprint
+    date: '2026-11-23'
+    updated: '2026-11-23'
+    arxiv: '2611.31002'
+published: '2026-11-23'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Builds 10,807 resettable physics environments from real-world videos via an automated Real2Sim pipeline,
+  in which coding agents control robots through programs; a held-out 500-task split benchmarks zero-shot
+  success and supports fine-tuning an open model.
+
+scope: core
+contributions:
+  - kind: benchmark
+    primary: true
+dimensions:
+  code_role: [environment, scene]
+  representation: [physics_program, scene_program]
+  dynamics: [physics]
+  feedback: [task, training]
+  interaction: [closed_loop]
+  evaluation: [functional]
+  domain: [embodied]
+
+benchmarks:
+  - id: benchmark-robouniverse-verified
+    name: RoboUniverse-Verified
+    input: >-
+      500 held-out, expert-verified tasks from video-derived Real2Sim physics environments
+    artifact: Robot-control program run by a coding agent in an isolated harness
+    checks: >-
+      Zero-shot task success graded with hidden privileged state and grading logic
+    caveat: >-
+      Success is measured in reconstructed simulations; real-robot transfer is only shown separately.
+    source: https://arxiv.org/abs/2611.31002
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.31002
-  provenance: https://arxiv.org/abs/2611.31002
-- kind: project
-  url: https://lab.einsia.ai/robo-universe/
-  provenance: https://arxiv.org/abs/2611.31002
-- kind: code
-  url: https://github.com/Einsia/RoboUniverse-10K
-  provenance: https://lab.einsia.ai/robo-universe/
+  - id: project
+    kind: project
+    url: https://lab.einsia.ai/robo-universe/
+    provenance: https://arxiv.org/abs/2611.31002
+  - id: code
+    kind: code
+    url: https://github.com/Einsia/RoboUniverse-10K
+    provenance: https://lab.einsia.ai/robo-universe/
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; evaluation repository linked from the project page.
+  A Hugging Face dataset link on the project page could not be checked (host unreachable). No code execution
+  or independent reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.31002
-cross_categories:
-- u_real2sim
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- b_interaction
-benchmarks:
-- name: RoboUniverse-Verified
-  input: 500 held-out, expert-verified tasks from video-derived Real2Sim physics environments
-  artifact: Robot-control program run by a coding agent in an isolated harness
-  checks: Zero-shot task success graded with hidden privileged state and grading logic
-  caveat: Success is measured in reconstructed simulations; real-robot transfer is only shown separately.
-  source: https://arxiv.org/abs/2611.31002
-benchmark_paper: true
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv page; evaluation repository linked from the project page. A Hugging Face dataset link on the project page could not be checked (host unreachable). No code execution or independent reproduction.
-performance_note: ''
+
+abstract: >-
+  Agentic Robotics, in which foundation models act as coding agents to control robots through executable
+  programs, has emerged as a compelling paradigm for embodied intelligence. Yet unlike software engineering,
+  where massive executable environments power post-training, robotics remains constrained by small, manual
+  benchmarks and in-distribution evaluation. To bridge this gap, we introduce RoboUniverse-10K, 10,807
+  interactive, resettable, and verifiable physics environments built from real-world videos via an automated
+  Real2Sim and quality assurance pipeline. Each runs in an isolated, Harbor-compatible harness that hides
+  privileged states and grading logic to mirror real-world sensing. From the same pipeline, we hold out
+  500 unseen tasks to establish RoboUniverse-Verified, an expert-verified zero-shot benchmark. Evaluating
+  11 closed- and open-source models reveals a huge gap: frontier models reach 85.8\% success, while open-source
+  baselines lag at 2.6\% to 10.0\%, bottlenecked by low-level grasping, deformable-object manipulation,
+  and post-contact physical control. Finally, we collect about 17K multi-turn trajectories totaling 0.79B
+  tokens with GPT-6 Astra and perform full-parameter supervised fine-tuning on Qwen3.6-35B-A3B, yielding
+  RoboUniverse-35B-A3B. Our model achieves substantial zero-shot gains on RoboUniverse-Verified, lifting
+  the success rate from 0.8\% to 21.2\%, while achieving zero-shot task completions across LIBERO-MAX,
+  RoboCasa, RoboTwin 2.0, and a real Franka arm. We open-source the RL-ready environments and model to
+  lay the foundation for large-scale reinforcement learning in Agentic Robotics.

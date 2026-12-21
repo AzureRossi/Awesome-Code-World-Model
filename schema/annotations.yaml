@@ -1,0 +1,101 @@
+# Unbound model overview, institutions and reviewed classification.
+properties:
+  author_statements:
+    type: array
+    description: Public, attributed clarifications. Attribution is reviewed independently of technical claims.
+    minItems: 1
+    uniqueItems: true
+    items:
+      type: object
+      additionalProperties: false
+      required: [kind, speaker, scope, claim, evidence]
+      properties:
+        kind:
+          const: author_statement
+        speaker:
+          $ref: '#/$defs/text'
+        scope:
+          $ref: '#/$defs/text'
+        claim:
+          $ref: '#/$defs/text'
+        evidence:
+          $ref: '#/$defs/evidence'
+  model_overview:
+    description: Work-level model and delivery facts when attribution to one local model is not established.
+    type: object
+    properties:
+      base_models:
+        type: array
+        items:
+          type: string
+      training_methods:
+        type: array
+        items:
+          type: string
+      delivery:
+        type: array
+        items:
+          $ref: '#/$defs/local_id'
+        uniqueItems: true
+        minItems: 1
+        description: Work-level delivery behavior established by source evidence, independently of acceleration.
+      inference_acceleration:
+        type: object
+        description: Evidence of acceleration and its actual techniques.
+        properties:
+          supported:
+            type:
+            - boolean
+            - 'null'
+          techniques:
+            type: array
+            items:
+              type: string
+          note:
+            type:
+            - string
+            - 'null'
+        minProperties: 1
+        additionalProperties: false
+      engines:
+        type: array
+        items:
+          type: string
+    minProperties: 1
+    additionalProperties: false
+  institutions:
+    type: array
+    items:
+      $ref: '#/$defs/text'
+    uniqueItems: true
+    minItems: 1
+  tasks:
+    type: array
+    items:
+      $ref: '#/$defs/local_id'
+    uniqueItems: true
+    minItems: 1
+    description: Evidence-supported research tasks.
+  contributions:
+    type: array
+    items:
+      type: object
+      properties:
+        kind:
+          $ref: '#/$defs/local_id'
+        primary:
+          type: boolean
+        evidence:
+          $ref: '#/$defs/evidence'
+        other_terms:
+          type: array
+          items:
+            $ref: '#/$defs/other_term'
+          uniqueItems: true
+          minItems: 1
+      required:
+      - kind
+      additionalProperties: false
+    uniqueItems: true
+    minItems: 1
+    description: Substantiated contribution kinds. More than one kind may be a primary contribution.

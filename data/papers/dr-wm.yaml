@@ -1,60 +1,66 @@
-arxiv: '2610.17630'
-title: 'From Pixels to Executable Physics: Behavior-Grounded World Models for Embodied Action Consequence Prediction'
-authors:
-- Ruo Chen
-- Jiahua Pang
-- Yingjie Niu
-- Hongyi Lin
-- Jun Tian
-- Yang Zhu
-- Chao Li
-published: '2026-10-13'
-updated: '2026-10-13'
-abstract: 'In outdoor environments, varying terrain and contact conditions can cause identical action commands to produce different motion outcomes for quadruped robots. Predicting these outcomes is essential for reliable navigation and informed path selection. Existing video world models can generate visually plausible futures, yet often struggle to capture robot dynamics and terrain interactions, leading to overly optimistic predictions of action outcomes. We present DR-WM, a physically consistent world model that incorporates robot-terrain contact dynamics to predict the consequences of quadruped actions. Starting from an initial RGB image, our method reconstructs scene geometry and integrates dense, dimensionless priors over terrain contact properties, calibrated using real-world action-response data. The resulting terrain model supports the simulation of physics with spatially varying contact properties such as friction. Given the initial state of the robot and candidate action sequences,
-  we simulate its future motion and use the resulting camera trajectories and rendered geometry to guide the training of a video world model. The generated future observations are then used to update the terrain reconstruction, enabling iterative model rollouts without additional real-world images. Extensive experiments demonstrate that DR-WM substantially outperforms geometry-only baselines and baselines with uniform physical parameters on key physical metrics characterizing action outcomes, while achieving the best performance among the evaluated baselines. These physically grounded predictions support more informed action selection: across 90 challenging scenarios, an 8B vision-language model augmented with DR-WM outperforms an unassisted 32B vision-language model on five of six evaluation metrics.'
 id: dr-wm
+title: >-
+  From Pixels to Executable Physics: Behavior-Grounded World Models for Embodied Action Consequence Prediction
 short_title: DR-WM
-category: a_representation
-summary: Calibrates terrain geometry and contact properties in a fixed simulator, using predicted robot motion to guide video-based action-consequence prediction rather than synthesizing new dynamics code.
+authors:
+  - Ruo Chen
+  - Jiahua Pang
+  - Yingjie Niu
+  - Hongyi Lin
+  - Jun Tian
+  - Yang Zhu
+  - Chao Li
+
+publications:
+  - type: preprint
+    date: '2026-10-13'
+    updated: '2026-10-13'
+    arxiv: '2610.17630'
+published: '2026-10-13'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Calibrates terrain geometry and contact properties in a fixed simulator, using predicted robot motion
+  to guide video-based action-consequence prediction rather than synthesizing new dynamics code.
+
 scope: adjacent
 dimensions:
-  code_role:
-  - none
-  representation:
-  - physics_program
-  - video_latents
-  dynamics:
-  - hybrid
-  feedback:
-  - trajectory
-  - training
-  interaction:
-  - action
-  evaluation:
-  - physical
-  - visual
-  domain:
-  - embodied
-  - physical
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.17630
-  provenance: https://arxiv.org/abs/2610.17630
+  code_role: [none]
+  representation: [physics_program, video_latents]
+  dynamics: [hybrid]
+  feedback: [trajectory, training]
+  interaction: [action]
+  evaluation: [physical, visual]
+  domain: [embodied, physical]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.17630
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  In outdoor environments, varying terrain and contact conditions can cause identical action commands
+  to produce different motion outcomes for quadruped robots. Predicting these outcomes is essential for
+  reliable navigation and informed path selection. Existing video world models can generate visually plausible
+  futures, yet often struggle to capture robot dynamics and terrain interactions, leading to overly optimistic
+  predictions of action outcomes. We present DR-WM, a physically consistent world model that incorporates
+  robot-terrain contact dynamics to predict the consequences of quadruped actions. Starting from an initial
+  RGB image, our method reconstructs scene geometry and integrates dense, dimensionless priors over terrain
+  contact properties, calibrated using real-world action-response data. The resulting terrain model supports
+  the simulation of physics with spatially varying contact properties such as friction. Given the initial
+  state of the robot and candidate action sequences, we simulate its future motion and use the resulting
+  camera trajectories and rendered geometry to guide the training of a video world model. The generated
+  future observations are then used to update the terrain reconstruction, enabling iterative model rollouts
+  without additional real-world images. Extensive experiments demonstrate that DR-WM substantially outperforms
+  geometry-only baselines and baselines with uniform physical parameters on key physical metrics characterizing
+  action outcomes, while achieving the best performance among the evaluated baselines. These physically
+  grounded predictions support more informed action selection: across 90 challenging scenarios, an 8B
+  vision-language model augmented with DR-WM outperforms an unassisted 32B vision-language model on five
+  of six evaluation metrics.

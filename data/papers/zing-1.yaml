@@ -1,103 +1,102 @@
-arxiv: '2611.27336'
-title: 'Zing-1.0: A Playable World System Built on Controllable Rendering'
-authors:
-- Wenbo Zhang
-- Guoli Zhang
-- Xuewen Yu
-- Xueliang Yang
-- Jiangqiao Yan
-- Teng Xia
-- Xinmiao Wu
-- Zeyang Tian
-- Haoze Sun
-- Jinghui Niu
-- Hongli Ning
-- Zhiyuan Liu
-- Xinna Liu
-- Weimin Liu
-- Jialin Liu
-- Tianpeng Li
-- Kejun Li
-- Jun Li
-- Jiawen Li
-- Yirong He
-- Haoyuan Guo
-- Bosheng Gong
-- Junhao Gao
-- Xiaoxiao Fu
-- Xuezhi Chen
-- Shengdong Chen
-- Mingyang Chen
-- Diying Chen
-- Yinglun Chai
-- Yiwen Cai
-published: '2026-11-20'
-updated: '2026-11-23'
-abstract: We present Zing-1.0, a Playable World System built on Controllable Rendering. An executable engine resolves player actions under the world's rules and produces proxy video from the updated state. A streaming video model synthesizes the player's view from this proxy, and the runtime delivers it to inform subsequent actions. (1) Principle and system. We formulate Controllable Rendering and define the interfaces among world construction, world execution, observation synthesis, and the interaction runtime. To our knowledge, this is the first implementation-independent specification of a Playable World System. (2) AI-native engine. WorldKit provides structured authoring tools and reusable character, camera, and control components for coding agents to construct executable proxy worlds. It supports extensible interactions and precise geometric motion control while separating executable behavior from final visual appearance. (3) Streaming renderer. We adapt MiniMax-H3 for block-causal
-  autoregressive generation and incremental decoding. Proxy video constrains structure and motion, while text and separate scene and subject references specify appearance. We train the generator on diverse tasks and distill it to generate each block in a few denoising steps. The renderer leads the compared streaming editors on OpenVE (3.90) and LongV2VBench (3.44). On StreamEval, Zing-1.0 scores 57.86 on instruction editing and 54.06 on reference editing, exceeding the published baselines on both tracks. (4) Interaction infrastructure. We build an Interaction Runtime that routes player actions to WorldKit while supporting in-play prompt and reference updates. Cross-block joint execution and sparse attention with compressed K/V reduce inference overhead. With the DiT on a single H200 and encoding and decoding on one H100 each, the serving system achieves a steady-state throughput of 23.82 FPS at $832\times480$.
 id: zing-1
+title: 'Zing-1.0: A Playable World System Built on Controllable Rendering'
 short_title: Zing-1.0
-category: g_hybrid
-summary: Integrates WorldKit authoring, a causal video renderer and an interaction runtime into a playable-world system, with support for player actions and appearance updates during play.
+authors:
+  - Wenbo Zhang
+  - Guoli Zhang
+  - Xuewen Yu
+  - Xueliang Yang
+  - Jiangqiao Yan
+  - Teng Xia
+  - Xinmiao Wu
+  - Zeyang Tian
+  - Haoze Sun
+  - Jinghui Niu
+  - Hongli Ning
+  - Zhiyuan Liu
+  - Xinna Liu
+  - Weimin Liu
+  - Jialin Liu
+  - Tianpeng Li
+  - Kejun Li
+  - Jun Li
+  - Jiawen Li
+  - Yirong He
+  - Haoyuan Guo
+  - Bosheng Gong
+  - Junhao Gao
+  - Xiaoxiao Fu
+  - Xuezhi Chen
+  - Shengdong Chen
+  - Mingyang Chen
+  - Diying Chen
+  - Yinglun Chai
+  - Yiwen Cai
+
+publications:
+  - type: preprint
+    date: '2026-11-20'
+    updated: '2026-11-23'
+    arxiv: '2611.27336'
+published: '2026-11-20'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Integrates WorldKit authoring, a causal video renderer and an interaction runtime into a playable-world
+  system, with support for player actions and appearance updates during play.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - transition
-  - proxy
-  representation:
-  - scene_program
-  - state_program
-  - proxy_video
-  dynamics:
-  - hybrid
-  feedback:
-  - visual
-  - execution
-  - training
-  interaction:
-  - closed_loop
-  - editable
-  evaluation:
-  - visual
-  - functional
-  - latency
-  domain:
-  - games
-  - video
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, transition, proxy]
+  representation: [scene_program, state_program, proxy_video]
+  dynamics: [hybrid]
+  feedback: [visual, execution, training]
+  interaction: [closed_loop, editable]
+  evaluation: [visual, functional, latency]
+  domain: [games, video]
+
+model_overview:
+  delivery: [streaming]
+  inference_acceleration:
+    supported: null
+    note: >-
+      Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.27336
-  provenance: https://arxiv.org/abs/2611.27336
-- kind: project
-  url: https://zing.loopit.me/
-  provenance: https://arxiv.org/abs/2611.27336
+  - id: project
+    kind: project
+    url: https://zing.loopit.me/
+    provenance: https://arxiv.org/abs/2611.27336
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.27336
-cross_categories:
-- g_rendering
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections:
-- d_streaming
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: null
-    techniques:
-    - streaming
-    note: Source establishes delivery mode; acceleration is not established by streaming alone.
-  engines: []
+
+abstract: >-
+  We present Zing-1.0, a Playable World System built on Controllable Rendering. An executable engine resolves
+  player actions under the world's rules and produces proxy video from the updated state. A streaming
+  video model synthesizes the player's view from this proxy, and the runtime delivers it to inform subsequent
+  actions. (1) Principle and system. We formulate Controllable Rendering and define the interfaces among
+  world construction, world execution, observation synthesis, and the interaction runtime. To our knowledge,
+  this is the first implementation-independent specification of a Playable World System. (2) AI-native
+  engine. WorldKit provides structured authoring tools and reusable character, camera, and control components
+  for coding agents to construct executable proxy worlds. It supports extensible interactions and precise
+  geometric motion control while separating executable behavior from final visual appearance. (3) Streaming
+  renderer. We adapt MiniMax-H3 for block-causal autoregressive generation and incremental decoding. Proxy
+  video constrains structure and motion, while text and separate scene and subject references specify
+  appearance. We train the generator on diverse tasks and distill it to generate each block in a few denoising
+  steps. The renderer leads the compared streaming editors on OpenVE (3.90) and LongV2VBench (3.44). On
+  StreamEval, Zing-1.0 scores 57.86 on instruction editing and 54.06 on reference editing, exceeding the
+  published baselines on both tracks. (4) Interaction infrastructure. We build an Interaction Runtime
+  that routes player actions to WorldKit while supporting in-play prompt and reference updates. Cross-block
+  joint execution and sparse attention with compressed K/V reduce inference overhead. With the DiT on
+  a single H200 and encoding and decoding on one H100 each, the serving system achieves a steady-state
+  throughput of 23.82 FPS at $832\times480$.

@@ -1,55 +1,50 @@
-arxiv: '2610.25019'
-title: 'LLM Agents as Suppliers of Physical System Models: Calibration and Acceptance in Modelica'
-authors:
-- Jörg Frochte
-- Herbert Schmidt
-published: '2026-10-18'
-updated: '2026-10-18'
-abstract: 'To procure a model of a device, a client hands a supplier a description, sometimes with recorded data or a target response, and accepts the model against this handover. We let LLM coding agents act as the supplier on handovers with data, building Modelica models from library components for four simulated systems and a real switching magnet, and ask what acceptance certifies. Several agents reach the noise floor, but a handover admits a set of models: the description leaves parts of the structure open, and the data narrow it only to the agreed accuracy. We therefore accept by membership in this set, not by matching one reference, and add layers above behaviour: a physical invariant exposes an energy-creating model at the noise floor. Interpretability becomes a property of the delivered model, tested on a variant, read where none exists and shaped through the handover. Most failures are fits delivered with a systematic residual on their own fitting data, where the handover left
-  open how close is close enough. In a follow-up, stating a threshold makes the agents compare against it, and more deliveries pass. The argument applies wherever a handover underspecifies a model meant to be read, not only run.'
 id: modelica-agents
+title: >-
+  LLM Agents as Suppliers of Physical System Models: Calibration and Acceptance in Modelica
 short_title: Physical System Models in Modelica
-category: u_real2sim
+authors: [Jörg Frochte, Herbert Schmidt]
+
+publications:
+  - type: preprint
+    date: '2026-10-18'
+    updated: '2026-10-18'
+    arxiv: '2610.25019'
+published: '2026-10-18'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Multiple programs may fit the same observations; physical invariants can reject an energy-creating fit
+  even when its data residual is small.
+
 scope: core
 dimensions:
-  code_role:
-  - hypothesis
-  - solver
-  representation:
-  - physics_program
-  dynamics:
-  - physics
-  feedback:
-  - trajectory
-  - physical
-  interaction:
-  - editable
-  evaluation:
-  - physical
-  - reasoning
-  domain:
-  - physical
-summary: Multiple programs may fit the same observations; physical invariants can reject an energy-creating fit even when its data residual is small.
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.25019
-  provenance: https://arxiv.org/abs/2610.25019
+  code_role: [hypothesis, solver]
+  representation: [physics_program]
+  dynamics: [physics]
+  feedback: [trajectory, physical]
+  interaction: [editable]
+  evaluation: [physical, reasoning]
+  domain: [physical]
+
+resources_checked: '2026-10-21'
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-10-21'
   source: https://arxiv.org/abs/2610.25019
-cross_categories:
-- u_verification
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-performance_note: ''
+
+abstract: >-
+  To procure a model of a device, a client hands a supplier a description, sometimes with recorded data
+  or a target response, and accepts the model against this handover. We let LLM coding agents act as the
+  supplier on handovers with data, building Modelica models from library components for four simulated
+  systems and a real switching magnet, and ask what acceptance certifies. Several agents reach the noise
+  floor, but a handover admits a set of models: the description leaves parts of the structure open, and
+  the data narrow it only to the agreed accuracy. We therefore accept by membership in this set, not by
+  matching one reference, and add layers above behaviour: a physical invariant exposes an energy-creating
+  model at the noise floor. Interpretability becomes a property of the delivered model, tested on a variant,
+  read where none exists and shaped through the handover. Most failures are fits delivered with a systematic
+  residual on their own fitting data, where the handover left open how close is close enough. In a follow-up,
+  stating a threshold makes the agents compare against it, and more deliveries pass. The argument applies
+  wherever a handover underspecifies a model meant to be read, not only run.

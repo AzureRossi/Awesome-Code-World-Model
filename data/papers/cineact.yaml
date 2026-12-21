@@ -1,61 +1,68 @@
-arxiv: '2611.30613'
-title: 'CineAct: Interaction-State Agents for Playable, Branching Film Generation'
-authors:
-- Junyan Lin
-- Jianqi Ma
-- Shujie Duan
-- Hanxin Zhu
-- Zhihao Hu
-- Jinming Liu
-- Shuai Li
-- Jun Zhang
-- Xin Jin
-- Chang Wen Chen
-- Weidong Zhang
-published: '2026-11-23'
-updated: '2026-11-25'
-abstract: 'Open video generators such as MiniMax-H3 produce short clips of only several to a dozen seconds per run. To synthesize longer sequences, existing methods either rely on agentic systems following preset scripts, or roll out autoregressively from the previous clip''s last frame, losing off-screen states and accumulating hallucinations across turns. Consequently, users still cannot take an explicit goal, choose how to accomplish it, and see that choice persist across subsequent clips. We study goal-grounded interactive video generation, where one goal admits multiple valid approaches, the user''s chosen approach must be executed on screen, and its consequences must persist across clips. To this end, we propose CineAct, a state-first agentic framework in which language-model agents handle reasoning while frozen image and video generators serve purely as renderers. Before interaction, the Architect initializes the world as a spatial layout with cameras, an asset library, and a scene
-  graph; at each turn, the system deduces the planned state change, generates a target end frame with an image generator and rigorously verifies it, and synthesizes intermediate motion with an FL2V model. We further introduce a multi-space benchmark covering two suites: long-horizon step execution and open-intent branching admissibility. Experiments show that explicit world-state modeling boosts multi-step rollout consistency over the pixel-only baseline (+11.4 automated, +23.1 human points) and raises paired branching success toward a shared goal by +30.8 points.'
 id: cineact
+title: >-
+  CineAct: Interaction-State Agents for Playable, Branching Film Generation
 short_title: CineAct
-category: a_representation
-summary: Keeps an explicit LLM-maintained layout, asset library and scene graph so chosen actions persist across clips rendered by frozen generators; a useful contrast because the state is not executable code.
+authors:
+  - Junyan Lin
+  - Jianqi Ma
+  - Shujie Duan
+  - Hanxin Zhu
+  - Zhihao Hu
+  - Jinming Liu
+  - Shuai Li
+  - Jun Zhang
+  - Xin Jin
+  - Chang Wen Chen
+  - Weidong Zhang
+
+publications:
+  - type: preprint
+    date: '2026-11-23'
+    updated: '2026-11-25'
+    arxiv: '2611.30613'
+published: '2026-11-23'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Keeps an explicit LLM-maintained layout, asset library and scene graph so chosen actions persist across
+  clips rendered by frozen generators; a useful contrast because the state is not executable code.
+
 scope: adjacent
 dimensions:
-  code_role:
-  - transition
-  representation:
-  - state_program
-  dynamics:
-  - unknown
-  feedback:
-  - visual
-  interaction:
-  - action
-  evaluation:
-  - visual
-  - functional
-  domain:
-  - video
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2611.30613
-  provenance: https://arxiv.org/abs/2611.30613
+  code_role: [transition]
+  representation: [state_program]
+  dynamics: [unknown]
+  feedback: [visual]
+  interaction: [action]
+  evaluation: [visual, functional]
+  domain: [video]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/HTML and GitHub search on 2026-12-08;
+  absence here is not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.30613
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: No official code, data or project page found via arXiv abstract/HTML and GitHub search on 2026-12-08; absence here is not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Open video generators such as MiniMax-H3 produce short clips of only several to a dozen seconds per
+  run. To synthesize longer sequences, existing methods either rely on agentic systems following preset
+  scripts, or roll out autoregressively from the previous clip's last frame, losing off-screen states
+  and accumulating hallucinations across turns. Consequently, users still cannot take an explicit goal,
+  choose how to accomplish it, and see that choice persist across subsequent clips. We study goal-grounded
+  interactive video generation, where one goal admits multiple valid approaches, the user's chosen approach
+  must be executed on screen, and its consequences must persist across clips. To this end, we propose
+  CineAct, a state-first agentic framework in which language-model agents handle reasoning while frozen
+  image and video generators serve purely as renderers. Before interaction, the Architect initializes
+  the world as a spatial layout with cameras, an asset library, and a scene graph; at each turn, the system
+  deduces the planned state change, generates a target end frame with an image generator and rigorously
+  verifies it, and synthesizes intermediate motion with an FL2V model. We further introduce a multi-space
+  benchmark covering two suites: long-horizon step execution and open-intent branching admissibility.
+  Experiments show that explicit world-state modeling boosts multi-step rollout consistency over the pixel-only
+  baseline (+11.4 automated, +23.1 human points) and raises paired branching success toward a shared goal
+  by +30.8 points.

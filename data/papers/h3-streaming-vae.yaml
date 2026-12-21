@@ -1,68 +1,66 @@
 id: h3-streaming-vae
-arxiv: null
-title: 'H3 Streaming VAE Decoder: Training-Free Streaming without Future Latents'
+title: >-
+  H3 Streaming VAE Decoder: Training-Free Streaming without Future Latents
 short_title: H3 Streaming VAE Decoder
 authors:
-- Bohong Chen
-- Yajing Chen
-- Yihua Du
-- Junchao Huang
-- Guian Fang
-- Shengju Qian
+  - Bohong Chen
+  - Yajing Chen
+  - Yihua Du
+  - Junchao Huang
+  - Guian Fang
+  - Shengju Qian
+
+publications:
+  - type: report
+    updated: null
+    resource: project
 published: null
-updated: null
 date_basis: unknown
-type: report
+
+summary: >-
+  A training-free causal decoding adaptation emits frames without future latents, using cache reuse and
+  brightness correction. The repository also supports NVIDIA’s distilled StreamRender-H3 decoder. This
+  is a decoder component, with no world state or action dynamics of its own.
+
 scope: adjacent
-category: a_representation
-cross_categories: []
-abstract: ''
-summary: A training-free causal decoding adaptation emits frames without future latents, using cache reuse and brightness correction. The repository also supports NVIDIA’s distilled StreamRender-H3 decoder. This is a decoder component, with no world state or action dynamics of its own.
 dimensions:
-  code_role:
-  - none
-  representation:
-  - video_latents
-  dynamics:
-  - none
-  feedback:
-  - none
-  interaction:
-  - none
-  evaluation:
-  - visual
-  - latency
-  domain:
-  - video
+  code_role: [none]
+  representation: [video_latents]
+  dynamics: [none]
+  feedback: [none]
+  interaction: [none]
+  evaluation: [visual, latency]
+  domain: [video]
+
+model_overview:
+  delivery: [streaming]
+  inference_acceleration:
+    supported: null
+    note: >-
+      Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
 resources:
-- kind: code
-  url: https://github.com/SolarX-Team/H3-Streaming-VAE-Decoder
-  provenance: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
-- kind: project
-  url: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
-  provenance: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+  - id: code
+    kind: code
+    url: https://github.com/SolarX-Team/H3-Streaming-VAE-Decoder
+    provenance: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+  - id: project
+    kind: project
+    url: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+    provenance: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+resources_checked: '2026-10-21'
+
+performance_note: >-
+  The blog reports decoder quality and latency after latent arrival, not action-to-display latency. It
+  identifies October 2026 but no first-release day; the date remains unconfirmed at day precision. Original
+  H3 weights and NVIDIA’s student checkpoint remain separate resources.
+
 verification:
   status: verified
   basis: official_project
   checked: '2026-10-21'
   source: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
 added: '2026-10-21'
-classic: false
-classic_note: ''
-collections:
-- d_streaming
-benchmarks: []
-performance_note: The blog reports decoder quality and latency after latent arrival, not action-to-display latency. It identifies October 2026 but no first-release day; the date remains unconfirmed at day precision. Original H3 weights and NVIDIA’s student checkpoint remain separate resources.
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-10-21'
-resources_note: 'Public-resource convention of the reference list: code, weights, data or official project. A paper alone does not qualify.'
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: null
-    techniques:
-    - streaming
-    note: Source establishes delivery mode; acceleration is not established by streaming alone.
-  engines: []
+
+abstract: ''

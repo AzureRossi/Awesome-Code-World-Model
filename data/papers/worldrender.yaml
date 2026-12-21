@@ -1,103 +1,140 @@
-arxiv: '2612.11702'
-title: 'WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling'
-authors:
-- Chaofan Luo
-- Zihao Yang
-- Wangbo Yu
-- Wenbo Hu
-- Xiao-Lei Li
-- Yiran Wang
-- Zhihang Zhong
-- Shaofeng Zhang
-- Ying Shan
-- Yanyong Zhang
-published: '2026-12-07'
-updated: '2026-12-07'
-abstract: Recent advances in LLM-based 3D modeling have made it possible to pair agent-built coarse proxies with video diffusion renderers, enabling a hybrid generation paradigm for interactive video world models. Scaling this paradigm requires models to handle diverse proxy types and varying levels of detail while maintaining consistent appearance across long trajectories and repeated visits. However, existing datasets are limited in scale and cover a narrow range of proxy fidelities and modalities, with short trajectories that lack sufficient loop closures for learning long-term consistency. To address these limitations, we introduce WorldRender, a comprehensive dataset for proxy-conditioned world modeling. It pairs RGB videos with colored and white-box proxies at three levels of detail, covering diverse local revisits and long traversals in both first- and third-person views. Each sequence also includes aligned ground-truth depth, normals, optical flow, and material buffers. To improve
-  long-horizon consistency, we also develop a geometry-guided memory mechanism that retrieves complementary historical views as references for subsequent generation. Trained on WorldRender, the resulting model produces high-quality videos and surpasses state-of-the-art closed-source models in revisit consistency. Finally, we introduce a benchmark to evaluate appearance memory across scenes and revisit intervals, enabling systematic comparisons of how well models retain generated content under proxy control.
 id: worldrender
+title: >-
+  WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling
 short_title: WorldRender
-category: g_rendering
-scope: core
-dimensions:
-  code_role:
-  - proxy
-  representation:
-  - proxy_video
-  dynamics:
-  - none
-  feedback:
-  - training
-  interaction:
-  - offline
-  evaluation:
-  - visual
-  domain:
-  - video
-  - general
-summary: Introduces RGB and aligned colored/white-box proxies at three detail levels, with auxiliary geometry and material buffers for long traversals and revisits. Trains a geometry-guided renderer for appearance retention under program-defined proxies. The main data and memory benchmark are released; auxiliary modalities await release.
-type: preprint
+authors:
+  - Chaofan Luo
+  - Zihao Yang
+  - Wangbo Yu
+  - Wenbo Hu
+  - Xiao-Lei Li
+  - Yiran Wang
+  - Zhihang Zhong
+  - Shaofeng Zhang
+  - Ying Shan
+  - Yanyong Zhang
+
+publications:
+  - type: preprint
+    date: '2026-12-07'
+    updated: '2026-12-07'
+    arxiv: '2612.11702'
+published: '2026-12-07'
 date_basis: arxiv_first_submission
+
+summary: >-
+  Introduces RGB and aligned colored/white-box proxies at three detail levels, with auxiliary geometry
+  and material buffers for long traversals and revisits. Trains a geometry-guided renderer for appearance
+  retention under program-defined proxies. The main data and memory benchmark are released; auxiliary
+  modalities await release.
+
+scope: core
+contributions:
+  - kind: dataset
+    primary: true
+dimensions:
+  code_role: [proxy]
+  representation: [proxy_video]
+  dynamics: [none]
+  feedback: [training]
+  interaction: [offline]
+  evaluation: [visual]
+  domain: [video, general]
+
+datasets:
+  - id: dataset-worldrender-main-training-dataset
+    name: WorldRender main training dataset
+    origin: new
+    access: public
+    scale_note: null
+    resource: data
+  - id: dataset-worldrender-aux
+    name: WorldRender-Aux
+    origin: new
+    access: unknown
+    scale_note: null
+    resource: null
+  - id: dataset-worldrender-memory-benchmark
+    name: WorldRender Memory Benchmark
+    origin: new
+    access: public
+    scale_note: >-
+      55 cross-view events (11 scenes); 12 same-pose trajectories (9 scenes, 144 pairs)
+    resource: data-2
+
+benchmarks:
+  - id: benchmark-worldrender-appearance-memory-benchmark
+    name: WorldRender appearance-memory benchmark
+    input: >-
+      Proxy-controlled revisit sequences: cross-view 55 events across 11 scenes, and same-pose 12 trajectories
+      across 9 scenes (144 pairs)
+    artifact: Generated video under proxy control
+    checks: >-
+      Cross-view DINOv2 and reprojected SigLIP; same-pose PSNR, LPIPS, DINOv2 and SigLIP on matching positions;
+      report both suites separately
+    caveat: >-
+      Measures renderer appearance retention. Use the opening frame and declared proxy controls; reserve
+      ground-truth reference videos and evaluation-only files for scoring. Report the two released suites
+      separately.
+    source: https://huggingface.co/datasets/abc235/WorldRender-bench
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.11702
-  provenance: https://arxiv.org/abs/2612.11702
-- kind: project
-  url: https://luocfprime.github.io/WorldRender/
-  provenance: https://arxiv.org/html/2612.11702v1
-- kind: code
-  url: https://github.com/TencentARC/WorldRender
-  provenance: https://luocfprime.github.io/WorldRender/
-- kind: data
-  url: https://www.modelscope.cn/datasets/WorldRender-team/WorldRender
-  provenance: https://github.com/TencentARC/WorldRender
-  note: Main training data; the auxiliary modality package is pending.
-- kind: data
-  url: https://huggingface.co/datasets/abc235/WorldRender-bench
-  provenance: https://github.com/TencentARC/WorldRender
-  note: Memory Benchmark evaluation data; see its separate evaluation-only terms.
-- kind: weights
-  url: https://huggingface.co/TencentARC/WorldRender
-  provenance: https://github.com/TencentARC/WorldRender
-  note: Proxy-control LoRA checkpoint; Hugging Face lists automated access gating.
+  - id: project
+    kind: project
+    url: https://luocfprime.github.io/WorldRender/
+    provenance: https://arxiv.org/html/2612.11702v1
+  - id: code
+    kind: code
+    url: https://github.com/TencentARC/WorldRender
+    provenance: https://luocfprime.github.io/WorldRender/
+  - id: data
+    kind: data
+    url: https://www.modelscope.cn/datasets/WorldRender-team/WorldRender
+    provenance: https://github.com/TencentARC/WorldRender
+    note: Main training data; the auxiliary modality package is pending.
+  - id: data-2
+    kind: data
+    url: https://huggingface.co/datasets/abc235/WorldRender-bench
+    provenance: https://github.com/TencentARC/WorldRender
+    note: >-
+      Memory Benchmark evaluation data; see its separate evaluation-only terms.
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/TencentARC/WorldRender
+    provenance: https://github.com/TencentARC/WorldRender
+    note: >-
+      Proxy-control LoRA checkpoint; Hugging Face lists automated access gating.
+resources_checked: '2026-12-19'
+resources_note: >-
+  Project page linked from the arXiv HTML; official TencentARC repository (linked from the project page)
+  contains inference code and a benchmark directory. Hugging Face was unreachable, so dataset hosting
+  was not verified. No code execution or independent reproduction. 2026-12-19 recheck: the official TencentARC
+  README marks inference/evaluation code, proxy-control LoRA and main ModelScope dataset released. The
+  Hugging Face benchmark API lists case files and its card describes two evaluation suites and evaluation-only
+  terms; the model API lists the LoRA safetensors with auto access gating. WorldRender-Aux (depth, normals,
+  optical flow and material buffers) is marked pending. Main data page and benchmark repository were reachable;
+  no full download or inference reproduction.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.11702
-cross_categories:
-- g_memory
 added: '2026-12-08'
-classic: true
-classic_note: Multi-fidelity, multi-modal paired proxy–video data for training generative renderers
-collections:
-- d_corpora
-- b_video
-benchmarks:
-- name: WorldRender appearance-memory benchmark
-  input: 'Proxy-controlled revisit sequences: cross-view 55 events across 11 scenes, and same-pose 12 trajectories across 9 scenes (144 pairs)'
-  artifact: Generated video under proxy control
-  checks: Cross-view DINOv2 and reprojected SigLIP; same-pose PSNR, LPIPS, DINOv2 and SigLIP on matching positions; report both suites separately
-  caveat: Measures renderer appearance retention. Use the opening frame and declared proxy controls; reserve ground-truth reference videos and evaluation-only files for scoring. Report the two released suites separately.
-  source: https://huggingface.co/datasets/abc235/WorldRender-bench
-benchmark_paper: false
-dataset_paper: true
-resources_checked: '2026-12-19'
-resources_note: 'Project page linked from the arXiv HTML; official TencentARC repository (linked from the project page) contains inference code and a benchmark directory. Hugging Face was unreachable, so dataset hosting was not verified. No code execution or independent reproduction. 2026-12-19 recheck: the official TencentARC README marks inference/evaluation code, proxy-control LoRA and main ModelScope dataset released. The Hugging Face benchmark API lists case files and its card describes two evaluation suites and evaluation-only terms; the model API lists the LoRA safetensors with auto access gating. WorldRender-Aux (depth, normals, optical flow and material buffers) is marked pending. Main data page and benchmark repository were reachable; no full download or inference reproduction.'
-performance_note: ''
-datasets:
-- name: WorldRender main training dataset
-  origin: new
-  access: public
-  scale: null
-  url: https://www.modelscope.cn/datasets/WorldRender-team/WorldRender
-- name: WorldRender-Aux
-  origin: new
-  access: unknown
-  scale: null
-  url: null
-- name: WorldRender Memory Benchmark
-  origin: new
-  access: public
-  scale: 55 cross-view events (11 scenes); 12 same-pose trajectories (9 scenes, 144 pairs)
-  url: https://huggingface.co/datasets/abc235/WorldRender-bench
+
+abstract: >-
+  Recent advances in LLM-based 3D modeling have made it possible to pair agent-built coarse proxies with
+  video diffusion renderers, enabling a hybrid generation paradigm for interactive video world models.
+  Scaling this paradigm requires models to handle diverse proxy types and varying levels of detail while
+  maintaining consistent appearance across long trajectories and repeated visits. However, existing datasets
+  are limited in scale and cover a narrow range of proxy fidelities and modalities, with short trajectories
+  that lack sufficient loop closures for learning long-term consistency. To address these limitations,
+  we introduce WorldRender, a comprehensive dataset for proxy-conditioned world modeling. It pairs RGB
+  videos with colored and white-box proxies at three levels of detail, covering diverse local revisits
+  and long traversals in both first- and third-person views. Each sequence also includes aligned ground-truth
+  depth, normals, optical flow, and material buffers. To improve long-horizon consistency, we also develop
+  a geometry-guided memory mechanism that retrieves complementary historical views as references for subsequent
+  generation. Trained on WorldRender, the resulting model produces high-quality videos and surpasses state-of-the-art
+  closed-source models in revisit consistency. Finally, we introduce a benchmark to evaluate appearance
+  memory across scenes and revisit intervals, enabling systematic comparisons of how well models retain
+  generated content under proxy control.

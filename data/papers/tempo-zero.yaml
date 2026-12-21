@@ -1,72 +1,78 @@
-arxiv: '2610.32433'
-title: 'Tempo-Zero: Recursive Self-Play in Executable Worlds for Video Reasoning'
-authors:
-- Jingmin Zhu
-- Yanyan Zou
-- Xiuyu Li
-- James Bailey
-- Dinh Phung
-- Tao Yu
-- Yunyun Hou
-- Jun Liu
-- Jun Zhou
-- Sirui Wang
-- Nan Duan
-- Jiachen Liu
-- Qiuhong Ke
-published: '2026-10-23'
-updated: '2026-11-18'
-abstract: 'Video reasoning requires understanding how events unfold over time, yet videos with accurate temporal annotations are expensive to collect. Self-play offers an alternative by letting a model generate and solve its own tasks without manual annotation. However, existing video self-play methods train on fixed sets of recorded videos, so they cannot alter the underlying event dynamics and rely on noisy pseudo-labels derived from the model''s own outputs, such as majority voting, that risk reinforcing shared model errors. To overcome these limitations, we introduce Tempo-Zero, a self-improvement framework that closes a loop of executable environments, execution-verified self-play, and environment evolution, where executing a program renders a video with the ground-truth option and interval of every question. A single policy plays both Questioner and Solver, proposing questions and answering them with timestamped evidence lines, and is trained on execution-grounded rewards instead of
-  model consensus. The Solver''s performance steers a curriculum over tasks and difficulty levels, and the policy selects rule changes that enrich the event dynamics of later rounds. Despite being trained solely on simple programs, without supervised fine-tuning or external video data which prior methods typically require, Tempo-Zero outperforms the base models and recent self-play baselines on average across twelve real-world video benchmarks at different model scales, with particularly strong gains on temporal grounding tasks. Project page: https://alchemist-jo.github.io/tempo-zero/'
 id: tempo-zero
+title: >-
+  Tempo-Zero: Recursive Self-Play in Executable Worlds for Video Reasoning
 short_title: Tempo-Zero
-category: g_supervision
-summary: Uses executable video environments to generate temporally grounded questions with exact labels, then evolves task difficulty and event rules through recursive self-play.
+authors:
+  - Jingmin Zhu
+  - Yanyan Zou
+  - Xiuyu Li
+  - James Bailey
+  - Dinh Phung
+  - Tao Yu
+  - Yunyun Hou
+  - Jun Liu
+  - Jun Zhou
+  - Sirui Wang
+  - Nan Duan
+  - Jiachen Liu
+  - Qiuhong Ke
+
+publications:
+  - type: preprint
+    date: '2026-10-23'
+    updated: '2026-11-18'
+    arxiv: '2610.32433'
+published: '2026-10-23'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Uses executable video environments to generate temporally grounded questions with exact labels, then
+  evolves task difficulty and event rules through recursive self-play.
+
 scope: core
 dimensions:
-  code_role:
-  - environment
-  - transition
-  representation:
-  - state_program
-  - scene_program
-  dynamics:
-  - script
-  feedback:
-  - execution
-  - task
-  interaction:
-  - closed_loop
-  evaluation:
-  - reasoning
-  domain:
-  - video
-  - games
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [environment, transition]
+  representation: [state_program, scene_program]
+  dynamics: [script]
+  feedback: [execution, task]
+  interaction: [closed_loop]
+  evaluation: [reasoning]
+  domain: [video, games]
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2610.32433
-  provenance: https://arxiv.org/abs/2610.32433
-- kind: project
-  url: https://alchemist-jo.github.io/tempo-zero/
-  provenance: https://arxiv.org/abs/2610.32433
-- kind: code
-  url: https://github.com/Alchemist-Jo/tempo-zero-code
-  provenance: https://alchemist-jo.github.io/tempo-zero/
+  - id: project
+    kind: project
+    url: https://alchemist-jo.github.io/tempo-zero/
+    provenance: https://arxiv.org/abs/2610.32433
+  - id: code
+    kind: code
+    url: https://github.com/Alchemist-Jo/tempo-zero-code
+    provenance: https://alchemist-jo.github.io/tempo-zero/
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.32433
-cross_categories: []
 added: '2026-11-24'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-11-24'
-resources_note: Official resources checked against primary abstract/project/repository. No code execution or independent reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-performance_note: ''
+
+abstract: >-
+  Video reasoning requires understanding how events unfold over time, yet videos with accurate temporal
+  annotations are expensive to collect. Self-play offers an alternative by letting a model generate and
+  solve its own tasks without manual annotation. However, existing video self-play methods train on fixed
+  sets of recorded videos, so they cannot alter the underlying event dynamics and rely on noisy pseudo-labels
+  derived from the model's own outputs, such as majority voting, that risk reinforcing shared model errors.
+  To overcome these limitations, we introduce Tempo-Zero, a self-improvement framework that closes a loop
+  of executable environments, execution-verified self-play, and environment evolution, where executing
+  a program renders a video with the ground-truth option and interval of every question. A single policy
+  plays both Questioner and Solver, proposing questions and answering them with timestamped evidence lines,
+  and is trained on execution-grounded rewards instead of model consensus. The Solver's performance steers
+  a curriculum over tasks and difficulty levels, and the policy selects rule changes that enrich the event
+  dynamics of later rounds. Despite being trained solely on simple programs, without supervised fine-tuning
+  or external video data which prior methods typically require, Tempo-Zero outperforms the base models
+  and recent self-play baselines on average across twelve real-world video benchmarks at different model
+  scales, with particularly strong gains on temporal grounding tasks. Project page: https://alchemist-jo.github.io/tempo-zero/

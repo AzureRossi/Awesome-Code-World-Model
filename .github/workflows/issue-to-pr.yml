@@ -2,48 +2,115 @@ name: Prepare paper draft
 on:
   issues:
     types: [labeled]
-permissions:
-  contents: write
-  pull-requests: write
-  issues: read
+permissions: {}
+concurrency:
+  group: paper-draft-${{ github.event.label.name == 'to-pr' && github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
 jobs:
-  draft:
-    if: github.event.label.name == 'to-pr'
+  generate:
+    if: github.event.label.name == 'to-pr' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      draft_available: ${{ steps.generate.outputs.draft_available }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Verify labeler's repository permission
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACTOR: ${{ github.event.sender.login }}
-        run: |
-          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq .permission)
-          case "$permission" in
-            admin|maintain|write) ;;
-            *) echo "Write access required to create a draft"; exit 1 ;;
-          esac
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: main
-      - uses: actions/setup-python@v5
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt -r requirements-agent.txt
-      - name: Generate draft record and review checklist
-        id: generate
+      - name: Verify labeler and preserve any existing draft branch
+        id: preflight
         env:
-          ISSUE_JSON: ${{ toJSON(github.event.issue) }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python scripts/workflow_bridge.py issue-preflight --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - run: python scripts/schema.py --check
+        if: steps.preflight.outputs.create == 'true'
+      - name: Generate draft artifact
+        id: generate
+        if: steps.preflight.outputs.create == 'true'
+        env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python scripts/issue_to_pr.py --pr-body "$RUNNER_TEMP/paper-pr.md"
-      - uses: peter-evans/create-pull-request@v7
+        run: python scripts/issue_to_pr.py --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --pr-body "$RUNNER_TEMP/paper-pr.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
         if: steps.generate.outputs.draft_available == 'true'
         with:
-          branch: paper/issue-${{ github.event.issue.number }}
-          title: 'Draft paper for issue #${{ github.event.issue.number }}'
-          body-path: ${{ runner.temp }}/paper-pr.md
-          commit-message: 'catalog: prepare draft paper from issue'
-          add-paths: data/papers/*.yaml
-          draft: true
-          base: main
+          name: paper-draft-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cwm-issue-draft/*
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: generate
+    if: needs.generate.outputs.draft_available == 'true' && needs.generate.outputs.artifact_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-agent.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.generate.outputs.artifact_id }}
+          path: ${{ runner.temp }}/cwm-issue-draft
+          merge-multiple: true
+      - name: Validate draft artifact in trusted checkout
+        id: validate
+        run: |
+          python scripts/issue_to_pr.py --validate-artifact "$RUNNER_TEMP/cwm-issue-draft" --pr-body "$RUNNER_TEMP/paper-pr.md"
+          python scripts/format_papers.py --check
+          python scripts/build.py --check-data --allow-draft
+          python scripts/review_papers.py --base "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Recheck maintainer permission, live base and draft branch
+        id: preflight
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python scripts/workflow_bridge.py issue-preflight --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Create fresh draft branch and PR
+        if: steps.preflight.outputs.create == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PAPER_PATH: ${{ steps.validate.outputs.paper_path }}
+        run: |
+          branch="paper/issue-$ISSUE_NUMBER"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$PAPER_PATH"
+          test "$(git diff --cached --name-only)" = "$PAPER_PATH"
+          git commit -m "catalog: prepare draft paper from issue #$ISSUE_NUMBER"
+          # The empty lease requires the remote branch not to exist, including
+          # if someone created it while the draft was being generated.
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push \
+            --force-with-lease="refs/heads/$branch:" "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branch"
+          pr=$(gh api --method POST "repos/$GITHUB_REPOSITORY/pulls" \
+            -f "title=Draft paper for issue #$ISSUE_NUMBER" -f "head=$branch" -f base=main \
+            -F draft=true -F "body=@$RUNNER_TEMP/paper-pr.md" --jq .number)
+          [[ "$pr" =~ ^[1-9][0-9]*$ ]]
+          echo "Draft created: https://github.com/$GITHUB_REPOSITORY/pull/$pr" >> "$GITHUB_STEP_SUMMARY"
+          # GITHUB_TOKEN-created PR events may be approval-required or suppressed.
+          gh workflow run paper-review.yml --repo "$GITHUB_REPOSITORY" --ref main -f "pr=$pr" -f issue_draft=true

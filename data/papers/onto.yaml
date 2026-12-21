@@ -1,75 +1,83 @@
-arxiv: '2612.07009'
-title: 'Being Before Seeing: Persistent Video Worlds on Geometric Scaffolds'
-authors:
-- Yi-Hua Huang
-- Peter Hedman
-- Tuotuo Li
-- Ziyi Yang
-- Jan-Michael Frahm
-- Johannes Kopf
-- Xiaojuan Qi
-published: '2026-12-04'
-updated: '2026-12-04'
-abstract: 'Interactive video worlds for self-driving, embodied AI, and entertainment require controllable navigation, persistent appearance, and dynamic environments that respond to actions and simulation. Existing camera-conditioned causal, few-step video models often drift from commanded trajectories, especially during turns, mislocalize memory inferred from generated frames, and render inconsistent revisits. Onto grounds its causal, few-step renderer in an explicit 3D scaffold established before rendering: it conditions on scaffold depth to follow commanded cameras, stores generated appearance in memory attached to the scene and moving objects, and retrieves this memory on revisits and during object motion. The scaffold also provides a common interface for user actions, physics simulation, and game logic, enabling shared exploration and editing, dynamic objects with persistent appearance, programmable gameplay, and simulations of fluids, fire, and smoke. Across our experiments, Onto precisely
-  tracks commanded cameras, renders consistent revisits, and shows little image-quality degradation, outperforming the causal few-step video world models we evaluate and baselines that place memory with the same scaffold. The same simulated robot trajectory can be rendered under different prompts, offering a route to visual data generation for embodied AI. Scaffolds can be authored from a single photo or text prompt via coding agents, or imported from real-world captures and game engines. We introduce Scene Harness, an optional outdoor authoring tool that encapsulates construction at every level behind semantic parameters set by a lightweight LLM. It builds a 500,m tile in under five minutes on average at low per-tile cost, spanning cities, towns, villages, and natural landscapes in ancient, modern, and futuristic settings.'
 id: onto
+title: 'Being Before Seeing: Persistent Video Worlds on Geometric Scaffolds'
 short_title: Onto
-category: g_memory
-summary: Grounds a causal few-step video renderer in an explicit 3D scaffold that fixes cameras, anchors appearance memory to scene and objects, and exposes actions, physics and game logic; scaffolds may be authored by coding agents.
-performance_note: Scene Harness builds a 500 m outdoor tile in under five minutes on average (scaffold authoring time, not rendering speed; abstract).
+authors:
+  - Yi-Hua Huang
+  - Peter Hedman
+  - Tuotuo Li
+  - Ziyi Yang
+  - Jan-Michael Frahm
+  - Johannes Kopf
+  - Xiaojuan Qi
+
+publications:
+  - type: preprint
+    date: '2026-12-04'
+    updated: '2026-12-04'
+    arxiv: '2612.07009'
+published: '2026-12-04'
+date_basis: arxiv_first_submission
+
+summary: >-
+  Grounds a causal few-step video renderer in an explicit 3D scaffold that fixes cameras, anchors appearance
+  memory to scene and objects, and exposes actions, physics and game logic; scaffolds may be authored
+  by coding agents.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - proxy
-  representation:
-  - scene_program
-  - proxy_video
-  dynamics:
-  - hybrid
-  feedback:
-  - training
-  interaction:
-  - action
-  - editable
-  evaluation:
-  - visual
-  domain:
-  - video
-  - embodied
-  - games
-type: preprint
-date_basis: arxiv_first_submission
+  code_role: [scene, proxy]
+  representation: [scene_program, proxy_video]
+  dynamics: [hybrid]
+  feedback: [training]
+  interaction: [action, editable]
+  evaluation: [visual]
+  domain: [video, embodied, games]
+
+model_overview:
+  delivery: [streaming]
+  inference_acceleration:
+    supported: null
+    note: >-
+      Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
 resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.07009
-  provenance: https://arxiv.org/abs/2612.07009
-- kind: project
-  url: https://yihua7.github.io/OnTo-website/
-  provenance: https://arxiv.org/abs/2612.07009
+  - id: project
+    kind: project
+    url: https://yihua7.github.io/OnTo-website/
+    provenance: https://arxiv.org/abs/2612.07009
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; no code or data link found on it. No code execution
+  or independent reproduction.
+
+performance_note: >-
+  Scene Harness builds a 500 m outdoor tile in under five minutes on average (scaffold authoring time,
+  not rendering speed; abstract).
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.07009
-cross_categories:
-- g_hybrid
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections:
-- d_streaming
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: Official project page linked from the arXiv page; no code or data link found on it. No code execution or independent reproduction.
-model:
-  base_models: []
-  training_methods: []
-  inference_acceleration:
-    supported: null
-    techniques:
-    - streaming
-    note: Source establishes delivery mode; acceleration is not established by streaming alone.
-  engines: []
+
+abstract: >-
+  Interactive video worlds for self-driving, embodied AI, and entertainment require controllable navigation,
+  persistent appearance, and dynamic environments that respond to actions and simulation. Existing camera-conditioned
+  causal, few-step video models often drift from commanded trajectories, especially during turns, mislocalize
+  memory inferred from generated frames, and render inconsistent revisits. Onto grounds its causal, few-step
+  renderer in an explicit 3D scaffold established before rendering: it conditions on scaffold depth to
+  follow commanded cameras, stores generated appearance in memory attached to the scene and moving objects,
+  and retrieves this memory on revisits and during object motion. The scaffold also provides a common
+  interface for user actions, physics simulation, and game logic, enabling shared exploration and editing,
+  dynamic objects with persistent appearance, programmable gameplay, and simulations of fluids, fire,
+  and smoke. Across our experiments, Onto precisely tracks commanded cameras, renders consistent revisits,
+  and shows little image-quality degradation, outperforming the causal few-step video world models we
+  evaluate and baselines that place memory with the same scaffold. The same simulated robot trajectory
+  can be rendered under different prompts, offering a route to visual data generation for embodied AI.
+  Scaffolds can be authored from a single photo or text prompt via coding agents, or imported from real-world
+  captures and game engines. We introduce Scene Harness, an optional outdoor authoring tool that encapsulates
+  construction at every level behind semantic parameters set by a lightweight LLM. It builds a 500,m tile
+  in under five minutes on average at low per-tile cost, spanning cities, towns, villages, and natural
+  landscapes in ancient, modern, and futuristic settings.

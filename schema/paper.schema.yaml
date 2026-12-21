@@ -1,0 +1,99 @@
+# Work-level bibliography and reviewable facts.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://luocfprime.github.io/Awesome-Code-World-Model/schema.json
+title: Paper record
+description: One permanent record per independent work. Missing optional facts have not been collected.
+  Cross-reference and vocabulary checks use the catalog taxonomy.
+type: object
+properties:
+  id:
+    type: string
+    pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+  title:
+    $ref: '#/$defs/text'
+  short_title:
+    $ref: '#/$defs/text'
+  authors:
+    type: array
+    items:
+      $ref: '#/$defs/text'
+  published:
+    anyOf:
+    - $ref: '#/$defs/date'
+    - type: 'null'
+    description: First public date of the work, independent of the preferred publication.
+  date_basis:
+    enum: [arxiv_first_submission, unknown, official_release]
+  summary:
+    $ref: '#/$defs/text'
+  scope:
+    $ref: '#/$defs/local_id'
+  dimensions:
+    type: object
+    description: Broad evidence-supported discovery descriptors. Optional and distinct from object-level technical facts.
+    additionalProperties:
+      type: array
+      items:
+        $ref: '#/$defs/local_id'
+      minItems: 1
+      uniqueItems: true
+  benchmarks:
+    type: array
+    items:
+      type: object
+      properties:
+        id:
+          $ref: '#/$defs/local_id'
+          description: Permanent local benchmark protocol ID.
+        name:
+          $ref: '#/$defs/text'
+        input:
+          $ref: '#/$defs/text'
+        artifact:
+          $ref: '#/$defs/text'
+        checks:
+          $ref: '#/$defs/text'
+        caveat:
+          $ref: '#/$defs/text'
+        source:
+          $ref: '#/$defs/https_url'
+      required: [id, name, input, artifact, checks, caveat, source]
+      additionalProperties: false
+    minItems: 1
+    description: Documented benchmark protocols, distinct from the paper's actual evaluations.
+  performance_note:
+    $ref: '#/$defs/text'
+  verification:
+    type: object
+    properties:
+      status:
+        enum: [verified, draft]
+      basis:
+        enum: [primary_metadata, primary_abstract, official_project, full_text]
+      checked:
+        $ref: '#/$defs/date'
+      source:
+        $ref: '#/$defs/https_url'
+      reading_scope:
+        $ref: '#/$defs/text'
+    required: [status, basis, checked, source]
+    additionalProperties: false
+  added:
+    $ref: '#/$defs/date'
+  abstract:
+    type: string
+    description: Original abstract text; separate from the editorial summary.
+required: [id, title, short_title, authors, published, date_basis, verification, added]
+allOf:
+- if:
+    properties:
+      verification:
+        properties:
+          status:
+            const: verified
+        required: [status]
+    required: [verification]
+  then:
+    required: [summary, scope]
+additionalProperties: false
+$defs: {}

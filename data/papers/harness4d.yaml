@@ -1,56 +1,62 @@
-arxiv: '2612.08678'
-title: 'Harness4D: Closed-Loop 4D Perception, Physical Verification, and Interaction-Specific Refinement for Agentic Monocular Real2Sim'
-authors:
-- Hao Lou
-- Chengyu Zhang
-published: '2026-12-05'
-updated: '2026-12-05'
-abstract: 'Reconstructing editable, physically grounded 4D multi-object interactions from a monocular video is vital for embodied simulation. Neural 4DGS pipelines (e.g., HAT-4D) lack watertight collision meshes and require manual clicks under heavy occlusion, whereas blind video-to-Blender agents (e.g., Mini-BVB) suffer depth-scale illusions, inter-object penetration, solid-object engulfment, and pale-contour washout. We present Harness4D, a two-stage agentic Real2Sim framework lifting a single RGB video into an editable 4D Blender scene with zero human clicks and zero multi-view GT at inference. In Stage I (Harness4D v2), a multimodal coding agent runs inside a closed-loop harness uniting honest 4D sensing (obs4d: VGGT-1B, SAM 2.1, CoTracker3 with depth erosion and explicit NaN occlusion ledgers), 12+4 event sampling, on-demand track4d, and a SHA-256-gated verifier (check4d) auditing Collection-grouped BVH collisions, 6-ray Jordan-Brouwer solid containment, real-RGB studio backgrounds,
-  and CIE Lab contrast. In Stage II, frozen-parent branching pairs source-only refinement (FTCD) and ray-visibility occlusion memory (M) with regression-gated rollback (Meta-Harness) plus dedicated kernels for cutting, pressing, and bilateral grasping. Across 40 disjoint MVOIK-4D clips (Drive-20 and Core-20) and non-rigid suites, Harness4D v2 cuts inter-entity penetration from 78.23% to 9.48% (16/20 zero) and solid containment from 17.71% to 0.42% (19/20 zero) on Drive-20, lifting 4-view Masked PSNR by +0.69 dB, V-JEPA 2.1 to 0.9003, and Dual-VQA retention to 98.08%. On Core-20, it surpasses L4GM and Mini-BVB in Relation (6.96), Deform (7.91), FVD (441.1), and long-term memory (0.4756), while mechanism kernels cut fruit-flesh intersections (67 to 12/256) and native slice shrinkage (5.77% to 0.00002%).'
 id: harness4d
+title: >-
+  Harness4D: Closed-Loop 4D Perception, Physical Verification, and Interaction-Specific Refinement for
+  Agentic Monocular Real2Sim
 short_title: Harness4D
-category: u_real2sim
-summary: A multimodal coding agent lifts a single RGB video into an editable 4D Blender scene inside a harness of 4D sensing tools and a verifier that audits collisions, solid containment and contrast, followed by refinement with regression-gated rollback.
+authors: [Hao Lou, Chengyu Zhang]
+
+publications:
+  - type: preprint
+    date: '2026-12-05'
+    updated: '2026-12-05'
+    arxiv: '2612.08678'
+published: '2026-12-05'
+date_basis: arxiv_first_submission
+
+summary: >-
+  A multimodal coding agent lifts a single RGB video into an editable 4D Blender scene inside a harness
+  of 4D sensing tools and a verifier that audits collisions, solid containment and contrast, followed
+  by refinement with regression-gated rollback.
+
 scope: core
 dimensions:
-  code_role:
-  - scene
-  - verifier
-  representation:
-  - scene_program
-  dynamics:
-  - unknown
-  feedback:
-  - execution
-  - physical
-  - visual
-  interaction:
-  - editable
-  evaluation:
-  - physical
-  - visual
-  domain:
-  - physical
-  - embodied
-type: preprint
-date_basis: arxiv_first_submission
-resources:
-- kind: paper
-  url: https://arxiv.org/abs/2612.08678
-  provenance: https://arxiv.org/abs/2612.08678
+  code_role: [scene, verifier]
+  representation: [scene_program]
+  dynamics: [unknown]
+  feedback: [execution, physical, visual]
+  interaction: [editable]
+  evaluation: [physical, visual]
+  domain: [physical, embodied]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/HTML and GitHub search on 2026-12-08;
+  absence here is not proof that none exists. The arXiv HTML names a repository for future release, but
+  it returned HTTP 404 on this date.
+
 verification:
   status: verified
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.08678
-cross_categories: []
 added: '2026-12-08'
-classic: false
-classic_note: ''
-collections: []
-benchmarks: []
-benchmark_paper: false
-dataset_paper: false
-resources_checked: '2026-12-08'
-resources_note: No official code, data or project page found via arXiv abstract/HTML and GitHub search on 2026-12-08; absence here is not proof that none exists. The arXiv HTML names a repository for future release, but it returned HTTP 404 on this date.
-performance_note: ''
+
+abstract: >-
+  Reconstructing editable, physically grounded 4D multi-object interactions from a monocular video is
+  vital for embodied simulation. Neural 4DGS pipelines (e.g., HAT-4D) lack watertight collision meshes
+  and require manual clicks under heavy occlusion, whereas blind video-to-Blender agents (e.g., Mini-BVB)
+  suffer depth-scale illusions, inter-object penetration, solid-object engulfment, and pale-contour washout.
+  We present Harness4D, a two-stage agentic Real2Sim framework lifting a single RGB video into an editable
+  4D Blender scene with zero human clicks and zero multi-view GT at inference. In Stage I (Harness4D v2),
+  a multimodal coding agent runs inside a closed-loop harness uniting honest 4D sensing (obs4d: VGGT-1B,
+  SAM 2.1, CoTracker3 with depth erosion and explicit NaN occlusion ledgers), 12+4 event sampling, on-demand
+  track4d, and a SHA-256-gated verifier (check4d) auditing Collection-grouped BVH collisions, 6-ray Jordan-Brouwer
+  solid containment, real-RGB studio backgrounds, and CIE Lab contrast. In Stage II, frozen-parent branching
+  pairs source-only refinement (FTCD) and ray-visibility occlusion memory (M) with regression-gated rollback
+  (Meta-Harness) plus dedicated kernels for cutting, pressing, and bilateral grasping. Across 40 disjoint
+  MVOIK-4D clips (Drive-20 and Core-20) and non-rigid suites, Harness4D v2 cuts inter-entity penetration
+  from 78.23% to 9.48% (16/20 zero) and solid containment from 17.71% to 0.42% (19/20 zero) on Drive-20,
+  lifting 4-view Masked PSNR by +0.69 dB, V-JEPA 2.1 to 0.9003, and Dual-VQA retention to 98.08%. On Core-20,
+  it surpasses L4GM and Mini-BVB in Relation (6.96), Deform (7.91), FVD (441.1), and long-term memory
+  (0.4756), while mechanism kernels cut fruit-flesh intersections (67 to 12/256) and native slice shrinkage
+  (5.77% to 0.00002%).
