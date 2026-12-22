@@ -4,133 +4,48 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-  workflow_dispatch:
-    inputs:
-      promotion_pr:
-        description: Generated promotion PR number to verify and strictly validate
-        type: number
-        required: true
 permissions:
   contents: read
 jobs:
-  verify-promotion:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' &&
-      github.event.pull_request.user.login == 'github-actions[bot]' &&
-      github.event.pull_request.user.id == 41898282 &&
-      github.event.pull_request.user.type == 'Bot' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.event.pull_request.head.ref, 'paper-promotion/'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: read
-      issues: read
-      actions: read
-    outputs:
-      verified: ${{ steps.proof.outputs.verified }}
-    steps:
-      - name: Resolve current promotion and trusted base without running PR code
-        id: resolve
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.promotion_pr }}
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import re
-          import subprocess
-
-          repo = os.environ["GITHUB_REPOSITORY"]
-          number = os.environ["PR_NUMBER"]
-          if not re.fullmatch(r"[1-9][0-9]*", number):
-              raise ValueError("Invalid promotion PR number")
-          pr = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/pulls/{number}"]))
-          user, head, base = pr.get("user") or {}, pr.get("head") or {}, pr.get("base") or {}
-          if (pr.get("state") != "open" or user.get("login") != "github-actions[bot]"
-                  or user.get("id") != 41898282 or user.get("type") != "Bot"
-                  or (head.get("repo") or {}).get("full_name") != repo
-                  or not re.fullmatch(r"paper-promotion/pr-[1-9][0-9]*-[a-f0-9]{40}-[a-f0-9]{40}-review-[1-9][0-9]*", head.get("ref", ""))
-                  or head.get("sha") != os.environ["EXPECTED_HEAD"]
-                  or (base.get("repo") or {}).get("full_name") != repo or base.get("ref") != "main"
-                  or not re.fullmatch(r"[a-f0-9]{40}", base.get("sha", ""))
-                  or (os.environ["EXPECTED_BASE"] and base.get("sha") != os.environ["EXPECTED_BASE"])):
-              raise ValueError("Unexpected or stale promotion PR")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
-              stream.write(f"base_sha={base['sha']}\n")
-          PY
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ steps.resolve.outputs.base_sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt
-      - name: Verify exact promotion and current original approval
-        id: proof
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PAPER_REVIEW_MAINTAINERS: ${{ vars.PAPER_REVIEW_MAINTAINERS }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.promotion_pr }}
-        run: |
-          python scripts/promote_papers.py verify --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER"
-          echo "verified=true" >> "$GITHUB_OUTPUT"
   validate:
-    needs: verify-promotion
-    if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
-      - name: Require proof for generated promotion PRs
-        env:
-          PROOF_RESULT: ${{ needs.verify-promotion.result }}
-        run: test "$PROOF_RESULT" = success || test "$PROOF_RESULT" = skipped
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.12'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - run: pip install -r requirements.txt -r requirements-dev.txt -r requirements-agent.txt
+      - uses: ./.github/actions/setup-cwm
+        with:
+          profile: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'dev' || 'all' }}
       - run: python -m playwright install --with-deps chromium
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-      - run: python scripts/schema.py --check
-      - run: python scripts/format_papers.py --check
+      - run: cwm format --check
       - name: Validate proposed records without publishing
-        if: github.event_name == 'pull_request'
-        run: python scripts/build.py --check-data --allow-draft
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        run: cwm check --allow-draft
       - name: Prepare independent review checklist
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          VERIFIED_PROMOTION: ${{ needs.verify-promotion.outputs.verified }}
+        run: cwm review --base "$BASE_SHA" --head "$HEAD_SHA" --check-transitions >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate records, check tracked documents and build the site
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          args=()
-          if [ "$VERIFIED_PROMOTION" != true ]; then args+=(--check-transitions); fi
-          python scripts/review_papers.py --base "$BASE_SHA" --head "$HEAD_SHA" "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Enforce human-reviewed records
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        run: python scripts/build.py --check-data
-      - run: python scripts/build.py --out dist
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-      - run: python scripts/build.py --check-repo
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-      - run: pytest -v
+          cwm internal validate --base "$BASE_SHA"
+      - run: ruff check
+      - run: ruff format --check
+      - run: pytest -v --reuse-site
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
       - name: Validate JavaScript
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: |
-          for file in site/identity.js site/query.js site/views.js site/app.js scripts/query.cjs; do
+          for file in site/*.js site/query.cjs; do
             node --check "$file" || exit 1
           done
           node --test tests/home.test.cjs

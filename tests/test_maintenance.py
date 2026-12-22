@@ -1,0 +1,398 @@
+"""Offline contracts for incremental discovery, billing, approval and feeds."""
+
+import json
+from copy import deepcopy
+from datetime import date
+from types import SimpleNamespace
+from unittest.mock import Mock
+from xml.etree import ElementTree as ET
+
+import pytest
+
+from cwm import automation
+from cwm.catalog.core import load_catalog
+from cwm.intake import proposals, submit
+from cwm.maintenance import maintain, screen, sync, updates
+from cwm.maintenance.queue import connect, enqueue, move, state
+from cwm.publishing.feeds import feeds
+
+RAW = b"""<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><ListRecords>
+<record><header/><metadata><arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+<id>2610.99999</id><version version="v1"><date>Sun, 11 Oct 2026 15:05:12 GMT</date></version>
+<title>Test world</title><categories>cs.RO cs.CV</categories><abstract>Observation.</abstract>
+</arXivRaw></metadata></record><resumptionToken>next</resumptionToken></ListRecords></OAI-PMH>"""
+
+
+@pytest.fixture
+def db():
+    conn = connect(":memory:")
+    yield conn
+    conn.close()
+
+
+@pytest.fixture
+def config():
+    return deepcopy(automation.settings()["screening"])
+
+
+def seed(db, stage="initial"):
+    row = sync.raw_page(RAW)[0][0]
+    with db:
+        enqueue(db, row["arxiv"], row, stage)
+    return db.execute("SELECT * FROM work").fetchone()
+
+
+def response(text_format, items):
+    usage = Mock()
+    usage.model_dump.return_value = {"input_tokens": 200, "output_tokens": 10}
+    return SimpleNamespace(status="completed", usage=usage, output_parsed=text_format(items=items))
+
+
+def test_oai_paging_partial_and_restart(db, monkeypatch):
+    row = sync.raw_page(RAW)[0][0]
+    assert row["categories"] == ["cs.CV", "cs.RO"]
+    monkeypatch.setattr(sync.time, "sleep", lambda _: None)
+    fetch = Mock(side_effect=[RAW, b'<OAI-PMH><error code="noRecordsMatch"/></OAI-PMH>'])
+    monkeypatch.setattr(sync, "fetch", fetch)
+    assert list(sync.harvest("cs.RO", "2026-10-11", "2026-10-11")) == [row]
+    assert "resumptionToken=next" in fetch.call_args.args[0]
+
+    def partial(category, *args):
+        yield row
+        if category == "cs.RO":
+            raise OSError()
+
+    config = {"categories": ["cs.CV", "cs.RO"], "lookback_days": 2}
+    report = sync.sync(db, [], config, reader=partial)
+    assert report["cs.RO"]["error"] and state(db, "through:cs.RO") is None
+    with db:
+        move(db, row["arxiv"], "rejected")
+    sync.sync(db, [], config, reader=lambda *_: [row])
+    assert db.execute("SELECT stage FROM work").fetchall()[0][0] == "rejected"
+    sync.sync(db, [], config, reader=lambda *_: [dict(row, version=2), row])
+    assert db.execute("SELECT count(*) FROM work WHERE stage='initial'").fetchone()[0] == 1
+    with pytest.raises(ValueError):
+        sync.raw_page(RAW.replace(b"11 Oct 2026", b"impossible"))
+    with pytest.raises(ValueError):
+        sync.raw_page(b'<x><error code="badResumptionToken"/></x>')
+
+
+@pytest.mark.parametrize("values", [[], ["wrong"], ["2610.99999"] * 2])
+def test_invalid_response_never_rejects(db, config, values):
+    seed(db)
+    api = Mock()
+    api.responses.parse.side_effect = lambda **kw: response(
+        kw["text_format"], [{"id": k, "decision": "unrelated"} for k in values]
+    )
+    screen.screen(db, api, config, 1)
+    assert db.execute("SELECT stage FROM work").fetchone()[0] == "retry"
+    maintain.recover(db, None, None)
+    assert db.execute("SELECT stage FROM work").fetchone()[0] == "initial"
+
+
+def test_single_pass_recall_and_dedup(db, config):
+    row = seed(db)
+    api = Mock()
+
+    def respond(**body):
+        assert "tools" not in body
+        assert set(json.loads(body["input"])[0]) == {"id", "title", "categories", "abstract"}
+        item = {"id": row["id"], "decision": "uncertain"}
+        return response(body["text_format"], [item])
+
+    api.responses.parse.side_effect = respond
+    screen.screen(db, api, config, 1)
+    screen.screen(db, api, config, 1)
+    assert api.responses.parse.call_count == 1
+    assert db.execute("SELECT stage FROM work").fetchone()[0] == "research"
+    assert screen.usage(db)[0]["spent"] > 0
+
+
+def test_ambiguous_call_and_cap(tmp_path, config, monkeypatch):
+    monkeypatch.setitem(automation.settings()["screening"], "billing_day", 31)
+    assert screen.cycle(date(2026, 2, 27)) == "2026-01" and screen.cycle(date(2026, 2, 28)) == "2026-02"
+    db = connect(tmp_path / "queue")
+    other = connect(tmp_path / "queue")
+    row = seed(db)
+    body = screen.request(config, "initial", [row])
+    cid = screen.reserve(db, config, "initial", body, [row])
+    with pytest.raises(ValueError):
+        screen.reserve(other, config, "initial", body, [row])
+    maintain.recover(db, None, cid)
+    assert screen.usage(db)[0]["spent"] > 0
+    maintain.recover(db, None, None)
+    config["budget"].update(hard=20, remote_reserve=19.999999)
+    assert screen.reserve(other, config, "initial", body, [row]) is None
+    assert db.execute("SELECT stage FROM work").fetchone()[0] == "initial"
+    db.close()
+    other.close()
+
+
+def test_update_signal_and_failure(db):
+    paper = {
+        "id": "paper",
+        "title": "Title",
+        "resources": [{"kind": "project", "url": "https://example.org"}],
+    }
+    tools = Mock()
+    tools.search_publications.return_value = json.dumps({"status": "ok", "text": "[]"})
+
+    def run(text):
+        with db:
+            db.execute("DELETE FROM state WHERE key LIKE 'checked:%'")
+        tools.fetch_url.return_value = json.dumps({"status": "ok" if text else "unavailable", "text": text})
+        return updates.updates(db, [paper], 1, lambda: tools)
+
+    assert run("Project")["queued"] == 0
+    assert run("https://github.com/org/repo/commit/1")["queued"] == 0
+    assert run("https://huggingface.co/org/weights")["queued"] == 1
+    assert run("")["inconclusive_sources"] == 1
+    assert run("https://huggingface.co/org/weights")["queued"] == 0
+
+
+@pytest.mark.parametrize("conflict", [None, "pr", "orphan"])
+def test_correction_and_pr(db, config, monkeypatch, conflict):
+    catalog, vocab = load_catalog()
+    paper = next(p for p in catalog["papers"] if p["id"] == "worldrender")
+    url = paper["verification"]["source"]
+    with db:
+        enqueue(db, "sources:worldrender", {"paper": "worldrender"}, "research")
+
+    def check(*args, reader, validate, **kwargs):
+        reader.observations.append(dict(url=url, requested_url=url))
+        result = proposals.PaperFactCheckResult(
+            facts={"summary": "Synthetic change."}, evidence=[url + " abstract"]
+        )
+
+        validate(result)
+        return result
+
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="LLM_API_KEY"):
+        proposals.prepare(db, config, catalog, vocab, 1)
+    assert not db.execute("SELECT 1 FROM calls").fetchone()
+    monkeypatch.setenv("LLM_API_KEY", "offline")
+    monkeypatch.setattr("cwm.agents.llm.get_model", object)
+    monkeypatch.setattr("cwm.agents.llm.research", check)
+    proposals.prepare(db, config, catalog, vocab, 1)
+    row = db.execute("SELECT * FROM work").fetchone()
+    assert row["stage"] == "ready", row["reason"]
+    draft = json.loads(row["result"])["draft"]
+    assert "status" not in draft["verification"]
+    with pytest.raises(ValueError):
+        proposals.validate_draft(catalog, vocab, dict(paper, added="2000-01-01"), paper)
+    client = Mock(repository="test/example")
+    client.repo = lambda path: path
+    client.get.side_effect = [
+        {"object": {"sha": "abc"}},
+        [],
+        {} if conflict == "orphan" else None,
+        {"tree": {"sha": "tree"}},
+    ]
+    client.pages.side_effect = (
+        [
+            [{"number": 5, "html_url": "https://example.org/pr/5"}],
+            [{"filename": "data/papers/worldrender.yaml"}],
+        ]
+        if conflict == "pr"
+        else [[]]
+    )
+    client.post.side_effect = [
+        {"sha": "tree2"},
+        {"sha": "commit"},
+        {},
+        {"html_url": "https://example.org/pr"},
+    ]
+    monkeypatch.setenv("GH_TOKEN", "offline")
+    monkeypatch.setattr(submit, "GitHub", Mock(return_value=client))
+    monkeypatch.setattr(submit.subprocess, "check_output", Mock(side_effect=["abc", b""]))
+    submit.open_pr(db, row, catalog, vocab, "test/example")
+    if conflict:
+        client.post.assert_not_called()
+        assert db.execute("SELECT stage FROM work").fetchone()[0] == "manual"
+        return
+    assert (
+        not client.post.call_args.args[1]["draft"]
+        and db.execute("SELECT stage FROM work").fetchone()[0] == "submitted"
+    )
+
+
+def test_dry_run_no_io(tmp_path, monkeypatch, capsys):
+    dest = tmp_path / "state"
+    monkeypatch.setenv("CWM_RUNTIME", str(dest))
+    maintain.run("daily", paid=True, limit=500, dry_run=True)
+    assert json.loads(capsys.readouterr().out)["estimated_initial_usd"] == 0.0225
+    assert not dest.exists()
+
+
+def test_event_parity_and_rebuild(catalog_data):
+    p = dict(catalog_data[0]["papers"][0], summary="A <b> & source.")
+    event = {
+        "event": {"type": "code_released", "id": "repo-release", "paper": p["id"]},
+        "date": p["added"],
+        "body": "Training & inference",
+    }
+    view = {
+        "SITE_URL": "https://example.org/fork/",
+        "catalog": {"description": "Collection"},
+        "papers": [p],
+        "news": [event, {"title": "Maintenance"}],
+    }
+    output = feeds(view)
+    assert output == feeds(view)
+    items = json.loads(output["feed.json"])["items"]
+    xml = ET.fromstring(output["feed.xml"])
+    assert (
+        [r.findtext("guid") for r in xml.findall("./channel/item")]
+        == [r["id"] for r in items]
+        == ["update/repo-release", "added/" + p["id"]]
+    )
+    assert items[0]["_cwm"]["detail_url"].startswith(view["SITE_URL"])
+    with pytest.raises(ValueError):
+        feeds({**view, "news": [event, event]})
+    with pytest.raises(ValueError):
+        feeds({**view, "papers": []})
+
+
+def test_feed_links(built_site):
+    home = (built_site / "index.html").read_text()
+    assert 'type="application/rss+xml"' in home and 'type="application/feed+json"' in home
+    assert len(json.loads((built_site / "feed.json").read_text())["items"]) == 100
+    assert json.loads((built_site / "index.json").read_text())["feeds"]["json"] == "feed.json"
+
+
+def test_catchup_resumes_after_last_complete_window(db):
+    config = {"categories": ["cs.CV"], "lookback_days": 28}
+    cursor = "through:cs.CV"
+    today = sync.datetime.now(sync.UTC).date()
+    sync.save(db, cursor, str(today - sync.timedelta(days=28)))
+    windows = []
+
+    def interrupted(_, start, end):
+        windows.append((start, end))
+        if len(windows) == 3:
+            raise OSError("interrupted")
+        return []
+
+    sync.sync(db, [], config, reader=interrupted)
+    assert state(db, cursor) == str(windows[1][1])
+    sync.sync(db, [], config, reader=lambda *_: [])
+    assert state(db, cursor) == str(today)
+
+
+def test_publication_links():
+    links = ["https://doi.org/10.1234/example", "https://openreview.net/forum?id=abc"]
+    assert updates.release_links(" ".join(links)) == links
+
+
+def test_weekly_covers_catalog_and_failed_lookups_remain_due(db, catalog_data):
+    papers = catalog_data[0]["papers"]
+    tools = Mock()
+    tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]"))
+    tools.search_huggingface.side_effect = lambda name, kind: json.dumps(
+        dict(status="ok", text=json.dumps([dict(id=name, private=False, gated=False)]))
+    )
+    tools.fetch_url.return_value = json.dumps(dict(status="ok", text=""))
+    assert updates.updates(db, papers, len(papers), lambda: tools)["checked"] == len(papers)
+    assert updates.updates(db, papers, len(papers), lambda: tools)["checked"] == 0
+    with db:
+        db.execute("DELETE FROM state WHERE key LIKE 'checked:%'")
+    tools.search_publications.return_value = json.dumps(dict(status="unavailable"))
+    assert updates.updates(db, papers, 1, lambda: tools)["inconclusive_sources"] == 1
+    assert updates.updates(db, papers, 1, lambda: tools)["checked"] == 1
+
+
+@pytest.mark.parametrize(
+    "section,field,value",
+    [
+        ("review", "enabled", "true"),
+        ("review", "max_papers", True),
+        ("review", "hourly_limit", 0),
+        ("screening", "batch_size", 1000),
+        ("harvest", "categories", []),
+        ("harvest", "unknown", 42),
+    ],
+)
+def test_strict_policy(section, field, value):
+    policy = automation.read("automation")
+    policy[section][field] = value
+    with pytest.raises(ValueError):
+        automation.Policy.model_validate(policy)
+
+
+def test_invalid_prices_aliases_and_endpoint():
+    agents = automation.read("agents")
+    for url in ["http://example.org", "https://user:password@example.org", "https://example.org/?token=bad"]:
+        with pytest.raises(ValueError):
+            automation.Agents.model_validate(dict(agents, base_url=url))
+    with pytest.raises(ValueError):
+        automation.Agents.model_validate(dict(agents, tasks=dict(agents["tasks"], review="absent")))
+    with pytest.raises(ValueError):
+        automation.Budget(target=5, soft=6, hard=7, remote_reserve=6)
+    with pytest.raises(ValueError):
+        automation.Model(name="model", input=float("inf"), output=1)
+
+
+def test_failed_github_release_api_falls_back_to_public_page(db):
+    url = "https://github.com/example/repo"
+    paper = dict(id="work", title="Work", resources=[dict(kind="code", url=url)])
+    tools = Mock()
+    tools.search_publications.return_value = json.dumps({"status": "ok", "text": "[]"})
+    tools.fetch_url.side_effect = [
+        json.dumps(dict(status="unavailable")),
+        json.dumps(dict(status="ok", text="Public repository")),
+    ]
+    assert updates.updates(db, [paper], 1, lambda: tools)["inconclusive_sources"] == 0
+    assert tools.fetch_url.call_args.args == (url,)
+    assert state(db, "links:work")[url] == []
+
+
+def test_stale_identifier_does_not_block_the_next_ready_proposal(db, config, monkeypatch):
+    catalog, vocab = load_catalog()
+    work = next(p for p in catalog["papers"] if p["id"] == "worldrender")
+    for key in ("a", "b", "c"):
+        enqueue(db, key, {"title": key}, "ready")
+        move(
+            db,
+            key,
+            "ready",
+            result=dict(draft=dict(work, id=key), source_digest=None, evidence=[], uncertainties=[]),
+        )
+    monkeypatch.setattr(
+        "cwm.agents.llm.get_model", lambda: pytest.fail("Full queue should not start research")
+    )
+    enqueue(db, "pending", {"paper": "worldrender"}, "research")
+    proposals.prepare(db, config, catalog, vocab, 1)
+    real_submit = submit.submit_paper
+
+    def send(repo, draft, *args, **kw):
+        if draft["id"] == "a":
+            return real_submit(repo, draft, *args, **kw)
+        return "https://example.org/pr", True
+
+    monkeypatch.setattr(submit, "submit_paper", send)
+    assert submit.submit_ready(db, catalog, vocab, "offline/test", 1) == 1
+    stages = dict(db.execute("SELECT id,stage FROM work"))
+    assert stages == {"a": "manual", "b": "submitted", "c": "ready", "pending": "research"}
+    assert "duplicate" in db.execute("SELECT reason FROM work WHERE id='a'").fetchone()[0]
+
+
+def test_weekly_hub_access_changes_are_only_leads():
+    url = "https://huggingface.co/datasets/org/research"
+    paper = dict(id="work", title="Work", resources=[dict(kind="data", url=url)])
+    tools = Mock()
+    tools.fetch_url.return_value = json.dumps(dict(status="ok", text="No new links"))
+    tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]"))
+
+    def inspect(previous, name, gated):
+        rows = [dict(id=name, private=False, gated=gated)]
+        tools.search_huggingface.return_value = json.dumps(dict(status="ok", text=json.dumps(rows)))
+        return updates.inspect_paper((paper, previous, lambda: tools))
+
+    _, baseline, changes, failed = inspect({}, "org/research", "manual")
+    assert not changes and not failed
+    _, same, changes, failed = inspect(baseline, "org/research-old", False)
+    assert same == baseline and not changes and failed == 1
+    _, _, changes, failed = inspect(baseline, "org/research", False)
+    assert changes == {"access:" + url: dict(private=False, gated=False)} and not failed
+    assert paper["resources"] == [dict(kind="data", url=url)]

@@ -4,6 +4,7 @@
 <img src="site/banner.svg" width="100%" alt="Awesome Code World Model research map: code constructs worlds and explains observations.">
 <p><a href="https://luocfprime.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Open the research library"></a></p>
 <p><b>317 papers &amp; projects</b> · <b>97 benchmark protocols</b> · <b>30 datasets</b><br>Collection updated 2026-12-19</p>
+<p>Original project: <a href="https://github.com/AzureRossi/Awesome-Code-World-Model">AzureRossi/Awesome-Code-World-Model</a> · Library and contributions on this fork: <a href="https://github.com/luocfprime/Awesome-Code-World-Model">luocfprime/Awesome-Code-World-Model</a>.</p>
 <p><a href="https://luocfprime.github.io/Awesome-Code-World-Model/">Discovery</a> · <a href="https://luocfprime.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a> · <a href="docs/benchmarks.md">Benchmark Atlas</a> · <a href="https://luocfprime.github.io/Awesome-Code-World-Model/index.json">Data index</a> · <a href="https://luocfprime.github.io/Awesome-Code-World-Model/llms.txt">Agent guide</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -24,22 +25,33 @@ broader candidates when structured coverage is sparse. Return unique paper IDs,
 primary sources, exact query predicates and their reviewed coverage.
 ```
 
-**Submitting a work?** The [agent-assisted draft PR](.agents/skills/add-paper/SKILL.md) is the recommended path. Give the agent a paper URL and optional official project links. Resolve uncertainties, check evidence and confirm the diff before opening a draft PR. Node suggestions can accompany a proposal. An authorized human approves the facts, and editor-approved curation is maintained separately.
+**Submitting a work?** Start with the [add-paper skill](.agents/skills/add-paper/SKILL.md).
 
-[Share structured details](https://github.com/luocfprime/Awesome-Code-World-Model/issues/new?template=paper.yml) · [Suggest a paper with one link](https://github.com/luocfprime/Awesome-Code-World-Model/issues/new?template=quick.yml) · [Independent review](.agents/skills/review-paper/SKILL.md) · [Contribution guide](CONTRIBUTING.md)
+```text
+Read the add-paper skill. Check my paper and official links, prepare the record,
+and show me uncertainties and any optional reading nodes before submitting a PR.
+```
+
+A maintainer reviews the facts and any requested [module confirmations](CONTRIBUTING.md#confirm-technical-modules). Taxonomy membership is optional.
+
+[Suggest a paper with one link](https://github.com/luocfprime/Awesome-Code-World-Model/issues/new?template=quick.yml) · [Independent review](.agents/skills/review-paper/SKILL.md) · [Contribution guide](CONTRIBUTING.md)
 
 <a id="news-updates"></a>
 
 ## News & updates
 
-[Structured updates (JSON)](https://luocfprime.github.io/Awesome-Code-World-Model/news.json)
+[RSS](https://luocfprime.github.io/Awesome-Code-World-Model/feed.xml) · [JSON Feed](https://luocfprime.github.io/Awesome-Code-World-Model/feed.json) · [Collection news (JSON)](https://luocfprime.github.io/Awesome-Code-World-Model/news.json)
 
-🧭 **[2026-12-21] Discovery and Taxonomy** — Discovery includes the complete human-reviewed collection, regardless of reading placement. Taxonomy organizes selected works by research questions, with object-level benchmark and dataset membership and independent surveys. The build publishes vocabulary, curation and stable object indexes.
+📰 **[2026-12-22] Paper subscriptions and incremental discovery** — Subscribe to approved paper additions and significant updates through RSS or JSON Feed. Maintainers can scan five arXiv categories and prepare evidence-backed drafts locally.
 
-📝 **[2026-12-20] Agent-assisted submissions, independent review and approval** — Query the local catalog without rebuilding it. Submit a draft PR or suggest a source link, receive revision-bound automated evidence review, and let an authorized maintainer approve the work. A separate trusted promotion PR applies the verified status and follows ordinary merge checks.
+🔎 **[2026-12-21] Technical evidence review and reproducible queries** — Technical modules support explicit independent confirmation and renewed review when covered facts change. Shared queries preserve exact dataset and evaluation bindings in browser and CLI exports. An incremental enrichment workflow identifies gaps and checks evidence-backed draft corrections against the full catalog.
 
 <details>
 <summary>Earlier collection updates</summary>
+
+🧭 **[2026-12-21] Discovery and Taxonomy** — Discovery includes the complete human-reviewed collection, regardless of reading placement. Taxonomy organizes selected works by research questions, with object-level benchmark and dataset membership and independent surveys. The build publishes vocabulary, curation and stable object indexes.
+
+📝 **[2026-12-20] Agent-assisted submissions, independent review and approval** — Query the local catalog without rebuilding it. Submit a draft PR or suggest a source link, receive revision-bound automated evidence review, and let an authorized maintainer approve the work.
 
 🗂️ **[2026-12-20] Unified research data architecture** — All 317 works now use permanent YAML cards with ordered publication histories, referenced resources, compact formatting and schema-guided draft intake. Taxonomy and editorial updates have YAML sources; the build publishes the current JSON Schema and data interfaces. Search, exports and citations use the current model, with human review required for new research facts.
 
@@ -2268,6 +2280,8 @@ Please cite the original papers. Export selections as BibTeX or CSV from the [in
 The format and structure of this repository are inspired by [Awesome-Interactive-World-Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). Special thanks to the authors for their fantastic work and well-curated list—be sure to check out their repository as well!
 
 ## Contributing & maintenance
+
+With uv and Node.js installed, run `uv run cwm query 'scope:core code:yes' --ids` in a trusted checkout to search the current records. Use `uv run cwm --help` for available commands.
 
 [Contributing](CONTRIBUTING.md) covers submission, review, development, discovery and deployment. See the [data guide](docs/data-guide.md) for scope, evidence and queries, [research taxonomy](docs/taxonomy.md) for reading questions, and [llms.txt](https://luocfprime.github.io/Awesome-Code-World-Model/llms.txt) for agent entry points.
 

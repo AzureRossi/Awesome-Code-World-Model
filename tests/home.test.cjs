@@ -4,11 +4,13 @@ const {spawnSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const query = require('../site/query.js');
+const queryExports = require('../site/query-export.js');
+const searchUI = require('../site/search-ui.js');
 const load = name => JSON.parse(fs.readFileSync(path.join(__dirname,'../dist',name),'utf8'));
-const taxonomy = load('vocabularies.json');
+const vocabularies = load('vocabularies.json');
 const {papers,curation} = JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/papers.json'),'utf8'));
-const parse = text => query.parse(text,taxonomy,papers,curation);
-const set = (text,key,value) => query.set(text,key,value,taxonomy,papers,{curation});
+const parse = text => query.parse(text,vocabularies,papers,curation);
+const set = (text,key,value) => query.set(text,key,value,vocabularies,papers,{curation});
 
 test('free text and quoted phrases stay separate from structured commands', () => {
   const result = parse('"physical world" Newton scope:core code:yes weights:yes sort:title');
@@ -41,8 +43,8 @@ test('arXiv identifiers and versioned links act as one removable exact filter', 
 
 test('all curation nodes, scopes, months and dimension values are queryable', () => {
   for (const n of query.nodeEntries(curation)) assert.equal(parse(`node:${n.id}`).state.node,n.id);
-  for (const key of Object.keys(taxonomy.scopes)) assert.equal(parse(`scope:${key}`).state.scope,key);
-  for (const d of taxonomy.dimensions) {
+  for (const key of Object.keys(vocabularies.scopes)) assert.equal(parse(`scope:${key}`).state.scope,key);
+  for (const d of vocabularies.dimensions) {
     for (const v of Object.keys(d.values)) {
       for (const text of [`dim:${d.id}=${v}`,`${d.id}:${v}`]) {
         assert.equal(parse(text).state[d.id],v,text);
@@ -59,7 +61,7 @@ test('commands on different dimensions intersect; repeated fields fail closed', 
   assert.equal(result.errors.length,1);
   assert.equal(result.state.feedback,'training');
   assert.equal(result.state.delivery,'streaming');
-  assert.deepEqual(query.filterPapers(papers,taxonomy,result),[]);
+  assert.deepEqual(query.filterPapers(papers,vocabularies,result),[]);
 
 });
 
@@ -80,28 +82,28 @@ test('setting a field preserves quoted text, replaces repeated fields, and repai
 
 test('completions replace the token at the caret without swallowing later commands', () => {
   const text = 'physics scope:cor code:yes';
-  const result = query.complete(text,17,taxonomy,papers);
+  const result = searchUI.complete(text,17,vocabularies,papers);
   assert.equal(result.start,8);
   assert.equal(result.end,17);
   assert.deepEqual(result.items.map(i=>i.text),['scope:core']);
-  const dims = query.complete('dim:feedback=',13,taxonomy,papers);
+  const dims = searchUI.complete('dim:feedback=',13,vocabularies,papers);
   assert.ok(dims.items.length > 1);
   assert.ok(dims.items.every(i=>i.text.startsWith('dim:feedback=')));
-  assert.ok(query.complete('scop',4,taxonomy,papers).items.some(i=>i.text==='scope:'));
+  assert.ok(searchUI.complete('scop',4,vocabularies,papers).items.some(i=>i.text==='scope:'));
 });
 
 test('URL filters and shareable q URLs roundtrip', () => {
   const params = new URLSearchParams('q=physics&scope=core&weights=yes&delivery=streaming&sort=oldest');
-  const text = query.fromParams(params,taxonomy,papers);
+  const text = searchUI.fromParams(params,vocabularies,papers);
   const state = parse(text).state;
   assert.equal(state.q,'physics');
   assert.equal(state.scope,'core');
   assert.equal(state.weights,'yes');
   assert.equal(state.delivery,'streaming');
   assert.equal(state.sort,'oldest');
-  const roundtrip = query.fromParams(new URLSearchParams({q:text}),taxonomy,papers);
+  const roundtrip = searchUI.fromParams(new URLSearchParams({q:text}),vocabularies,papers);
   assert.equal(roundtrip,text);
-  assert.equal(parse(query.fromParams(new URLSearchParams('resource=not_found'),taxonomy,papers)).state.tag,'not_found');
+  assert.equal(parse(searchUI.fromParams(new URLSearchParams('resource=not_found'),vocabularies,papers)).state.tag,'not_found');
 });
 
 test('data and weights use the same query grammar and completions as code', () => {
@@ -110,28 +112,30 @@ test('data and weights use the same query grammar and completions as code', () =
       assert.equal(parse(field+':'+value).state[field],value);
       assert.equal(set('code:yes',field,value),'code:yes '+field+':'+value);
     }
-    assert.ok(query.complete(field+':',field.length+1,taxonomy,papers).items.length===2);
+    assert.ok(searchUI.complete(field+':',field.length+1,vocabularies,papers).items.length===2);
     assert.equal(parse(field+':maybe').errors.length,1);
   }
 });
 
 test('exports preserve citations and CSV escaping and benchmark protocols', () => {
   const p = papers.find(p=>p.id==='code2worlds-2');
-  const bib = query.bibtex(p);
+  const bib = queryExports.bibtex(p);
   assert.ok(bib.includes('@misc{code2worlds2,'));
   assert.ok(bib.includes('url = {https://'));
   const report = papers.find(p=>p.id==='code-video-model');
-  assert.match(query.bibtex(report),/url = \{https:\/\/code-video-model.github.io\/tech_report.pdf\}/);
+  assert.match(queryExports.bibtex(report),/url = \{https:\/\/code-video-model.github.io\/tech_report.pdf\}/);
   const doi={...p,publications:[{type:'journal',doi:'10.1234/report_part'}]};
-  assert.match(query.bibtex(doi),/doi = \{10\.1234\/report_part\}/);
-  assert.match(query.bibtex(doi),/url = \{https:\/\/doi.org\/10.1234\/report_part\}/);
-  assert.ok(!query.bibtex(papers.find(p=>p.id==='streaming-cwm')).includes('year ='));
-  const csv = query.csv([{...p,title:'=SUM(1,2)',summary:'a "quote"'}],taxonomy);
+  assert.match(queryExports.bibtex(doi),/doi = \{10\.1234\/report_part\}/);
+  assert.match(queryExports.bibtex(doi),/url = \{https:\/\/doi.org\/10.1234\/report_part\}/);
+  assert.ok(!queryExports.bibtex(papers.find(p=>p.id==='streaming-cwm')).includes('year ='));
+  const csv = queryExports.csv([{...p,title:'=SUM(1,2)',summary:'a "quote"'}],vocabularies);
   assert.ok(csv.includes('"\'=SUM(1,2)"'));
   assert.ok(csv.includes('"a ""quote"""'));
   assert.ok(csv.includes('SimCode4D'));
   assert.ok(csv.includes('benchmark_protocols'));
-  assert.deepEqual(query.cardResources({resources:['project','weights','data','code','paper'].map(kind=>({kind}))}).map(r=>r.kind),['paper','code','data','weights','project']);
+  assert.ok(csv.split('\r\n')[0].endsWith(',record'));
+  assert.ok(csv.includes('""verification"":'));
+  assert.deepEqual(queryExports.cardResources({resources:['project','weights','data','code','paper'].map(kind=>({kind}))}).map(r=>r.kind),['paper','code','data','weights','project']);
 });
 
 test('delivery and public-data filters use reviewed facts and reject retired category IDs', () => {
@@ -153,12 +157,12 @@ test('delivery and public-data filters use reviewed facts and reject retired cat
 test('prototype names in query input return a normal validation error', () => {
   for (const text of ['constructor:yes','__proto__:yes','toString:no']) {
     assert.equal(parse(text).errors.length,1);
-    assert.deepEqual(query.complete(text,text.length,taxonomy,papers).items,[]);
+    assert.deepEqual(searchUI.complete(text,text.length,vocabularies,papers).items,[]);
   }
 });
 
 test('display settings are bounded and independent of filters', () => {
-  const config=query.validateDisplay({view:'table',fields:['scale','data','scale'],sort:'dataset_count'});
+  const config=searchUI.validateDisplay({view:'table',fields:['scale','data','scale'],sort:'dataset_count'});
   assert.deepEqual(config,{view:'table',fields:['scale','data'],density:'comfortable',sort:'dataset_count'});
   for(const bad of [
     null,{unknown:'field',view:'list',fields:[]},
@@ -167,17 +171,17 @@ test('display settings are bounded and independent of filters', () => {
     {view:'list',fields:'summary'},
     {view:'list',fields:['summary'],sort:'constructor'},
     {view:'list',fields:['summary'],density:'invalid'}
-  ]) assert.throws(()=>query.validateDisplay(bad));
+  ]) assert.throws(()=>searchUI.validateDisplay(bad));
 });
 
 test('shared query engine handles explicit multi-value any/all', () => {
-  const matched=query.search(papers,taxonomy,'scope:core,foundation code:yes');
+  const matched=query.search(papers,vocabularies,'scope:core,foundation code:yes');
   assert.deepEqual(new Set(matched.map(p=>p.id)),new Set(papers.filter(p=>
     ['core','foundation'].includes(p.scope)&&(p.resources||[]).some(r=>r.kind==='code')).map(p=>p.id)));
-  const d=taxonomy.dimensions.find(d=>d.id==='evaluation'), values=Object.keys(d.values).slice(0,2);
-  assert.deepEqual(new Set(query.search(papers,taxonomy,'dim:evaluation='+values.join('+')).map(p=>p.id)),
+  const d=vocabularies.dimensions.find(d=>d.id==='evaluation'), values=Object.keys(d.values).slice(0,2);
+  assert.deepEqual(new Set(query.search(papers,vocabularies,'dim:evaluation='+values.join('+')).map(p=>p.id)),
     new Set(papers.filter(p=>values.every(v=>p.dimensions?.evaluation?.includes(v))).map(p=>p.id)));
-  assert.deepEqual(query.search(papers,taxonomy,'track:unknown'),[]);
+  assert.deepEqual(query.search(papers,vocabularies,'track:unknown'),[]);
 });
 
 test('association filters bind conditions, training, release and evaluation facts', () => {
@@ -207,7 +211,7 @@ test('association filters bind conditions, training, release and evaluation fact
       {suite:'Other benchmark',comparisons:[{label:'Prior method (large)',reference:{arxiv:referenceArxiv}}]}]
   };
   const fixture=[mixed,split,reference];
-  const run=text=>query.search(fixture,taxonomy,text).map(p=>p.id);
+  const run=text=>query.search(fixture,vocabularies,text).map(p=>p.id);
   for(const text of [
     'condition_signal:depth condition_role:input condition_stage:inference',
     'model_role:renderer condition_signal:depth condition_stage:inference training_access:mixed',
@@ -266,7 +270,7 @@ test('release and world predicates respect subset, model, source and task bounda
   conditioning:[{target:'renderer',signal:'depth',role:'input',stages:['inference']}],
   worlds:[{id:'world1',dynamics:['script'],interaction:['offline']},{id:'world2',dynamics:['learned'],interaction:['closed_loop']}]};
   const fixture=[good,bad,reference];
-  const run=text=>query.search(fixture,taxonomy,text).map(p=>p.id);
+  const run=text=>query.search(fixture,vocabularies,text).map(p=>p.id);
   for (const text of [
     'dataset_purpose:training dataset_release_access:public dataset_release_coverage:partial',
     'dataset_release_access:public dataset_release_purpose:training',
@@ -286,7 +290,9 @@ test('release and world predicates respect subset, model, source and task bounda
   assert.equal(query.datasetRows(good).filter(d=>d.indexed_resource&&d.resource===dataResource.id).length,0);
   assert.equal(query.datasetRows(good).filter(d=>d.id==='corpus').length,1);
   const unknown={...good,resources:good.resources.map(r=>r.id===dataResource.id?{...r,reachability:'unknown'}:r)};
-  assert.deepEqual(query.search([unknown],taxonomy,'dataset_download:public'),[]);
+  assert.deepEqual(query.search([unknown],vocabularies,'dataset_download:public'),[]);
+  const wrongKind={...good,resources:good.resources.map(r=>r.id===dataResource.id?{...r,kind:'code'}:r)};
+  assert.deepEqual(query.search([wrongKind],vocabularies,'dataset_download:public'),[]);
 });
 
 test('known work IDs require comparison reference identity, with explicit label lookup', () => {
@@ -294,7 +300,7 @@ test('known work IDs require comparison reference identity, with explicit label 
   const nameOnly={...papers[1],id:'name-only',evaluations:[{comparisons:[{label:'SolarRenderer'}]}]};
   const referenced={...papers[2],id:'referenced',evaluations:[{comparisons:[{label:'SolarRenderer (base)',reference:{arxiv:target.publications[0].arxiv}}]}]};
   const fixture=[target,nameOnly,referenced];
-  const run=text=>query.search(fixture,taxonomy,text).map(p=>p.id);
+  const run=text=>query.search(fixture,vocabularies,text).map(p=>p.id);
   assert.deepEqual(run('comparison:solarrenderer'),['referenced']);
   assert.deepEqual(run('comparison:2610.28630'),['referenced']);
   assert.deepEqual(run('comparison:label:SolarRenderer'),['name-only']);
@@ -312,8 +318,8 @@ test('Public data combined with structured dataset filters shares one dataset ac
   ]};
   const fixture=[split,combined];
   const command='public_data:yes dataset_purpose:training';
-  for(const entity of ['papers','datasets']) assert.deepEqual(query.search(fixture,taxonomy,command,{entity}).map(p=>p.id),[combined.id]);
-  assert.equal(query.search(fixture,taxonomy,'public_data:yes').length,2);
+  for(const entity of ['papers','datasets']) assert.deepEqual(query.search(fixture,vocabularies,command,{entity}).map(p=>p.id),[combined.id]);
+  assert.equal(query.search(fixture,vocabularies,'public_data:yes').length,2);
 });
 
 test('training filters use the access of the actual referenced subset', () => {
@@ -323,17 +329,19 @@ test('training filters use the access of the actual referenced subset', () => {
       {subset:'Training subset',purpose:['training'],released:true,access:'public'}
     ]}
   ],training:{stages:[{id:'adapt',model:'renderer',methods:['distillation'],data:[{dataset:'private',subset:'Training subset'}]}]}};
-  assert.deepEqual(query.search([paper],taxonomy,'training_method:distillation dataset_access:private'),[]);
-  assert.deepEqual(query.search([paper],taxonomy,'training_method:distillation dataset_access:public').map(p=>p.id),[paper.id]);
-  assert.deepEqual(query.search([paper],taxonomy,'training_method:distillation dataset_access:public',{entity:'datasets'}).map(p=>p.id),[paper.id]);
+  assert.deepEqual(query.search([paper],vocabularies,'training_method:distillation dataset_access:private'),[]);
+  assert.deepEqual(query.search([paper],vocabularies,'training_method:distillation dataset_access:public').map(p=>p.id),[paper.id]);
+  assert.deepEqual(query.search([paper],vocabularies,'training_method:distillation dataset_access:public',{entity:'datasets'}).map(p=>p.id),[paper.id]);
+  const unrelated={...paper,datasets:[...paper.datasets,{id:'other',name:'Public evaluation data',access:'public'}]};
+  assert.deepEqual(query.search([unrelated],vocabularies,'training_method:distillation public_data:yes'),[]);
 });
 
 test('Explicit newest overrides curated node order without changing members', () => {
   const node=query.nodeEntries(curation).find(n=>new Set(n.all_members.map(m=>m.paper)).size>1);
   const order=[...new Set(node.all_members.map(m=>m.paper))];
   const explicit=`node:${node.id} sort:newest`;
-  assert.deepEqual(query.search(papers,taxonomy,explicit,{curation}).map(p=>p.id),query.sortPapers(papers.filter(p=>order.includes(p.id)),'newest').map(p=>p.id));
-  assert.deepEqual(query.search(papers,taxonomy,`node:${node.id}`,{curation}).map(p=>p.id),order);
+  assert.deepEqual(query.search(papers,vocabularies,explicit,{curation}).map(p=>p.id),query.sortPapers(papers.filter(p=>order.includes(p.id)),'newest').map(p=>p.id));
+  assert.deepEqual(query.search(papers,vocabularies,`node:${node.id}`,{curation}).map(p=>p.id),order);
 });
 
 
@@ -341,8 +349,8 @@ test('component download may use compatible directly referenced resource, with d
   const base=papers[0];
   const paper={...base,resources:[{id:'repo',kind:'code',role:'official',reachability:'reachable',checked:'2026-12-19'}],
     components:[{id:'inference',kind:'inference',resource:'repo',release:{released:true,access:'public'}}]};
-  assert.equal(query.search([paper],taxonomy,'component_kind:inference component_download:public').length,1);
-  assert.equal(query.search([{...paper,resources:[{...paper.resources[0],kind:'project'}]}],taxonomy,'component_kind:inference component_download:public').length,0);
+  assert.equal(query.search([paper],vocabularies,'component_kind:inference component_download:public').length,1);
+  assert.equal(query.search([{...paper,resources:[{...paper.resources[0],kind:'project'}]}],vocabularies,'component_kind:inference component_download:public').length,0);
 });
 
 test('publication priority and namespaced identifiers are shared across queries and citations', () => {
@@ -358,7 +366,7 @@ test('publication priority and namespaced identifiers are shared across queries 
   ]};
   const doiOnly = {...papers[2],id:'fixture-doi',publications:[{type:'report',doi:'10.1234/ONLY'}]};
   const fixture = [source,target,doiOnly];
-  const run = text=>query.search(fixture,taxonomy,text).map(p=>p.id);
+  const run = text=>query.search(fixture,vocabularies,text).map(p=>p.id);
   for (const command of ['2601.99999v1','https://arxiv.org/pdf/2601.99999v3.pdf','doi:10.1234/FORMAL',
     'https://doi.org/10.1234/Formal','openreview:AbCd_99','https://openreview.net/forum?id=AbCd_99','AbCd_99','id:fixture-target']) {
     assert.deepEqual(run(command),[target.id],command);
@@ -369,7 +377,7 @@ test('publication priority and namespaced identifiers are shared across queries 
   assert.deepEqual(run('evaluation_suite:Different comparison:doi:10.1234/formal'),[]);
   assert.deepEqual(run('evaluation_suite:Example comparison:label:Ablated'),[]);
   assert.deepEqual(run('arxiv:2601.99999 doi:10.1234/only'),[]);
-  const preferred = query.bibtex(target);
+  const preferred = queryExports.bibtex(target);
   assert.match(preferred, /@inproceedings\{/);
   assert.match(preferred, /booktitle = \{ExampleConf\}/);
   assert.match(preferred, /year = \{2027\}/);
@@ -379,24 +387,24 @@ test('publication priority and namespaced identifiers are shared across queries 
   assert.match(preferred, /doi = \{10\.1234\/formal\}/);
   assert.doesNotMatch(preferred, /eprint/);
   const changed = {...target,publications:[...target.publications].reverse()};
-  const preprint = query.bibtex(changed);
+  const preprint = queryExports.bibtex(changed);
   assert.match(preprint,/year = \{2026\}/);
   assert.match(preprint,/eprint = \{2601\.99999\}/);
   assert.doesNotMatch(preprint,/10\.1234\/formal/);
   assert.equal(changed.published,target.published);
   const partial = {...target,publications:[{type:'conference',venue:'ExampleConf'},target.publications[1]]};
-  assert.doesNotMatch(query.bibtex(partial),/year =|eprint =|doi =/);
-  assert.match(query.csv([target],taxonomy),/preferred_publication/);
+  assert.doesNotMatch(queryExports.bibtex(partial),/year =|eprint =|doi =/);
+  assert.match(queryExports.csv([target],vocabularies),/preferred_publication/);
 });
 
 test('quoted and punctuation-bearing exact identifiers roundtrip without losing case', () => {
   const fixture = [{...papers[0],id:'punctuation-fixture',publications:[{type:'conference',doi:"10.1234/owner's-work",openreview:'AbCd'}]}];
   const identifiers = ['openreview:"AbCd"', 'doi:"10.1234/owner\'s-work"', "https://doi.org/10.1234/owner's-work"];
   for (const text of identifiers) {
-    assert.deepEqual(query.search(fixture,taxonomy,text).map(p=>p.id),['punctuation-fixture']);
+    assert.deepEqual(query.search(fixture,vocabularies,text).map(p=>p.id),['punctuation-fixture']);
   }
-  const link = query.fromParams(new URLSearchParams({doi:"10.1234/owner's-work",openreview:'AbCd'}),taxonomy,fixture);
-  assert.deepEqual(query.search(fixture,taxonomy,link).map(p=>p.id),['punctuation-fixture']);
+  const link = searchUI.fromParams(new URLSearchParams({doi:"10.1234/owner's-work",openreview:'AbCd'}),vocabularies,fixture);
+  assert.deepEqual(query.search(fixture,vocabularies,link).map(p=>p.id),['punctuation-fixture']);
 });
 
 test('publication-derived links and optional extra resources retain distinct semantics', () => {
@@ -409,38 +417,38 @@ test('publication-derived links and optional extra resources retain distinct sem
     {id:'hf-paper',kind:'hf_paper',url:'https://huggingface.co/papers/2601.99999'},
     {id:'demo',kind:'demo',url:'https://example.org/demo'}
   ], datasets:[]};
-  const links = query.cardResources(work);
+  const links = queryExports.cardResources(work);
   assert.equal(query.identity.primaryUrl(work),'https://example.org/project');
   assert.deepEqual(links.map(r=>r.kind),['paper','project','hf_paper','demo']);
   assert.equal(links.filter(r=>r.url==='https://example.org/project').length,1);
-  assert.match(query.bibtex(work),/url = \{https:\/\/example.org\/project\}/);
-  assert.doesNotMatch(query.bibtex(work),/doi =|eprint =/);
-  assert.deepEqual(query.search([work],taxonomy,'doi:10.1234/work-alias').map(p=>p.id),[work.id]);
-  assert.deepEqual(query.search([work],taxonomy,'code:yes'),[]);
-  assert.deepEqual(query.search([work],taxonomy,'data:yes'),[]);
-  assert.deepEqual(query.search([work],taxonomy,'weights:yes'),[]);
+  assert.match(queryExports.bibtex(work),/url = \{https:\/\/example.org\/project\}/);
+  assert.doesNotMatch(queryExports.bibtex(work),/doi =|eprint =/);
+  assert.deepEqual(query.search([work],vocabularies,'doi:10.1234/work-alias').map(p=>p.id),[work.id]);
+  assert.deepEqual(query.search([work],vocabularies,'code:yes'),[]);
+  assert.deepEqual(query.search([work],vocabularies,'data:yes'),[]);
+  assert.deepEqual(query.search([work],vocabularies,'weights:yes'),[]);
   const noExtras = {...work,id:'paper-only',publications:[work.publications[1]]};
   delete noExtras.resources;
-  assert.deepEqual(query.cardResources(noExtras),[{kind:'paper',url:'https://arxiv.org/abs/2601.99999'}]);
+  assert.deepEqual(queryExports.cardResources(noExtras),[{kind:'paper',url:'https://arxiv.org/abs/2601.99999'}]);
   assert.equal(query.datasetRows(noExtras).length,0);
-  assert.deepEqual(query.search([noExtras],taxonomy,'code:no').map(p=>p.id),[noExtras.id]);
-  assert.doesNotMatch(query.csv([noExtras],taxonomy).split('\r\n')[0],/\btype\b/);
+  assert.deepEqual(query.search([noExtras],vocabularies,'code:no').map(p=>p.id),[noExtras.id]);
+  assert.doesNotMatch(queryExports.csv([noExtras],vocabularies).split('\r\n')[0],/\btype\b/);
 });
 
 test('dataset release coverage does not establish access to the dataset', () => {
-  const partial = query.search(papers,taxonomy,'dataset_coverage:partial');
+  const partial = query.search(papers,vocabularies,'dataset_coverage:partial');
   assert.deepEqual(new Set(partial.map(p=>p.id)),new Set(['davinci-tool','3dscenebench']));
-  assert.deepEqual(query.search(papers,taxonomy,'dataset_coverage:partial dataset_access:public'),[]);
-  assert.deepEqual(query.search(papers,taxonomy,'dataset_coverage:partial dataset_access:unknown'),[]);
+  assert.deepEqual(query.search(papers,vocabularies,'dataset_coverage:partial dataset_access:public'),[]);
+  assert.deepEqual(query.search(papers,vocabularies,'dataset_coverage:partial dataset_access:unknown'),[]);
   assert.ok(partial.every(p=>p.datasets.filter(d=>d.coverage==='partial').every(d=>d.access===undefined)));
   assert.equal(parse('dataset_access:partial').errors.length,1);
   const report = {...papers[0],id:'bare-report',publications:[{type:'report'}]};
   delete report.resources;
-  assert.deepEqual(query.cardResources(report),[{kind:'source',url:report.verification.source}]);
-  assert.ok(query.bibtex(report).includes('url ='));
+  assert.deepEqual(queryExports.cardResources(report),[{kind:'source',url:report.verification.source}]);
+  assert.ok(queryExports.bibtex(report).includes('url ='));
 });
 
-test('delivery distinguishes absent and uncertain facts and follows taxonomy parents', () => {
+test('delivery distinguishes absent and uncertain facts and follows vocabulary parents', () => {
   const base = papers[0];
   const streaming={...base,id:'streaming-delivery',models:[{id:'renderer',role:'renderer',delivery:['streaming_decoding']}]};
   const unknown={...base,id:'unknown-delivery',model_overview:{delivery:['unknown']},models:[]};
@@ -448,7 +456,7 @@ test('delivery distinguishes absent and uncertain facts and follows taxonomy par
   delete missing.model_overview;
   delete streaming.model_overview;
   const fixture=[streaming,unknown,missing];
-  const search=command=>query.search(fixture,taxonomy,command).map(p=>p.id);
+  const search=command=>query.search(fixture,vocabularies,command).map(p=>p.id);
   assert.deepEqual(search('delivery:streaming'),[streaming.id]);
   assert.deepEqual(search('delivery:streaming_decoding'),[streaming.id]);
   assert.deepEqual(search('delivery:world_expansion'),[]);
@@ -464,18 +472,18 @@ test('attributed statements are not used as technical evidence by filters or CSV
     evidence:{source:'https://example.org/pull/1#issuecomment-2',location:'Comment 2',checked:'2026-12-19'}
   }]};
   for(const command of ['code:yes','public_data:yes','dataset_release_access:public dataset_release_purpose:training','component_release:released']) {
-    assert.deepEqual(query.search([paper],taxonomy,command),[],command);
+    assert.deepEqual(query.search([paper],vocabularies,command),[],command);
   }
-  assert.deepEqual(query.search([paper],taxonomy,'author_term:"Uncorroborated claim"').map(p=>p.id),[paper.id]);
-  assert.match(query.csv([paper],taxonomy),/author_statements/);
+  assert.deepEqual(query.search([paper],vocabularies,'author_term:"Uncorroborated claim"').map(p=>p.id),[paper.id]);
+  assert.match(queryExports.csv([paper],vocabularies),/author_statements/);
 });
 
 test('query CLI retains full catalog coverage when reading an exported subset', () => {
   const {curated_at,module_coverage} = load('papers.json');
   const subset={curated_at,module_coverage,catalog_count:papers.length,papers:[papers[0]]};
-  const cli = path.join(__dirname,'../scripts/query.cjs');
-  const run = source => spawnSync(process.execPath,[cli,'--stdin','--ids'],{
-    input:JSON.stringify({catalog:source,vocabularies:taxonomy}),encoding:'utf8'
+  const cli = path.join(__dirname,'../site/query.cjs');
+  const run = source => spawnSync(process.execPath,[cli],{
+    input:JSON.stringify({data:{catalog:source,vocabularies},text:'',entity:'papers',ids:true,format:'json'}),encoding:'utf8'
   });
   const result=run(subset);
   assert.equal(result.status,0,result.stderr);
@@ -496,9 +504,9 @@ test('community sorting makes its fallback explicit when metrics are absent', ()
   assert.match(query.sortNotice([base],[base],'stars'),/counts are unavailable.*Date order/);
   assert.match(query.sortNotice([base,counted],[base],'stars'),/matching papers.*Date order/);
   assert.equal(query.sortNotice([base,counted],[counted],'stars'),'');
-  const cli = path.join(__dirname,'../scripts/query.cjs');
-  const result=spawnSync(process.execPath,[cli,'--stdin','--ids','sort:upvotes'],{
-    input:JSON.stringify({catalog:{papers:[base]},vocabularies:taxonomy}),encoding:'utf8'
+  const cli = path.join(__dirname,'../site/query.cjs');
+  const result=spawnSync(process.execPath,[cli],{
+    input:JSON.stringify({data:{catalog:{papers:[base]},vocabularies},text:'sort:upvotes',entity:'papers',ids:true,format:'json'}),encoding:'utf8'
   });
   assert.equal(result.status,0,result.stderr);
   assert.match(result.stderr,/Hugging Face upvote counts are unavailable.*Date order/);
@@ -508,15 +516,15 @@ test('community sorting makes its fallback explicit when metrics are absent', ()
 test('Discovery ignores curation unless an exact node constraint is supplied', () => {
   const uncategorized=papers.find(p=>!curation.reverse[p.id]);
   assert.ok(uncategorized);
-  const ids=(text,options={})=>query.search(papers,taxonomy,text,options).map(p=>p.id);
+  const ids=(text,options={})=>query.search(papers,vocabularies,text,options).map(p=>p.id);
   assert.deepEqual(ids('scope:core',{curation}),ids('scope:core',{curation:{tabs:[]}}));
   assert.ok(ids('id:'+uncategorized.id,{curation}).includes(uncategorized.id));
   assert.deepEqual(ids('node:unknown-node',{curation}),[]);
   const node=query.nodeEntries(curation).find(n=>n.id==='worldrender-main-training-data');
-  const state=query.parse('node:'+node.id,taxonomy,papers,curation).state;
-  const selected=query.search(papers,taxonomy,'node:'+node.id,{curation,entity:'datasets'});
+  const state=query.parse('node:'+node.id,vocabularies,papers,curation).state;
+  const selected=query.search(papers,vocabularies,'node:'+node.id,{curation,entity:'datasets'});
   assert.deepEqual(selected.map(p=>p.id),['worldrender']);
-  assert.deepEqual(query.entityObjects(selected,taxonomy,state,{curation,entity:'datasets'}).map(o=>[o.paper,o.id]),
+  assert.deepEqual(query.entityObjects(selected,vocabularies,state,{curation,entity:'datasets'}).map(o=>[o.paper,o.id]),
     [['worldrender','dataset-worldrender-main-training-dataset']]);
 });
 test('Object constraints distinguish sibling objects and paper-only references', () => {
@@ -525,9 +533,9 @@ test('Object constraints distinguish sibling objects and paper-only references',
     {id:'understanding',members:[{paper:p.id,dataset:'d2'}],all_members:[{paper:p.id,dataset:'d2'}]},
     {id:'paper-link',members:[{paper:p.id}],all_members:[{paper:p.id}]}]}],cross_direction:{datasets:[]}};
   const results=text=>{
-    const parsed=query.parse(text,taxonomy,[p],fixture), opts={curation:fixture,entity:'datasets'};
-    const rows=query.filterPapers([p],taxonomy,parsed,opts);
-    return query.entityObjects(rows,taxonomy,parsed.state,opts).map(o=>o.id);
+    const parsed=query.parse(text,vocabularies,[p],fixture), opts={curation:fixture,entity:'datasets'};
+    const rows=query.filterPapers([p],vocabularies,parsed,opts);
+    return query.entityObjects(rows,vocabularies,parsed.state,opts).map(o=>o.id);
   };
   assert.deepEqual(results('node:generation'),['d1']);
   assert.deepEqual(results('node:understanding'),['d2']);
@@ -544,15 +552,28 @@ test('multiple explicitly numbered components and same-world association', () =>
   const bad={...common,id:'different-systems',worlds:[{...common.worlds[0],model:'other'}],
     components:[common.components[0],{...common.components[1],model:'other'}]};
   const inputs=[common,bad];
-  assert.deepEqual(query.search(inputs,taxonomy,'world_dynamics:script world_interaction:closed_loop model_role:renderer').map(p=>p.id),[common.id]);
-  assert.deepEqual(query.search(inputs,taxonomy,'model_role:renderer component_kind:inference component_release:released component2_kind:finetuning component2_release:not_released').map(p=>p.id),[common.id]);
-  assert.equal(query.parse('component_kind:inference component_kind:finetuning',taxonomy,inputs).errors.length,1);
+  assert.deepEqual(query.search(inputs,vocabularies,'world_dynamics:script world_interaction:closed_loop model_role:renderer').map(p=>p.id),[common.id]);
+  assert.deepEqual(query.search(inputs,vocabularies,'model_role:renderer component_kind:inference component_release:released component2_kind:finetuning component2_release:not_released').map(p=>p.id),[common.id]);
+  assert.equal(query.parse('component_kind:inference component_kind:finetuning',vocabularies,inputs).errors.length,1);
+  const sibling={...common,worlds:[...common.worlds,{id:'other-world',model:'other',dynamics:['script'],interaction:['closed_loop']}],
+    models:[{...common.models[0],role:'renderer'},{...common.models[1],role:'renderer'}]};
+  const state=query.parse('world_dynamics:script model_role:renderer component_kind:inference',vocabularies,[sibling]).state;
+  const models=query.matchingModels(sibling,state,vocabularies);
+  assert.deepEqual(models.map(m=>m.id),['renderer']);
+  assert.deepEqual(query.matchingWorlds(sibling,state,new Set(models.map(m=>m.id))).map(w=>w.id),['world']);
+  const withCode={...common,worlds:[...common.worlds,{id:'second_world',model:'other',dynamics:['learned']}],
+    code_usage:[{id:'wrong_code',world:'second_world',role:'proxy',stages:['inference']}]};
+  const codeQuery='code_usage:proxy code_stage:inference';
+  assert.deepEqual(query.search([withCode],vocabularies,'world_dynamics:script '+codeQuery),[]);
+  assert.deepEqual(query.search([withCode],vocabularies,'model_role:renderer '+codeQuery),[]);
+  const linked={...withCode,code_usage:[{...withCode.code_usage[0],world:'world'}]};
+  assert.deepEqual(query.search([linked],vocabularies,'world_dynamics:script model_role:renderer '+codeQuery).map(p=>p.id),[linked.id]);
 });
 test('CLI reports actual dataset objects and data links separately', () => {
   const base={...papers[0],id:'dataset-fixture',datasets:[{id:'one',name:'One'}],resources:[]};
   const link={...papers[1],id:'link-fixture',datasets:[],resources:[{id:'link',kind:'data',url:'https://example.org/data'}]};
-  const cli = path.join(__dirname,'../scripts/query.cjs');
-  const result=spawnSync(process.execPath,[cli,'--stdin','--entity','datasets','--ids'],{input:JSON.stringify({catalog:{papers:[base,link]},vocabularies:taxonomy}),encoding:'utf8'});
+  const cli = path.join(__dirname,'../site/query.cjs');
+  const result=spawnSync(process.execPath,[cli],{input:JSON.stringify({data:{catalog:{papers:[base,link]},vocabularies},text:'',entity:'datasets',ids:true,format:'json'}),encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);
   const response=JSON.parse(result.stdout);
   assert.equal(response.count,1);
@@ -563,41 +584,66 @@ test('CLI reports actual dataset objects and data links separately', () => {
 });
 
 test('URL filters preserve repeated and unsupported conditions for actionable errors', () => {
-  const text=query.fromParams(new URLSearchParams('q=scope:core&scope=foundation&track=generation&entity=papers'),taxonomy,papers,curation);
+  const text=searchUI.fromParams(new URLSearchParams('q=scope:core&scope=foundation&track=generation&entity=papers'),vocabularies,papers,curation);
   const parsed=parse(text);
   assert.equal(parsed.errors.length,2);
   assert.equal(parsed.invalidTokens.length,2);
-  assert.deepEqual(query.filterPapers(papers,taxonomy,parsed,{curation}),[]);
+  assert.deepEqual(query.filterPapers(papers,vocabularies,parsed,{curation}),[]);
 });
 test('Scoped objects bind sibling data filters even while browsing papers', () => {
   const p={...papers[0],id:'fixture',datasets:[{id:'private_data',name:'Private',access:'private'},{id:'public_data',name:'Public',access:'public'}]};
   const cur={tabs:[{id:'datasets',nodes:[{id:'private-node',title:'Private',members:[{paper:p.id,dataset:'private_data'}],all_members:[{paper:p.id,dataset:'private_data'}]}]}]};
-  assert.deepEqual(query.search([p],taxonomy,'node:private-node dataset_access:public',{curation:cur}),[]);
-  assert.deepEqual(query.search([p],taxonomy,'node:private-node dataset_access:private',{curation:cur}).map(p=>p.id),[p.id]);
-  assert.deepEqual(query.search([p],taxonomy,'object:fixture/dataset/private_data',{entity:'datasets'}).map(p=>p.id),[p.id]);
-  assert.deepEqual(query.search([{...p,datasets:[]}],taxonomy,'dataset_access:missing dataset_name:DoesNotExist'),[]);
+  assert.deepEqual(query.search([p],vocabularies,'node:private-node dataset_access:public',{curation:cur}),[]);
+  assert.deepEqual(query.search([p],vocabularies,'node:private-node public_data:yes',{curation:cur}),[]);
+  assert.deepEqual(query.search([p],vocabularies,'object:fixture/dataset/private_data public_data:yes'),[]);
+  assert.deepEqual(query.search([p],vocabularies,'node:private-node dataset_access:private',{curation:cur}).map(p=>p.id),[p.id]);
+  assert.deepEqual(query.search([p],vocabularies,'object:fixture/dataset/private_data',{entity:'datasets'}).map(p=>p.id),[p.id]);
+  assert.deepEqual(query.search([{...p,datasets:[]}],vocabularies,'dataset_access:missing dataset_name:DoesNotExist'),[]);
 });
 test('Explicit cross-paper protocol and dataset references preserve exact entities across CLI', () => {
   const owner={...papers[0],id:'objects-owner',benchmarks:[{id:'protocol_one',name:'One'},{id:'protocol_two',name:'Two'}],datasets:[{id:'corpus_one',name:'One',access:'public'},{id:'corpus_two',name:'Two',access:'private'}],evaluations:[]};
-  const evaluator={...papers[1],id:'evaluator',benchmarks:[],datasets:[],evaluations:[{suite:'Test suite',
-    protocol:{paper:owner.id,benchmark:'protocol_one'},dataset_refs:[{paper:owner.id,dataset:'corpus_one'}]}]};
+  const evidence={source:'https://example.org/paper',location:'Table 1',checked:'2026-12-21'};
+  const evaluation={suite:'Test suite',protocol:{paper:owner.id,benchmark:'protocol_one'},datasets:['local_public','local_private'],
+    dataset_refs:[{paper:owner.id,dataset:'corpus_one'},{paper:owner.id,dataset:'corpus_two'}],evidence};
+  const evaluator={...papers[1],id:'evaluator',benchmarks:[],datasets:[
+    {id:'local_public',name:'Local public',access:'public'},{id:'local_private',name:'Local private',access:'private'}
+  ],evaluations:[evaluation]};
   const fixture=[owner,evaluator], text='evaluation_suite:"Test suite" evaluation_data:public';
-  const parsed=query.parse(text,taxonomy,fixture);
-  for(const [entity,id] of [['benchmarks','protocol_one'],['datasets','corpus_one']]) {
+  const parsed=query.parse(text,vocabularies,fixture);
+  for(const [entity,ids] of [['benchmarks',['protocol_one']],['datasets',['corpus_one','local_public']]]) {
     const opts={entity,papers:fixture};
-    const matching=query.filterPapers(fixture,taxonomy,parsed,opts);
-    assert.deepEqual(matching.map(p=>p.id),[owner.id]);
-    assert.deepEqual(query.entityObjects(matching,taxonomy,parsed.state,opts).map(o=>o.id),[id]);
-    const cli=spawnSync(process.execPath,[path.join(__dirname,'../scripts/query.cjs'),'--stdin','--entity',entity,'--ids',text],{
-      input:JSON.stringify({catalog:{papers:fixture},vocabularies:taxonomy}),encoding:'utf8'});
+    const selection=query.select(fixture,vocabularies,parsed,opts);
+    assert.deepEqual(selection.objects.map(o=>o.id).sort(),ids);
+    for(const object of selection.objects) assert.deepEqual(object.evaluations,[{paper:evaluator.id,evaluation}]);
+    assert.match(queryExports.objectCsv(selection.objects),/""location"":""Table 1""/);
+    const cli=spawnSync(process.execPath,[path.join(__dirname,'../site/query.cjs')],{
+      input:JSON.stringify({data:{catalog:{papers:fixture},vocabularies},text,entity,ids:false,format:'json'}),encoding:'utf8'});
     assert.equal(cli.status,0,cli.stderr);
-    assert.deepEqual(JSON.parse(cli.stdout).objects.map(o=>o.id),[id]);
+    assert.deepEqual(JSON.parse(cli.stdout).objects,selection.objects);
   }
+  const subset=query.select([owner],vocabularies,parsed,{entity:'datasets',papers:fixture});
+  assert.deepEqual(subset.objects.map(o=>o.id),['corpus_one']);
+  assert.deepEqual(query.search(fixture,vocabularies,text+' object:objects-owner/dataset/corpus_two'),[]);
+  assert.deepEqual(query.search(fixture,vocabularies,text+' object:objects-owner/dataset/corpus_one').map(p=>p.id),[owner.id]);
 });
 
 test('Search presets retain exact entity, node scope and display independently',()=>{
-  const config={query:'node:worldrender-main-training-data',entity:'datasets',layout:'table',sort:'curation',mode:'discovery',display:query.presets.reading};
-  assert.deepEqual(query.validateSearchPreset(config,taxonomy,papers,curation),config);
+  const config={query:'node:worldrender-main-training-data',entity:'datasets',layout:'table',sort:'curation',mode:'discovery',display:searchUI.presets.reading};
+  assert.deepEqual(searchUI.validateSearchPreset(config,vocabularies,papers,curation),config);
   for(const bad of [{...config,query:'node:unknown'},{...config,entity:'unknown'},{...config,mode:'taxonomy',tab:'unknown'}])
-    assert.throws(()=>query.validateSearchPreset(bad,taxonomy,papers,curation));
+    assert.throws(()=>searchUI.validateSearchPreset(bad,vocabularies,papers,curation));
+});
+
+
+test('evaluation role separates an explicitly proposed protocol from data use', () => {
+  const base=papers[0];
+  const shared={...base,datasets:[{id:'public-corpus',name:'Corpus',access:'public'}]};
+  const proposed={...shared,id:'fixture-proposed',evaluations:[{suite:'Example',role:'proposed',datasets:['public-corpus']}]};
+  const used={...shared,id:'fixture-used',evaluations:[{suite:'Example',role:'used',datasets:['public-corpus']}]};
+  const fixture=[proposed,used];
+  const search=text=>query.search(fixture,vocabularies,text).map(p=>p.id);
+  assert.deepEqual(search('evaluation_role:proposed'),[proposed.id]);
+  assert.deepEqual(search('evaluation_data:public'),[used.id]);
+  assert.deepEqual(search('evaluation_role:proposed evaluation_data:public'),[]);
+  assert.deepEqual(search('evaluation_role:used evaluation_data:public'),[used.id]);
 });

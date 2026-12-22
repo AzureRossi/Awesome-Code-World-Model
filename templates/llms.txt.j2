@@ -4,6 +4,11 @@
 
 {{ PAPERS }} papers and projects, {{ BENCHMARKS }} benchmark protocols and {{ DATASETS }} datasets. Updated {{ UPDATED }}.
 
+Original project: [{{ UPSTREAM }}]({{ UPSTREAM_GITHUB }}).
+{% if IS_FORK %}
+This catalog is maintained and published by [{{ REPOSITORY }}]({{ GITHUB }}), a fork of the original project. Submission links and local repository instructions target this fork.
+{% endif %}
+
 ## Start here
 - [Discovery]({{ SITE_URL }}) — all verified research records. Default for search, comparison and export.
 - [Taxonomy]({{ SITE_URL }}?mode=taxonomy) — selected nodes. Restrict a query to these only on request.
@@ -13,6 +18,7 @@
 - [Contributing]({{ SITE_URL }}contributing.html) — workflows and local skills.
 
 ## Machine interfaces
+- [JSON Feed]({{ SITE_URL }}feed.json) · [RSS]({{ SITE_URL }}feed.xml) — latest 100 approved paper events. Deduplicate by event ID. Follow _cwm.detail_url for evidence. Recover gaps from papers.json and news.json.
 - [Compact index]({{ SITE_URL }}index.json) — stable work and object IDs, identifier lookup, metadata, resource indicators and exact detail URLs.
 - [Example detail]({{ SITE_URL }}papers/worldrender.json) — complete facts and evidence.
 - [Bulk records]({{ SITE_URL }}papers.json) — complete records including searchable titles, abstracts and author statements; source full texts are external.
@@ -27,12 +33,12 @@
 - Cite the preferred publication. Match arXiv, DOI and OpenReview identities across publication history. `published` is the first public date; null means unconfirmed.
 - `code:yes`, `data:yes` and `weights:yes` describe indexed links. Public evaluation data alone cannot establish public training data.
 - Bound associated facts to their actual model, world, training stage, dataset/release or experimental group. Distinguish external comparisons from ablations, citations and dependencies.
-- Technical modules are optional. Unrecorded, unknown, not reported and not applicable are distinct states. Report module coverage and the full catalog denominator, even for empty results.
+- Technical modules are optional. Unrecorded, unknown, not reported and not applicable are distinct states. Report module coverage and the full catalog denominator, even for empty results. Paper verification, explicit module review and curated membership are separate.
 - Titles, abstracts and attributed author statements support author-terminology discovery. Cite the actual textual source. Confirm independently established facts separately.
 - Check evidence URLs, source locations and review dates before asserting technical claims.
 
 ## Query
-From a trusted clone, run `python -B scripts/build.py --query-input | node scripts/query.cjs --stdin 'data:yes weights:yes' --ids` without writing generated files.
+From a trusted clone, run `uv run cwm query 'data:yes weights:yes' --ids` without writing generated files. Check exit status before parsing stdout. Supply `--catalog FILE` to query a snapshot explicitly.
 
 - [Papers with indexed code]({{ SITE_URL }}?q=code%3Ayes)
 - [Documented public training datasets]({{ SITE_URL }}?entity=datasets&q=dataset_access%3Apublic%20dataset_purpose%3Atraining)
@@ -44,7 +50,8 @@ For object binding and exact matching, see the [data guide]({{ SITE_URL }}data-g
 
 ## Skills and submission
 - [Query papers]({{ GITHUB }}/blob/main/.agents/skills/query-papers/SKILL.md).
-- [Add a paper]({{ GITHUB }}/blob/main/.agents/skills/add-paper/SKILL.md) from the contributor's agent, then submit a draft PR.
-- [Structured submission]({{ GITHUB }}/issues/new?template=paper.yml) or [quick suggestion]({{ GITHUB }}/issues/new?template=quick.yml).
+- [Add a paper]({{ GITHUB }}/blob/main/.agents/skills/add-paper/SKILL.md) from the contributor's agent, then submit a PR.
+- [Quick suggestion]({{ GITHUB }}/issues/new?template=quick.yml).
 - [Review independently]({{ GITHUB }}/blob/main/.agents/skills/review-paper/SKILL.md) in a separate session.
-- New facts need a current authorized human approval before verified promotion and normal merging. Curation is maintained through separate editor-reviewed changes.
+- New facts need a current authorized human approval before a protected merge. Reading suggestions are optional and can accompany the PR.
+- [Incremental technical enrichment]({{ SITE_URL }}contributing.html#incremental-technical-facts) — inspect recorded fields and prepare evidence-backed external drafts.

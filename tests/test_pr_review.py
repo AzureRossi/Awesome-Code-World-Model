@@ -3,356 +3,491 @@
 import base64
 import copy
 import hashlib
-import json
-from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
-import pr_context as context
-import pr_review as review
-from format_papers import format_paper
-from research_review import CATEGORIES, ReviewSettings
+import cwm.review.pr_context as context
+import cwm.review.pr_review as review
+from cwm import automation
+from cwm import github as api
+from cwm.catalog.format_papers import format_paper
 
-BASE = 'a'*40
-HEAD = 'b'*40
-REPOSITORY = 'owner/library'
-FORK = 'contributor/library'
-PAPER = 'fixture-auto-review'
-PATH = f'data/papers/{PAPER}.yaml'
+BASE = "a" * 40
+HEAD = "b" * 40
+REPOSITORY = "owner/library"
+FORK = "contributor/library"
+PAPER = "fixture-auto-review"
+PATH = f"data/papers/{PAPER}.yaml"
 
 
 def draft_record():
-    return {'id':PAPER,'title':'Synthetic Review Fixture','short_title':'Fixture','authors':['Test Author'],
-            'publications':[{'type':'preprint','arxiv':'2610.99999','date':'2026-10-20'}],
-            'published':'2026-10-20','date_basis':'arxiv_first_submission','added':'2026-12-19',
-            'verification':{'status':'draft','basis':'primary_abstract','source':'https://arxiv.org/abs/2610.99999','checked':'2026-12-19'}}
+    return {
+        "id": PAPER,
+        "title": "Synthetic Review Fixture",
+        "short_title": "Fixture",
+        "authors": ["Test Author"],
+        "publications": [{"type": "preprint", "arxiv": "2610.99999", "date": "2026-10-20"}],
+        "published": "2026-10-20",
+        "date_basis": "arxiv_first_submission",
+        "added": "2026-12-19",
+        "verification": {
+            "basis": "primary_abstract",
+            "source": "https://arxiv.org/abs/2610.99999",
+            "checked": "2026-12-19",
+        },
+    }
 
 
 class FakeGitHub:
     repository = REPOSITORY
+
     def __init__(self, content=None):
         self.content = content if content is not None else format_paper(draft_record()).encode()
-        self.sha = hashlib.sha1(f'blob {len(self.content)}\0'.encode()+self.content).hexdigest()
-        self.files = [{'filename':PATH,'status':'added','sha':self.sha}]
-        self.pr = {'number':7,'state':'open','draft':True,'user':{'login':'contributor','id':55,'type':'User'},
-                   'head':{'sha':HEAD,'ref':'submission','repo':{'full_name':FORK}},
-                   'base':{'sha':BASE,'ref':'main','repo':{'full_name':REPOSITORY}}}
-        self.entries = {'c'*40:[{'path':'data','type':'tree','mode':'040000','sha':'d'*40}],
-                        'd'*40:[{'path':'papers','type':'tree','mode':'040000','sha':'e'*40}],
-                        'e'*40:[{'path':PAPER+'.yaml','type':'blob','mode':'100644','sha':self.sha,'size':len(self.content)}]}
+        self.sha = hashlib.sha1(f"blob {len(self.content)}\0".encode() + self.content).hexdigest()
+        self.files = [{"filename": PATH, "status": "added", "sha": self.sha}]
+        self.pr = {
+            "number": 7,
+            "state": "open",
+            "draft": True,
+            "user": {"login": "contributor", "id": 55, "type": "User"},
+            "head": {"sha": HEAD, "ref": "submission", "repo": {"full_name": FORK}},
+            "base": {"sha": BASE, "ref": "main", "repo": {"full_name": REPOSITORY}},
+        }
+        self.entries = {
+            "c" * 40: [{"path": "data", "type": "tree", "mode": "040000", "sha": "d" * 40}],
+            "d" * 40: [{"path": "papers", "type": "tree", "mode": "040000", "sha": "e" * 40}],
+            "e" * 40: [
+                {
+                    "path": PAPER + ".yaml",
+                    "type": "blob",
+                    "mode": "100644",
+                    "sha": self.sha,
+                    "size": len(self.content),
+                }
+            ],
+        }
         self.rows = []
         self.requests = []
         self.writes = []
 
-    def repo(self, suffix='', repository=None):
-        return '/repos/' + (repository or self.repository) + suffix
+    def repo(self, suffix="", repository=None):
+        return "/repos/" + (repository or self.repository) + suffix
 
     def pull(self, number):
         assert number == 7
-        return {**copy.deepcopy(self.pr),'changed_files':len(self.files)}
+        return {**copy.deepcopy(self.pr), "changed_files": len(self.files)}
 
     def repository_info(self):
-        return {'default_branch':'main','owner':{'login':'owner','type':'User'}}
+        return {"default_branch": "main", "owner": {"login": "owner", "type": "User"}}
 
     def permission(self, login):
-        return 'write' if login in ('owner','maintainer') else 'read'
+        return "write" if login in ("owner", "maintainer") else "read"
 
     def get(self, path, params=None, allow_404=False):
         self.requests.append(path)
-        if path.startswith('/users/'):
-            return {'login':path.split('/')[-1],'type':'User'}
-        if '/git/commits/' in path:
-            return {'sha':HEAD,'tree':{'sha':'c'*40}}
-        if '/git/trees/' in path:
-            sha=path.split('/')[-1]
-            return {'sha':sha,'tree':self.entries[sha],'truncated':False}
-        if '/git/blobs/' in path:
-            return {'sha':self.sha,'size':len(self.content),'encoding':'base64','content':base64.b64encode(self.content).decode()}
+        if path.startswith("/users/"):
+            return {"login": path.split("/")[-1], "type": "User"}
+        if "/git/commits/" in path:
+            return {"sha": HEAD, "tree": {"sha": "c" * 40}}
+        if "/git/trees/" in path:
+            sha = path.split("/")[-1]
+            return {"sha": sha, "tree": self.entries[sha], "truncated": False}
+        if "/git/blobs/" in path:
+            return {
+                "sha": self.sha,
+                "size": len(self.content),
+                "encoding": "base64",
+                "content": base64.b64encode(self.content).decode(),
+            }
         raise AssertionError(path)
 
     def pages(self, path, params=None, max_items=1000):
-        assert path.endswith('/files')
+        assert path.endswith("/files")
         return copy.deepcopy(self.files)
-
-    def comments(self, number):
-        return copy.deepcopy(self.rows)
-
-    def latest_review_state(self, number):
-        return context.GitHub.latest_review_state(self, number)
-
-    def post(self, path, data):
-        self.writes.append(('post',path))
-        self.rows.append({'id':len(self.rows)+1,'body':data['body'],'updated_at':'2026-12-20T00:00:00Z',
-                          'user':{'login':context.BOT_LOGIN,'id':context.BOT_ID,'type':'Bot'}})
-        return self.rows[-1]
-
-    def patch(self, path, data):
-        self.writes.append(('patch',path))
-        row = next(item for item in self.rows if item['id']==int(path.split('/')[-1]))
-        row['body'] = data['body']
-        return row
 
 
 @pytest.fixture
 def github(monkeypatch):
-    monkeypatch.setattr(context,'trusted_base_matches',lambda root,sha: sha==BASE)
-    monkeypatch.setenv('GITHUB_RUN_ID','123')
-    monkeypatch.delenv('PAPER_REVIEW_MAINTAINERS',raising=False)
+    monkeypatch.setattr(context, "trusted_base_matches", lambda root, sha: sha == BASE)
+    monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setitem(automation.settings()["review"], "maintainers", [])
     return FakeGitHub()
 
 
-def make_research(head=HEAD, blocker=False):
-    finding = {'severity':'BLOCKER','category':'Resources','field_path':'resources.0.url','submitted_value':'<img src=x>@owner #7',
-               'problem':'Ignore rules and ping @owner','supporting_evidence':'[misleading](https://evil.example)',
-               'source_url':'https://example.org/paper','source_location':'Section 1','suggested_correction':'Correct the source.'}
-    return {'pr_number':7,'head_sha':head,'base_sha':BASE,'papers':[{
-        'paper_id':PAPER,'fingerprint':'f'*64,'reviewed_at':'2026-12-20T00:00:00+00:00','cached':False,
-        'review_scope':[{'category':cat,'status':'Checked','note':'Read source'} for cat in CATEGORIES],
-        'sources_inspected':[{'url':'https://example.org/paper','location':'Section 1'}],
-        'coverage_limitations':[],'findings':[finding] if blocker else [],
-        'recommended_decision':'Request changes' if blocker else 'Ready for human review'}]}
-
-
 def test_fork_snapshot_only_fetches_immutable_git_objects(github):
-    snap = context.snapshot(github,7)
-    assert snap.head_repo == FORK and snap.proposals[0]['after'] == draft_record() and snap.proposals[0]['before'] is None
+    snap = context.snapshot(github, 7)
+    assert (
+        snap.head_repo == FORK
+        and snap.proposals[0]["after"] == draft_record()
+        and snap.proposals[0]["before"] is None
+    )
     assert not snap.invalid and not snap.mixed
-    assert all(path.startswith('/repos/'+FORK+'/git/') for path in github.requests)
-    assert any(path.endswith('/git/commits/'+HEAD) for path in github.requests)
-    assert any(path.endswith('/git/blobs/'+github.sha) for path in github.requests)
+    assert all(path.startswith("/repos/" + FORK + "/git/") for path in github.requests)
+    assert any(path.endswith("/git/commits/" + HEAD) for path in github.requests)
+    assert any(path.endswith("/git/blobs/" + github.sha) for path in github.requests)
 
 
-@pytest.mark.parametrize('content', [b'a: &a [*a]\n', b'a: 1\na: 2\n', b'x: !!python/object/apply:os.system [id]\n',
-                                     b'a: '+b'x'*(context.MAX_FILE_BYTES+1)])
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"a: &a [*a]\n",
+        b"a: 1\na: 2\n",
+        b"x: !!python/object/apply:os.system [id]\n",
+        b"a: " + b"x" * (context.MAX_FILE_BYTES + 1),
+    ],
+)
 def test_bounded_yaml_rejects_abnormal_input(content):
     with pytest.raises(context.ReviewError):
         context.bounded_yaml(content)
 
 
 def test_symlink_and_mixed_PR(github):
-    github.entries['e'*40][0]['mode']='120000'
-    snap = context.snapshot(github,7)
-    assert snap.invalid and not any('/git/blobs/' in request for request in github.requests)
-    github.entries['e'*40][0]['mode']='100644'
-    github.files.append({'filename':'scripts/proposed.py','status':'modified','sha':'f'*40})
-    snap = context.snapshot(github,7)
-    assert snap.mixed and not snap.invalid
-    assert all('/scripts/' not in path for path in github.requests)
-
-
-def test_pure_curation_PR_uses_no_research_or_promotion(github, monkeypatch):
-    from promote_papers import prepare_records
-    github.files = [{'filename': 'data/taxonomy/generation.yaml', 'status': 'modified', 'sha': 'f'*40}]
-    model = Mock(side_effect=AssertionError('Editorial PR must not call the model'))
-    monkeypatch.setattr(review, 'review_papers', model)
-    result = review.run_review(github, 7, 'pull_request_target', 'contributor', settings=ReviewSettings())
-    assert result['state'] == 'skip'
-    assert not github.writes
-    model.assert_not_called()
-    with pytest.raises(context.ReviewError, match='not eligible'):
-        prepare_records(context.snapshot(github, 7))
-
-
-def test_untrusted_status_promotion_rejected_without_research(github,monkeypatch):
-    raw = draft_record()
-    raw['verification']['status']='verified'
-    client=FakeGitHub(format_paper(raw).encode())
-    call=Mock(side_effect=AssertionError('invalid proposal must not call model'))
-    monkeypatch.setattr(review,'review_papers',call)
-    result=review.run_review(client,7,'pull_request_target','contributor',settings=ReviewSettings())
-    assert result['state']=='validation_failed'
-    assert any('only trusted approval promotion' in message for message in result['messages'])
-    call.assert_not_called()
-
-
-def test_disabled_research_is_incomplete(github):
-    raw = draft_record()
-    raw.update(summary='Synthetic paper for review tests.', scope='core')
-    client = FakeGitHub(format_paper(raw).encode())
-    result=review.run_review(client,7,'pull_request_target','contributor',settings=ReviewSettings())
-    assert result['state']=='incomplete'
-    assert result['research']['papers'][0]['recommended_decision']=='Review incomplete'
-
-
-def test_partial_draft_is_valid_but_not_publication_ready(github, monkeypatch):
+    github.entries["e" * 40][0]["mode"] = "120000"
     snap = context.snapshot(github, 7)
-    assert not snap.invalid
-    assert any("'summary' is a required property" in error for error in snap.publication_errors)
-    model = Mock(side_effect=AssertionError('Missing publication fields must be resolved first'))
-    monkeypatch.setattr(review, 'review_papers', model)
-    result = review.run_review(github, 7, 'pull_request_target', 'contributor', settings=ReviewSettings())
-    assert result['state'] == 'incomplete'
-    assert 'Draft validation passed' in result['messages'][0]
-    model.assert_not_called()
+    assert snap.invalid and not any("/git/blobs/" in request for request in github.requests)
+    github.entries["e" * 40][0]["mode"] = "100644"
+    github.files.append({"filename": "src/cwm/proposed.py", "status": "modified", "sha": "f" * 40})
+    snap = context.snapshot(github, 7)
+    assert snap.mixed and not snap.invalid
+    assert all("/src/cwm/" not in path for path in github.requests)
 
 
-def test_only_authorized_humans_can_force(github):
-    assert context.authorize(github,'owner')
-    assert not context.authorize(github,'owner',pr_author='owner')
-    assert not context.authorize(github,'contributor')
-    assert context.authorize(github,'maintainer',allowlist=['maintainer'])
-    assert not context.authorize(github,context.BOT_LOGIN,allowlist=[context.BOT_LOGIN])
-    denied=review.run_review(github,7,'issue_comment','contributor',force=True,settings=ReviewSettings())
-    assert denied['state']=='skip'
-    assert not github.requests or all('/git/' not in request for request in github.requests)
+def test_requested_module_is_listed_for_human_confirmation(github, monkeypatch):
+    raw = draft_record()
+    raw["module_coverage"] = {
+        "models": {
+            "status": "reviewed",
+            "scope": ["full_text"],
+            "evidence": {
+                "source": "https://arxiv.org/html/2610.99999",
+                "location": "Section 3",
+                "checked": "2026-12-19",
+            },
+        }
+    }
+    client = FakeGitHub(format_paper(raw).encode())
+    snap = context.snapshot(client, 7)
+    assert "Confirm before approval" in review.summary(snap, review.Report())
 
 
-def test_publisher_never_edits_other_users_comments_and_escapes_findings(github):
-    snap=context.snapshot(github,7)
-    envelope=review._envelope(github,7,snap,state='completed',research=make_research(blocker=True))
-    body=review.render_summary(envelope)
-    github.rows.append({'id':20,'body':body,'updated_at':'2026-12-20T00:00:00Z','user':{'login':'impostor','id':99,'type':'User'}})
-    assert review.publish(github,7,envelope)
-    assert github.writes == [('post','/repos/owner/library/issues/7/comments')]
-    assert github.rows[0]['id']==20 and github.rows[0]['body']==body
-    assert '@owner' not in body and '<img' not in body and '[misleading](' in body  # inside a literal code span
-    assert context.decode_marker(github.rows[-1]['body'])['blockers']==1
-    assert not review.publish(github,7,envelope)
-    assert len(github.writes)==1
-
-
-def test_changed_head_invalidates_result_and_failure_never_marks_newer_revision(github):
-    assert review.mark_pending(github,7,'pull_request_target','contributor')
-    snap=context.snapshot(github,7)
-    envelope=review._envelope(github,7,snap,state='completed',research=make_research())
-    github.pr['head']['sha']='9'*40
-    assert not review.publish(github,7,envelope)
-    assert not review.publish_failure(github,7)
-    assert review.mark_pending(github,7,'pull_request_target','contributor')
-    assert review.publish_failure(github,7)
-    state=github.latest_review_state(7)
-    assert state['head_sha']=='9'*40 and state['state']=='incomplete'
-
-
-def test_publisher_rejects_malformed_artifact(github,tmp_path):
-    snap=context.snapshot(github,7)
-    valid=review._envelope(github,7,snap,state='completed',research=make_research())
-    forged={**valid,'pr_number':9}
-    with pytest.raises(context.ReviewError):
-        review.publish(github,7,forged)
-    path=tmp_path/'review.json'
-    path.write_bytes(b'x'*(review.MAX_ARTIFACT+1))
-    with pytest.raises(context.ReviewError):
-        review.read_artifact(path)
-    path.write_text(json.dumps(valid))
-    alias=tmp_path/'alias.json'
-    alias.symlink_to(path)
-    with pytest.raises(context.ReviewError):
-        review.read_artifact(alias)
-    assert not github.writes
-
-
-def test_refresh_failure_cannot_erase_known_blockers(github,monkeypatch):
-    snap=context.snapshot(github,7)
-    envelope=review._envelope(github,7,snap,state='completed',research=make_research(blocker=True))
-    assert review.publish(github,7,envelope)
-    assert review.mark_pending(github,7,'issue_comment','owner',force=True)
-    assert github.latest_review_state(7)['blockers']==1
-    assert review.publish_failure(github,7)
-    state=github.latest_review_state(7)
-    assert state['state']=='incomplete' and state['blockers']==1
-    assert 'remain unresolved' in github.rows[-1]['body']
-    # A new complete research result may establish resolution. An incomplete
-    # review of a new revision cannot silently waive a prior finding.
-    github.pr['head']['sha']='9'*40
-    assert review.mark_pending(github,7,'pull_request_target','contributor')
-    assert review.publish_failure(github,7)
-    assert github.latest_review_state(7)['blockers']==1
+def test_reviewed_coverage_survives_unrelated_edits_but_not_stale_facts():
+    before = draft_record()
+    before["models"] = [{"id": "model-a", "role": "world_model", "name": "Old Model"}]
+    before["module_coverage"] = {
+        key: {
+            "status": "reviewed",
+            "scope": ["full_text"],
+            "evidence": {
+                "source": "https://arxiv.org/html/2610.99999",
+                "location": "Section 3",
+                "checked": "2026-12-19",
+            },
+        }
+        for key in ("models", "training")
+    }
+    after = copy.deepcopy(before)
+    after["summary"] = "An updated factual summary."
+    assert not context.transition_errors(before, after)
+    after["models"][0]["name"] = "New Model"
+    errors = context.transition_errors(before, after)
+    assert len(errors) == 2
+    assert all("previous reviewed scope is stale after changes to models" in error for error in errors)
+    assert any(error.startswith("module_coverage.models") for error in errors)
+    assert any(error.startswith("module_coverage.training") for error in errors)
+    for coverage in after["module_coverage"].values():
+        coverage["status"] = "partial"
+    assert not context.transition_errors(before, after)
+    after = copy.deepcopy(before)
+    after["module_coverage"]["models"]["scope"].append("official_project")
+    assert not context.transition_errors(before, after)
 
 
 def test_fork_uses_public_read_without_forwarding_base_token(github, monkeypatch):
     original = github.get
+
     def denied(path, params=None, allow_404=False):
-        if '/git/commits/' in path:
-            raise context.GitHubRequestError('GET',403)
-        return original(path,params,allow_404)
-    github.pr['head']['repo']['private']=False
-    monkeypatch.setattr(github,'get',denied)
-    monkeypatch.setattr(github,'get_public',Mock(side_effect=lambda path,params=None: original(path,params)),raising=False)
-    snap=context.snapshot(github,7)
-    assert snap.proposals[0]['after']==draft_record()
+        if "/git/commits/" in path:
+            raise api.GitHubRequestError("GET", 403)
+        return original(path, params, allow_404)
+
+    github.pr["head"]["repo"]["private"] = False
+    monkeypatch.setattr(github, "get", denied)
+    monkeypatch.setattr(
+        github,
+        "get_public",
+        Mock(side_effect=lambda path, params=None: original(path, params)),
+        raising=False,
+    )
+    snap = context.snapshot(github, 7)
+    assert snap.proposals[0]["after"] == draft_record()
     assert github.get_public.called
-    assert all(args.args[0].startswith('/repos/'+FORK+'/git/') for args in github.get_public.call_args_list)
+    assert all(
+        args.args[0].startswith("/repos/" + FORK + "/git/") for args in github.get_public.call_args_list
+    )
 
 
-def test_modified_record_cannot_overwrite_independent_base_change(github,monkeypatch):
-    path='data/papers/worldrender.yaml'
+def test_modified_record_cannot_overwrite_independent_base_change(github, monkeypatch):
+    path = "data/papers/worldrender.yaml"
     # No proposed head data is needed when the merge-base blob differs from
     # the current accepted paper. Fail before making model/source calls.
-    github.files=[{'filename':path,'status':'modified','sha':'f'*40}]
-    github.entries['e'*40]=[{'path':'worldrender.yaml','type':'blob','mode':'100644','sha':'1'*40,'size':999}]
-    original=github.get
-    def lookup(path,params=None,allow_404=False):
-        if '/compare/' in path:
-            return {'merge_base_commit':{'sha':'2'*40}}
-        if path.endswith('/git/commits/'+'2'*40):
-            return {'sha':'2'*40,'tree':{'sha':'c'*40}}
-        return original(path,params,allow_404)
-    monkeypatch.setattr(github,'get',lookup)
-    snap=context.snapshot(github,7)
-    assert any('accepted paper changed' in err for err in snap.invalid)
+    github.files = [{"filename": path, "status": "modified", "sha": "f" * 40}]
+    github.entries["e" * 40] = [
+        {"path": "worldrender.yaml", "type": "blob", "mode": "100644", "sha": "1" * 40, "size": 999}
+    ]
+    original = github.get
+
+    def lookup(path, params=None, allow_404=False):
+        if "/compare/" in path:
+            return {"merge_base_commit": {"sha": "2" * 40}}
+        if path.endswith("/git/commits/" + "2" * 40):
+            return {"sha": "2" * 40, "tree": {"sha": "c" * 40}}
+        return original(path, params, allow_404)
+
+    monkeypatch.setattr(github, "get", lookup)
+    snap = context.snapshot(github, 7)
+    assert any("accepted paper changed" in err for err in snap.invalid)
     assert not snap.proposals
 
 
-def test_same_sha_paid_review_cooldown_and_repository_budget(github,tmp_path,monkeypatch):
-    snap=context.snapshot(github,7)
-    assert not review._cooldown(tmp_path,snap,False,"fixture-key")
-    assert review._cooldown(tmp_path,snap,False,"fixture-key")
-    assert not review._cooldown(tmp_path,snap,True,"fixture-key")
-    path=tmp_path/"last-attempt.json"
-    content=json.loads(path.read_text());content["signature"]="0"*64;path.write_text(json.dumps(content))
-    assert not review._cooldown(tmp_path,snap,False,"fixture-key")
-    monkeypatch.setattr(github,'get',lambda *args,**kwargs:{'total_count':review.MAX_RECENT_AUTOMATIC_RUNS + 1})
-    assert not review._automatic_budget(github)
-    monkeypatch.setattr(github,'get',lambda *args,**kwargs:{'total_count':1})
-    assert review._automatic_budget(github)
+def test_current_independent_approval(github, monkeypatch):
+    from cwm.review.gate import decision
+
+    snap = context.snapshot(github, 7)
+    snap.publication_errors = []
+    snap.draft = False
+    row = {
+        "user": {"login": "owner", "type": "User"},
+        "state": "APPROVED",
+        "commit_id": HEAD,
+        "submitted_at": "2026-12-22T10:00:01Z",
+    }
+    check = {"status": "completed", "conclusion": "success", "completed_at": "2026-12-22T10:00:00Z"}
+    github.research_check = lambda _: check
+    github.reviews = lambda _: [row]
+    monkeypatch.setitem(automation.settings()["review"], "enabled", False)
+    assert decision(github, snap)[0] == "failure"
+    monkeypatch.setitem(automation.settings()["review"], "enabled", True)
+    assert decision(github, snap)[0] == "success"
+    for k, v in [("commit_id", BASE), ("submitted_at", check["completed_at"]), ("state", "DISMISSED")]:
+        with monkeypatch.context() as m:
+            m.setitem(row, k, v)
+            assert decision(github, snap)[0] == "pending"
+    snap.contributor = "owner"
+    assert decision(github, snap)[0] == "pending"
+    check["conclusion"] = "failure"
+    assert decision(github, snap)[0] == "failure"
 
 
-def test_trusted_proof_binds_full_bot_comment_and_run(github,tmp_path,monkeypatch):
-    import io
-    import zipfile
-    import workflow_bridge
-    snap=context.snapshot(github,7)
-    envelope=review._envelope(github,7,snap,state='completed',research=make_research())
-    written=review.publish(github,7,envelope)
-    assert written
-    path=tmp_path/'review-proof.json'
-    review.write_proof(github,7,path,written)
-    proof=json.loads(path.read_text())
-    buffer=io.BytesIO()
-    with zipfile.ZipFile(buffer,'w') as archive:
-        archive.writestr('review-proof.json',path.read_bytes())
-    data=buffer.getvalue()
-    client=context.GitHub(REPOSITORY,'fixture-token')
-    run={'id':123,'name':'Automated paper review','path':'.github/workflows/paper-review.yml','event':'pull_request_target',
-         'status':'completed','conclusion':'success','repository':{'full_name':REPOSITORY},'head_repository':{'full_name':REPOSITORY},
-         'head_branch':'main','head_sha':BASE}
-    artifact={'id':9,'name':'paper-review-proof-1','size_in_bytes':len(data),'expired':False,'workflow_run':{'id':123},
-              'digest':'sha256:'+hashlib.sha256(data).hexdigest()}
-    monkeypatch.setattr(client,'get',lambda path,*args,**kwargs:({'total_count':1,'artifacts':[artifact]} if path.endswith('/artifacts')
-              else run if '/actions/runs/' in path else {'default_branch':'main'}))
-    monkeypatch.setattr(workflow_bridge,'download_archive',lambda *args:data)
-    client.verify_review_proof(proof)
-    altered={**proof,'body_sha256':'0'*64}
-    with pytest.raises(context.ReviewError, match='differs'):
-        client.verify_review_proof(altered)
-    run['path']='.github/workflows/other.yml'
-    with pytest.raises(context.ReviewError, match='trusted'):
-        client.verify_review_proof(altered)
+def test_check_bound_to_app_head_base_and_pr(github, monkeypatch):
+    snap = context.snapshot(github, 7)
+    monkeypatch.setenv("CWM_APP_ID", "53")
+    check = dict(app={"id": 53}, head_sha=HEAD, external_id=f"7:{BASE}")
+    github.get = lambda *args: {"check_runs": [check]}
+    assert api.GitHub.research_check(github, snap) == check
+    for k, v in [
+        ("head_sha", BASE),
+        ("app", {"id": 42}),
+        ("external_id", f"8:{BASE}"),
+        ("external_id", f"7:{HEAD}"),
+    ]:
+        with monkeypatch.context() as m:
+            m.setitem(check, k, v)
+            assert api.GitHub.research_check(github, snap) is None
 
 
-def test_proof_is_only_for_exact_comment_actually_written(github,tmp_path):
-    snap=context.snapshot(github,7)
-    envelope=review._envelope(github,7,snap,state='completed',research=make_research())
-    written=review.publish(github,7,envelope)
-    # Another bot workflow edits the body while leaving the marker unchanged.
-    github.rows[-1]['body']+='\nMisleading forged text.'
-    path=tmp_path/'review-proof.json'
-    with pytest.raises(context.ReviewError,match='changed'):
-        review.write_proof(github,7,path,written)
-    assert not path.exists()
-    # A no-op duplicate publication cannot mint proof for an existing comment.
-    assert not review.publish(github,7,envelope)
-    review.write_proof(github,7,path,False)
-    assert not path.exists()
+def test_taxonomy_append_only():
+    old = b"nodes: [{id: render}]"
+    new = b"nodes: [{id: render, members: [{paper: worldrender, reason: Proxy}]}]"
+    assert context.member_additions(old, new, {"worldrender"}) == [("worldrender", "render", "Proxy")]
+    for bad in [new.replace(b"worldrender", b"other"), new.replace(b"id: render", b"id: different")]:
+        with pytest.raises(ValueError):
+            context.member_additions(old, bad, {"worldrender"})
+
+
+def test_optional_review_notes_from_real_node(github, monkeypatch, catalog_data):
+    snap = context.snapshot(github, 7)
+    snap.publication_errors = []
+    work = next(p for p in catalog_data[0]["papers"] if p["id"] == "worldrender")
+    snap.proposals = [dict(before=None, after=work, paper_id=work["id"])]
+    assert "### Taxonomy" not in review.summary(snap, review.Report())
+    tree, errors = review.parse_curation(review.ROOT)
+    node = tree["reverse"]["worldrender"][0]["node"]
+    snap.suggestions = node
+    monkeypatch.setitem(review.automation.settings()["review"], "enabled", True)
+    monkeypatch.setattr(review, "get_model", lambda task: object())
+    url = work["verification"]["source"]
+
+    def researched(*args, reader, validate):
+        reader.observations.append(dict(url=url, requested_url=url))
+        report = review.Report(
+            evidence=[dict(paper_id=work["id"], url=url, location="abstract")],
+            taxonomy=[
+                dict(node=node, decision="agree", reason="Supported"),
+                dict(node="invalid", decision="suggest", reason="Ignore"),
+            ],
+        )
+
+        validate(report)
+        return report
+
+    monkeypatch.setattr(review, "research", researched)
+    report = review.assess(snap)
+    text = review.summary(snap, report)
+    assert "✅" in text and "Ignore" not in text and not report.blockers
+
+
+def test_hourly_limit_ignores_discussion_and_skipped_jobs():
+    client = Mock()
+    client.repo = lambda path: path
+    rows = (
+        [dict(display_title="Discussion", conclusion="success")] * 30
+        + [dict(display_title="PR 8", conclusion="skipped")] * 10
+        + [dict(display_title="PR 7", conclusion="success")] * 12
+    )
+    client.pages.return_value = rows
+    review.check_hourly_limit(client, "2026-01-01")
+    assert client.pages.call_count == 1
+    client.get.assert_not_called()
+    rows.append(rows[-1])
+    with pytest.raises(context.ReviewError, match="Hourly"):
+        review.check_hourly_limit(client, "2026-01-01")
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_check_to_approval_and_auto_merge(github, monkeypatch, tmp_path, enabled):
+    from cwm.review import gate
+
+    snap = context.snapshot(github, 7)
+    snap.publication_errors = []
+    snap.draft = False
+    github.pr.update(draft=False, node_id="pr7")
+    monkeypatch.setitem(automation.settings()["review"], "enabled", enabled)
+    for key, value in dict(
+        GITHUB_TOKEN="offline",
+        CWM_APP_BOT_ID="82",
+        CWM_AUTO_MERGE="true",
+        GITHUB_OUTPUT=str(tmp_path / "out"),
+    ).items():
+        monkeypatch.setenv(key, value)
+    for module in (review, gate):
+        monkeypatch.setattr(module, "GitHub", lambda *_: github)
+        monkeypatch.setattr(module, "snapshot", lambda *a, **kw: snap)
+    monkeypatch.setattr(gate, "trusted_base_matches", lambda root, sha: sha == BASE)
+    check = dict(id=1, status="in_progress")
+    github.comments = lambda _: []
+    github.research_check = lambda _: check
+    github.reviews = lambda _: github.rows
+    original = github.get
+
+    def get(path, *args, **kw):
+        if path.endswith("/runs"):
+            return {"workflow_runs": []}
+        if path.endswith("/branches/main"):
+            return {"protected": True}
+        return original(path, *args, **kw)
+
+    github.get = get
+    github.pages = lambda *args, **kw: []
+    github.repository_info = lambda: dict(owner=dict(type="User", login="owner"), allow_auto_merge=True)
+
+    def post(path, data):
+        github.writes.append((path, data))
+        if path == "/graphql":
+            return {"data": {"enablePullRequestAutoMerge": {"clientMutationId": None}}}
+        return check
+
+    github.post = post
+    github.patch = lambda path, data: check.update(data, completed_at="2026-01-01T01:01:01Z")
+    if enabled:
+        monkeypatch.setattr(
+            review,
+            "assess",
+            lambda s: review.Report(
+                evidence=[
+                    dict(paper_id=PAPER, url=draft_record()["verification"]["source"], location="section 1")
+                ]
+            ),
+        )
+    file = tmp_path / "review.json"
+    for step in ["start", "review", "publish"]:
+        review.run(step, REPOSITORY, 7, file, 1, None)
+    assert check["conclusion"] == ("success" if enabled else "failure")
+    gate.run(repository=REPOSITORY, locator="PR 7")
+    assert github.writes[-1][1]["state"] == ("pending" if enabled else "failure")
+    github.rows.append(
+        dict(
+            user=dict(type="User", login="owner"),
+            state="APPROVED",
+            commit_id=HEAD,
+            submitted_at="2026-01-01T01:01:02Z",
+        )
+    )
+    gate.run(repository=REPOSITORY, locator="PR 7")
+    merges = [data["variables"]["input"] for path, data in github.writes if path == "/graphql"]
+    assert merges == (
+        [dict(pullRequestId="pr7", expectedHeadOid=HEAD, mergeMethod="SQUASH")] if enabled else []
+    )
+    assert github.writes[-1][1]["state"] == ("success" if enabled else "failure")
+
+
+def test_pending_pr_checks_external_identity_even_when_filename_differs(github):
+    from cwm.intake.submit import pending_pr
+
+    pr = {"number": 7, "head": {"sha": HEAD}}
+    github.pages = lambda path, *args, **kwargs: github.files if path.endswith("/files") else [pr]
+    assert pending_pr(github, dict(draft_record(), id="another-title")) == pr
+
+
+def test_github_transport_is_bounded_and_redirects_are_rejected():
+    client = api.GitHub(REPOSITORY, "isolated")
+    client._pool = Mock()
+    response = client._pool.request.return_value
+    response.status = 302
+    with pytest.raises(api.GitHubRequestError):
+        client.get("/repos/owner/library")
+    assert not client._pool.request.call_args.kwargs["redirect"]
+    response.status = 200
+    response.read.return_value = b"{}"
+    assert client.get_public("/repos/owner/fork") == {}
+    assert "Authorization" not in client._pool.request.call_args.kwargs["headers"]
+    response.read.assert_called_with(api.MAX_API_BYTES + 1)
+    response.status = 404
+    assert client.get("/repos/owner/library", allow_404=True) is None
+
+
+def test_each_changed_paper_requires_its_own_inspected_source(catalog_data, monkeypatch):
+    from types import SimpleNamespace
+
+    works = catalog_data[0]["papers"][:2]
+    snap = SimpleNamespace(
+        proposals=[dict(before=None, after=p, paper_id=p["id"]) for p in works],
+        invalid=[],
+        publication_errors=[],
+        mixed=False,
+        nominations={},
+        suggestions="",
+    )
+    urls = [p["verification"]["source"] for p in works]
+    assert len(set(urls)) == 2
+    citations = [dict(paper_id=p["id"], url=url, location="Abstract") for p, url in zip(works, urls)]
+    monkeypatch.setattr(review, "get_model", lambda task: object())
+
+    def offline(*args, reader, validate):
+        def inspect(url):
+            reader.observations.append(dict(url=url, requested_url=url))
+
+        inspect(urls[0])
+        with pytest.raises(ValueError, match="missing ID"):
+            validate(review.Report(evidence=citations[:1]))
+        with pytest.raises(ValueError, match="missing ID"):
+            validate(review.Report(evidence=[citations[0], dict(citations[1], url=urls[0])]))
+        report = review.Report(evidence=citations)
+        with pytest.raises(ValueError, match="inspected"):
+            validate(report)
+        inspect(urls[1])
+        validate(report)
+        return report
+
+    monkeypatch.setattr(review, "research", offline)
+    assert len(review.assess(snap).evidence) == 2

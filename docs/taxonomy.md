@@ -57,4 +57,4 @@ Each curation node has a permanent ID, readable title, research question, bounda
 
 Preserve node IDs when moving or renaming a node. Add a node when a real reading need has emerged and its selection and exclusions can be explained from evidence. Keep representative reading order and reasons inside the relevant node. An editor may choose to leave well-verified papers outside the tree. A selected work's facts remain in its paper record, where they may be queried independently.
 
-Propose changes to the curation files in a separate review. Authors can suggest placement and identify relevant evidence. Editors approve membership and reasons. Follow the [contribution guide](../CONTRIBUTING.md) for approval, extensions and development checks.
+Paper PRs may append the proposed work or its exact object to existing nodes. Review tree changes and reordering separately. Authors can suggest placement and identify relevant evidence. Editors approve membership and reasons. Follow the [contribution guide](../CONTRIBUTING.md) for approval, extensions and development checks.

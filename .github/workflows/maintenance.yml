@@ -1,0 +1,132 @@
+name: Catalog maintenance
+on:
+  schedule:
+    - cron: '37 5 * * *'
+    - cron: '23 14 * * 6'
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        default: status
+        options: [daily, weekly, status, retry, reconcile]
+      call:
+        type: number
+        description: Outstanding call ID to charge at the reserved ceiling before retry
+        default: 0
+      checkpoint:
+        description: Prior trusted maintenance run ID for recovery, or initialize for first use
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-maintenance
+  cancel-in-progress: false
+jobs:
+  maintain:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CWM_MAINTENANCE == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      TASK: ${{ inputs.task || (github.event.schedule == '23 14 * * 6' && 'weekly' || 'daily') }}
+    steps:
+      - run: echo "CWM_RUNTIME=$RUNNER_TEMP/maintenance" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+        with:
+          profile: ${{ (env.TASK == 'weekly' || (env.TASK == 'daily' && vars.CWM_PAID == 'true')) && 'agent' || 'core' }}
+      - name: Find prior checkpoint from this workflow on main
+        id: prior
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKPOINT: ${{ inputs.checkpoint }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "Use a new dispatch for recovery"; exit 1; }
+          if [[ "$CHECKPOINT" = initialize ]]; then
+            test "$TASK" = status
+            exit 0
+          fi
+          api="repos/$GITHUB_REPOSITORY/actions"
+          if [[ -z "$CHECKPOINT" ]]; then
+            runs=$(gh api "$api/workflows/maintenance.yml/runs?branch=main&per_page=100" |
+              jq -r --argjson id "$GITHUB_RUN_ID" '.workflow_runs[] | select(.id < $id and .status=="completed" and .conclusion!="skipped") | .id')
+            for run in $runs; do
+              count=$(gh api "$api/runs/$run/artifacts?name=catalog-state" |
+                jq -er '[.artifacts[] | select(.name=="catalog-state" and .expired==false)] | length')
+              if [[ "$count" == 1 ]]; then
+                CHECKPOINT=$run
+                break
+              fi
+              # Only skip a lost checkpoint when Actions proves no paid step ran.
+              gh api "$api/runs/$run/jobs" | jq -e '
+                [.jobs[].steps[] | select(.name=="Screen and prepare bounded proposals") | .conclusion] == ["skipped"]' ||
+                { echo "::error::Missing state for run $run. Reconcile provider usage before selecting a prior checkpoint."; exit 1; }
+            done
+            test -n "$CHECKPOINT" || { echo "Initialize or specify checkpoint"; exit 1; }
+          fi
+          [[ "$CHECKPOINT" =~ ^[1-9][0-9]*$ ]]
+          gh api "$api/runs/$CHECKPOINT" | jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .path==".github/workflows/maintenance.yml" and .status=="completed" and
+            .head_repository.full_name==$repo and .head_branch=="main" and
+            (.event=="schedule" or .event=="workflow_dispatch")'
+          echo "run=$CHECKPOINT" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.prior.outputs.run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.prior.outputs.run }}
+          name: catalog-state
+          path: ${{ env.CWM_RUNTIME }}
+      - name: Verify or initialize checkpoint
+        id: ready
+        env:
+          CHECKPOINT: ${{ inputs.checkpoint }}
+        run: |
+          if [[ "$CHECKPOINT" = initialize ]]; then
+            cwm internal maintenance initialize
+          fi
+          test -s "$CWM_RUNTIME/maintenance.sqlite3"
+          cwm internal maintenance status --limit 1
+      - name: Collect public sources
+        timeout-minutes: 145
+        if: env.TASK != 'status'
+        env:
+          CALL: ${{ inputs.call }}
+        run: |
+          case "$TASK" in
+            daily) cwm internal maintenance sync ;;
+            weekly) cwm internal maintenance updates ;;
+            retry) cwm internal maintenance retry ;;
+            reconcile) cwm internal maintenance reconcile --call "$CALL" ;;
+          esac
+      - name: Screen and prepare bounded proposals
+        if: vars.CWM_PAID == 'true' && (env.TASK == 'daily' || env.TASK == 'weekly')
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: |
+          if [[ "$TASK" = daily ]]; then cwm internal maintenance screen --paid --limit 500; fi
+          cwm internal maintenance prepare --paid --limit 1
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        if: vars.CWM_SUBMIT == 'true' && (env.TASK == 'daily' || env.TASK == 'weekly')
+        id: app
+        with:
+          app-id: ${{ vars.CWM_APP_ID }}
+          private-key: ${{ secrets.CWM_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Submit at most one ready proposal
+        if: steps.app.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: cwm internal maintenance submit --open-pr "$GITHUB_REPOSITORY" --limit 1
+      - name: Save cursors, outstanding reservations and results even on partial failure
+        if: always() && steps.ready.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-state
+          path: ${{ env.CWM_RUNTIME }}/maintenance.sqlite3
+          if-no-files-found: error
+          retention-days: 30

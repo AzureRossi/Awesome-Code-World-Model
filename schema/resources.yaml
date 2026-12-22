@@ -36,6 +36,12 @@ properties:
     $ref: '#/$defs/text'
     description: Scope, limitations or observations from the resource survey.
 $defs:
+  release_coverage:
+    enum:
+    - full
+    - partial
+    - unknown
+    description: Extent of the named release, independent of rights and current availability.
   release_fields:
     type: object
     properties:
@@ -49,11 +55,7 @@ $defs:
         description: Historical fact. True requires coverage and access; false confirms no release; null means checked
           but undetermined.
       coverage:
-        enum:
-        - full
-        - partial
-        - unknown
-        description: Extent of the named release, independent of rights and current availability.
+        $ref: '#/$defs/release_coverage'
       access:
         $ref: '#/$defs/local_id'
         description: Access rights when released; independent of link reachability.

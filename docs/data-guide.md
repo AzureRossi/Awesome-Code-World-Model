@@ -10,13 +10,21 @@ The collection covers executable world construction, inference of world mechanis
 - Include inverse graphics, system identification and executable verification when reconstructing or explaining worlds is the research objective.
 - Select foundations, surveys, alternative representations, decoders and software execution worlds for relevant technical contrasts or research lineage. Ordinary programming, control-policy generation and general-purpose video or 3D generation require a substantive connection to the research scope.
 
+## Verification scope
+
+Source records retain provenance, basis and inspection date. Approval belongs to the protected PR history. Check the catalog-level `publication` value in the published index or bulk JSON. Local output is a preview.
+
+Curators check primary metadata, abstracts, official project materials and selected full-text sections. Each record documents its verification basis, date and source. Verification does not imply independent reproduction of results. A null first-public date remains unresolved.
+
 ## Data organization
 
 Each work has one source record at `data/papers/<id>.yaml`. The permanent ID also identifies the published record. All verified works appear in Discovery. Editorial selection and ordering belong in the curation files; a work may be present in multiple reading nodes or in none. The [Benchmark Atlas](benchmarks.md), README, website and machine-readable files are generated from these sources. Public updates come from [news.yaml](../data/news.yaml).
 
 The editorial `summary` and the original `abstract` serve different purposes. Preserve the abstract verbatim. Record demonstrated contributions in the optional `contributions` list, which supports more than one primary contribution. Protocol definitions, actual evaluation use and dataset contributions are distinct. Named protocols, datasets, released subsets and model variants have persistent local identities inside their paper record.
 
-Paper YAML files use consistent field order and indentation with the long abstract last. Run `python scripts/format_papers.py --check` for a read-only format check and `--write` to format records. The build derives fields such as `resource_status`, index counts, resource kinds, links, community snapshots, node membership and reverse indexes. Read the schema as the contract for source records and the published detail or bulk record for the build-enriched facts.
+Use YAML 1.2 with unique string keys, no explicit tags, anchors or aliases, and lowercase `true` and `false` for booleans. Quote strings that resemble dates, numbers, nulls or booleans. For example, `012` is the integer 12, `1e3` is a float and `'012'` preserves the identifier. A bare calendar date is read as a date and normalized to ISO text for publication.
+
+Paper YAML files use consistent field order and indentation with the long abstract last. Run `uv run cwm format --check` for a read-only format check and `--write` to format records. The build derives fields such as `resource_status`, index counts, resource kinds, links, community snapshots, node membership and reverse indexes. Read the schema as the contract for source records and the published detail or bulk record for the build-enriched facts.
 
 ## Work identity and publication history
 
@@ -71,9 +79,9 @@ An author may clarify a missing fact in a public issue or PR. A maintainer can p
 | `false` | A confirmed negative for a boolean fact, supported by evidence. |
 | Empty list | An explicitly empty set of applicable facts, where supported by the schema. |
 
-Use only missing states allowed by the schema for the field. Inaccessible material may leave information absent or explicitly unknown after review. Open technical vocabularies permit `other` with the original term, rationale and evidence. Taxonomy aliases resolve domain terminology to canonical terms. Strict parent relationships allow a parent query to include documented descendants (for example distillation includes step distillation).
+Use only missing states allowed by the schema for the field. Inaccessible material may leave information absent or explicitly unknown after review. Open technical vocabularies permit `other` with the original term, rationale and evidence. Vocabulary aliases resolve domain terminology to canonical terms. Strict parent relationships allow a parent query to include documented descendants (for example distillation includes step distillation).
 
-Record-level verification and `module_coverage` are independent. Coverage uses `not_checked`, `partial`, `reviewed` and `not_applicable` with review scope and evidence. Missing coverage is unrecorded. A reviewed module covers its documented scope, which may still contain unknown or unreported values. The public index and bulk catalog report coverage counts, including unrecorded records. Report the reviewed and partially checked counts and the catalog denominator for coverage-limited results, including zero matches. Absence from a query result alone supplies no evidence of a negative technical fact.
+Record-level verification and `module_coverage` are independent. Coverage uses `not_checked`, `partial`, `reviewed` and `not_applicable` with review scope and evidence. Missing coverage is unrecorded. A reviewed module covers its documented scope, which may still contain unknown or unreported values. Independent approval covers the explicitly listed module scopes in the final proposal. Changes to covered source facts or their local dependencies require renewed review. See [module confirmation](../CONTRIBUTING.md#confirm-technical-modules) and the [incremental workflow](../CONTRIBUTING.md#incremental-technical-facts). The public index and bulk catalog report coverage counts, including unrecorded records. Report the reviewed and partially checked counts and the catalog denominator for coverage-limited results, including zero matches. Absence from a query result alone supplies no evidence of a negative technical fact.
 
 ## Associated technical facts
 
@@ -96,6 +104,20 @@ Release facts belong to the specific component, checkpoint or dataset subset. Co
 
 Community sorting uses dated source snapshots. Official code repository roles establish the official star-ranking basis. When official roles are unavailable, a labeled associated-repository basis reflects the largest indexed associated repository count. GitHub stars and Hugging Face upvotes are refreshed independently of the paper YAML. Daily ranks require a verified ranking feed and date before publication. Unknown counts remain absent.
 
+## Paper subscriptions
+
+The website advertises RSS 2.0 (`feed.xml`) and JSON Feed 1.1 (`feed.json`). Both contain the same latest 100 paper events. See `index.json` under `feeds`. Deduplicate by event ID, including events sharing a date. Dates use midnight UTC for day precision. The current paper snapshot may change without a new event.
+
+An approved paper's `added` date places its first entry. The original publication date stays in `_cwm.published`. JSON clients can use `_cwm.paper`, `_cwm.event`, `_cwm.change` and the absolute `_cwm.detail_url`. Recover older additions from `papers.json` and older explicit changes from `news.json`. A first subscription can mark the current IDs as seen.
+
+After an important update is verified, a maintainer can add an `event` mapping to a normal [news entry](../data/news.yaml). Use a unique immutable slug for each occurrence. The news date is the date the change was confirmed. For example:
+
+```yaml
+event: {id: example-training-release, paper: example, type: code_released}
+```
+
+Supported update types are `publication_updated`, `code_released`, `dataset_released`, `weights_released` and `research_updated`. Confirm the referenced paper and release evidence before publishing. General announcements, formatting edits and popularity snapshots generate no events.
+
 ## Data interfaces
 
 Find the published site via the [README](../README.md) or build locally using the [contribution guide](../CONTRIBUTING.md#development-and-tests). The paths below are relative to the website root (or local `dist/`).
@@ -112,22 +134,24 @@ Find the published site via the [README](../README.md) or build locally using th
 | `comparisons.json` | Experimental comparison index, when advertised by `index.json.comparison_index`. |
 | `benchmarks.html` | Human-readable Benchmark Atlas, also available in [Markdown](benchmarks.md). |
 
-The index exposes `identifiers.by_external` (canonical namespaced key to permanent ID), `identifiers.by_id` (permanent ID to external aliases), and `objects.benchmarks` / `objects.datasets` (stable compound keys with detail and static URLs). Explicit evaluation references contribute source-backed `evaluated_by` rows to their referenced object. `benchmark_usage` is a separate lookup by reported suite name. Name matches do not establish protocol identity.
+The index exposes `identifiers.by_external` (canonical namespaced key to permanent ID), `identifiers.by_id` (permanent ID to external aliases), and `objects.benchmarks` / `objects.datasets` (stable compound keys with detail and static URLs). Both local `evaluations.datasets` and exact `evaluations.dataset_refs` and `evaluations.protocol` references contribute deduplicated `evaluated_by` rows (`proposed_by` for explicitly proposed protocols). Rows retain the reported evaluation context, role, bindings and evidence. `benchmark_usage` is a separate lookup by reported suite name. It distinguishes explicit proposals from evaluation contexts. Name matches do not establish protocol identity.
 
 Comparison index entries retain suite, version, task, split, source ID, label and evidence. `by_target`, `by_reference` and `by_suite` map internal IDs, canonical aliases and suite names respectively to comparison entry positions. `target_id` is resolved by exact identity when possible. Unindexed references remain available for future resolution. Ablations do not populate these external-comparison lookup maps. Documented citations and dependencies appear separately under `index.json.relations` when recorded.
 
-For browser and CLI JSON selections, `papers` is the selected subset. `catalog_count` and `module_coverage` retain the complete catalog denominator and module state counts, and `curated_at` records the snapshot date. CLI query results include `searched_count` for queries over exported subsets. Benchmark or dataset selections include `objects`, keyed by paper, type and local ID; `count` reports selected entities and `paper_count` reports their unique works. Linked data resources lacking a recorded dataset object remain separate from the dataset count; the CLI reports these through `linked_resources`, `linked_resource_papers` and the inclusive `matched_paper_count`. Author-term results include `author_matches`, identifying the text and source that matched. JSON and CSV export matching objects; BibTeX exports their distinct works. When community snapshots are unavailable, `sort_notice` reports the date-order fallback. Use a published community-signal snapshot for popularity comparisons.
+For browser and CLI JSON selections, `papers` is the selected subset. `catalog_count` and `module_coverage` retain the complete catalog denominator and module state counts, and `curated_at` records the snapshot date. CLI query results include `searched_count` for queries over exported subsets. Benchmark or dataset selections include `objects`, keyed by paper, type and local ID; `count` reports selected entities and `paper_count` reports their unique works. Linked data resources lacking a recorded dataset object remain separate from the dataset count; the CLI reports these through `linked_resources`, `linked_resource_papers` and the inclusive `matched_paper_count`. Author-term results include `author_matches`, identifying the text and source that matched. Evaluation-bound object selections include the matched evaluating paper ID and full evaluation context, including evidence, in JSON and the CSV `evaluations` column. Dataset access predicates apply to the selected referenced dataset. Paper CSV includes a JSON `record` column with the complete selected record. JSON and CSV export matching objects; BibTeX exports their distinct works. When community snapshots are unavailable, `sort_notice` reports the date-order fallback. Use a published community-signal snapshot for popularity comparisons.
 
 ## Query examples
 
-The browser and [CLI](../scripts/query.cjs) share the query engine. Pure fact queries search all verified works by default, including those outside curation. In a trusted clone with the dependencies installed, query the current catalog without writing build outputs:
+With no source option, `cwm query` validates current YAML. Use `--stdin` for a `cwm query-input` stream, or `--catalog FILE` for a snapshot. Only snapshot mode accepts `--vocabularies` and `--curation`. By default it reads the adjacent vocabulary and embedded curation.
+
+The browser and `cwm query` share the query engine (`query.select` returns matched papers, objects and evaluation members). Export formatting uses a shared module independently of browser presentation. Pure fact queries search all verified works by default, including those outside curation. In a trusted clone with the dependencies installed, query the current catalog without writing build outputs:
 
 ```bash
-python -B scripts/build.py --query-input | node scripts/query.cjs --stdin 'code:yes data:yes' --ids
-python -B scripts/build.py --query-input | node scripts/query.cjs --stdin 'public_data:yes' --format csv
-python -B scripts/build.py --query-input | node scripts/query.cjs --stdin 'id:worldrender' --format bibtex
-python -B scripts/build.py --query-input | node scripts/query.cjs --stdin --entity datasets --node generation-paired-data --ids
-python -B scripts/build.py --query-input | node scripts/query.cjs --stdin --entity datasets 'object:worldrender/dataset/dataset-worldrender-main-training-dataset' --ids
+uv run cwm query 'code:yes data:yes' --ids
+uv run cwm query 'public_data:yes' --format csv
+uv run cwm query 'id:worldrender' --format bibtex
+uv run cwm query --entity datasets --node generation-paired-data --ids
+uv run cwm query --entity datasets 'object:worldrender/dataset/dataset-worldrender-main-training-dataset' --ids
 ```
 
 Search by title, author, date, optional dimensions or author wording (`author_term:"phrase"`). Exact identities accept `id:SLUG`, `arxiv:ID`, `doi:DOI`, `openreview:ID` or standard identifier URLs. Different fields intersect. Duplicate singleton fields are errors; use numbered component groups for independent components. Use the same query text in the browser's search field. Use `node:ID` for an exact curated node scope including descendants or `node_direct:ID` for direct members. The node scope can be removed independently of fact filters. `object:PAPER/dataset/ID` or `object:PAPER/benchmark/ID` selects an exact object, and `cross_direction:datasets` or `cross_direction:benchmarks` selects the derived same-object intersection. The associated-fact examples below are valid predicates; matches depend on recorded technical facts and may be empty in the current catalog.
@@ -136,7 +160,7 @@ Search by title, author, date, optional dimensions or author wording (`author_te
 | --- | --- |
 | `world_dynamics:script world_interaction:closed_loop` | One world with both dynamics and interaction attributes. |
 | `condition_signal:depth condition_role:input condition_stage:inference condition_required:yes model_role:renderer` | A mandatory depth input in inference for a renderer. Omitting the required filter also allows documented optional input families. |
-| `delivery:streaming` | Documented streaming delivery at the work or model level; the taxonomy includes more specific streaming modes. |
+| `delivery:streaming` | Documented streaming delivery at the work or model level; the delivery vocabulary includes more specific streaming modes. |
 | `delivery:missing` | No delivery metadata recorded. |
 | `training_access:mixed` | Public and private data used within one training stage. |
 | `dataset_coverage:partial` | Documented incomplete dataset release. |
@@ -144,6 +168,7 @@ Search by title, author, date, optional dimensions or author wording (`author_te
 | `dataset_release_purpose:training dataset_download:public component_kind:inference component_download:public` | Public training data release and public inference component release, each checked in its own object. |
 | `component_kind:inference component_release:released component2_kind:training component2_release:not_released` | Evidence for both a released inference component and a separate explicitly unreleased training component. |
 | `author_term:"world model"` | Original title, abstract or attributed public author statement contains the term; inspect the matching text source. |
+| `evaluation_role:used evaluation_data:public` | A reported used evaluation context with an explicitly referenced public dataset. |
 | `evaluation_suite:"WorldRender appearance-memory benchmark" comparison:2610.28630` | Reported comparison within the named experimental context. |
 | `comparison:label:SolarRenderer` | Original method label when searching reported comparisons. |
 

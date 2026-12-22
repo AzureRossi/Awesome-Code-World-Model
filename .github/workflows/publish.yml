@@ -5,74 +5,68 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * *'
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+permissions: {}
 concurrency: pages
 jobs:
   build:
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: read
+      pages: read
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt
-      - run: python scripts/schema.py --check
-      - run: python scripts/format_papers.py --check
+          persist-credentials: false
+      - name: Require a protected main merge with a successful approval check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOT_ID: ${{ vars.CWM_APP_BOT_ID }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/branches/main" | jq -e --arg sha "$GITHUB_SHA" '.protected and .commit.sha == $sha'
+          head=$(gh api "$repo/commits/$GITHUB_SHA/pulls" | jq -er --arg sha "$GITHUB_SHA" '[.[] | select(.merged_at and .base.ref == "main" and .merge_commit_sha == $sha)] | if length == 1 then .[0].head.sha else error("Expected one merged PR") end')
+          bot=$(gh api "$repo/commits/$head/statuses" | jq -er '[.[] | select(.context == "cwm/review")][0] | select(.state=="success") | .creator.id')
+          test "$bot" = "$BOT_ID"
+      - uses: ./.github/actions/setup-cwm
+      - run: cwm format --check
       - name: Restore community signal snapshots
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/cwm-signals.json
           key: cwm-signals-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: cwm-signals-
+      - name: Synchronize repository documents from verified records
+        run: |
+          cwm sync-docs --repository "$GITHUB_REPOSITORY"
+          git diff -- README.md docs/benchmarks.md > generated-docs.patch
+          if test -s generated-docs.patch; then
+            echo "Tracked docs differ from the published catalog. Review generated-docs.patch for $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Build website with public community signals
         env:
+          CWM_PUBLISHED_SHA: ${{ github.sha }}
           GITHUB_TOKEN: ${{ secrets.STAR_GITHUB_TOKEN || github.token }}
-        run: python scripts/build.py --out dist --repository "$GITHUB_REPOSITORY" --community-signals --signal-cache "$RUNNER_TEMP/cwm-signals.json"
-      - name: Commit generated documents only
-        id: docs-sync
-        run: |
-          set -euo pipefail
-          while IFS= read -r path; do
-            case "$path" in
-              README.md|docs/benchmarks.md) ;;
-              *) echo "Unexpected modification: $path"; exit 1 ;;
-            esac
-          done < <(git diff --name-only; git ls-files --others --exclude-standard)
-          if ! git diff --quiet; then
-            git config user.name github-actions[bot]
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add README.md docs/benchmarks.md
-            git commit -m 'chore: regenerate README and benchmarks'
-            if git push; then
-              echo "pending=false" >> "$GITHUB_OUTPUT"
-            else
-              # Required reviews or concurrent main updates can reject a direct
-              # documentation push. Keep the protected-branch policy intact.
-              echo "::warning::Generated documents could not be pushed to main. Open a normal docs sync PR. The verified site build is still deployable."
-              echo "pending=true" >> "$GITHUB_OUTPUT"
-              echo "Generated README and Benchmark Atlas sync pending. Use a normal reviewed documentation PR; the site artifact was built from verified main." >> "$GITHUB_STEP_SUMMARY"
-            fi
-          fi
-      - name: Retain generated docs for a protected-main sync PR
-        if: steps.docs-sync.outputs.pending == 'true'
-        continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        run: cwm build --out dist --repository "$GITHUB_REPOSITORY" --community-signals --signal-cache "$RUNNER_TEMP/cwm-signals.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: generated-docs-${{ github.run_attempt }}
+          name: generated-docs
           path: |
             README.md
             docs/benchmarks.md
-          if-no-files-found: error
+            generated-docs.patch
           retention-days: 7
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: dist
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     needs: build
     runs-on: ubuntu-latest
     environment:

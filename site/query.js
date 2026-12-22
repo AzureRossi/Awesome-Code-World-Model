@@ -1,4 +1,4 @@
-/* Query grammar shared by the command UI and regression tests. */
+/* Research query grammar, object binding and sorting shared by browser and CLI. */
 (function (root, factory) {
   const api = factory(typeof module === 'object' && module.exports ? require('./identity.js') : root.CWM_IDENTITY);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -14,43 +14,6 @@
     {value:'upvotes',label:'HF upvotes'}, {value:'dataset_count',label:'Most datasets listed'},
     {value:'curation',label:'Curated order'}
   ];
-  const displayFields = {
-    date:{title:'First public date'}, summary:{title:'TL;DR'},
-    data:{title:'Datasets & access'}, scale:{title:'Dataset scale'}, links:{title:'Resource links'},
-    impact:{title:'Publication & community'}, scope:{title:'Collection scope'},
-    code_role:{title:'Code role'}, representation:{title:'Representation'}, dynamics:{title:'Dynamics'},
-    feedback:{title:'Feedback'}, interaction:{title:'Interaction'}, evaluation:{title:'Evaluation'}, domain:{title:'Domain'}
-  };
-  const presets = {
-    reading:{view:'list',fields:['date','summary','representation','impact','links'],density:'comfortable'},
-    datasets:{view:'table',fields:['date','data','scale','links'],density:'comfortable'},
-    mechanisms:{view:'table',fields:['date','code_role','dynamics','interaction','evaluation','scope'],density:'comfortable'}
-  };
-  function validateDisplay(config) {
-    if (!config || !['list','table'].includes(config.view) ||
-        !Object.keys(config).every(key=>['view','fields','density','sort'].includes(key)) ||
-        !Array.isArray(config.fields) || config.fields.length>Object.keys(displayFields).length ||
-        !config.fields.every(field=>typeof field==='string' && Object.hasOwn(displayFields,field)) ||
-        (config.density!==undefined && !['comfortable','compact'].includes(config.density)))
-      throw new Error('Unsupported display configuration.');
-    const sort = config.sort;
-    if (sort!==undefined && !sortOptions.some(option=>option.value===sort)) throw new Error('Unknown sort.');
-    return {view:config.view,fields:[...new Set(config.fields)],
-      density:config.density || 'comfortable', ...(sort===undefined?{}:{sort})};
-  }
-
-  function validateSearchPreset(config,taxonomy,papers,curation={}) {
-    if(!config||Object.keys(config).some(key=>!['query','entity','layout','sort','display','mode','tab','focusNode'].includes(key))||
-      typeof config.query!=='string'||config.query.length>8192||!['papers','benchmarks','datasets'].includes(config.entity)||
-      !['list','table'].includes(config.layout)||!sortOptions.some(option=>option.value===config.sort)||
-      !['discovery','taxonomy'].includes(config.mode))throw new Error('Unsupported search preset.');
-    const parsed=parse(config.query,taxonomy,papers,curation);
-    if(parsed.errors.length)throw new Error(parsed.errors.join(' '));
-    if(config.mode==='taxonomy'&&!(curation.tabs||[]).some(tab=>tab.id===config.tab))throw new Error('Unknown taxonomy tab.');
-    if(config.focusNode&&!nodeEntries(curation).some(node=>node.id===config.focusNode&&node.tab===config.tab))throw new Error('Unknown taxonomy node.');
-    const display=validateDisplay(config.display);
-    return {...config,display};
-  }
   function nodeEntries(curation={}) {
     const walk=(nodes,tab)=>nodes.flatMap(node=>[{...node,tab},...walk(node.children||[],tab)]);
     return (curation.tabs||[]).flatMap(tab=>walk(tab.nodes||[],tab.id));
@@ -59,9 +22,9 @@
     const entry=nodeEntries(curation).find(item=>item.id===node);
     return entry ? (direct ? entry.members : entry.all_members) : null;
   }
-  function filterDefinitions(taxonomy, papers, curation={}) {
+  function filterDefinitions(vocabularies, papers, curation={}) {
     const entries = values => Object.entries(values || {}).map(([value,label])=>({value,label}));
-    const vocabulary = key => entries(taxonomy.vocabularies?.[key]?.values);
+    const vocabulary = key => entries(vocabularies.vocabularies?.[key]?.values);
     const indexValues = values => [...new Set(values.filter(Boolean))].sort().map(label=>({value:label.toLowerCase(),label}));
     const available = {
       tasks: papers.some(p=>p.tasks?.length),
@@ -75,7 +38,7 @@
       evaluations: papers.some(p=>p.evaluations?.length),
     };
     return [
-      {key:'scope', label:'Collection scope', group:'Research', options:Object.entries(taxonomy.scopes).map(([value,label])=>({value,label}))},
+      {key:'scope', label:'Collection scope', group:'Research', options:Object.entries(vocabularies.scopes).map(([value,label])=>({value,label}))},
       {key:'node', label:'Taxonomy node', help:'Exact node members including descendants', options:nodeEntries(curation).map(n=>({value:n.id,label:n.title}))},
       {key:'node_direct', label:'Direct node members', help:'Exact node members without descendants', options:nodeEntries(curation).map(n=>({value:n.id,label:n.title}))},
       {key:'cross_direction', label:'Cross-direction objects', help:'benchmarks | datasets (the same object occurs in both directions)', options:[{value:'benchmarks',label:'Cross-direction benchmarks'},{value:'datasets',label:'Cross-direction datasets'}]},
@@ -85,8 +48,8 @@
       {key:'year', label:'Year', group:'Research', options:[...new Set(papers.filter(p=>p.published).map(p=>p.published.slice(0,4)))].sort().reverse().map(value=>({value,label:value})).concat({value:'unknown',label:'Date unconfirmed'})},
       {key:'month', label:'Published month', group:'Research', help:'YYYY-MM | unknown', options:[...new Set(papers.filter(p => p.published).map(p => p.published.slice(0,7)))].sort().reverse().map(value => ({value,label:value})).concat({value:'unknown',label:'Date unconfirmed'})},
       {key:'task', label:'Reviewed task', group:'Research', module:'classification', visible:available.tasks, options:vocabulary('task')},
-      {key:'task_group', label:'Task group', group:'Research', module:'classification', visible:available.tasks, options:(taxonomy.task_groups||[]).map(g=>({value:g.id,label:g.name}))},
-      ...taxonomy.dimensions.map(d => ({key:d.id, label:d.name, group:'Mechanisms', options:entries(d.values), dimension:true})),
+      {key:'task_group', label:'Task group', group:'Research', module:'classification', visible:available.tasks, options:(vocabularies.task_groups||[]).map(g=>({value:g.id,label:g.name}))},
+      ...vocabularies.dimensions.map(d => ({key:d.id, label:d.name, group:'Mechanisms', options:entries(d.values), dimension:true})),
       {key:'delivery', label:'Delivery mode', group:'Mechanisms', vocabulary:'delivery', help:'Documented delivery in the work overview or a model; missing means no delivery fact is recorded.', options:[...vocabulary('delivery'),{value:'missing',label:'Delivery not recorded'}]},
       {key:'world_dynamics', label:'World dynamics authority', group:'Mechanisms', module:'worlds', visible:available.worlds, vocabulary:'dynamics_authority', options:vocabulary('dynamics_authority')},
       {key:'world_interaction', label:'World interaction', group:'Mechanisms', module:'worlds', visible:available.worlds, vocabulary:'interaction', options:vocabulary('interaction')},
@@ -96,7 +59,7 @@
       {key:'condition_stage', label:'Signal stage', group:'Mechanisms', module:'conditioning', visible:available.conditioning, help:'Stage of that condition fact', options:vocabulary('condition_stage')},
       {key:'condition_required', label:'Required signal', group:'Mechanisms', module:'conditioning', visible:available.conditioning, options:[{value:'yes',label:'Required signal'},{value:'no',label:'Confirmed optional signal'},{value:'unknown',label:'Requirement unknown'}]},
       {key:'training_data', label:'Actual training data use', group:'Training', module:'training', visible:available.training, options:[{value:'public',label:'Uses public training data'},{value:'private',label:'Uses private training data'}]},
-      {key:'training_access', label:'Data access per stage', group:'Training', module:'training', visible:available.training, help:'mixed | public_only | private_only (single stage, bound model; only requires complete disclosure)', options:[{value:'mixed',label:'Public + private in same stage'},{value:'public_only',label:'Only public, complete disclosure'},{value:'private_only',label:'Only private, complete disclosure'}]},
+      {key:'training_access', label:'Data access per stage', group:'Training', module:'training', visible:available.training, help:'mixed | public_only | private_only (one stage; exclusive access requires complete disclosure)', options:[{value:'mixed',label:'Public + private in same stage'},{value:'public_only',label:'Only public, complete disclosure'},{value:'private_only',label:'Only private, complete disclosure'}]},
       {key:'training_method', label:'Training method', group:'Training', module:'training', visible:available.training, help:'Method in that same stage', options:vocabulary('training_method')},
       {key:'data', label:'Data resource link', group:'Data', help:'yes | no (requires a data resource link)', options:[{value:'yes',label:'Data link indexed'}, {value:'no',label:'No data link indexed'}]},
       {key:'public_data', label:'Documented public data', group:'Data', help:'yes | no (confirmed public dataset metadata)', options:[{value:'yes',label:'Public dataset documented'}, {value:'no',label:'No public dataset documented'}]},
@@ -116,16 +79,17 @@
       {key:'component_access', label:'Release access', group:'Resources', module:'resources', visible:available.components, vocabulary:'release_access', help:'Access of that component', options:vocabulary('release_access')},
       {key:'component_download', label:'Verified download', group:'Resources', module:'resources', visible:available.components, options:[{value:'public',label:'Verified reachable public release'},{value:'gated',label:'Verified reachable gated release'}]},
       {key:'model_family', label:'Model family', group:'Mechanisms', module:'models', verbatim:true, options:indexValues(papers.flatMap(p=>(p.models||[]).map(m=>m.family)))},
-      {key:'code_stage', label:'Code stage', group:'Mechanisms', module:'worlds', options:vocabulary('code_stage')},
-      {key:'code_usage', label:'Code role in use', group:'Mechanisms', module:'worlds', options:vocabulary('code_role')},
+      {key:'code_stage', label:'Code stage', group:'Mechanisms', module:'code', options:vocabulary('code_stage')},
+      {key:'code_usage', label:'Code role in use', group:'Mechanisms', module:'code', options:vocabulary('code_role')},
       {key:'benchmark_name', label:'Benchmark protocol name', group:'Evaluation', verbatim:true, options:indexValues(papers.flatMap(p=>(p.benchmarks||[]).map(b=>b.name)))},
       {key:'evaluation_data', label:'Actual evaluation data use', group:'Evaluation', module:'evaluations', visible:available.evaluations, options:[{value:'public',label:'Uses public evaluation data'},{value:'private',label:'Uses private evaluation data'}]},
+      {key:'evaluation_role', label:'Evaluation role', group:'Evaluation', module:'evaluations', visible:available.evaluations, options:vocabulary('evaluation_role')},
       {key:'evaluation_suite', label:'Evaluation suite', group:'Evaluation', module:'evaluations', visible:available.evaluations, verbatim:true, help:'Exact benchmark name in the reported evaluation', options:indexValues(papers.flatMap(p=>(p.evaluations||[]).map(e=>e.suite)))},
       {key:'evaluation_task', label:'Evaluation task', group:'Evaluation', module:'evaluations', visible:available.evaluations, verbatim:true, options:indexValues(papers.flatMap(p=>(p.evaluations||[]).map(e=>e.task)))},
       {key:'evaluation_version', label:'Benchmark version', group:'Evaluation', module:'evaluations', visible:available.evaluations, verbatim:true, options:indexValues(papers.flatMap(p=>(p.evaluations||[]).map(e=>e.version)))},
       {key:'evaluation_split', label:'Evaluation split', group:'Evaluation', module:'evaluations', visible:available.evaluations, verbatim:true, options:indexValues(papers.flatMap(p=>(p.evaluations||[]).map(e=>e.split)))},
       {key:'comparison', label:'Compared method', group:'Evaluation', module:'evaluations', visible:available.evaluations, verbatim:true, help:'Exact internal ID, arXiv, DOI or OpenReview ID in the same evaluation. Use label:Method for a verbatim method row.', options:indexValues(papers.flatMap(p=>(p.evaluations||[]).flatMap(e=>(e.comparisons||[]).map(c=>c.label)))).map(o=>({...o,value:'label:'+o.value}))},
-      {key:'dim', help:'dimension=value, e.g. feedback=training. Each dimension can also be a key.', options:taxonomy.dimensions.flatMap(d => Object.entries(d.values).map(([v,label]) => ({value:`${d.id}=${v}`, label:`${d.name} / ${label}`})))},
+      {key:'dim', help:'dimension=value, e.g. feedback=training. Each dimension can also be a key.', options:vocabularies.dimensions.flatMap(d => Object.entries(d.values).map(([v,label]) => ({value:`${d.id}=${v}`, label:`${d.name} / ${label}`})))},
       {key:'sort', help:'newest | oldest | title | stars | upvotes | dataset_count | curation', options:sortOptions},
       {key:'arxiv', help:'Exact arXiv ID or URL; versions share a work.'},
       {key:'doi', help:'Exact DOI or DOI URL.'},
@@ -134,8 +98,8 @@
     ];
   }
 
-  function fields(taxonomy, papers, curation={}) {
-    return Object.fromEntries(filterDefinitions(taxonomy,papers,curation)
+  function fields(vocabularies, papers, curation={}) {
+    return Object.fromEntries(filterDefinitions(vocabularies,papers,curation)
       .filter(field=>field.options&&!field.dimension)
       .map(field=>[field.key,field.options]));
   }
@@ -145,12 +109,12 @@
   // are independent existential conditions, optionally bound to the same model.
   const componentBase=key=>key.replace(/^component[2-8]_/, 'component_');
 
-  function parse(text, taxonomy, papers, curation={}) {
-    const definitions = filterDefinitions(taxonomy, papers, curation);
+  function parse(text, vocabularies, papers, curation={}) {
+    const definitions = filterDefinitions(vocabularies, papers, curation);
     const allowed = Object.fromEntries(definitions.map(field=>[field.key,field]));
     const catalogIdentity = identity.index(papers);
     const state = {q:'', arxiv:'all', doi:'all', openreview:'all', id:'all', scope:'all', month:'all', code:'all', data:'all', weights:'all', public_data:'all', delivery:'all', tag:'all', sort:'newest'};
-    taxonomy.dimensions.forEach(d => { state[d.id] = 'all'; });
+    vocabularies.dimensions.forEach(d => { state[d.id] = 'all'; });
     for (const key of Object.keys(allowed)) if ((allowed[key].options||allowed[key].verbatim) && !['dim','resource'].includes(key) && !Object.hasOwn(state,key)) state[key]='all';
     const errors = [], tokens = [], invalidTokens=[], free = [];
     function add(token,field,value) {
@@ -178,9 +142,9 @@
       if (key !== 'comparison') value = value.toLowerCase();
       if (key === 'dim') {
         const parts = value.match(/^([a-z_]+)=(.+)$/);
-        if (parts && taxonomy.dimensions.some(d => d.id === parts[1])) { key = parts[1]; value = parts[2]; }
+        if (parts && vocabularies.dimensions.some(d => d.id === parts[1])) { key = parts[1]; value = parts[2]; }
       }
-      const dimension = taxonomy.dimensions.find(d => d.id === key);
+      const dimension = vocabularies.dimensions.find(d => d.id === key);
       let valid = false;
       const field = stateKey(key);
       const base=componentBase(key);
@@ -194,7 +158,7 @@
         values=[value]; // Preserve punctuation and case-sensitive identifiers.
       }
       else if (definition?.options && key !== 'dim') {
-        const vocab=taxonomy.vocabularies?.[definition.vocabulary||key];
+        const vocab=vocabularies.vocabularies?.[definition.vocabulary||key];
         values=values.map(value=>{
           const visited=new Set();
           while (!visited.has(value)) {
@@ -220,9 +184,9 @@
     return {state, errors, tokens, invalidTokens, terms:free};
   }
 
-  function set(text, key, value, taxonomy, papers, {explicitSort=false,curation={}}={}) {
+  function set(text, key, value, vocabularies, papers, {explicitSort=false,curation={}}={}) {
     const field = stateKey(key);
-    const parsed = parse(text, taxonomy, papers, curation);
+    const parsed = parse(text, vocabularies, papers, curation);
     const removed = new Set(parsed.tokens.filter(t => t.field === field).map(t => t.start));
     let result = tokenize(text).filter(token => {
       if (removed.has(token.start)) return false;
@@ -231,7 +195,7 @@
         (rawKey === 'dim' && token.raw.slice(4).startsWith(`${key}=`)));
     }).map(token => token.raw).join(' ');
     if (value && value !== 'all' && !(key === 'sort' && value === 'newest' && !explicitSort)) {
-      const dimension = taxonomy.dimensions.some(d => d.id === key);
+      const dimension = vocabularies.dimensions.some(d => d.id === key);
       const rawValue = ['doi','openreview','id'].includes(key) && value.startsWith(key+':') ? value.slice(key.length+1) : value;
       const encoded=encodeValue(rawValue);
       const command = dimension ? `dim:${key}=${value}` : `${key}:${encoded}`;
@@ -240,112 +204,6 @@
     return result;
   }
 
-  function complete(text, caret, taxonomy, papers, curation={}) {
-    const start = text.lastIndexOf(' ', Math.max(0,caret - 1)) + 1;
-    let end = text.indexOf(' ', caret);
-    if (end < 0) end = text.length;
-    const fragment = text.slice(start,caret).toLowerCase();
-    const options = fields(taxonomy,papers,curation);
-    const match = fragment.match(/^([a-z_][a-z_0-9]*):(.*)$/);
-    let items = [];
-    if (match) {
-      const key = match[1];
-      const direct = taxonomy.dimensions.find(d => d.id === key);
-      let list = direct ? Object.entries(direct.values).map(([value,label]) => ({value,label})) : options[componentBase(key)];
-      if (['id',...identity.kinds].includes(key) && !identity.normalize(text.slice(start,caret)) && !(key==='id' && papers.some(p=>p.id===match[2]))) {
-        list = papers.flatMap(paper => key==='id' ? [{value:paper.id,label:paper.short_title}] :
-          identity.paperKeys(paper).filter(value=>value.startsWith(key+':'))
-            .map(value=>({value:value.slice(key.length+1),label:paper.short_title})));
-      }
-      if (Array.isArray(list)) items = list.filter(item => item.value.toLowerCase().startsWith(match[2]) || item.label.toLowerCase().includes(match[2])).map(item => ({text:`${key}:${encodeValue(item.value)}`, label:item.label}));
-      if (['id',...identity.kinds].includes(key)) items = items.slice(0,30);
-    } else if (fragment && /^[a-z_]+$/.test(fragment)) {
-      items = [...Object.keys(options),'id',...identity.kinds].filter(key => key.startsWith(fragment)).map(key => ({text:`${key}:`, label:`Filter by ${key}`}));
-    }
-    return {start,end,items};
-  }
-
-  function fromParams(params, taxonomy, papers, curation={}) {
-    const terms=params.getAll('q');
-    const query=[terms[0]||''];
-    if(terms.length>1)query.push('url_filter:'+encodeValue('Repeated q parameter'));
-    const allowed=new Set(['arxiv','doi','openreview','id',...filterDefinitions(taxonomy,papers,curation).map(field=>field.key)]);
-    const reserved=new Set(['q','paper','mode','tab','layout','entity','fields','density']);
-    for (const [key,value] of params.entries()) {
-      if(reserved.has(key))continue;
-      if(allowed.has(componentBase(key))) query.push(key+':'+encodeValue(value));
-      else query.push('url_filter:'+encodeValue(key+'='+value));
-    }
-    return query.filter(Boolean).join(' ');
-  }
-  function bibtex(p) {
-    const tex=s=>String(s).replace(/[\\{}%&#_$]/g,c=>({'\\':'\\textbackslash{}','{':'\\{','}':'\\}','%':'\\%','&':'\\&','#':'\\#','_':'\\_','$':'\\$'}[c]));
-    const record = identity.preferredPublication(p);
-    const keys = identity.recordKeys(record);
-    const value = kind => keys.find(key=>key.startsWith(kind+':'))?.slice(kind.length+1);
-    const arxiv = value('arxiv'), doi = value('doi');
-    const type = ({conference:'inproceedings',workshop:'inproceedings',journal:'article'}[record?.type] || 'misc');
-    const year = record ? record.year || record.date?.slice(0,4) : p.published?.slice(0,4);
-    const soleReport = record?.type==='report' && p.publications.length===1;
-    const link = identity.publicationUrl(record,p) || ((!record || soleReport) ? identity.primaryUrl(p) : '');
-    const authors = identity.preferredAuthors(p);
-    const fields = [['title', identity.preferredTitle(p)], ['author', authors.length ? authors.map(tex).join(' and ') : null], ['year', year]];
-    if (record?.venue) fields.push([type==='article'?'journal':type==='inproceedings'?'booktitle':'howpublished',record.venue]);
-    if (doi) fields.push(['doi',doi]);
-    if (arxiv) fields.push(['eprint',arxiv],['archivePrefix','arXiv']);
-    if (link) fields.push(['url',link]);
-    function fieldValue(name,value) {
-      if (name==='author') return value;
-      if (name==='url') return value.replace(/[{}\\]/g,c=>encodeURIComponent(c));
-      if (name==='doi' || name==='eprint') return value.replace(/[{}\\]/g,c=>tex(c));
-      return tex(value);
-    }
-    return `@${type}{${p.id.replace(/-/g,'')},\n${fields.filter(([,value])=>value).map(([name,value])=>`  ${name} = {${fieldValue(name,value)}}`).join(',\n')}\n}`;
-  }
-
-  function cardResources(p) {
-    const kinds = ['paper','code','data','weights','project','hf_paper','demo','blog','docs','source'];
-    const resources = p.resources || [];
-    const urls = new Set(resources.map(resource=>resource.url));
-    const publicationLinks = [];
-    for (const publication of p.publications || []) {
-      const url = identity.publicationUrl(publication,p);
-      if (url && !urls.has(url)) {
-        publicationLinks.push({kind:'paper',url});
-        urls.add(url);
-      }
-    }
-    if (!publicationLinks.length && !resources.length && p.verification?.source) return [{kind:'source',url:p.verification.source}];
-    return [...publicationLinks,...resources].sort((a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind));
-  }
-
-  function csvCell(value) {
-    const text = String(value ?? '');
-    const safe = /^[=+\-@\t\r\n]/.test(text) ? "'" + text : text;
-    return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g,'""') + '"' : safe;
-  }
-
-  function csv(papers, taxonomy) {
-    const dimensions = taxonomy.dimensions.map(d=>d.id);
-    const structured=['tasks','contributions','worlds','code_usage','proxies','model_overview','models','conditioning','training','components','evaluations','module_coverage','hf_upvotes','resources','identifiers','publications','relations','author_statements'];
-    const header = ['id','title','published','date_basis','scope','benchmark_names','benchmark_protocols',...dimensions,'delivery','datasets','github_stars','source','summary',...structured,'identifier_keys','preferred_publication','preferred_title','preferred_authors'];
-    const rows = papers.map(p=>({
-      ...p,
-      benchmark_names:(p.benchmarks||[]).map(b=>b.name).join('; '),
-      benchmark_protocols:p.benchmarks?.length?JSON.stringify(p.benchmarks):'',
-      ...Object.fromEntries(dimensions.map(d=>[d,(p.dimensions?.[d]||[]).join('; ')])),
-      delivery:deliveryModes(p).join('; '),
-      datasets:p.datasets?.length?JSON.stringify(p.datasets):'',
-      github_stars:p.github_stars?.length?JSON.stringify(p.github_stars):'',
-      source:p.verification.source,
-      identifier_keys:JSON.stringify(identity.paperKeys(p)),
-      preferred_publication:identity.preferredPublication(p)?JSON.stringify(identity.preferredPublication(p)):'',
-      preferred_title:identity.preferredTitle(p),
-      preferred_authors:identity.preferredAuthors(p).join('; '),
-      ...Object.fromEntries(structured.map(key=>[key,p[key]===undefined?'':JSON.stringify(p[key])]))
-    }));
-    return [header,...rows.map(row=>header.map(key=>row[key]))].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
-  }
   function deliveryModes(p) {
     return [...new Set([...(p.model_overview?.delivery||[]),...(p.models||[]).flatMap(model=>model.delivery||[])])];
   }
@@ -382,12 +240,13 @@
     training: ['training_access', 'training_method','training_data'],
     component: ['component_kind', 'component_access', 'component_release', 'component_download'],
     world: ['world_dynamics', 'world_interaction'],
-    evaluation: ['evaluation_suite', 'evaluation_task', 'evaluation_version', 'evaluation_split', 'comparison','evaluation_data']
+    code: ['code_stage','code_usage'],
+    evaluation: ['evaluation_role', 'evaluation_suite', 'evaluation_task', 'evaluation_version', 'evaluation_split', 'comparison','evaluation_data']
   };
   const datasetKeys = [...factKeys.dataset, ...factKeys.release];
-  function downloadAccess(p,release,resourceId,access) {
-    if (!release||release.applicable===false||release.released!==true||release.access!==access) return false;
-    return (p.resources||[]).some(r=>r.id===resourceId&&Boolean(resourceId)&&r.role==='official'&&r.reachability==='reachable'&&Boolean(r.checked));
+  function downloadAccess(p,release,resourceId,access,kinds) {
+    if (!resourceId||!release||release.applicable===false||release.released!==true||release.access!==access) return false;
+    return (p.resources||[]).some(r=>r.id===resourceId&&kinds.includes(r.kind)&&r.role==='official'&&r.reachability==='reachable'&&Boolean(r.checked));
   }
   function matchingReleases(p,d,s) {
     return (d.releases||[]).filter(r=>r.applicable!==false&&r.released===true&&
@@ -395,12 +254,12 @@
       matches(s.dataset_release_coverage,v=>r.coverage===v)&&
       matches(s.dataset_release_purpose,v=>r.purpose?.includes(v))&&
       matches(s.dataset_purpose,v=>r.purpose?.includes(v))&&
-      matches(s.dataset_download,v=>downloadAccess(p,r,r.resource,v)));
+      matches(s.dataset_download,v=>downloadAccess(p,r,r.resource,v,['data'])));
   }
-  function matchingDatasets(p,s,taxonomy) {
+  function matchingDatasets(p,s,vocabularies) {
     const datasets=p.datasets||[];
     if (active(s,...factKeys.training)) {
-      const stages=matchingStages(p,s,taxonomy);
+      const stages=matchingStages(p,s,vocabularies);
       return datasets.filter(dataset=>stages.some(stage=>(stage.data||[])
         .some(row=>trainingDatasetMatches(p,dataset,row,s))));
     }
@@ -411,10 +270,10 @@
       (active(s,...factKeys.release)?matchingReleases(p,d,s).length>0:matches(s.dataset_purpose,v=>d.purpose?.includes(v))));
   }
   // When a query joins training and release facts, show only the actual subsets used.
-  function matchedDatasetReleases(p,d,s,taxonomy) {
+  function matchedDatasetReleases(p,d,s,vocabularies) {
     const releases=matchingReleases(p,d,s);
     if (!active(s,...factKeys.training)) return releases;
-    const uses=matchingStages(p,s,taxonomy).flatMap(stage=>stage.data||[]);
+    const uses=matchingStages(p,s,vocabularies).flatMap(stage=>stage.data||[]);
     return releases.filter(release=>uses.some(row=>row.subset===release.subset&&trainingDatasetMatches(p,d,row,s)));
   }
   function trainingDatasetMatches(p,d,row,s) {
@@ -443,8 +302,8 @@
       matches(s.condition_stage,v=>c.stages?.includes(v))&&
       matches(s.condition_required,v=>c.required===(v==='unknown'?null:v==='yes'));
   }
-  function termMatches(values,target,taxonomy,vocabulary) {
-    const parents=taxonomy?.vocabularies?.[vocabulary]?.parents||{};
+  function termMatches(values,target,vocabularies,vocabulary) {
+    const parents=vocabularies?.vocabularies?.[vocabulary]?.parents||{};
     return (values||[]).some(value=>{
       const visited=new Set();
       for (let current=value;current&&!visited.has(current);current=parents[current]) {
@@ -460,19 +319,18 @@
       return (row.subset?d?.releases?.find(r=>r.subset===row.subset&&r.released===true&&r.applicable!==false)?.access:d?.access)===access;
     });
   }
-  function trainingMatches(p,stage,s,taxonomy) {
+  function trainingMatches(p,stage,s,vocabularies) {
     return matches(s.training_access,v=>stageAccess(stage,p.datasets||[])===v)&&
       matches(s.training_data,v=>trainingUses(p,stage,v))&&
-      matches(s.training_method,v=>termMatches(stage.methods,v,taxonomy,'training_method'))&&
-      (!active(s,...datasetKeys)||(stage.data||[]).some(row=>(p.datasets||[]).some(d=>trainingDatasetMatches(p,d,row,s))));
+      matches(s.training_method,v=>termMatches(stage.methods,v,vocabularies,'training_method'))&&
+      (!(active(s,...datasetKeys)||s.public_data==='yes')||(stage.data||[]).some(row=>(p.datasets||[]).some(d=>trainingDatasetMatches(p,d,row,s))));
   }
   function componentMatches(p,c,s) {
     const resourceId=c.release?.resource||c.resource;
-    const resource=p.resources?.find(r=>resourceId&&r.id===resourceId);
-    const kindMatches=resource&&(c.kind==='weights'?resource.kind==='weights':c.kind==='assets'?['data','code'].includes(resource.kind):resource.kind==='code');
+    const kinds=c.kind==='weights'?['weights']:c.kind==='assets'?['data','code']:['code'];
     return matches(s.component_kind,v=>c.kind===v)&&
       matches(s.component_access,v=>c.release&&c.release.applicable!==false&&c.release.released===true&&c.release.access===v)&&
-      matches(s.component_download,v=>kindMatches&&downloadAccess(p,c.release,resourceId,v))&&
+      matches(s.component_download,v=>downloadAccess(p,c.release,resourceId,v,kinds))&&
       matches(s.component_release,v=>releaseState(c.release,v));
   }
   function releaseState(release,value) {
@@ -501,23 +359,44 @@
     const groups=componentGroups(s);
     return (p.components||[]).filter(c=>(!modelIds||modelIds.has(c.model))&&groups.some(group=>componentMatches(p,c,group)));
   }
-  function matchingModels(p,s,taxonomy) {
+  function matchingModels(p,s,vocabularies) {
     const hasCondition=active(s,...factKeys.condition);
     const hasTraining=active(s,...factKeys.training);
     const hasComponent=active(s,...factKeys.component);
+    const hasWorld=active(s,...factKeys.world);
+    const hasCode=active(s,...factKeys.code);
     return (p.models||[]).filter(model=>matches(s.model_role,v=>model.role===v)&&matches(s.model_family,v=>model.family?.toLowerCase()===v)&&
       (!hasCondition||(p.conditioning||[]).some(c=>c.target===model.id&&conditionMatches(c,s)))&&
-      (!hasTraining||(p.training?.stages||[]).some(stage=>stage.model===model.id&&trainingMatches(p,stage,s,taxonomy)))&&
-      (!hasComponent||componentMatchesGroups(p,s,model.id)));
+      (!hasTraining||(p.training?.stages||[]).some(stage=>stage.model===model.id&&trainingMatches(p,stage,s,vocabularies)))&&
+      (!hasComponent||componentMatchesGroups(p,s,model.id))&&
+      (!hasWorld||matchingWorlds(p,s,new Set([model.id])).length>0)&&
+      (!hasCode||hasWorld||matchingCodeUsages(p,s,{modelIds:new Set([model.id])}).length>0));
   }
-  function matchingStages(p,s,taxonomy,models=matchingModels(p,s,taxonomy)) {
+  function matchingStages(p,s,vocabularies,models=matchingModels(p,s,vocabularies)) {
     const ids=new Set(models.map(model=>model.id));
-    return (p.training?.stages||[]).filter(stage=>ids.has(stage.model)&&trainingMatches(p,stage,s,taxonomy));
+    return (p.training?.stages||[]).filter(stage=>ids.has(stage.model)&&trainingMatches(p,stage,s,vocabularies));
   }
 
-  function matchingWorlds(p,s) {
-    return (p.worlds||[]).filter(world=>matches(s.world_dynamics,v=>world.dynamics?.includes(v))&&
-      matches(s.world_interaction,v=>world.interaction?.includes(v)));
+  function codeUsageModelMatches(p,usage,modelIds) {
+    if(usage.model)return modelIds.has(usage.model);
+    return (p.worlds||[]).some(world=>world.id===usage.world&&modelIds.has(world.model))||
+      (p.components||[]).some(component=>component.id===usage.component&&modelIds.has(component.model));
+  }
+  function matchingCodeUsages(p,s,{worldIds=null,modelIds=null}={}) {
+    return (p.code_usage||[]).filter(usage=>matches(s.code_usage,v=>usage.role===v)&&
+      matches(s.code_stage,v=>usage.stages?.includes(v))&&
+      (!worldIds||worldIds.has(usage.world))&&(!modelIds||codeUsageModelMatches(p,usage,modelIds)));
+  }
+  function matchingWorlds(p,s,modelIds=null) {
+    // A model and a world must be explicitly linked through the world's own
+    // model reference or a code usage record connecting the two.
+    const hasCode=active(s,...factKeys.code);
+    return (p.worlds||[]).filter(world=>{
+      if(!matches(s.world_dynamics,v=>world.dynamics?.includes(v))||
+         !matches(s.world_interaction,v=>world.interaction?.includes(v)))return false;
+      if(!hasCode&&(!modelIds||modelIds.has(world.model)))return true;
+      return matchingCodeUsages(p,s,{worldIds:new Set([world.id]),modelIds}).length>0;
+    });
   }
 
   function comparisonMatches(c,value,papers,catalog=identity.index(papers)) {
@@ -532,42 +411,47 @@
     if (reference.target && queryTargets.has(reference.target.id)) return true;
     return identity.recordKeys(c.reference).includes(identifier);
   }
+  // Resolve only explicitly identified datasets, whether local to the evaluation
+  // or owned by another work. The same object may be referenced in both forms.
+  function evaluationDatasets(p,evaluation,papers) {
+    const references=[
+      ...(evaluation.datasets||[]).map(dataset=>({paper:p.id,dataset})),
+      ...(evaluation.dataset_refs||[])
+    ];
+    const rows=new Map();
+    for(const reference of references) {
+      const owner=reference.paper===p.id?p:papers.find(paper=>paper.id===reference.paper);
+      const dataset=owner?.datasets?.find(row=>row.id===reference.dataset);
+      if(dataset)rows.set(owner.id+'/'+dataset.id,dataset);
+    }
+    return rows;
+  }
   function matchingEvaluations(p,s,papers,catalog=null) {
     if (active(s,'comparison') && !catalog) catalog=identity.index(papers);
     const accessMatches=e=>{
       if(!active(s,'evaluation_data'))return true;
-      const objects=[...(e.datasets||[]).map(id=>p.datasets?.find(d=>d.id===id)),
-        ...(e.dataset_refs||[]).map(ref=>papers.find(paper=>paper.id===ref.paper)?.datasets?.find(d=>d.id===ref.dataset))];
-      return objects.some(d=>d&&matches(s.evaluation_data,v=>d.access===v));
+      if(e.role==='proposed')return false;
+      return [...evaluationDatasets(p,e,papers).values()].some(d=>matches(s.evaluation_data,v=>d.access===v));
     };
-    return (p.evaluations||[]).filter(e=>accessMatches(e)&&['suite','task','version','split'].every(key=>
+    return (p.evaluations||[]).filter(e=>matches(s.evaluation_role,v=>e.role===v)&&accessMatches(e)&&['suite','task','version','split'].every(key=>
       !active(s,'evaluation_'+key)||e[key]?.toLowerCase()===s['evaluation_'+key])&&
       (!active(s,'comparison')||(e.comparisons||[]).some(c=>comparisonMatches(c,s.comparison,papers,catalog))));
   }
-  function relatedMatches(p,s,taxonomy,papers,catalog) {
+  function relatedMatches(p,s,vocabularies,papers,catalog) {
     if (!matches(s.task,v=>p.tasks?.includes(v)) ||
-        !matches(s.task_group,v=>taxonomy.task_groups?.find(g=>g.id===v)?.tasks.some(t=>p.tasks?.includes(t)))) return false;
+        !matches(s.task_group,v=>vocabularies.task_groups?.find(g=>g.id===v)?.tasks.some(t=>p.tasks?.includes(t)))) return false;
     if (active(s,...factKeys.world)&&!matchingWorlds(p,s).length) return false;
     const hasDatasets=active(s,...datasetKeys);
     if (hasDatasets) {
-      const datasets=matchingDatasets(p,s,taxonomy);
+      const datasets=matchingDatasets(p,s,vocabularies);
       const missing=!(p.datasets||[]).length&&active(s,'dataset_access')&&matches(s.dataset_access,v=>v==='missing')&&!active(s,...datasetKeys.filter(key=>key!=='dataset_access'));
       if (!missing&&!datasets.length) return false;
     }
     const hasCondition=active(s,...factKeys.condition);
     const hasTraining=active(s,...factKeys.training);
-    if ((hasCondition||hasTraining||active(s,'model_role','model_family'))&&!matchingModels(p,s,taxonomy).length) return false;
+    if ((hasCondition||hasTraining||active(s,'model_role','model_family'))&&!matchingModels(p,s,vocabularies).length) return false;
     if (active(s,...factKeys.component)&&!componentMatchesGroups(p,s)) return false;
-    if (active(s,'code_stage','code_usage')&&!(p.code_usage||[]).some(c=>
-      matches(s.code_usage,v=>c.role===v)&&matches(s.code_stage,v=>c.stages?.includes(v)))) return false;
-    // A world/model conjunction needs an explicit relationship through code
-    // usage or the proxy supplied to a matched model. Mere co-occurrence is insufficient.
-    if (active(s,...factKeys.world)&&active(s,'model_role','model_family',...factKeys.condition,...factKeys.training)) {
-      const worlds=new Set(matchingWorlds(p,s).map(w=>w.id));
-      const models=new Set(matchingModels(p,s,taxonomy).map(m=>m.id));
-      const linked=matchingWorlds(p,s).some(world=>models.has(world.model)) || (p.code_usage||[]).some(c=>worlds.has(c.world)&&models.has(c.model));
-      if (!linked) return false;
-    }
+    if (active(s,...factKeys.code)&&!matchingCodeUsages(p,s).length) return false;
     if (active(s,...factKeys.evaluation)&&!matchingEvaluations(p,s,papers,catalog).length) return false;
     if (active(s,'benchmark_name')&&!(p.benchmarks||[]).some(b=>b.name.toLowerCase()===s.benchmark_name))return false;
     return true;
@@ -621,32 +505,42 @@
   function evaluationMembers(papers,s) {
     if(!active(s,...factKeys.evaluation))return null;
     const catalog=active(s,'comparison')?identity.index(papers):null;
-    const protocols=new Set(),datasets=new Set();
+    const protocols=new Map(),datasets=new Map();
     for(const paper of papers)for(const evaluation of matchingEvaluations(paper,s,papers,catalog)) {
-      if(evaluation.protocol)protocols.add(evaluation.protocol.paper+'/'+evaluation.protocol.benchmark);
-      for(const id of evaluation.datasets||[])datasets.add(paper.id+'/'+id);
-      for(const reference of evaluation.dataset_refs||[])datasets.add(reference.paper+'/'+reference.dataset);
+      const use={paper:paper.id,evaluation};
+      function add(index,key) {
+        if(!index.has(key))index.set(key,[]);
+        index.get(key).push(use);
+      }
+      if(evaluation.protocol)add(protocols,evaluation.protocol.paper+'/'+evaluation.protocol.benchmark);
+      for(const [key,dataset] of evaluationDatasets(paper,evaluation,papers)) {
+        if(matches(s.evaluation_data,v=>dataset.access===v))add(datasets,key);
+      }
     }
     return {benchmarks:protocols,datasets};
   }
-  function entityRows(p,taxonomy,s,options={}) {
+  function entityRows(p,vocabularies,s,options={}) {
     const entity=options.entity||'papers';
     if(entity==='papers') return [];
     const members=membership(s,options.curation||{});
     const type=entity==='datasets'?'dataset':'benchmark';
-    const rows=entity==='datasets'?(active(s,...datasetKeys,...factKeys.training)?matchingDatasets(p,s,taxonomy):datasetRows(p)):(p.benchmarks||[]);
-    const evaluations=options.evaluationMembers??evaluationMembers(options.papers||[p],s);
+    const rows=entity==='datasets'?(active(s,...datasetKeys,...factKeys.training)?matchingDatasets(p,s,vocabularies):datasetRows(p)):(p.benchmarks||[]);
+    const evaluations=options.evaluationMembers===undefined?evaluationMembers(options.papers||[p],s):options.evaluationMembers;
     return rows.filter(row=>(entity!=='benchmarks'||!active(s,'benchmark_name')||row.name.toLowerCase()===s.benchmark_name)&&
       (!evaluations||evaluations[entity].has(p.id+'/'+row.id))&&
       (entity!=='datasets'||s.public_data!=='yes'||row.access==='public')&&
       (!members||members.some(m=>m.paper===p.id&&m[type]===row.id&&row.id)));
   }
-  function entityObjects(papers,taxonomy,s,options={}) {
+  function entityObjects(papers,vocabularies,s,options={}) {
     const type=options.entity==='datasets'?'dataset':'benchmark';
     if(!options.entity||options.entity==='papers')return [];
-    const context={...options,evaluationMembers:evaluationMembers(options.papers||papers,s)};
-    return papers.flatMap(p=>entityRows(p,taxonomy,s,context)
-      .filter(row=>row.id||row.indexed_resource).map(row=>({paper:p.id,type,id:row.id||row.resource,kind:row.indexed_resource?'resource':type,record:row})));
+    const evaluations=options.evaluationMembers===undefined?evaluationMembers(options.papers||papers,s):options.evaluationMembers;
+    const context={...options,evaluationMembers:evaluations};
+    return papers.flatMap(p=>entityRows(p,vocabularies,s,context)
+      .filter(row=>row.id||row.indexed_resource).map(row=>{
+        const uses=evaluations?.[options.entity].get(p.id+'/'+row.id);
+        return {paper:p.id,type,id:row.id||row.resource,kind:row.indexed_resource?'resource':type,record:row,...(uses?{evaluations:uses}:{})};
+      }));
   }
   function authorFields(p) {
     return [
@@ -664,36 +558,39 @@
   function authorText(p) {
     return authorFields(p).map(row=>row.text).join(' ').toLocaleLowerCase();
   }
-  function matchingPapers(papers,taxonomy,parsed,options={}) {
+  function matchingPapers(papers,vocabularies,parsed,options={}) {
     if (parsed.errors.length) return [];
     const s=parsed.state, terms=parsed.terms.map(t=>t.toLocaleLowerCase());
     const members=membership(s,options.curation||{});
     const hasEntity=options.entity&&options.entity!=='papers';
     const objectScope=members?.some(m=>m.dataset||m.benchmark);
-    const context={...options,papers,evaluationMembers:hasEntity||objectScope?evaluationMembers(papers,s):null};
+    const allPapers=options.papers||papers;
+    const evaluations=options.evaluationMembers===undefined&&(hasEntity||objectScope)?evaluationMembers(allPapers,s):options.evaluationMembers;
+    const context={...options,papers:allPapers,evaluationMembers:hasEntity||objectScope?evaluations:null};
     // Evaluation predicates select exact referenced objects for protocol and
     // dataset browsing; the owner work need not itself contain the evaluation.
     const ownerState={...s,...Object.fromEntries(factKeys.evaluation.map(key=>[key,'all']))};
     const requested = [s.arxiv && s.arxiv !== 'all' ? 'arxiv:' + s.arxiv : null,
       ...['doi','openreview','id'].map(kind => s[kind] !== 'all' ? s[kind] : null)].filter(Boolean);
-    const catalogIdentity = requested.length || active(s,'comparison') ? identity.index(papers) : null;
+    const catalogIdentity = requested.length || active(s,'comparison') ? identity.index(allPapers) : null;
     const identityMatches = requested.map(key => identity.targets(key,catalogIdentity));
     if (identityMatches.some(ids=>ids.size!==1 || [...ids].some(id=>catalogIdentity.duplicateIds.has(id)))) return [];
     return papers.filter(p=>{
       if (!identityMatches.every(ids=>ids.has(p.id))) return false;
       const scope=members?.filter(m=>m.paper===p.id);
       if (members&&!scope.length) return false;
-      if (hasEntity&&!entityRows(p,taxonomy,s,context).length) return false;
+      if (hasEntity&&!entityRows(p,vocabularies,s,context).length) return false;
       const exactScope=!hasEntity&&scope?.length&&scope.every(m=>m.dataset||m.benchmark);
       if(exactScope) {
         // A typed membership scope stays object-specific even in Papers layout.
-        if(active(s,...datasetKeys,...factKeys.training)&&!entityRows(p,taxonomy,s,{...context,entity:'datasets'}).length)return false;
-        if(active(s,'benchmark_name')&&!entityRows(p,taxonomy,s,{...context,entity:'benchmarks'}).length)return false;
-        if(active(s,...factKeys.evaluation)&&!['datasets','benchmarks'].some(entity=>entityRows(p,taxonomy,s,{...context,entity}).length))return false;
+        const datasetConstraint=active(s,...datasetKeys,...factKeys.training)||(s.public_data==='yes'&&scope.some(m=>m.dataset));
+        if(datasetConstraint&&!entityRows(p,vocabularies,s,{...context,entity:'datasets'}).length)return false;
+        if(active(s,'benchmark_name')&&!entityRows(p,vocabularies,s,{...context,entity:'benchmarks'}).length)return false;
+        if(active(s,...factKeys.evaluation)&&!['datasets','benchmarks'].some(entity=>entityRows(p,vocabularies,s,{...context,entity}).length))return false;
       }
       const relatedState=hasEntity||exactScope?ownerState:s;
       if (!matches(s.public_data,v=>publicData(p)===(v==='yes')) ||
-          !matches(s.delivery,v=>v==='missing'?deliveryModes(p).length===0:termMatches(deliveryModes(p),v,taxonomy,'delivery')) ||
+          !matches(s.delivery,v=>v==='missing'?deliveryModes(p).length===0:termMatches(deliveryModes(p),v,vocabularies,'delivery')) ||
           !matches(s.scope,v=>p.scope===v) ||
           !matches(s.contribution,v=>(p.contributions||[]).some(c=>c.kind===v)) ||
           !['code','data','weights'].every(kind=>matches(s[kind],v=>(p.resources||[]).some(r=>r.kind===kind)===(v==='yes'))) ||
@@ -701,44 +598,32 @@
           !matches(s.month,v=>(p.published?.slice(0,7)||'unknown')===v) ||
           !matches(s.year,v=>(p.published?.slice(0,4)||'unknown')===v) ||
           (active(s,'author_term')&&!authorMatches(p,s.author_term).length) ||
-          !taxonomy.dimensions.every(d=>matches(s[d.id],v=>p.dimensions?.[d.id]?.includes(v))) ||
-          !relatedMatches(p,relatedState,taxonomy,papers,catalogIdentity)) return false;
+          !vocabularies.dimensions.every(d=>matches(s[d.id],v=>p.dimensions?.[d.id]?.includes(v))) ||
+          !relatedMatches(p,relatedState,vocabularies,allPapers,catalogIdentity)) return false;
       if (!terms.length) return true;
       const haystack=[p.title,p.short_title,...(p.authors||[]),p.summary,authorText(p),
         ...(p.publications||[]).flatMap(record=>[record.title,...(record.authors||[]),record.venue]),
         ...(p.datasets||[]).flatMap(d=>[d.name,JSON.stringify(d.scale_note),JSON.stringify(d.scale)]),
         ...(p.benchmarks||[]).flatMap(b=>[b.name,b.input,b.artifact,b.checks]),
-        ...taxonomy.dimensions.flatMap(d=>(p.dimensions?.[d.id]||[]).map(v=>d.values[v]))].join(' ').toLocaleLowerCase();
+        ...vocabularies.dimensions.flatMap(d=>(p.dimensions?.[d.id]||[]).map(v=>d.values[v]))].join(' ').toLocaleLowerCase();
       return terms.every(t=>haystack.includes(t));
     });
   }
-  function filterPapers(papers,taxonomy,parsed,options={}) {
+  function filterPapers(papers,vocabularies,parsed,options={}) {
     const members=membership(parsed.state,options.curation||{});
     const order=members?[...new Set(members.map(m=>m.paper))]:null;
-    return sortPapers(matchingPapers(papers,taxonomy,parsed,options),effectiveSort(parsed,options,order),order);
+    return sortPapers(matchingPapers(papers,vocabularies,parsed,options),effectiveSort(parsed,options,order),order);
   }
-  function search(papers,taxonomy,text,options={}) {
-    return filterPapers(papers,taxonomy,parse(text,taxonomy,papers,options.curation),options);
+  function search(papers,vocabularies,text,options={}) {
+    return filterPapers(papers,vocabularies,parse(text,vocabularies,options.papers||papers,options.curation),options);
   }
-  function objectCsv(objects) {
-    const header=['paper','type','id','kind','record'];
-    return [header,...objects.map(object=>header.map(key=>key==='record'?JSON.stringify(object.record):object[key]))].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+  function select(papers,vocabularies,parsed,options={}) {
+    const evaluations=evaluationMembers(options.papers||papers,parsed.state);
+    const context={...options,evaluationMembers:evaluations};
+    const selected=filterPapers(papers,vocabularies,parsed,context);
+    return {papers:selected,objects:entityObjects(selected,vocabularies,parsed.state,context),evaluationMembers:evaluations};
   }
-  function sortGroup(p,sort) {
-    if (sort==='title') {
-      const title=identity.preferredTitle(p);
-      return /^[A-Z]/.test(title.toUpperCase())?title[0].toUpperCase():'#';
-    }
-    if (sort==='dataset_count') return String(p.datasets?.length||0);
-    if (sort==='stars'||sort==='upvotes') {
-      const count=sort==='stars'?starCount(p):p.hf_upvotes?.upvotes;
-      if (count==null) return 'Unknown';
-      return count===0?'0':count<10?'1–9':count<100?'10–99':count<1000?'100–999':'1,000+';
-    }
-    if (sort==='curation') return 'Curated order';
-    return p.published?.slice(0,7)||'Date TBC';
-  }
-  return {identity, parse, set, complete, fields, filterDefinitions, stateKey, fromParams, tokenize, bibtex, csv, cardResources, deliveryModes, publicData,
-    starRows, starCount, datasetRows, matchingDatasets, matchingReleases, matchedDatasetReleases, matchingModels, matchingStages, matchingWorlds, matchingEvaluations, comparisonMatches, datasetKeys, factKeys, active, stageAccess, conditionMatches, trainingMatches, componentMatches, matchingPapers, filterPapers, search, sortPapers, sortGroup, effectiveSort, matches,
-    displayFields, presets, validateDisplay,validateSearchPreset,sortOptions,sortNotice, nodeEntries,nodeMembers,membership,entityRows,entityObjects,objectCsv,matchingComponents,authorMatches,evaluationMembers};
+  return {identity, parse, set, fields, filterDefinitions, stateKey, tokenize, encodeValue, componentBase, deliveryModes, publicData,
+    starRows, starCount, datasetRows, matchingDatasets, matchingReleases, matchedDatasetReleases, matchingModels, matchingStages, matchingWorlds, matchingEvaluations, comparisonMatches, datasetKeys, factKeys, active, stageAccess, conditionMatches, trainingMatches, componentMatches, matchingPapers, filterPapers, search, sortPapers, effectiveSort, matches,
+    sortOptions, sortNotice, nodeEntries, nodeMembers, membership, entityRows, entityObjects, matchingComponents, matchingCodeUsages, authorMatches, evaluationMembers, select};
 });

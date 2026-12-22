@@ -1,20 +1,16 @@
 ## Change
 
-Paper ID and primary source, or a short description of the editorial or engineering change.
-For paper submissions, open a draft PR and link any related issue. Submit taxonomy membership, node reasons or ordering in a separate editorial PR.
+Identify the work and primary source, or describe the engineering or editorial change. Mark incomplete proposals as drafts.
 
-## Evidence for paper changes
+## Evidence
 
-- Research question, inclusion scope and substantive contributions
-- Primary sources and exact locations for technical claims, release scope and comparisons
-- Author statements, if any (speaker, role, claim, scope and public permalink). Keep these separate from verified facts.
-- Unresolved questions or inaccessible sources
+Summarize the scope, factual changes, precise source locations and unresolved questions. Identify any module scopes proposed for human confirmation. Attribute public author statements separately.
+
+## Taxonomy (optional)
+
+<!-- List existing node IDs, paper or object IDs and a short reason. Leave empty to skip. -->
 
 ## Checks
 
-- [ ] Paper draft passes formatting and `python scripts/build.py --check-data --allow-draft`, or this is a non-paper change.
-- [ ] I have reviewed the proposed changes and included no private information.
-
-## Independent review (maintainer)
-
-Read the automated review for the exact head and base, or use the review-paper skill from a fresh trusted session. Resolve blockers and record remaining evidence gaps. Only an authorized human maintainer approves the current proposal. Trusted automation applies the permitted verified status transition and creates a separate promotion PR for draft records. Follow normal required checks and human review before merging the promotion PR.
+- [ ] I checked the final diff and included no private material.
+- [ ] Paper changes pass formatting and strict validation, or the PR is still a draft.

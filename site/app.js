@@ -2,25 +2,26 @@
 
 (() => {
   'use strict';
-  const {papers, vocabularies:taxonomy, curation={}, curated_at, module_coverage} = window.CWM_CATALOG;
+  const {papers, vocabularies, curation={}, curated_at, module_coverage} = window.CWM_CATALOG;
   const $ = s => document.querySelector(s);
   const query = window.CWM_QUERY;
+  const searchUI = window.CWM_SEARCH_UI;
+  const queryExports = window.CWM_EXPORTS;
   const {esc} = window.CWM_VIEWS;
   const byId = new Map(papers.map(p => [p.id, p]));
-  const dim = id => taxonomy.dimensions.find(d => d.id === id);
   const nodes=query.nodeEntries(curation);
   const tabs=(curation.tabs||[]).filter(tab=>tab.nodes.length);
   const selected = new Set();
   const openNodes=new Set();
   const treeContains=(list,id)=>list.some(node=>node.id===id||treeContains(node.children||[],id));
-  const parse=text=>query.parse(text,taxonomy,papers,curation);
-  const querySet=(text,key,value)=>query.set(text,key,value,taxonomy,papers,{explicitSort:true,curation});
+  const parse=text=>query.parse(text,vocabularies,papers,curation);
+  const querySet=(text,key,value)=>query.set(text,key,value,vocabularies,papers,{explicitSort:true,curation});
   const defaults = {...parse('').state, view:'list', entity:'papers',mode:'discovery',tab:tabs[0]?.id||'',focusNode:''};
-  const filterDefinitions = query.filterDefinitions(taxonomy,papers,curation);
+  const filterDefinitions = query.filterDefinitions(vocabularies,papers,curation);
   const displayKey='cwm-display';
   let displayParameterError='';
-  let display={...query.presets.reading,fields:[...query.presets.reading.fields]};
-  try { const saved=localStorage.getItem(displayKey); if(saved) display=query.validateDisplay(JSON.parse(saved)); } catch {}
+  let display={...searchUI.presets.reading,fields:[...searchUI.presets.reading.fields]};
+  try { const saved=localStorage.getItem(displayKey); if(saved) display=searchUI.validateDisplay(JSON.parse(saved)); } catch {}
   let state = {...defaults}, parsedQuery=parse('');
   let toastTimer;
   let commandText = '', distributionTargets = [], distributionRows = [], distributionFrame = 0, commandTimer;
@@ -32,7 +33,7 @@
     displayParameterError='';
     if(params.has('fields')||params.has('density')){
       try {
-        display=query.validateDisplay({...display,
+        display=searchUI.validateDisplay({...display,
           fields:params.has('fields')?(params.get('fields')?params.get('fields').split(','):[]):display.fields,
           density:params.get('density')||display.density});
       } catch {displayParameterError='Unsupported display fields or density in this URL.';}
@@ -41,7 +42,7 @@
     // constraint stays in q and never silently scopes a Discovery query.
     const inputs=new URLSearchParams(params);
     if (params.get('mode')==='taxonomy') inputs.delete('node');
-    commandText = query.fromParams(inputs,taxonomy,papers,curation);
+    commandText = searchUI.fromParams(inputs,vocabularies,papers,curation);
     parsedQuery=parse(commandText);
     const activeNode=params.get('mode')==='taxonomy'?params.get('node')||'':'';
     state = {...defaults,...parsedQuery.state,
@@ -82,8 +83,8 @@
     return query.effectiveSort(parsedQuery,{sort:state.sort},members);
   }
   function queryOptions() {return {entity:state.entity,curation,sort:currentSort(),papers};}
-  function filtered() {
-    return query.filterPapers(papers,taxonomy,parsedQuery,queryOptions());
+  function selection() {
+    return query.select(papers,vocabularies,parsedQuery,queryOptions());
   }
   function render() {
     const taxonomyMode=state.mode==='taxonomy';
@@ -102,7 +103,7 @@
       }
     });
     if(taxonomyMode){lastResultIds=new Set(selected);renderTaxonomy();}
-    else renderCommandResults(filtered());
+    else renderCommandResults(selection());
   }
   function renderTaxonomy() {
     const tab=tabs.find(t=>t.id===state.tab)||tabs[0];
@@ -170,9 +171,9 @@
     $('#toast').textContent=message;$('#toast').hidden=false;
     toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3000);
   }
-  const bibtex = query.bibtex;
-  function views() {
-    return window.CWM_VIEWS.createViews(query, {papers, taxonomy, curation, state, display, selected, queryTerms:parsedQuery.terms});
+  const bibtex = queryExports.bibtex;
+  function views(evaluationMembers) {
+    return window.CWM_VIEWS.createViews(query, queryExports, searchUI, {papers, vocabularies, curation, state, display, selected, queryTerms:parsedQuery.terms,evaluationMembers});
   }
   function detail(id) {
     const paper = byId.get(id);
@@ -237,13 +238,11 @@
     const top=$('.command-header').offsetHeight;
     if(scroll&&window.scrollY>top)window.scrollTo(0,top);
   }
-  function renderCommandResults(items) {
-    const renderer = views();
-    const objects=query.entityObjects(items,taxonomy,parsedQuery.state,queryOptions());
-    const objectRows=objects.filter(o=>o.kind!=='resource'),linkRows=objects.filter(o=>o.kind==='resource');
-    const objectPapers=new Set(objectRows.map(o=>o.paper)).size,linkPapers=new Set(linkRows.map(o=>o.paper)).size;
+  function renderCommandResults({papers:items,objects,evaluationMembers}) {
+    const renderer = views(evaluationMembers);
+    const counts=queryExports.selectionCounts(items,objects,state.entity);
     $('#result-count').textContent=state.entity==='papers'?`${items.length} papers`:
-      `${objectRows.length} ${state.entity} · ${objectPapers} papers${linkRows.length?' · '+linkRows.length+' data links from '+linkPapers+' papers':''}`;
+      `${counts.count} ${state.entity} · ${counts.paper_count} papers${counts.linked_resources?' · '+counts.linked_resources+' data links from '+counts.linked_resource_papers+' papers':''}`;
     const sort=currentSort();
     $('#query-status').classList.toggle('has-errors',Boolean(parsedQuery.errors.length));
     $('#query-status').textContent=parsedQuery.errors.join(' ') || displayParameterError || query.sortNotice(papers,items,sort) ||
@@ -285,7 +284,7 @@
     const sort=currentSort();
     const groupLabels={title:'Title',stars:'Stars',upvotes:'Upvotes',dataset_count:'Datasets per paper',curation:'Curated order'};
     $('#distribution-label').textContent=groupLabels[sort]||'Published';
-    items.forEach(p=>{const month=query.sortGroup(p,sort);if(!months.has(month))months.set(month,[]);months.get(month).push(p.id);});
+    items.forEach(p=>{const month=searchUI.sortGroup(p,sort);if(!months.has(month))months.set(month,[]);months.get(month).push(p.id);});
     const ordered=[...months], max=Math.max(1,...ordered.map(([,ids])=>ids.length));
     distributionTargets=[];
     $('#month-nav').innerHTML=ordered.map(([month,ids],index)=>{
@@ -305,7 +304,7 @@
     const rows=[...document.querySelectorAll('#paper-list [data-paper], #paper-list [data-dataset], #paper-list [data-benchmark]')];
     distributionRows=rows.flatMap(target=>{
       const id=target.dataset.paper||target.dataset.dataset||target.dataset.benchmark||target.querySelector('[data-detail]')?.dataset.detail;
-      const p=byId.get(id);return p?[{month:query.sortGroup(p,sort),target}]:[];
+      const p=byId.get(id);return p?[{month:searchUI.sortGroup(p,sort),target}]:[];
     });
     updateDistribution();
   }
@@ -335,7 +334,7 @@
     $('#catalog-count').textContent=String(papers.length);
     $('#checked-date').textContent=`Updated ${curated_at}`;
     if(window.CWM_CATALOG.repository) {
-      for(const link of document.querySelectorAll('#github-link, #github-home-link, #github-star-link, #github-end-link'))link.href=`https://github.com/${window.CWM_CATALOG.repository}`;
+      for(const link of document.querySelectorAll('#github-link, #github-home-link'))link.href=`https://github.com/${window.CWM_CATALOG.repository}`;
     }
     const tags=[{key:'code',value:'yes',label:'Code link'},{key:'public_data',value:'yes',label:'Public data'},{key:'weights',value:'yes',label:'Weights link'}];
     $('#browse-tags').innerHTML=tags.map(t=>`<button type="button" data-command="${t.key}" data-value="${t.value}" aria-pressed="false">${esc(t.label)}</button>`).join('');
@@ -359,7 +358,7 @@
     const input=$('#search'), popup=$('#completions');
     function hideSuggestions() {popup.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');}
     function showSuggestions() {
-      suggestions=query.complete(input.value,input.selectionStart??input.value.length,taxonomy,papers,curation);
+      suggestions=searchUI.complete(input.value,input.selectionStart??input.value.length,vocabularies,papers,curation);
       suggestionIndex=0;
       if(!suggestions.items.length)return hideSuggestions();
       popup.innerHTML=suggestions.items.map((item,i)=>`<div id="suggestion-${i}" role="option" aria-selected="${i===0}" data-suggestion="${i}"><code>${esc(item.text)}</code><span>${esc(item.label)}</span></div>`).join('');
@@ -411,7 +410,7 @@
         for(const option of select.options) {
           const value=option.value;
           const next={...parsedQuery,state:{...parsedQuery.state,[field]:value}};
-          const count=query.matchingPapers(papers,taxonomy,next,queryOptions()).length;
+          const count=query.matchingPapers(papers,vocabularies,next,queryOptions()).length;
           option.textContent=`${option.dataset.label||'Any / all'} (${count})`;
         }
       }
@@ -440,20 +439,20 @@
   function bindExports() {
     $('#export-bib').onclick = event => {
       event.preventDefault();
-      download(filtered().map(bibtex).join('\n\n')+'\n', 'papers.bib', 'application/x-bibtex');
+      download(selection().papers.map(bibtex).join('\n\n')+'\n', 'papers.bib', 'application/x-bibtex');
     };
     $('#export-csv').onclick = event => {
       event.preventDefault();
-      const rows=filtered();download(state.entity==='papers'?query.csv(rows,taxonomy):query.objectCsv(query.entityObjects(rows,taxonomy,parsedQuery.state,queryOptions())), state.entity+'.csv', 'text/csv;charset=utf-8');
+      const {papers:rows,objects}=selection();
+      download(state.entity==='papers'?queryExports.csv(rows,vocabularies):queryExports.objectCsv(objects), state.entity+'.csv', 'text/csv;charset=utf-8');
     };
     $('#export-json').onclick=()=>{$('#export-query').checked=false;$('#export-dialog').showModal();};
     $('#export-json-confirm').onclick=()=>{
-      const records=filtered();
-      const objects=query.entityObjects(records,taxonomy,parsedQuery.state,queryOptions());
-      const selection={entity:state.entity,count:state.entity==='papers'?records.length:objects.filter(o=>o.kind!=='resource').length,paper_count:state.entity==='papers'?records.length:new Set(objects.filter(o=>o.kind!=='resource').map(o=>o.paper)).size,matched_paper_count:records.length,sort:currentSort(),layout:state.view};
-      if ($('#export-query').checked) {selection.query=commandText;}
+      const {papers:records,objects}=selection();
+      const metadata={entity:state.entity,...queryExports.selectionCounts(records,objects,state.entity),matched_paper_count:records.length,sort:currentSort(),layout:state.view};
+      if ($('#export-query').checked) {metadata.query=commandText;}
       exportJson({curated_at,catalog_count:papers.length,module_coverage,
-        ...(query.active(parsedQuery.state,'author_term')?{author_matches:records.flatMap(p=>query.authorMatches(p,parsedQuery.state.author_term).map(row=>({paper:p.id,...row})))}:{}),selection,missing:'Absent optional fields have not been collected.',papers:records,...(state.entity==='papers'?{}:{objects})},'papers.json');
+        ...queryExports.authorMatches(records,parsedQuery.state),selection:metadata,missing:'Absent optional fields have not been collected.',papers:records,...(state.entity==='papers'?{}:{objects})},'papers.json');
       $('#export-dialog').close();
     };
     $('#save-search').onclick=()=>{
@@ -478,7 +477,7 @@
       try {
         const file=event.target.files[0];
         if(!file||file.size>65536)throw Error('Invalid file.');
-        const config=query.validateSearchPreset(JSON.parse(await file.text()),taxonomy,papers,curation);
+        const config=searchUI.validateSearchPreset(JSON.parse(await file.text()),vocabularies,papers,curation);
         display={...config.display,sort:config.sort,view:config.layout};
         saveDisplay();
         Object.assign(state,{entity:config.entity,view:config.layout,mode:config.mode,tab:config.tab||defaults.tab,focusNode:config.focusNode||''});
@@ -491,11 +490,11 @@
   }
   function bindDisplay() {
     const drawDisplay=()=>{
-      $('#display-fields').innerHTML=Object.entries(query.displayFields).map(([key,field])=>`<label><input type="checkbox" value="${esc(key)}"${display.fields.includes(key)?' checked':''}> ${esc(field.title)}</label>`).join('');
+      $('#display-fields').innerHTML=Object.entries(searchUI.displayFields).map(([key,field])=>`<label><input type="checkbox" value="${esc(key)}"${display.fields.includes(key)?' checked':''}> ${esc(field.title)}</label>`).join('');
       $('#display-density').value=display.density;
     };
     function applyDisplay(config) {
-      const validated=query.validateDisplay(config);
+      const validated=searchUI.validateDisplay(config);
       display={...validated,...(validated.sort===undefined&&display.sort?{sort:display.sort}:{})};
       if (validated.sort!==undefined) {
         commandText=querySet(commandText,'sort',validated.sort);
@@ -505,7 +504,7 @@
       commitCommand(commandText,true,false);
     }
     $('#view-preset').onchange=event=>{
-      const preset=query.presets[event.target.value];
+      const preset=searchUI.presets[event.target.value];
       if(preset) applyDisplay(preset);
       event.target.value='';
     };
@@ -515,7 +514,7 @@
       applyDisplay({...readDisplay(),sort:undefined,view:state.view==='table'?'table':'list'});
       $('#display-dialog').close();
     };
-    $('#display-reset').onclick=()=>{applyDisplay({...query.presets.reading,sort:'newest'});drawDisplay();$('#display-status').textContent='Default fields restored.';};
+    $('#display-reset').onclick=()=>{applyDisplay({...searchUI.presets.reading,sort:'newest'});drawDisplay();$('#display-status').textContent='Default fields restored.';};
     $('#display-export').onclick=()=>exportJson(readDisplay(),'cwm-view.json');
     $('#display-import').onclick=()=>$('#display-file').click();
     $('#display-file').onchange=async event=>{

@@ -4,6 +4,7 @@
 <img src="site/banner.svg" width="100%" alt="Awesome Code World Model research map: code constructs worlds and explains observations.">
 <p><a href="{{ SITE_URL }}"><img src="site/browse.svg" width="248" height="40" alt="Open the research library"></a></p>
 <p>{{ STATS }}</p>
+<p>Original project: <a href="{{ UPSTREAM_GITHUB }}">{{ UPSTREAM }}</a>{% if IS_FORK %} · Library and contributions on this fork: <a href="{{ GITHUB }}">{{ REPOSITORY }}</a>{% endif %}.</p>
 <p><a href="{{ SITE_URL }}">Discovery</a> · <a href="{{ SITE_URL }}?mode=taxonomy">Taxonomy</a> · <a href="docs/benchmarks.md">Benchmark Atlas</a> · <a href="{{ SITE_URL }}index.json">Data index</a> · <a href="{{ SITE_URL }}llms.txt">Agent guide</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -24,15 +25,22 @@ broader candidates when structured coverage is sparse. Return unique paper IDs,
 primary sources, exact query predicates and their reviewed coverage.
 ```
 
-**Submitting a work?** The [agent-assisted draft PR](.agents/skills/add-paper/SKILL.md) is the recommended path. Give the agent a paper URL and optional official project links. Resolve uncertainties, check evidence and confirm the diff before opening a draft PR. Node suggestions can accompany a proposal. An authorized human approves the facts, and editor-approved curation is maintained separately.
+**Submitting a work?** Start with the [add-paper skill](.agents/skills/add-paper/SKILL.md).
 
-[Share structured details]({{ GITHUB }}/issues/new?template=paper.yml) · [Suggest a paper with one link]({{ GITHUB }}/issues/new?template=quick.yml) · [Independent review](.agents/skills/review-paper/SKILL.md) · [Contribution guide](CONTRIBUTING.md)
+```text
+Read the add-paper skill. Check my paper and official links, prepare the record,
+and show me uncertainties and any optional reading nodes before submitting a PR.
+```
+
+A maintainer reviews the facts and any requested [module confirmations](CONTRIBUTING.md#confirm-technical-modules). Taxonomy membership is optional.
+
+[Suggest a paper with one link]({{ GITHUB }}/issues/new?template=quick.yml) · [Independent review](.agents/skills/review-paper/SKILL.md) · [Contribution guide](CONTRIBUTING.md)
 
 <a id="news-updates"></a>
 
 ## News & updates
 
-[Structured updates (JSON)]({{ SITE_URL }}news.json)
+[RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [Collection news (JSON)]({{ SITE_URL }}news.json)
 
 {% for n in news[:2] %}
 {{ n.icon }} **[{{ n.date }}] {{ n.title }}** — {{ n.body }}
@@ -118,7 +126,7 @@ If you find this repository useful, please consider citing this list:
     title = { {{- citation.title -}} },
     author = { {{- citation.author -}} },
     journal = { {{- citation.journal -}} },
-    url = { {{- citation.url -}} },
+    url = { {{- UPSTREAM_GITHUB -}} },
     year = { {{- citation.year -}} },
 }
 ```
@@ -130,6 +138,8 @@ Please cite the original papers. Export selections as BibTeX or CSV from the [in
 The format and structure of this repository are inspired by [Awesome-Interactive-World-Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). Special thanks to the authors for their fantastic work and well-curated list—be sure to check out their repository as well!
 
 ## Contributing & maintenance
+
+With uv and Node.js installed, run `uv run cwm query 'scope:core code:yes' --ids` in a trusted checkout to search the current records. Use `uv run cwm --help` for available commands.
 
 [Contributing](CONTRIBUTING.md) covers submission, review, development, discovery and deployment. See the [data guide](docs/data-guide.md) for scope, evidence and queries, [research taxonomy](docs/taxonomy.md) for reading questions, and [llms.txt]({{ SITE_URL }}llms.txt) for agent entry points.
 

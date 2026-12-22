@@ -3,15 +3,14 @@
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  function createViews(query, {papers, taxonomy, curation, state, display, selected, queryTerms}) {
-    const dim = id => taxonomy.dimensions.find(d => d.id === id);
+  function createViews(query, queryExports, searchUI, {papers, vocabularies, curation, state, display, selected, queryTerms, evaluationMembers=query.evaluationMembers(papers,state)}) {
+    const dim = id => vocabularies.dimensions.find(d => d.id === id);
     const labels = (p, id) => (p.dimensions?.[id]||[]).map(v => dim(id)?.values[v]||v);
     function date(p) { return p.published || 'Date unconfirmed'; }
-    const evaluationMembers=query.evaluationMembers(papers,state);
-    const displayedBenchmarks=p=>query.entityRows(p,taxonomy,state,{entity:'benchmarks',curation,papers,evaluationMembers});
+    const displayedBenchmarks=p=>query.entityRows(p,vocabularies,state,{entity:'benchmarks',curation,papers,evaluationMembers});
     function resourceLabel(r) {if(r.kind==='paper' && /^https:\/\/(www\.)?arxiv\.org\//.test(r.url)) return 'arXiv'; return {paper:'Paper',code:'Code',project:'Project',data:'Data',weights:'Weights',hf_paper:'HF Paper',demo:'Demo',blog:'Blog',docs:'Docs',source:'Source'}[r.kind]||r.kind;}
     function links(p, all=false) {
-      const resources = query.cardResources(p);
+      const resources = queryExports.cardResources(p);
       const list = all?resources:resources.slice(0,2);
       return list.map(r=>`<a href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(resourceLabel(r))} for ${esc(p.short_title)} (opens in a new tab)">${esc(resourceLabel(r))} <span aria-hidden="true">↗</span></a>`).join('');
     }
@@ -22,7 +21,7 @@
     }
     function fieldTitle(field) {
       if (field==='data'&&hasField('scale')) return 'Dataset · Access · Coverage · Purpose · Scale';
-      return query.displayFields[field].title;
+      return searchUI.displayFields[field].title;
     }
     function matrix(items) {
       const columns=displayColumns();
@@ -31,7 +30,7 @@
     function benchmarkAtlas(items) {
       return `<p class="atlas-intro">Compare the task and evidence of success. Each row is a named suite within a research record. <a href="benchmarks.html">Reading guide ↗</a></p><div class="table-scroll" tabindex="0" aria-label="Benchmark protocol comparison"><table class="benchmark-table"><thead><tr><th>Benchmark / paper</th><th>Input → artifact</th><th>Evaluation evidence</th><th>Boundary / version</th></tr></thead><tbody>${items.flatMap(p=>displayedBenchmarks(p).map(b=>`<tr data-benchmark="${esc(p.id)}" data-object="${esc(b.id)}"><td><button class="matrix-title" data-detail="${esc(p.id)}">${esc(b.name)}</button><p class="muted">${esc(date(p))}</p>${compareButton(p)}</td><td><p>${esc(b.input)}</p><p class="artifact-arrow">↓ ${esc(b.artifact)}</p></td><td>${esc(b.checks)}</td><td>${esc(b.caveat)}<p><a href="${esc(b.source)}" target="_blank" rel="noopener noreferrer">Protocol ↗</a></p></td></tr>`)).join('')}</tbody></table></div>`;
     }
-    const bibtex = query.bibtex;
+    const bibtex = queryExports.bibtex;
     function evidenceLink(e) {
       return e?` <a class="fact-evidence" href="${esc(e.source)}" target="_blank" rel="noopener noreferrer">${esc(e.location)} ↗</a><span class="muted"> · Checked ${esc(e.checked)}</span>`:'';
     }
@@ -124,7 +123,7 @@
         const object=m.dataset||m.benchmark;
         return `<a href="index.html?mode=taxonomy&amp;tab=${esc(m.tab)}&amp;node=${esc(m.node)}">${esc(node.title)}</a>${object?' · '+esc(object):''}`;
       }).filter(Boolean);
-      const dimensions = taxonomy.dimensions.map(d =>
+      const dimensions = vocabularies.dimensions.map(d =>
         `<div><dt>${esc(d.name)}</dt><dd>${esc(labels(p,d.id).join(' · '))}</dd></div>`
       ).join('');
       const preferred = query.identity.preferredPublication(p);
@@ -154,7 +153,7 @@
         <div class="link-group">${links(p,true)}</div>
         <h3>TL;DR</h3>
         <p class="detail-summary">${esc(p.summary)}</p>
-        <p class="muted">Collection scope: ${esc(taxonomy.scopes[p.scope]||'Not recorded')}</p>
+        <p class="muted">Collection scope: ${esc(vocabularies.scopes[p.scope]||'Not recorded')}</p>
         ${p.performance_note ? `<p class="detail-note">${esc(p.performance_note)}</p>` : ''}
         ${impact}${publicationHistory(p)}${identifierDetails(p)}${datasets}${modelOverview}${curated}${benchmarks}${resourceDetails(p)}
         <dl class="dimensions-grid">${dimensions}</dl>
@@ -169,15 +168,15 @@
     }
     function fieldValue(p,key) {
       if (key==='date') return p.published;
-      if (key==='scope') return taxonomy.scopes[p.scope]||null;
+      if (key==='scope') return vocabularies.scopes[p.scope]||null;
       if (key==='data'||key==='scale') return p.datasets?.length?p.datasets.map(d=>datasetLabel(d,p)).join(' | '):null;
-      if (key==='links') return query.cardResources(p).map(r=>r.url).join(' | ');
+      if (key==='links') return queryExports.cardResources(p).map(r=>r.url).join(' | ');
       if (key==='impact') return [query.identity.preferredPublication(p)?.venue,query.starCount(p),p.hf_upvotes?.upvotes].filter(v=>v!=null).join(' · ')||null;
       if (dim(key)) return labels(p,key).join(' · ');
       return p[key]||null;
     }
     function comparisonRows(items, differences, hideEmpty) {
-      const rows=Object.entries(query.displayFields).map(([key,field])=>({key,label:field.title,values:items.map(p=>fieldValue(p,key))}));
+      const rows=Object.entries(searchUI.displayFields).map(([key,field])=>({key,label:field.title,values:items.map(p=>fieldValue(p,key))}));
       for(const [key,label] of [['name','Benchmark protocols'],['input','Benchmark input'],['artifact','Submitted artifact'],['checks','Evaluation evidence'],['caveat','Evaluation boundary']])
         rows.push({key:'benchmark_'+key,label,values:items.map(p=>(p.benchmarks||[]).map(b=>b[key]).join(' · ')||null)});
       rows.push({key:'performance',label:'Reported runtime context',values:items.map(p=>p.performance_note||null)});
@@ -225,7 +224,7 @@
       return stars + upvotes + venueLabel + recognition;
     }
 
-    const vocabLabel=(key,value)=>taxonomy.vocabularies?.[key]?.values?.[value]||value?.replaceAll('_',' ')||'Not recorded';
+    const vocabLabel=(key,value)=>vocabularies.vocabularies?.[key]?.values?.[value]||value?.replaceAll('_',' ')||'Not recorded';
     function scaleLabel(scale) {
       if (!scale) return 'Not recorded';
       return scale.map(m=>{
@@ -258,11 +257,11 @@
     }
     function datasetReleases(p,d) {
       const selected=query.active(state,...query.factKeys.release);
-      const relevant=selected?query.matchedDatasetReleases(p,d,state,taxonomy):d.releases||[];
+      const relevant=selected?query.matchedDatasetReleases(p,d,state,vocabularies):d.releases||[];
       return relevant.map(r=>`<div class="dataset-release"><strong>${esc(r.subset)}</strong> ${releaseBadge(r)}<span class="dataset-meta">${esc(r.purpose?.map(v=>vocabLabel('dataset_purpose',v)).join(', ')||'Purpose not recorded')}${r.scale?' · '+esc(scaleLabel(r.scale)):''}${resourceReference(p,r.resource)}${evidenceLink(r.evidence)}</span></div>`).join('');
     }
     function displayedDatasets(p, rows=query.datasetRows(p)) {
-      const rowsForEntity=query.entityRows(p,taxonomy,state,{entity:'datasets',curation,papers,evaluationMembers});
+      const rowsForEntity=query.entityRows(p,vocabularies,state,{entity:'datasets',curation,papers,evaluationMembers});
       return rows.filter(row=>rowsForEntity.some(match=>match.id?match.id===row.id:match.indexed_resource&&match.resource===row.resource));
     }
     function datasetEntries(p,field) {
@@ -276,7 +275,7 @@
       return `<div class="table-scroll" tabindex="0" aria-label="Dataset comparison"><table class="dataset-table"><thead><tr><th>Dataset / record</th><th>Origin</th><th>Access</th><th>Release coverage</th><th>Purpose</th><th>Scale</th><th>Source</th></tr></thead><tbody>${items.flatMap(p=>displayedDatasets(p).map(d=>`<tr data-dataset="${esc(p.id)}" data-object="${esc(d.id||d.resource)}"><td><button class="matrix-title" data-detail="${esc(p.id)}">${esc(d.name)}</button><p class="muted">${esc(p.short_title)}${datasetParent(p,d)?' · '+esc(datasetParent(p,d)):''}</p>${compareButton(p)}${datasetReleases(p,d)}</td><td>${esc(d.origin||'Not recorded')}</td><td>${accessBadge(d.access)}</td><td>${esc(vocabLabel('release_coverage',d.coverage))}</td><td>${esc(d.purpose?.map(v=>vocabLabel('dataset_purpose',v)).join(' · ')||'Not recorded')}</td><td>${esc(datasetScale(d))}</td><td>${datasetUrl(p,d)?`<a href="${esc(datasetUrl(p,d))}" target="_blank" rel="noopener noreferrer">Data ↗</a>`:`<a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source ↗</a>`}</td></tr>`)).join('')}</tbody></table></div>`;
     }
     function resourceLinks(p) {
-      const links=query.cardResources(p).map(r=>`<a href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(resourceLabel(r))} for ${esc(p.short_title)} (opens in a new tab)">${esc(resourceLabel(r))}<span aria-hidden="true">↗</span></a>`).join('');
+      const links=queryExports.cardResources(p).map(r=>`<a href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(resourceLabel(r))} for ${esc(p.short_title)} (opens in a new tab)">${esc(resourceLabel(r))}<span aria-hidden="true">↗</span></a>`).join('');
       const releaseMarks=(p.components||[]).filter(c=>c.release).map(c=>`<span class="component-badge"><span>${esc(vocabLabel('component_kind',c.kind))}</span> ${releaseBadge(c.release)}</span>`);
       return links+releaseMarks.join('');
     }
@@ -286,7 +285,7 @@
       if (field==='data'||field==='scale') return datasetEntries(p,field);
       if (field==='links') return `<div class="world-resources">${resourceLinks(p)}</div>`;
       if (field==='impact') return impactBadges(p)|| (table||!hasField('summary')?'Not recorded':'');
-      if (field==='scope') return esc(taxonomy.scopes[p.scope]||'Not recorded');
+      if (field==='scope') return esc(vocabularies.scopes[p.scope]||'Not recorded');
       if (dim(field)) {
         const values=p.dimensions?.[field]||[];
         return values.length?values.map(value=>`<button data-signature="${esc(field)}" data-value="${esc(value)}" aria-pressed="${state[field]===value}">${esc(dim(field).values[value]||value)}</button>`).join(' '):'Not recorded';
@@ -299,30 +298,34 @@
     function matchedFactPanel(p,collapsed=false) {
       const has=(...keys)=>query.active(state,...keys);
       const keys=query.factKeys;
-      if (!has('model_role',...Object.values(keys).flat())) return '';
-      const models=query.matchingModels(p,state,taxonomy), modelIds=new Set(models.map(m=>m.id));
+      if (!has('model_role','model_family',...Object.values(keys).flat())) return '';
+      const models=query.matchingModels(p,state,vocabularies), modelIds=new Set(models.map(m=>m.id));
       const modelName=id=>models.find(m=>m.id===id)?.name||id;
       const rows=[];
       function fact(text,evidence,module) {
         rows.push(`<li>${esc(text)}${evidenceLink(evidence||p.module_coverage?.[module]?.evidence)}</li>`);
       }
-      if (has(...query.datasetKeys)) for (const d of query.matchingDatasets(p,state,taxonomy)) {
-        if (has(...keys.release)) for(const release of query.matchedDatasetReleases(p,d,state,taxonomy))
+      if (has(...query.datasetKeys)) for (const d of query.matchingDatasets(p,state,vocabularies)) {
+        if (has(...keys.release)) for(const release of query.matchedDatasetReleases(p,d,state,vocabularies))
           fact(`${d.name} · ${release.subset} · ${releaseLabel(release)}`,release.evidence,'datasets');
         else fact(datasetLabel(d,p),d.evidence,'datasets');
       }
       if (has(...keys.condition)) for (const c of p.conditioning||[])
         if (modelIds.has(c.target)&&query.conditionMatches(c,state)) fact(`${modelName(c.target)} · ${c.signal} · ${c.role||'role not recorded'} · ${c.stages.join(', ')}${c.required===true?' · required':''}`,c.evidence,'conditioning');
-      if (has(...keys.training)) for (const stage of query.matchingStages(p,state,taxonomy,models)) {
+      if (has(...keys.training)) for (const stage of query.matchingStages(p,state,vocabularies,models)) {
           const datasets=(stage.data||[]).map(row=>p.datasets?.find(d=>d.id===row.dataset)?.name||row.dataset);
           fact([`${modelName(stage.model)} · ${stage.id}`,query.stageAccess(stage,p.datasets||[])?.replaceAll('_',' '),stage.methods?.join(', '),datasets.join(', ')].filter(Boolean).join(' · '),stage.evidence,'training');
         }
-      if(has('model_role')&&!has(...keys.condition,...keys.training))
+      if(has('model_role','model_family')&&!has(...keys.condition,...keys.training))
         for(const model of models)fact(`${model.name||model.id} · ${vocabLabel('model_role',model.role)}`,model.evidence,'models');
       if(has(...keys.component)) for(const c of query.matchingComponents(p,state,has('model_role','model_family',...keys.condition,...keys.training)?modelIds:null))
           fact(`${vocabLabel('component_kind',c.kind)} · ${releaseLabel(c.release)}`,c.release?.evidence||c.evidence,'resources');
-      if(has(...keys.world)) for(const world of query.matchingWorlds(p,state))
+      const boundModels=has('model_role','model_family',...keys.condition,...keys.training)?modelIds:null;
+      const worlds=has(...keys.world)?query.matchingWorlds(p,state,boundModels):null;
+      for(const world of worlds||[])
           fact([`World ${world.id}`,world.dynamics?.map(v=>vocabLabel('dynamics_authority',v)).join(', '),world.interaction?.map(v=>vocabLabel('interaction',v)).join(', ')].filter(Boolean).join(' · '),world.evidence,'worlds');
+      if(has(...keys.code)) for(const usage of query.matchingCodeUsages(p,state,{modelIds:boundModels,worldIds:worlds?new Set(worlds.map(world=>world.id)):null}))
+          fact([vocabLabel('code_role',usage.role),usage.stages.map(v=>vocabLabel('code_stage',v)).join(', '),usage.world,usage.model].filter(Boolean).join(' · '),usage.evidence,'code');
       if(has(...keys.evaluation)) for(const e of query.matchingEvaluations(p,state,papers,identities)) {
         const comparisons=(e.comparisons||[]).filter(c=>query.comparisonMatches(c,state.comparison,papers,identities));
         if(comparisons.length)for(const c of comparisons)fact([e.suite,e.version,e.task,c.label].filter(Boolean).join(' · '),c.evidence||e.evidence,'evaluations');
@@ -346,7 +349,7 @@
       const fields=displayColumns();
       const extra=fields.filter(f=>!['date','summary','representation','impact','links','scope'].includes(f));
       return `<article class="paper-card" data-paper="${esc(p.id)}" data-month="${p.published?p.published.slice(0,7):'unknown'}">
-        <div class="record-topline">${hasField('date')?fieldContent(p,'date'):''}<div class="record-flags">${hasField('scope')?`<span class="scope-badge">${esc(taxonomy.scopes[p.scope])}</span>`:''}${hasField('impact')?impactBadges(p):''}</div></div>
+        <div class="record-topline">${hasField('date')?fieldContent(p,'date'):''}<div class="record-flags">${hasField('scope')?`<span class="scope-badge">${esc(vocabularies.scopes[p.scope])}</span>`:''}${hasField('impact')?impactBadges(p):''}</div></div>
         <div class="world-heading"><div class="world-heading-line"><h3><a href="${esc(primaryUrl(p))}" target="_blank" rel="noopener noreferrer">${highlighted(query.identity.preferredTitle(p))}</a></h3></div></div>
         ${hasField('summary')?`<p class="paper-summary">${fieldContent(p,'summary')}</p>`:''}
         ${matchedFactPanel(p)}${authorMatches(p)}
