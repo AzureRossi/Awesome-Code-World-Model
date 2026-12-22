@@ -68,7 +68,8 @@ def inventory(papers, modules, *, paper_details=False):
                 "id": paper["id"],
                 "title": paper["title"],
                 "source": paper["verification"]["source"],
-                "declared_contributions": paper.get("contributions", []),
+                "track": paper.get("track"),
+                "contributions": paper.get("contributions", []),
                 "modules": {
                     module: {
                         "coverage": paper.get("module_coverage", {}).get(module),

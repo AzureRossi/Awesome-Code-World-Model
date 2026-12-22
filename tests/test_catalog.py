@@ -46,7 +46,7 @@ def test_invalid_retired_classification_resource_badge_and_benchmark(catalog_dat
     p = next(p for p in catalog["papers"] if p["id"] == "video2world")
     p["track"] = "nonsense"
     p["resource_status"]["status"] = "wrong"
-    assert any(e.code == "schema" and "track" in e.message for e in validate_catalog(catalog, vocabularies))
+    assert any(e.code == "schema" and "track" in e.field for e in validate_catalog(catalog, vocabularies))
     del p["track"]
     assert any(e.field == "resource_status" for e in validate_catalog(catalog, vocabularies))
     p["benchmarks"][0]["checks"] = ""
@@ -222,3 +222,20 @@ def test_loading_and_derivation_are_independent(catalog_data):
     derived = derive_catalog(raw)
     assert derived == catalog_data[0]
     assert all("resource_status" not in p for p in raw["papers"])
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"track": {"primary": "method", "secondary": ["method"]}},
+        {"track": {"primary": "generation"}},
+        {"track": {"primary": "system", "secondary": ["dataset", "dataset"]}},
+        {"track": {"secondary": ["dataset"]}},
+        {"contributions": [{"kind": "method", "primary": True}]},
+        {"contributions": [" "]},
+    ],
+)
+def test_track_and_highlight_constraints(catalog_data, change):
+    catalog, vocab = copy.deepcopy(catalog_data)
+    catalog["papers"][0].update(change)
+    assert validate_catalog(catalog, vocab)

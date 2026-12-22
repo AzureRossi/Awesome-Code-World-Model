@@ -25,8 +25,8 @@ WIDTH = 100
 GROUPS = (
     ("id", "title", "short_title", "authors", "institutions"),
     ("publications", "published", "date_basis", "identifiers"),
-    ("summary",),
-    ("scope", "tasks", "contributions", "dimensions"),
+    ("summary", "contributions"),
+    ("scope", "track", "tasks", "dimensions"),
     ("code_usage", "worlds", "proxies", "conditioning", "components"),
     ("models", "model_overview", "training"),
     ("datasets",),
@@ -38,6 +38,7 @@ GROUPS = (
 )
 FIELD_ORDER = tuple(key for group in GROUPS for key in group)
 NESTED_ORDER = {
+    "track": ("primary", "secondary"),
     "publications": (
         "type",
         "venue",
@@ -188,7 +189,7 @@ def prepare(value, field=None, root=False):
         result = value if isinstance(value, CommentedSeq) else CommentedSeq(value)
         for index, item in enumerate(result):
             result[index] = prepare(item, field=field)
-        compact = (
+        compact = field != "contributions" and (
             all(
                 not isinstance(item, (Mapping, list, LiteralScalarString, FoldedScalarString))
                 for item in result

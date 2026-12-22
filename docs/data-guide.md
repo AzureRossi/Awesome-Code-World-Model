@@ -20,7 +20,32 @@ Curators check primary metadata, abstracts, official project materials and selec
 
 Each work has one source record at `data/papers/<id>.yaml`. The permanent ID also identifies the published record. All verified works appear in Discovery. Editorial selection and ordering belong in the curation files; a work may be present in multiple reading nodes or in none. The [Benchmark Atlas](benchmarks.md), README, website and machine-readable files are generated from these sources. Public updates come from [news.yaml](../data/news.yaml).
 
-The editorial `summary` and the original `abstract` serve different purposes. Preserve the abstract verbatim. Record demonstrated contributions in the optional `contributions` list, which supports more than one primary contribution. Protocol definitions, actual evaluation use and dataset contributions are distinct. Named protocols, datasets, released subsets and model variants have persistent local identities inside their paper record.
+The editorial `summary` and the original `abstract` serve different purposes. Preserve the abstract verbatim. Use `track` to classify the work by its principal output. Use `contributions` for optional author-supplied or paper-derived highlights in presentation order. Prefer one to five items of one or two sentences each. Preserve the authors’ meaning, avoid unsupported superiority claims and omit highlights when the evidence is unclear.
+
+```yaml
+contributions:
+  - Introduce a video-to-code evaluation protocol.
+  - Create paired simulations and videos for evaluation.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+```
+
+Choose exactly one primary track when supported. Omit the entire field when unresolved. Choose the central claim in the title, abstract and introduction to break ties. Additional distinct outputs go in the optional `secondary` list. A dataset or benchmark used in experiments does not by itself qualify.
+
+| Track | Principal output |
+| --- | --- |
+| `method` | A model, algorithm or training technique |
+| `system` | An integrated platform, engine or toolchain |
+| `benchmark` | An evaluation task, protocol or suite |
+| `dataset` | A corpus or data resource |
+| `analysis` | A theoretical result or empirical finding |
+| `survey` | A synthesis of prior work or a research agenda |
+
+Use `track:dataset` for primary matches, `secondary_track:dataset` for additional outputs, `any_track:dataset` for either and `track:missing` for unclassified works. Highlights are searchable as text. Track selection is independent of direction and curated reading membership.
+
+Protocol definitions, actual evaluation use and dataset contributions are distinct. Named protocols, datasets, released subsets and model variants have persistent local identities inside their paper record.
 
 Use YAML 1.2 with unique string keys, no explicit tags, anchors or aliases, and lowercase `true` and `false` for booleans. Quote strings that resemble dates, numbers, nulls or booleans. For example, `012` is the integer 12, `1e3` is a float and `'012'` preserves the identifier. A bare calendar date is read as a date and normalized to ISO text for publication.
 

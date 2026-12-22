@@ -10,7 +10,7 @@ Discovery contains every formally admitted work, including works for which no re
 
 **Understanding.** Images, video, trajectories or descriptions of rules provide evidence for an executable explanation. Predictions, interventions, planning or verification establish the explanation's usefulness. The central question is which mechanism explains the observations.
 
-A single work may address several questions. Evidence for node membership comes from the work's research objective, contribution and demonstrated success criteria. Papers can remain Discovery-only. Scope (core, foundation or adjacent) refers to the collection boundary and is independent of editorial placement.
+The [paper track](data-guide.md) describes the main output of a work. Direction describes its research objective. Track selection never assigns a paper or object to a curated node. A single work may address several questions. Evidence for node membership comes from the work's research objective, contribution and demonstrated success criteria. Papers can remain Discovery-only. Scope (core, foundation or adjacent) refers to the collection boundary and is independent of editorial placement.
 
 ### Generation
 

@@ -99,7 +99,7 @@ def make_draft(issue, root=ROOT, model=None, review_context=None):
     aid = canonical_arxiv(source)
     source_url = identifier_url(source_key) if source_key else source
     uncertainties = [
-        "Confirm identity, inclusion scope, contributions, protocols and evidence before approval.",
+        "Confirm identity, inclusion scope, track, contributions, protocols and evidence before approval.",
         "Locate outstanding publication history, resources, release and technical details in primary sources.",
     ]
     evidence = []

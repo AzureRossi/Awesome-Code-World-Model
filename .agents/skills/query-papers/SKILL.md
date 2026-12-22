@@ -16,6 +16,8 @@ For incremental updates, follow the JSON Feed from `index.json`, deduplicate by 
 
    ```bash
    uv run cwm query 'scope:core code:yes' --ids
+   uv run cwm query 'track:benchmark secondary_track:dataset' --ids
+   uv run cwm query 'any_track:dataset' --ids
    uv run cwm query --catalog dist/papers.json --vocabularies dist/vocabularies.json --curation dist/curation.json 'id:worldrender' --format bibtex
    uv run cwm query --help
    ```

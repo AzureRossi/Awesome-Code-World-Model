@@ -32,6 +32,8 @@ Follow [review-paper](.agents/skills/review-paper/SKILL.md) in a fresh trusted s
 
 ## Submit and review a paper record
 
+Propose one primary [track](docs/data-guide.md) when supported. Add any secondary tracks and optional prose highlights separately. Leave uncertain classifications open for review.
+
 Use `uv run cwm identify SOURCE --title TITLE` before allocating IDs. Format the changed file with `uv run cwm format --write data/papers/ID.yaml`. Run `uv run cwm check --allow-draft` for incomplete data, then `uv run cwm check` for readiness. CI runs the final validation on the merge candidate. A local build is a preview. PRs cannot publish.
 
 ## Discovery and audits

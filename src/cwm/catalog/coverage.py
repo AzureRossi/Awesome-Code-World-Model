@@ -17,7 +17,7 @@ MODULE_FIELDS = {
         "publications",
         "relations",
     ),
-    "classification": ("summary", "scope", "dimensions", "tasks", "contributions"),
+    "classification": ("summary", "scope", "dimensions", "tasks", "track", "contributions"),
     "resources": ("resources", "resources_checked", "resources_note", "components"),
     "datasets": ("datasets",),
     "models": ("models", "model_overview"),

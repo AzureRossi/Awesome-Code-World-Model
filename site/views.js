@@ -153,6 +153,8 @@
         <div class="link-group">${links(p,true)}</div>
         <h3>TL;DR</h3>
         <p class="detail-summary">${esc(p.summary)}</p>
+        ${p.track?`<p class="detail-tracks">Primary track ${fieldContent(p,'track')}${p.track.secondary?.length?` · Secondary: ${fieldContent(p,'secondary_track')}`:''}</p>`:''}
+        ${p.contributions?.length?`<section class="detail-facts"><h3>Contributions</h3><ol>${p.contributions.map(item=>`<li>${esc(item)}</li>`).join('')}</ol></section>`:''}
         <p class="muted">Collection scope: ${esc(vocabularies.scopes[p.scope]||'Not recorded')}</p>
         ${p.performance_note ? `<p class="detail-note">${esc(p.performance_note)}</p>` : ''}
         ${impact}${publicationHistory(p)}${identifierDetails(p)}${datasets}${modelOverview}${curated}${benchmarks}${resourceDetails(p)}
@@ -168,6 +170,8 @@
     }
     function fieldValue(p,key) {
       if (key==='date') return p.published;
+      if (key==='track') return p.track?vocabLabel('track',p.track.primary):null;
+      if (key==='secondary_track') return p.track?.secondary?.map(v=>vocabLabel('track',v)).join(' · ')||null;
       if (key==='scope') return vocabularies.scopes[p.scope]||null;
       if (key==='data'||key==='scale') return p.datasets?.length?p.datasets.map(d=>datasetLabel(d,p)).join(' | '):null;
       if (key==='links') return queryExports.cardResources(p).map(r=>r.url).join(' | ');
@@ -285,6 +289,8 @@
       if (field==='data'||field==='scale') return datasetEntries(p,field);
       if (field==='links') return `<div class="world-resources">${resourceLinks(p)}</div>`;
       if (field==='impact') return impactBadges(p)|| (table||!hasField('summary')?'Not recorded':'');
+      if (field==='track') return p.track?`<span class="track-badge" title="Primary track">${esc(fieldValue(p,field))}</span>`:(table?'Unclassified':'');
+      if (field==='secondary_track') return esc(fieldValue(p,field)||'Not recorded');
       if (field==='scope') return esc(vocabularies.scopes[p.scope]||'Not recorded');
       if (dim(field)) {
         const values=p.dimensions?.[field]||[];
@@ -347,9 +353,9 @@
     }
     function worldCard(p) {
       const fields=displayColumns();
-      const extra=fields.filter(f=>!['date','summary','representation','impact','links','scope'].includes(f));
+      const extra=fields.filter(f=>!['date','summary','representation','impact','links','scope','track'].includes(f));
       return `<article class="paper-card" data-paper="${esc(p.id)}" data-month="${p.published?p.published.slice(0,7):'unknown'}">
-        <div class="record-topline">${hasField('date')?fieldContent(p,'date'):''}<div class="record-flags">${hasField('scope')?`<span class="scope-badge">${esc(vocabularies.scopes[p.scope])}</span>`:''}${hasField('impact')?impactBadges(p):''}</div></div>
+        <div class="record-topline">${hasField('date')?fieldContent(p,'date'):''}<div class="record-flags">${hasField('track')?fieldContent(p,'track'):''}${hasField('scope')?`<span class="scope-badge">${esc(vocabularies.scopes[p.scope])}</span>`:''}${hasField('impact')?impactBadges(p):''}</div></div>
         <div class="world-heading"><div class="world-heading-line"><h3><a href="${esc(primaryUrl(p))}" target="_blank" rel="noopener noreferrer">${highlighted(query.identity.preferredTitle(p))}</a></h3></div></div>
         ${hasField('summary')?`<p class="paper-summary">${fieldContent(p,'summary')}</p>`:''}
         ${matchedFactPanel(p)}${authorMatches(p)}

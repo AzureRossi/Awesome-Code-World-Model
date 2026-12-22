@@ -124,7 +124,8 @@ def facts(catalog_data):
         }
     ]
     p["tasks"] = ["observation_rendering"]
-    p["contributions"] = [{"kind": "method", "primary": True}, {"kind": "dataset", "primary": False}]
+    p["track"] = {"primary": "method", "secondary": ["dataset"]}
+    p["contributions"] = ["Introduce a method.", "Collect paired observations."]
     p["module_coverage"] = {
         key: {"status": "partial", "scope": ["full_text"], "evidence": EVIDENCE}
         for key in (

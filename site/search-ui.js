@@ -8,14 +8,14 @@
   const {identity, sortOptions, parse, nodeEntries, fields, filterDefinitions, componentBase, encodeValue, starCount} = query;
 
   const displayFields = {
-    date:{title:'First public date'}, summary:{title:'TL;DR'},
+    date:{title:'First public date'}, track:{title:'Primary track'}, secondary_track:{title:'Secondary tracks'}, summary:{title:'TL;DR'},
     data:{title:'Datasets & access'}, scale:{title:'Dataset scale'}, links:{title:'Resource links'},
     impact:{title:'Publication & community'}, scope:{title:'Collection scope'},
     code_role:{title:'Code role'}, representation:{title:'Representation'}, dynamics:{title:'Dynamics'},
     feedback:{title:'Feedback'}, interaction:{title:'Interaction'}, evaluation:{title:'Evaluation'}, domain:{title:'Domain'}
   };
   const presets = {
-    reading:{view:'list',fields:['date','summary','representation','impact','links'],density:'comfortable'},
+    reading:{view:'list',fields:['date','track','summary','representation','impact','links'],density:'comfortable'},
     datasets:{view:'table',fields:['date','data','scale','links'],density:'comfortable'},
     mechanisms:{view:'table',fields:['date','code_role','dynamics','interaction','evaluation','scope'],density:'comfortable'}
   };

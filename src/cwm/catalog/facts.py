@@ -1,6 +1,5 @@
 """Cross-reference and vocabulary checks for the optional, evidence-scoped facts."""
 
-from collections import Counter
 from math import fsum, isclose, isfinite
 from re import fullmatch, sub
 
@@ -752,13 +751,11 @@ class FactValidation:
         if "tasks" in self.paper:
             self.require_coverage("classification", "tasks")
             self.check_term(self.paper["tasks"], "task", "tasks", {})
-        if "contributions" in self.paper:
-            kinds_seen = Counter(c["kind"] for c in self.paper["contributions"])
+        if track := self.paper.get("track"):
+            self.check_terms(track, "track", {"primary": "track", "secondary": "track"})
             self.check(
-                all(n == 1 for n in kinds_seen.values()),
-                "contributions",
+                track["primary"] not in track.get("secondary", []),
+                "track.secondary",
                 "duplicate",
-                "Duplicate contribution kind",
+                "The primary track cannot also be secondary",
             )
-            for i, contribution in enumerate(self.paper["contributions"]):
-                self.check_terms(contribution, f"contributions.{i}", {"kind": "contribution_kind"})

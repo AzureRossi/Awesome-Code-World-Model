@@ -29,7 +29,9 @@ def submission(monkeypatch):
 
 def proposal(sample, **facts):
     core = {
-        k: sample[k] for k in ("scope", "dimensions", "contributions", "benchmarks", "summary") if k in sample
+        k: sample[k]
+        for k in ("scope", "dimensions", "track", "contributions", "benchmarks", "summary")
+        if k in sample
     }
     return {
         "facts": {**core, **facts},

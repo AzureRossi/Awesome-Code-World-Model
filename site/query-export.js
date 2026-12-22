@@ -56,7 +56,7 @@
 
   function csv(papers, vocabularies) {
     const dimensions = vocabularies.dimensions.map(d=>d.id);
-    const structured=['tasks','contributions','worlds','code_usage','proxies','model_overview','models','conditioning','training','components','evaluations','module_coverage','hf_upvotes','resources','identifiers','publications','relations','author_statements'];
+    const structured=['tasks','track','contributions','worlds','code_usage','proxies','model_overview','models','conditioning','training','components','evaluations','module_coverage','hf_upvotes','resources','identifiers','publications','relations','author_statements'];
     const header = ['id','title','published','date_basis','scope','benchmark_names','benchmark_protocols',...dimensions,'delivery','datasets','github_stars','source','summary',...structured,'identifier_keys','preferred_publication','preferred_title','preferred_authors','record'];
     const rows = papers.map(p=>({
       ...p,

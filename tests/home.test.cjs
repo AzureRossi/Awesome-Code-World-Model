@@ -647,3 +647,20 @@ test('evaluation role separates an explicitly proposed protocol from data use', 
   assert.deepEqual(search('evaluation_role:proposed evaluation_data:public'),[]);
   assert.deepEqual(search('evaluation_role:used evaluation_data:public'),[used.id]);
 });
+
+test('Track filters distinguish primary, secondary and unclassified papers from contribution text', () => {
+  const sample = [
+    {...papers[0],id:'one',track:{primary:'method',secondary:['dataset']},contributions:['A novel fixture corpus']},
+    {...papers[0],id:'two',track:{primary:'dataset'}},
+    {...papers[0],id:'three',track:undefined,contributions:['benchmark']}
+  ];
+  const ids = text=>query.search(sample,vocabularies,text).map(p=>p.id).sort();
+  assert.deepEqual(ids('track:dataset'),['two']);
+  assert.deepEqual(ids('secondary_track:dataset track:method'),['one']);
+  assert.deepEqual(ids('any_track:dataset'),['one','two']);
+  assert.deepEqual(ids('track:missing'),['three']);
+  assert.deepEqual(ids('track:benchmark'),[]);
+  assert.deepEqual(ids('"novel fixture corpus"'),['one']);
+  assert.equal(parse('contribution:benchmark').errors.length,1);
+  assert.ok(queryExports.csv(sample,vocabularies).split('\n')[0].includes('track,contributions'));
+});

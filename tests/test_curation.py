@@ -216,16 +216,6 @@ def test_exact_protocol_and_cross_paper_dataset_references(catalog_data):
     )
 
 
-def test_multiple_primary_contributions_are_valid(catalog_data):
-    catalog, vocabulary = deepcopy(catalog_data)
-    paper = next(p for p in catalog["papers"] if p["id"] == "mpmworlds")
-    assert {(c["kind"], c["primary"]) for c in paper["contributions"]} == {
-        ("benchmark", True),
-        ("dataset", True),
-    }
-    assert not validate_catalog(catalog, vocabulary)
-
-
 def test_duplicate_protocol_ids_are_rejected(catalog_data):
     catalog, vocabulary = deepcopy(catalog_data)
     paper = next(p for p in catalog["papers"] if p["id"] == "worldrender")

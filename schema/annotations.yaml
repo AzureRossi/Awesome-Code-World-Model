@@ -76,26 +76,25 @@ properties:
     uniqueItems: true
     minItems: 1
     description: Evidence-supported research tasks.
+  track:
+    type: object
+    description: Main research output and optional additional outputs. Use the track vocabulary.
+    required: [primary]
+    additionalProperties: false
+    properties:
+      primary:
+        $ref: '#/$defs/local_id'
+      secondary:
+        type: array
+        items:
+          $ref: '#/$defs/local_id'
+        minItems: 1
+        uniqueItems: true
+        description: Additional tracks excluding the primary track.
   contributions:
     type: array
+    description: Optional ordered highlights supplied by authors or drawn from the paper. Prefer one to five concise statements.
     items:
-      type: object
-      properties:
-        kind:
-          $ref: '#/$defs/local_id'
-        primary:
-          type: boolean
-        evidence:
-          $ref: '#/$defs/evidence'
-        other_terms:
-          type: array
-          items:
-            $ref: '#/$defs/other_term'
-          uniqueItems: true
-          minItems: 1
-      required:
-      - kind
-      additionalProperties: false
+      $ref: '#/$defs/text'
     uniqueItems: true
     minItems: 1
-    description: Substantiated contribution kinds. More than one kind may be a primary contribution.

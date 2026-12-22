@@ -39,7 +39,9 @@ def test_machine_records_are_complete_and_compact(catalog_data, built_site):
     for entry in index["papers"]:
         paper = by_id[entry["id"]]
         assert "abstract" not in entry and "summary" not in entry
-        assert not {"category", "track", "cross_categories", "classic", "collections"} & entry.keys()
+        for field in ("track", "contributions"):
+            assert entry.get(field) == paper.get(field)
+        assert not {"category", "cross_categories", "classic", "collections"} & entry.keys()
         assert entry["source"] == paper["verification"]["source"]
         assert entry["public_data"] == any(d.get("access") == "public" for d in paper.get("datasets", []))
         assert entry["resource_kinds"] == sorted({r["kind"] for r in paper.get("resources", [])})

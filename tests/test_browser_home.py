@@ -59,6 +59,15 @@ def test_command_home(server_url):
                 '(text) => (new URLSearchParams(location.search).get("q") || "") === text', arg=text.strip()
             )
 
+        search("track:benchmark secondary_track:dataset")
+        card = page.locator('.paper-card[data-paper="physimcode"]')
+        expect(card.locator(".track-badge")).to_have_text("Benchmark")
+        card.locator("[data-detail]").click()
+        expect(page.locator(".detail-tracks")).to_contain_text("Secondary: Dataset")
+        expect(page.locator(".detail-facts ol li")).to_have_count(2)
+        page.keyboard.press("Escape")
+        search("")
+
         def reset():
             search("")
             page.locator('[data-entity="papers"]').click()

@@ -44,7 +44,9 @@
       {key:'cross_direction', label:'Cross-direction objects', help:'benchmarks | datasets (the same object occurs in both directions)', options:[{value:'benchmarks',label:'Cross-direction benchmarks'},{value:'datasets',label:'Cross-direction datasets'}]},
       {key:'object', label:'Exact object', verbatim:true, help:'paper-id/dataset/local-id or paper-id/benchmark/local-id'},
       {key:'author_term', label:'Author wording', verbatim:true, help:'Search original title, abstract and attributed author statements only'},
-      {key:'contribution', label:'Contribution', group:'Research', options:vocabulary('contribution_kind')},
+      {key:'track', label:'Primary track', group:'Research', options:[...vocabulary('track'),{value:'missing',label:'Unclassified'}]},
+      {key:'secondary_track', label:'Secondary track', group:'Research', options:vocabulary('track')},
+      {key:'any_track', label:'Any track', group:'Research', options:vocabulary('track')},
       {key:'year', label:'Year', group:'Research', options:[...new Set(papers.filter(p=>p.published).map(p=>p.published.slice(0,4)))].sort().reverse().map(value=>({value,label:value})).concat({value:'unknown',label:'Date unconfirmed'})},
       {key:'month', label:'Published month', group:'Research', help:'YYYY-MM | unknown', options:[...new Set(papers.filter(p => p.published).map(p => p.published.slice(0,7)))].sort().reverse().map(value => ({value,label:value})).concat({value:'unknown',label:'Date unconfirmed'})},
       {key:'task', label:'Reviewed task', group:'Research', module:'classification', visible:available.tasks, options:vocabulary('task')},
@@ -592,7 +594,9 @@
       if (!matches(s.public_data,v=>publicData(p)===(v==='yes')) ||
           !matches(s.delivery,v=>v==='missing'?deliveryModes(p).length===0:termMatches(deliveryModes(p),v,vocabularies,'delivery')) ||
           !matches(s.scope,v=>p.scope===v) ||
-          !matches(s.contribution,v=>(p.contributions||[]).some(c=>c.kind===v)) ||
+          !matches(s.track,v=>(p.track?.primary||'missing')===v) ||
+          !matches(s.secondary_track,v=>p.track?.secondary?.includes(v)) ||
+          !matches(s.any_track,v=>p.track?.primary===v||p.track?.secondary?.includes(v)) ||
           !['code','data','weights'].every(kind=>matches(s[kind],v=>(p.resources||[]).some(r=>r.kind===kind)===(v==='yes'))) ||
           !matches(s.tag,v=>p.resource_status?.status===v) ||
           !matches(s.month,v=>(p.published?.slice(0,7)||'unknown')===v) ||
@@ -601,7 +605,7 @@
           !vocabularies.dimensions.every(d=>matches(s[d.id],v=>p.dimensions?.[d.id]?.includes(v))) ||
           !relatedMatches(p,relatedState,vocabularies,allPapers,catalogIdentity)) return false;
       if (!terms.length) return true;
-      const haystack=[p.title,p.short_title,...(p.authors||[]),p.summary,authorText(p),
+      const haystack=[p.title,p.short_title,...(p.authors||[]),p.summary,...(p.contributions||[]),authorText(p),
         ...(p.publications||[]).flatMap(record=>[record.title,...(record.authors||[]),record.venue]),
         ...(p.datasets||[]).flatMap(d=>[d.name,JSON.stringify(d.scale_note),JSON.stringify(d.scale)]),
         ...(p.benchmarks||[]).flatMap(b=>[b.name,b.input,b.artifact,b.checks]),

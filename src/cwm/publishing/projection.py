@@ -171,6 +171,8 @@ def machine_files(catalog, vocabularies, *, schema=None):
             "identifiers",
             "publications",
             "tasks",
+            "track",
+            "contributions",
             "author_statements",
             "github_stars",
             "github_star_basis",
@@ -178,10 +180,6 @@ def machine_files(catalog, vocabularies, *, schema=None):
         ):
             if key in paper:
                 entry[key] = paper[key]
-        if "contributions" in paper:
-            entry["contributions"] = [
-                {k: c[k] for k in ("kind", "primary") if k in c} for c in paper["contributions"]
-            ]
         index.append(entry)
         files[links["detail_url"]] = {**links, "paper": paper}
     coverage = catalog.get("module_coverage", {})
