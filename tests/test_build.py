@@ -15,6 +15,7 @@ from cwm.publishing.render import (
     deployment_repository,
     env,
     news_markdown,
+    pages_url,
     render_readme,
     upstream_repository,
     view_model,
@@ -55,7 +56,7 @@ def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site
     dates = [entry["date"] for entry in source_news["news"]]
     assert dates == sorted(dates, reverse=True)
     for entry in source_news["news"]:
-        body = news_markdown(entry["body"], view["SITE_URL"])
+        body = news_markdown(entry["body"], pages_url(view["UPSTREAM"]))
         line = f"{entry['icon']} **[{entry['date']}]** {body}"
         assert readme.count(line) == 1
     assert json.loads((built_site / "index.json").read_text())["citation"] == "CITATION.cff"

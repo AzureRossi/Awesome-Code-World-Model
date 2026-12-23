@@ -151,7 +151,9 @@ def test_update_signal_and_failure(db):
 
 
 @pytest.mark.parametrize("conflict", [None, "pr", "orphan"])
-def test_correction_and_pr(db, config, monkeypatch, conflict):
+def test_correction_and_pr(db, config, monkeypatch, conflict, tmp_path):
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     catalog, vocab = load_catalog()
     paper = next(p for p in catalog["papers"] if p["id"] == "worldrender")
     url = paper["verification"]["source"]
@@ -203,16 +205,18 @@ def test_correction_and_pr(db, config, monkeypatch, conflict):
         {"sha": "tree2"},
         {"sha": "commit"},
         {},
-        {"html_url": "https://example.org/pr"},
+        {"number": 7, "html_url": "https://example.org/pr/7"},
     ]
     monkeypatch.setenv("GH_TOKEN", "offline")
     monkeypatch.setattr(submit, "GitHub", Mock(return_value=client))
     monkeypatch.setattr(submit.subprocess, "check_output", Mock(side_effect=["abc", b""]))
     maintain.open_pr(db, row, catalog, vocab, "test/example")
     if conflict:
+        assert not output.exists()
         client.post.assert_not_called()
         assert db.execute("SELECT stage FROM work").fetchone()[0] == "manual"
         return
+    assert output.read_text() == "pr=7\n"
     assert (
         not client.post.call_args.args[1]["draft"]
         and db.execute("SELECT stage FROM work").fetchone()[0] == "submitted"
