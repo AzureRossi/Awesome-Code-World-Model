@@ -341,7 +341,7 @@ def test_optional_review_notes_from_real_node(github, monkeypatch, catalog_data)
     monkeypatch.setattr(review, "get_model", lambda task: object())
     url = work["verification"]["source"]
 
-    def researched(*args, reader, validate, taxonomy):
+    def researched(*args, reader, validate, taxonomy, usage=None):
         assert "content" not in args[2]["taxonomy"][node]
         from cwm.catalog.curation import taxonomy_context
 
@@ -466,7 +466,7 @@ def test_each_changed_paper_requires_its_own_inspected_source(catalog_data, monk
     citations = [dict(paper_id=p["id"], url=url, location="Abstract") for p, url in zip(works, urls)]
     monkeypatch.setattr(review, "get_model", lambda task: object())
 
-    def offline(*args, reader, validate, taxonomy):
+    def offline(*args, reader, validate, taxonomy, usage=None):
         def inspect(url):
             reader.observations.append(dict(url=url, requested_url=url))
 

@@ -14,7 +14,7 @@ from pydantic import Field
 
 from cwm import ROOT
 from cwm.agents.llm import get_model
-from cwm.agents.source_tools import SourceReader
+from cwm.agents.source_tools import MAX_RESPONSE_BYTES, SourceReader
 from cwm.catalog.core import load_catalog, validate_catalog
 from cwm.catalog.format_papers import write_paper
 from cwm.catalog.identifiers import identifier_index, identifier_key, identifier_url, paper_keys
@@ -25,7 +25,7 @@ from cwm.schema.common import SourceModel, secure_url
 
 
 def fetch_url(url):
-    reader = SourceReader(max_calls=1, max_bytes=6 * 1024 * 1024, deadline=time.monotonic() + 20)
+    reader = SourceReader(max_calls=1, max_bytes=MAX_RESPONSE_BYTES, deadline=time.monotonic() + 20)
     result = json.loads(reader.fetch_url(url))
     if result.get("status") != "ok" or not result["text"].strip():
         return None
@@ -143,9 +143,10 @@ def make_draft(issue, root=ROOT, model=None, review_context=None):
         try:
             result = fact_check(metadata, form, vocabularies, model, catalog, allow_draft=True)
         except ModelHTTPError as exc:
-            fail(
-                f"Model request failed (HTTP {exc.status_code}). No draft created for issue #{issue['number']}."
-            )
+            reason = f"HTTP {exc.status_code}"
+            if isinstance(exc.body, dict) and exc.body.get("code") == "credit_balance_exhausted":
+                reason += ", provider credits exhausted"
+            fail(f"Model request failed ({reason}). No draft created for issue #{issue['number']}.")
         except Exception as exc:
             uncertainties.append(f"Automated fact check failed ({type(exc).__name__}); inspect manually.")
             return finish(None, evidence, uncertainties)

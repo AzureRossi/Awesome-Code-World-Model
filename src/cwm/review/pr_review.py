@@ -66,7 +66,7 @@ def check_coverage(snap, report):
         raise ValueError(f"Inspect and cite a primary paper source for each missing ID: {sorted(missing)}")
 
 
-def assess(snap):
+def assess(snap, *, usage=None):
     config = automation.settings()["review"]
     if snap.invalid or snap.mixed or snap.publication_errors:
         return Report(
@@ -105,7 +105,16 @@ def assess(snap):
             raise ValueError("Cite only exact URLs inspected with fetch_url.")
         check_coverage(snap, report)
 
-    report = research(model, "review", context, Report, reader=reader, validate=validate, taxonomy=tree)
+    report = research(
+        model,
+        "review",
+        context,
+        Report,
+        reader=reader,
+        validate=validate,
+        taxonomy=tree,
+        usage=usage,
+    )
     proposed = set(re.findall("[a-z0-9-]+", snap.suggestions))
     for ids in snap.nominations.values():
         proposed.update(row["node"] for row in ids)

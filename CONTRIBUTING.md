@@ -95,6 +95,8 @@ for file in site/*.js site/query.cjs; do node --check "$file" || exit 1; done
 node --test --test-concurrency=1 tests/home.test.cjs tests/query-editor.test.mjs
 ```
 
+The default test suite runs offline. Use `CWM_LIVE=1 uv run --all-groups pytest -vs tests/test_live.py` to check arXiv, PDF extraction, GitHub and Hugging Face. The **Validate collection** manual run with **live** selected runs only these public checks and skips deployment. For billable screening, intake and independent review of one sample, also set `CWM_PAID=1` locally and supply `LLM_API_KEY` through the environment. These tests never submit a proposal or update the catalog.
+
 The CI command `cwm internal validate` validates the schema and records, compares generated documents and builds `dist/` from the same revision. Use `--reuse-site` only immediately after that build. Standalone pytest builds a fresh site.
 
 Use `uv run cwm --help` to list commands. Use `uv run --no-dev cwm check` for a minimal installation and `uv run --group agent cwm internal issue --help` for issue intake. Run `uv run ruff check` and `uv run ruff format --check` before submission. The Python suite includes browser tests. Use `uv run --all-groups pytest -v tests/test_browser_home.py` to target the library's browser behavior, and set `CWM_TEST_RESULTS` to an external directory when saving screenshots.

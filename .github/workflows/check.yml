@@ -1,6 +1,11 @@
 name: Validate collection
 on:
   workflow_dispatch:
+    inputs:
+      live:
+        description: Test public research sources only (no models or deployment)
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -8,7 +13,20 @@ on:
 permissions:
   contents: read
 jobs:
+  sources:
+    if: inputs.live
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+        with:
+          profile: all
+      - run: CWM_LIVE=1 pytest -v tests/test_live.py
   validate:
+    if: ${{ !inputs.live }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
