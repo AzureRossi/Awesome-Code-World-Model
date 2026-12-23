@@ -138,8 +138,14 @@ def make_draft(issue, root=ROOT, model=None, review_context=None):
         metadata = {"url": source_url, "identifier": source_key, "source_text": source_text}
 
     if model is not None:
+        from pydantic_ai.exceptions import ModelHTTPError
+
         try:
             result = fact_check(metadata, form, vocabularies, model, catalog, allow_draft=True)
+        except ModelHTTPError as exc:
+            fail(
+                f"Model request failed (HTTP {exc.status_code}). No draft created for issue #{issue['number']}."
+            )
         except Exception as exc:
             uncertainties.append(f"Automated fact check failed ({type(exc).__name__}); inspect manually.")
             return finish(None, evidence, uncertainties)

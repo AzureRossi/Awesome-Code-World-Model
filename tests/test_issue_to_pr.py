@@ -197,6 +197,18 @@ def test_title_match_is_a_review_candidate(submission, catalog_data, monkeypatch
     assert paper_keys(paper) == ["arxiv:2610.99999"] and "possible duplicate " + existing["id"] in notes
 
 
+def test_model_http_failure_stops_generation_without_leaking_body(submission, monkeypatch, capsys):
+    from pydantic_ai.exceptions import ModelHTTPError
+
+    error = ModelHTTPError(403, "test", {"message": "sensitive response"})
+    monkeypatch.setattr(issue, "fact_check", Mock(side_effect=error))
+    with pytest.raises(SystemExit):
+        issue.make_draft(submission, model="fake")
+    assert (
+        capsys.readouterr().err.strip() == "Model request failed (HTTP 403). No draft created for issue #42."
+    )
+
+
 def test_model_failure_routes_to_manual_without_exposing_error(submission, monkeypatch):
     monkeypatch.setattr(issue, "fact_check", Mock(side_effect=RuntimeError("secret=do-not-print")))
     paper, notes = issue.make_draft(submission, model="fake")
