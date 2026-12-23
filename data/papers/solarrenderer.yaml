@@ -20,48 +20,9 @@ publications:
 published: '2026-10-20'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A reusable structure-conditioned renderer reduces the cost of turning diverse world proxies into observations.
   The renderer itself does not define world dynamics.
-
-scope: core
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video]
-  dynamics: [none]
-  feedback: [training]
-  interaction: [offline]
-  evaluation: [visual, latency]
-  domain: [video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://enderfga.cn/SolarRenderer
-    provenance: https://arxiv.org/abs/2610.28630
-  - id: code
-    kind: code
-    url: https://github.com/Enderfga/SolarRenderer
-    provenance: https://arxiv.org/abs/2610.28630
-resources_checked: '2026-10-21'
-
-performance_note: >-
-  Abstract reports four-step rendering and a block-causal 768p real-time variant. Hardware and end-to-end
-  interaction latency are not specified in the abstract.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.28630
-added: '2026-10-21'
 
 abstract: >-
   Game engines and coding agents can specify the layout, motion, and camera of a scene, yet turning such
@@ -79,3 +40,102 @@ abstract: >-
   on an in-distribution test set and a generalization benchmark of 16 structural representations show
   that SolarRenderer achieves state-of-the-art results across both, and generalizes to 11 unseen representations,
   including pose skeletons, drawings, and point clouds.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [video]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      One few-step renderer for arbitrary structural representations, generalizing to unseen proxy types
+    order: 0
+
+technical_details:
+  models:
+    - id: solarrenderer
+      name: SolarRenderer
+      family: MiniMax-H3
+      architecture: Frozen 33B backbone with two lightweight LoRAs
+      evidence:
+        source: https://arxiv.org/abs/2610.28630
+        location: Original abstract
+        checked: '2026-10-21'
+      base_models: [MiniMax-H3 33B]
+      roles: [renderer]
+    - id: solarrenderer-streaming
+      name: SolarRenderer block-causal variant
+      causal: true
+      streaming: true
+      delivery: [streaming]
+      evidence:
+        source: https://arxiv.org/abs/2610.28630
+        location: Original abstract
+        checked: '2026-10-21'
+
+      roles: [renderer]
+  acceleration:
+    - models: [solarrenderer]
+      sampling_steps: 4
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    evidence:
+      source: https://arxiv.org/abs/2610.28630
+      location: Original abstract
+      checked: '2026-10-21'
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    Abstract reports four-step rendering and a block-causal 768p real-time variant. Hardware and end-to-end
+    interaction latency are not specified in the abstract.
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [none]
+  refinement_signals: [training]
+  interaction: [offline]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://enderfga.cn/SolarRenderer
+    provenance: https://arxiv.org/abs/2610.28630
+  - id: code
+    kind: code
+    url: https://github.com/Enderfga/SolarRenderer
+    provenance: https://arxiv.org/abs/2610.28630
+resources_checked: '2026-10-21'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.28630
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.28630
+      location: Original abstract
+      checked: '2026-10-21'
+  models:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.28630
+      location: Original abstract
+      checked: '2026-10-21'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.28630
+      location: Original abstract
+      checked: '2026-10-21'
+added: '2026-10-21'

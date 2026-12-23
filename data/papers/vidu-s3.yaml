@@ -49,28 +49,46 @@ publications:
 published: '2026-12-03'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Model family for streaming character video, video editing and code-driven games; in the game model,
   agents write and update game code while a streaming video model restyles its low-fidelity RGB gameplay.
   Only the gaming component involves executable world code.
 
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program, proxy_video]
-  dynamics: [hybrid]
-  feedback: [none]
+abstract: >-
+  We present Vidu S3, a family of models for character interaction, video editing, and code-driven gaming.
+  Each uses a large mixture-of-experts backbone and outputs 1080p video in real time on consumer GPUs.
+  Vidu S3-Avatar generates character videos from speech, text instructions, and visual references. Users
+  can ask characters to move, handle objects, or change clothes and backgrounds during a stream. Vidu
+  S3-Editing edits incoming video streams, covering clothing changes, style transfer, background replacement,
+  subject replacement, local editing, and visual effects. Vidu S3-Game turns game descriptions into playable
+  worlds: agents write and update the game code, while a streaming video model renders low-fidelity RGB
+  gameplay in a chosen visual style. All three models support synchronized left- and right-eye views for
+  spatial interaction. Starting December 7, 2026, the model weights will be available on Hugging Face
+  (https://huggingface.co/GensPI/Vidu-S3) and the code on GitHub (https://github.com/shengshu-ai/Vidu-S3).
+
+domains: [games, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    Abstract: each model "outputs 1080p video in real time on consumer GPUs"; no specific FPS or latency
+    figure is given in the abstract.
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [none]
   interaction: [action, editable]
-  evaluation: [latency]
-  domain: [games, video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
+  evaluation_targets: [latency]
 
 resources:
   - id: project
@@ -87,24 +105,8 @@ resources_note: >-
   from the arXiv HTML. The Hugging Face weights link in the abstract could not be checked (host unreachable).
   No code execution or independent reproduction.
 
-performance_note: >-
-  Abstract: each model "outputs 1080p video in real time on consumer GPUs"; no specific FPS or latency
-  figure is given in the abstract.
-
 verification:
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.05429
 added: '2026-12-08'
-
-abstract: >-
-  We present Vidu S3, a family of models for character interaction, video editing, and code-driven gaming.
-  Each uses a large mixture-of-experts backbone and outputs 1080p video in real time on consumer GPUs.
-  Vidu S3-Avatar generates character videos from speech, text instructions, and visual references. Users
-  can ask characters to move, handle objects, or change clothes and backgrounds during a stream. Vidu
-  S3-Editing edits incoming video streams, covering clothing changes, style transfer, background replacement,
-  subject replacement, local editing, and visual effects. Vidu S3-Game turns game descriptions into playable
-  worlds: agents write and update the game code, while a streaming video model renders low-fidelity RGB
-  gameplay in a chosen visual style. All three models support synchronized left- and right-eye views for
-  spatial interaction. Starting December 7, 2026, the model weights will be available on Hugging Face
-  (https://huggingface.co/GensPI/Vidu-S3) and the code on GitHub (https://github.com/shengshu-ai/Vidu-S3).

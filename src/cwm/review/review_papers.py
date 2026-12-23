@@ -3,10 +3,13 @@
 import html
 import re
 import subprocess
+from itertools import chain
 
 from cwm import ROOT
-from cwm.catalog.core import decode_paper_yaml
-from cwm.catalog.yaml_source import decode_yaml, read_bytes
+from cwm.catalog.core import decode_paper_yaml, load_catalog
+from cwm.catalog.curation import placements
+from cwm.catalog.facts import affected_evaluations
+from cwm.catalog.yaml_source import read_bytes
 
 
 def require_sha(value):
@@ -34,8 +37,7 @@ def is_paper(name):
     return name.startswith("data/papers/")
 
 
-def revision_context(base, proposed_head=None):
-    paths = changed_paths(base)
+def revision_context(base, paths, proposed_head=None):
     checkout = require_sha(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
     dirty = subprocess.check_output(["git", "status", "--porcelain", "-z"], cwd=ROOT)
     yield f"Base revision: `{base}`"
@@ -52,8 +54,7 @@ def revision_context(base, proposed_head=None):
         yield "Inspect other changed paths independently for unrelated changes or altered review tooling before approving."
 
 
-def changes(base):
-    names = changed_paths(base)
+def changes(base, names):
     known = set(
         subprocess.check_output(
             ["git", "ls-tree", "-r", "-z", "--name-only", base, "--", "data/papers"], cwd=ROOT
@@ -75,7 +76,7 @@ def changes(base):
         yield path.stem, before, after
 
 
-def checklist(rows, context=()):
+def checklist(rows, context=(), *, papers=()):
     yield "## Paper review"
     yield "Structural checks only. Run the review-paper skill from the trusted base in a fresh session."
     yield from context
@@ -98,10 +99,34 @@ def checklist(rows, context=()):
             yield "- Formatting only. Confirm source facts and review dates remain unchanged."
         else:
             yield "- Correction. Recheck changed facts against the previous verified record."
-        if set(fields) & {"resources", "datasets", "components", "training"}:
+        before_details = before.get("technical_details", {})
+        after_details = after.get("technical_details", {})
+        changed_modules = {
+            key
+            for key in before_details.keys() | after_details.keys()
+            if before_details.get(key) != after_details.get(key)
+        }
+        changed = set(fields) | changed_modules
+        if changed & {"resources", "datasets", "components", "training"}:
             yield "- Verify component and subset access separately. Check actual training use and release claims."
-        if set(fields) & {"benchmarks", "evaluations", "relations"}:
+        if changed & {"benchmarks", "evaluations", "relations"}:
             yield "- Check the original experiment table, variants, citations and comparison scope."
+        if changed_modules & {
+            "world_states",
+            "conditioning",
+            "proxies",
+            "code_usage",
+            "memory",
+            "simulation",
+            "reconstruction",
+        }:
+            yield "- Inspect the exact object bindings, operative state, observed information, signal timing, and runtime evidence."
+        if changed_modules & {"datasets", "benchmarks"}:
+            affected = affected_evaluations(papers, before, after)
+            if affected:
+                yield "- Recheck evaluations in " + ", ".join(map(literal, affected))
+        if "domains" in fields:
+            yield "- Verify the application domains within the classification scope."
         if "author_statements" in fields:
             yield "- Verify the speaker and public statement permalink. Separate attribution from confirmed facts."
         if set(fields) & {"verification", "module_coverage"}:
@@ -115,93 +140,38 @@ def literal(value):
     return f"{fence} {text} {fence}"
 
 
-def curation_nodes(document):
-    def visit(nodes, parent=None):
-        for position, node in enumerate(nodes):
-            members = {
-                (member["paper"], member.get("dataset"), member.get("benchmark")): member["reason"]
-                for member in node.get("members", [])
-            }
-            metadata = (
-                node.get("title"),
-                node.get("question"),
-                node.get("boundary"),
-                node.get("direction"),
-                parent,
-                position,
-                tuple(members),
-            )
-            yield node["id"], (metadata, members)
-            yield from visit(node.get("children", []), node["id"])
+def curation_checklist(paths, rows):
+    """Report editorial changes in paper records and structural topic files."""
 
-    return dict(visit((document or {}).get("nodes", [])))
+    def memberships(paper):
+        return {(kind or "paper", owner["id"], row["node"]): row for kind, owner, row, _ in placements(paper)}
 
-
-def member_name(key):
-    paper, dataset, benchmark = key
-    return "/".join(
-        [
-            paper,
-            *([f"dataset:{dataset}"] if dataset else []),
-            *([f"benchmark:{benchmark}"] if benchmark else []),
-        ]
-    )
-
-
-def curation_checklist(base):
-    """Display editorial scope changes separately from the paper review."""
-    paths = [name for name in changed_paths(base) if re.fullmatch(r"data/taxonomy/[a-z-]+\.yaml", name)]
-    if not paths:
-        return
-    yield "\n## Curation review"
-    yield "Editorial review only. Check the research question, reasons and referenced entities independently."
-    known = set(
-        subprocess.check_output(
-            ["git", "ls-tree", "-r", "-z", "--name-only", base, "--", "data/taxonomy"], cwd=ROOT
-        )
-        .decode()
-        .split("\0")
-    )
-    for name in paths:
-        current = ROOT / name
-        old = subprocess.check_output(["git", "show", f"{base}:{name}"], cwd=ROOT) if name in known else None
-        before = curation_nodes(decode_yaml(old)[1] if old else {})
-        after = curation_nodes(decode_yaml(read_bytes(current))[1] if current.exists() else {})
-        yield f"\n### {literal(name)}"
-        yield f"- Nodes: {len(before)} → {len(after)}. Direct member references: {sum(len(x[1]) for x in before.values())} → {sum(len(x[1]) for x in after.values())}."
-        for node in sorted(before.keys() | after.keys()):
-            previous = before.get(node, ((), {}))
-            proposed = after.get(node, ((), {}))
-            if previous == proposed:
-                continue
-            yield f"- Node {literal(node)}: {len(previous[1])} → {len(proposed[1])} direct members."
-            if previous[0] != proposed[0] and node in after:
-                title, question, boundary, direction, parent, position, member_order = proposed[0]
-                yield f"  - Title: {literal(title)}. Question: {literal(question)}. Boundary: {literal(boundary)}."
-                yield f"  - Direction: {literal(direction)}. Parent: {literal(parent)}. Position: {position + 1}."
-                if node in before and previous[0][-1] != member_order:
-                    yield "  - Member ordering changed."
-            old_members, new_members = previous[1], proposed[1]
-            for key in sorted(old_members.keys() | new_members.keys(), key=member_name):
-                if old_members.get(key) == new_members.get(key):
-                    continue
-                action = (
-                    "Added"
-                    if key not in old_members
-                    else "Removed"
-                    if key not in new_members
-                    else "Reason changed"
-                )
-                yield f"  - {action} {literal(member_name(key))}: {literal(new_members.get(key, old_members.get(key)))}"
+    for slug, before, after in rows:
+        old, new = memberships(before), memberships(after)
+        if old == new:
+            continue
+        yield f"\n### Taxonomy membership for {literal(slug)}"
+        for key in sorted(old.keys() | new.keys()):
+            if old.get(key) != new.get(key):
+                action = "Added" if key not in old else "Removed" if key not in new else "Changed"
+                yield f"- {action} {literal('/'.join(key))}: {literal(new.get(key, old.get(key)))}"
+    paths = [name for name in paths if name.startswith("data/taxonomy/")]
+    if paths:
+        yield "\n## Taxonomy structure"
+        yield "Review stable node IDs, topic order and reading boundaries independently."
+        for path in paths:
+            yield f"- {literal(path)}"
 
 
 def run(*, base: str, head: str | None = None, check_transitions: bool = False):
 
+    paths = changed_paths(base)
+    rows = list(changes(base, paths))
     if check_transitions:
-        from cwm.review.pr_context import transition_errors
+        from cwm.catalog.coverage import transition_errors
 
         failures = []
-        for slug, before, after in changes(base):
+        for slug, before, after in rows:
             failures.extend(f"{slug}: {error}" for error in transition_errors(before or None, after or None))
         if failures:
             for line in failures:
@@ -211,9 +181,11 @@ def run(*, base: str, head: str | None = None, check_transitions: bool = False):
     # GitHub limits each job summary to 1 MiB. Keep large migrations reviewable
     # without claiming that a truncated structural checklist covers every record.
     budget = 900_000
-    from itertools import chain
-
-    for line in chain(checklist(changes(base), revision_context(base, head)), curation_checklist(base)):
+    papers = load_catalog(ROOT)[0]["papers"] if rows else ()
+    for line in chain(
+        checklist(rows, revision_context(base, paths, head), papers=papers),
+        curation_checklist(paths, rows),
+    ):
         size = len(line.encode("utf-8")) + 1
         if size > budget:
             print(

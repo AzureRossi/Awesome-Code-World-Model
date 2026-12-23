@@ -9,7 +9,10 @@ internal = App(name="internal", help="Trusted workflow operations.", show=False)
 
 internal.command("cwm.intake.preflight:run", name="issue-preflight", help="Check Quick Issue authorization.")
 internal.command("cwm.maintenance.maintain:run", name="maintenance", help="Trusted maintenance steps.")
-internal.command("cwm.review.gate:run", name="gate", help="Check current approval and branch policy.")
+internal.command("cwm.review.approval:run", name="approval", help="Check independent human approval.")
+internal.command(
+    "cwm.publishing.metrics_update:run", name="submit-metrics", help="Submit a trusted daily refresh."
+)
 
 
 @internal.command(help="Run an independent PR review.")
@@ -20,12 +23,12 @@ def pr(
     repository: str,
     pr: int,
     file: Path | None = None,
-    check_id: int | None = None,
+    head: str | None = None,
     actor: str | None = None,
 ):
     from cwm.review.pr_review import run
 
-    return run(command, repository, pr, file, check_id, actor)
+    return run(command, repository, pr, file, head, actor)
 
 
 @internal.command(help="Prepare or validate an issue draft.")
@@ -54,10 +57,10 @@ def validate(*, base: str | None = None):
     import sys
 
     from cwm.automation import settings
-    from cwm.build import check_documents, load, publish
+    from cwm.build import load, publish, sync_readme
 
     settings()
     source = load()
-    if warning := check_documents(source, base):
+    if warning := sync_readme(source, check=True, base=base):
         print(f"::warning::{warning}", file=sys.stderr)
     publish(source)

@@ -20,52 +20,10 @@ publications:
 published: '2026-12-01'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Couples per-chunk state-transition code patches over explicit 3D proxies with a few-step KV-cached streaming
   video renderer, so user edits branch from cached state instead of recompiling, and verifier feedback
   on renders trains the code policy.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program, proxy_video, video_latents]
-  dynamics: [hybrid]
-  feedback: [visual, physical, training]
-  interaction: [editable]
-  evaluation: [functional, latency]
-  domain: [video, physical]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://alexander-wu.github.io/FastCWM/
-    provenance: https://github.com/Alexander-wu/FastCWM
-  - id: project-2
-    kind: project
-    url: https://github.com/Alexander-wu/FastCWM
-    provenance: https://github.com/Alexander-wu/FastCWM
-resources_checked: '2026-12-08'
-resources_note: >-
-  Project page and its GitHub repository found via GitHub search; README lists the arXiv paper and states
-  model weights and source code are coming soon. No code execution or independent reproduction.
-
-performance_note: >-
-  0.38x real-time playback pacing (1.85 s per 0.71 s chunk on five H100 GPUs) and 3.73 s interactive edit
-  latency (4.3 s warm start), on the FastCWM-Bench suite.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.01144
-added: '2026-12-08'
 
 abstract: >-
   Code world models combine executable scene programs with video diffusion for physically structured simulation,
@@ -83,3 +41,47 @@ abstract: >-
   pacing ($1.85$ s per $0.71$ s chunk on five H$100$ GPUs) while keeping interactive edit latency to $3.73$
   s ($4.3$ s warm start) and reaching $83.1\%$ task success. We plan to release the model weights and
   source code.
+
+domains: [video, physical]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    0.38x real-time playback pacing (1.85 s per 0.71 s chunk on five H100 GPUs) and 3.73 s interactive
+    edit latency (4.3 s warm start), on the FastCWM-Bench suite.
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video, video_latents]
+    dynamics: [hybrid]
+  refinement_signals: [visual, physical, training]
+  interaction: [editable]
+  evaluation_targets: [functional, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://alexander-wu.github.io/FastCWM/
+    provenance: https://github.com/Alexander-wu/FastCWM
+  - id: project-2
+    kind: project
+    url: https://github.com/Alexander-wu/FastCWM
+    provenance: https://github.com/Alexander-wu/FastCWM
+resources_checked: '2026-12-08'
+resources_note: >-
+  Project page and its GitHub repository found via GitHub search; README lists the arXiv paper and states
+  model weights and source code are coming soon. No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.01144
+added: '2026-12-08'

@@ -12,43 +12,9 @@ publications:
 published: '2026-10-02'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Compiles annotated cooking activities into executable symbolic planning environments with separate hidden
   state and agent belief, evaluating action validity and task completion.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [transition, hypothesis]
-  representation: [state_program, program_model]
-  dynamics: [script]
-  feedback: [execution]
-  interaction: [action]
-  evaluation: [functional, reasoning]
-  domain: [embodied]
-
-benchmarks:
-  - id: benchmark-ego2world
-    name: Ego2World
-    input: >-
-      Annotated egocentric cooking activities compiled into partially observed tasks
-    artifact: >-
-      Plans executed in symbolic worlds with separate hidden state and belief
-    checks: Action validity and task completion
-    caveat: Symbolic cooking plans do not certify continuous robot manipulation.
-    source: https://arxiv.org/abs/2610.02715
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.02715
-added: '2026-11-24'
 
 abstract: >-
   Egocentric videos capture how people carry out everyday activities, yet testing an agent requires evaluating
@@ -64,3 +30,39 @@ abstract: >-
   higher token use and no detected completion gain. Ego2World provides a reusable testbed for tracing
   how planning and memory choices affect execution, observation demand, and task attainment, connecting
   recorded human activity to the development and evaluation of interactive agents.
+
+track:
+  primary: benchmark
+
+domains: [embodied]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-ego2world
+      name: Ego2World
+      input: >-
+        Annotated egocentric cooking activities compiled into partially observed tasks
+      artifact: >-
+        Plans executed in symbolic worlds with separate hidden state and belief
+      checks: Action validity and task completion
+      caveat: Symbolic cooking plans do not certify continuous robot manipulation.
+      source: https://arxiv.org/abs/2610.02715
+
+  code_roles: [transition, hypothesis]
+  world_representation:
+    representations: [state_program, program_model]
+    dynamics: [script]
+  refinement_signals: [execution]
+  interaction: [action]
+  evaluation_targets: [functional, reasoning]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.02715
+added: '2026-11-24'

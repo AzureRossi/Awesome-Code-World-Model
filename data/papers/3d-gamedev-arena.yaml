@@ -13,41 +13,9 @@ publications:
 published: '2026-11-18'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks long-horizon construction of complete 3D browser games through functional acceptance tests,
   agent playtesting and human preference comparisons across 108 tasks.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene, transition, verifier]
-  representation: [state_program, scene_program]
-  dynamics: [script]
-  feedback: [execution, task]
-  interaction: [closed_loop]
-  evaluation: [functional, visual]
-  domain: [games]
-
-benchmarks:
-  - id: benchmark-3d-gamedev-arena
-    name: 3D GameDev Arena
-    input: 108 from-scratch browser-game tasks across 14 genres
-    artifact: Complete playable 3D browser games
-    checks: Functional acceptance, agent playtesting and human preferences
-    caveat: Human preference is not interchangeable with functional acceptance.
-    source: https://arxiv.org/abs/2611.24073
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.24073
-added: '2026-11-24'
 
 abstract: >-
   Coding agents now resolve repository issues and generate compact playable games, but whether they can
@@ -62,3 +30,37 @@ abstract: >-
   human preference in a public arena. The preliminary findings indicate that long-horizon 3D game development
   remains far from solved, and code-level correctness alone does not dictate player preference. The public
   arena is hosted online.
+
+track:
+  primary: benchmark
+
+domains: [games]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-3d-gamedev-arena
+      name: 3D GameDev Arena
+      input: 108 from-scratch browser-game tasks across 14 genres
+      artifact: Complete playable 3D browser games
+      checks: Functional acceptance, agent playtesting and human preferences
+      caveat: Human preference is not interchangeable with functional acceptance.
+      source: https://arxiv.org/abs/2611.24073
+
+  code_roles: [scene, transition, verifier]
+  world_representation:
+    representations: [state_program, scene_program]
+    dynamics: [script]
+  refinement_signals: [execution, task]
+  interaction: [closed_loop]
+  evaluation_targets: [functional, visual]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.24073
+added: '2026-11-24'

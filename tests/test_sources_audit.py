@@ -38,9 +38,13 @@ def test_atom_versions_and_entities(atom):
 
 
 def test_transient_http_retry(monkeypatch):
-    request = Mock(return_value=Mock(status=200, data=b"ok"))
+    request = Mock(return_value=Mock(status=200, read=Mock(return_value=b"ok")))
     monkeypatch.setattr(sources.urllib3, "request", request)
-    assert sources.fetch("https://example.org") == b"ok"
+    assert sources.fetch("https://oaipmh.arxiv.org/oai") == b"ok"
+    assert request.call_args.kwargs["redirect"] is False
+    assert request.call_args.kwargs["preload_content"] is False
+    with pytest.raises(ValueError):
+        sources.fetch("https://example.org")
     retry = request.call_args.kwargs["retries"]
     assert retry.is_retry("GET", 429) and not retry.is_retry("GET", 404)
     assert retry.get_retry_after(Mock(headers={"Retry-After": "15"})) == 15

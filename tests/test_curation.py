@@ -1,4 +1,4 @@
-"""Editorial nodes preserve exact identity, independent of discovery facts."""
+"""Editorial membership derives from the source paper and exact objects."""
 
 from copy import deepcopy
 
@@ -6,25 +6,23 @@ import pytest
 from ruamel.yaml import YAML
 
 from cwm.catalog.core import validate_catalog
-from cwm.catalog.curation import parse_curation
+from cwm.catalog.curation import derive_memberships, parse_curation
 
 
 def source(tmp_path, tab, nodes):
-    directory = tmp_path / "data/taxonomy"
+    directory = tmp_path / "data/taxonomy" / tab
     directory.mkdir(parents=True, exist_ok=True)
+    yaml = YAML(typ="safe")
+    yaml.dump({"id": tab, "title": tab.title(), "topics": ["theme"]}, directory / "index.yaml")
+    yaml.dump({"nodes": nodes}, directory / "theme.yaml")
 
-    YAML(typ="safe").dump({"id": tab, "title": tab.title(), "nodes": nodes}, directory / f"{tab}.yaml")
 
-
-def node(id, members=None, children=None, direction=None):
+def node(id, children=None, direction=None):
     result = {
         "id": id,
         "title": "Editorial title",
-        "question": "What is tested?",
-        "boundary": "The specific object is required.",
+        "content": "The specific object is required.",
     }
-    if members is not None:
-        result["members"] = deepcopy(members)
     if children is not None:
         result["children"] = children
     if direction is not None:
@@ -32,80 +30,56 @@ def node(id, members=None, children=None, direction=None):
     return result
 
 
-def member(paper="worldrender", **fields):
-    return {"paper": paper, "reason": "A documented reading example.", **fields}
-
-
-def test_same_object_cross_direction_and_ancestor_deduplication(tmp_path, catalog_data):
-    catalog, vocabulary = deepcopy(catalog_data)
-    worldrender = next(p for p in catalog["papers"] if p["id"] == "worldrender")
-    benchmark = worldrender["benchmarks"][0]
-    second = {**benchmark, "id": "benchmark-separate", "name": "Separate synthetic protocol"}
-    worldrender["benchmarks"].append(second)
-    one = member(benchmark=benchmark["id"])
-    two = member(benchmark=second["id"])
+def test_same_object_cross_direction_and_ancestor_deduplication(tmp_path):
+    paper = {
+        "id": "work",
+        "technical_details": {
+            "benchmarks": [
+                {"id": "one", "taxonomy": ["gen", {"node": "gen-child", "reason": "Reason", "order": 0}]},
+                {"id": "two", "taxonomy": ["understand"]},
+            ]
+        },
+    }
     source(
         tmp_path,
         "benchmarks",
-        [
-            node("gen", [one], children=[node("gen-child", [one])], direction="generation"),
-            node("understand", [two], direction="understanding"),
-        ],
+        [node("gen", [node("gen-child")], "generation"), node("understand", direction="understanding")],
     )
-    tree, issues = parse_curation(tmp_path)
+    tree, issues = parse_curation(tmp_path, [paper])
     assert not issues
     assert tree["cross_direction"]["benchmarks"] == []
     assert tree["tabs"][0]["nodes"][0]["counts"] == {"objects": 1, "papers": 1}
     assert tree["tabs"][0]["counts"] == {"objects": 2, "papers": 1}
-    source(
-        tmp_path,
-        "benchmarks",
-        [
-            node("gen", [one], children=[node("gen-child", [one])], direction="generation"),
-            node("understand", [two, one], direction="understanding"),
-        ],
-    )
-    tree, issues = parse_curation(tmp_path)
+    paper["technical_details"]["benchmarks"][0]["taxonomy"].append("understand")
+    tree, issues = derive_memberships(tree, [paper])
     assert not issues
-    assert tree["cross_direction"]["benchmarks"] == [{"paper": "worldrender", "benchmark": benchmark["id"]}]
-    assert len(tree["reverse"]["worldrender"]) == 4
-    assert not validate_catalog({**catalog, "curation": tree}, vocabulary)
+    assert tree["cross_direction"]["benchmarks"] == [{"paper": "work", "benchmark": "one"}]
+    assert len(tree["reverse"]["work"]) == 4
 
 
-def test_dataset_subset_direction_independence_and_paper_only_links(tmp_path, catalog_data):
-    catalog, vocabulary = deepcopy(catalog_data)
+def test_dataset_subset_direction_independence_and_paper_only_links(tmp_path):
+    paper = {
+        "id": "work",
+        "technical_details": {
+            "datasets": [{"id": "first", "taxonomy": ["gen"]}, {"id": "second", "taxonomy": ["understand"]}]
+        },
+    }
     source(
         tmp_path,
         "datasets",
-        [
-            node(
-                "gen",
-                [member(dataset="dataset-worldrender-main-training-dataset"), member()],
-                direction="generation",
-            ),
-            node(
-                "understand",
-                [member(dataset="dataset-worldrender-memory-benchmark")],
-                direction="understanding",
-            ),
-        ],
+        [node("gen", direction="generation"), node("understand", direction="understanding")],
     )
-    tree, issues = parse_curation(tmp_path)
-    assert not issues
-    assert tree["cross_direction"]["datasets"] == []
+    tree, errors = parse_curation(tmp_path, [paper])
+    assert not errors and not tree["cross_direction"]["datasets"]
     assert tree["tabs"][0]["counts"] == {"objects": 2, "papers": 1}
-    assert not validate_catalog({**catalog, "curation": tree}, vocabulary)
+    paper["taxonomy"] = ["gen"]
+    _, errors = derive_memberships(tree, [paper])
+    assert any("type" in err[-1] for err in errors)
 
 
 @pytest.mark.parametrize(
     "nodes",
-    [
-        [node("same", [member()]), node("same", [member()])],
-        [node("repeated", [member(), member()])],
-        [node("wrong-type", [member(dataset="not-permitted")])],
-        [node("missing-reason", [{"paper": "worldrender"}])],
-        [node("empty", [])],
-    ],
+    [[node("same"), node("same")], [{"id": "invalid"}], [{**node("old"), "members": [{"paper": "work"}]}]],
 )
 def test_rejects_structurally_invalid_nodes(tmp_path, nodes):
     source(tmp_path, "generation", nodes)
@@ -113,65 +87,65 @@ def test_rejects_structurally_invalid_nodes(tmp_path, nodes):
     assert errors
 
 
-def test_alias_cycle_rejected_without_traversal(tmp_path):
-    directory = tmp_path / "data/taxonomy"
-    directory.mkdir(parents=True)
-    (directory / "generation.yaml").write_text(
-        "id: generation\ntitle: Generation\nnodes: &cycle\n  - id: cycle\n    children: *cycle\n"
+def test_rejects_duplicate_and_dangling_placements(tmp_path):
+    source(tmp_path, "generation", [node("one")])
+    tree, errors = parse_curation(
+        tmp_path, [{"id": "paper", "taxonomy": ["one", {"node": "one"}, "unknown"]}]
     )
+    assert len(errors) == 2
+    assert "Duplicate" in errors[0][-1] and "Unknown" in errors[1][-1]
+    assert tree["tabs"][0]["counts"]["papers"] == 1
+
+
+def test_alias_cycle_rejected_without_traversal(tmp_path):
+    source(tmp_path, "generation", [node("one")])
+    (tmp_path / "data/taxonomy/generation/theme.yaml").write_text("nodes: &cycle [*cycle]")
     _, errors = parse_curation(tmp_path)
     assert any("anchors or aliases" in error[-1] for error in errors)
 
 
 def test_curation_symlink_and_deep_source_fail_closed(tmp_path):
-    directory = tmp_path / "data/taxonomy"
-    directory.mkdir(parents=True)
+    source(tmp_path, "generation", [node("one")])
+    path = tmp_path / "data/taxonomy/generation/theme.yaml"
     external = tmp_path / "external.yaml"
-    external.write_text("id: generation")
-    (directory / "generation.yaml").symlink_to(external)
-    (directory / "understanding.yaml").write_bytes(b"x: " + b"[" * 40 + b"0" + b"]" * 40)
+    external.write_text("nodes: []")
+    path.unlink()
+    path.symlink_to(external)
+    source(tmp_path, "understanding", [node("two")])
+    (tmp_path / "data/taxonomy/understanding/theme.yaml").write_bytes(b"x: " + b"[" * 40 + b"0" + b"]" * 40)
     tree, errors = parse_curation(tmp_path)
-    assert not tree["tabs"]
-    assert len(errors) == 2
+    assert not tree["tabs"] and len(errors) == 2
 
 
 def test_rejects_nonstring_resource_direction(tmp_path):
-    source(tmp_path, "datasets", [node("invalid", [member(dataset="x")], direction=["generation"])])
+    source(tmp_path, "datasets", [node("invalid", direction=["generation"])])
     _, errors = parse_curation(tmp_path)
-    assert any("Direction is inherited" in reason for *_, reason in errors)
+    assert any(path.endswith(".direction") and "generation" in reason for _, path, _, reason in errors)
 
 
-def test_curated_object_references_are_rechecked_after_paper_overlay(tmp_path, catalog_data):
-    catalog, vocabulary = deepcopy(catalog_data)
+def test_membership_is_rederived_after_paper_overlay(catalog_data):
+    catalog, vocab = deepcopy(catalog_data)
     paper = next(p for p in catalog["papers"] if p["id"] == "worldrender")
-    dataset = paper["datasets"][0]["id"]
-    source(tmp_path, "datasets", [node("gen", [member(dataset=dataset)], direction="generation")])
-    tree, issues = parse_curation(tmp_path)
-    assert not issues
-    candidate = {**catalog, "curation": tree}
-    assert not validate_catalog(candidate, vocabulary)
-    paper["datasets"].pop(0)
+    assert not validate_catalog(catalog, vocab)
+    paper["taxonomy"] = ["missing-node"]
     assert any(
-        e.code == "reference" and e.file.startswith("data/taxonomy/")
-        for e in validate_catalog(candidate, vocabulary, allow_draft=True)
+        e.code == "curation" and e.file.endswith("worldrender.yaml") for e in validate_catalog(catalog, vocab)
     )
-    assert any(e.code == "reference" for e in validate_catalog(candidate, vocabulary))
 
 
-def test_renaming_and_moving_nodes_preserves_paper_facts(tmp_path, catalog_data):
-    catalog, vocabulary = deepcopy(catalog_data)
-    baseline = deepcopy(catalog["papers"])
-    source(tmp_path, "generation", [node("stable", [member()])])
-    first, errors = parse_curation(tmp_path)
+def test_renaming_and_moving_nodes_preserves_paper_facts(tmp_path):
+    paper = {"id": "work", "taxonomy": [{"node": "stable", "reason": "A reason"}]}
+    baseline = deepcopy(paper)
+    source(tmp_path, "generation", [node("stable")])
+    first, errors = parse_curation(tmp_path, [paper])
     assert not errors
-    new = node("stable", [member()])
+    new = node("stable")
     new["title"] = "New display name"
-    source(tmp_path, "generation", [node("parent", children=[new])])
-    second, errors = parse_curation(tmp_path)
+    source(tmp_path, "generation", [node("parent", [new])])
+    second, errors = parse_curation(tmp_path, [paper])
     assert not errors and first != second
-    for tree in (first, second):
-        assert not validate_catalog({**catalog, "curation": tree}, vocabulary)
-    assert catalog["papers"] == baseline
+    assert paper == baseline
+    assert second["tabs"][0]["nodes"][0]["all_members"] == [{"paper": "work"}]
 
 
 def test_exact_protocol_and_cross_paper_dataset_references(catalog_data):
@@ -186,19 +160,31 @@ def test_exact_protocol_and_cross_paper_dataset_references(catalog_data):
     source_paper["module_coverage"] = {
         "evaluations": {"status": "partial", "scope": ["full_text"], "evidence": evidence}
     }
-    source_paper.setdefault("datasets", []).append({"id": "local-corpus", "name": "Local test corpus"})
-    source_paper["evaluations"] = [
+    source_paper.setdefault("technical_details", {}).setdefault("datasets", []).append(
+        {"id": "local-corpus", "name": "Local test corpus"}
+    )
+    source_paper.setdefault("technical_details", {})["evaluations"] = [
         {
-            "protocol": {"paper": "worldrender", "benchmark": target["benchmarks"][0]["id"]},
+            "protocol": {
+                "paper": "worldrender",
+                "benchmark": target["technical_details"]["benchmarks"][0]["id"],
+            },
             "datasets": ["local-corpus"],
-            "dataset_refs": [{"paper": "worldrender", "dataset": target["datasets"][0]["id"]}],
+            "dataset_refs": [
+                {"paper": "worldrender", "dataset": target["technical_details"]["datasets"][0]["id"]}
+            ],
             "evidence": evidence,
         }
     ]
     assert not validate_catalog(catalog, vocabulary)
-    first = source_paper["evaluations"][0]
-    second = {**first, "dataset_refs": [{"paper": "worldrender", "dataset": target["datasets"][1]["id"]}]}
-    source_paper["evaluations"].append(second)
+    first = source_paper["technical_details"]["evaluations"][0]
+    second = {
+        **first,
+        "dataset_refs": [
+            {"paper": "worldrender", "dataset": target["technical_details"]["datasets"][1]["id"]}
+        ],
+    }
+    source_paper["technical_details"]["evaluations"].append(second)
     # Two exact evaluation contexts can share one source location.
     assert not validate_catalog(catalog, vocabulary)
     second["dataset_refs"] = [
@@ -206,12 +192,16 @@ def test_exact_protocol_and_cross_paper_dataset_references(catalog_data):
         {"paper": source_paper["id"], "dataset": "local-corpus"},
     ]
     errors = validate_catalog(catalog, vocabulary)
-    assert any(e.code == "duplicate" and e.field == "evaluations.1.dataset_refs" for e in errors)
-    assert any(e.code == "duplicate" and e.field == "evaluations.1" for e in errors)
-    source_paper["evaluations"].pop()
-    source_paper["evaluations"][0]["protocol"]["benchmark"] = target["datasets"][0]["id"]
     assert any(
-        e.code == "reference" and e.field == "evaluations.0.protocol"
+        e.code == "duplicate" and e.field == "technical_details.evaluations.1.dataset_refs" for e in errors
+    )
+    assert any(e.code == "duplicate" and e.field == "technical_details.evaluations.1" for e in errors)
+    source_paper["technical_details"]["evaluations"].pop()
+    source_paper["technical_details"]["evaluations"][0]["protocol"]["benchmark"] = target[
+        "technical_details"
+    ]["datasets"][0]["id"]
+    assert any(
+        e.code == "reference" and e.field == "technical_details.evaluations.0.protocol"
         for e in validate_catalog(catalog, vocabulary)
     )
 
@@ -219,7 +209,112 @@ def test_exact_protocol_and_cross_paper_dataset_references(catalog_data):
 def test_duplicate_protocol_ids_are_rejected(catalog_data):
     catalog, vocabulary = deepcopy(catalog_data)
     paper = next(p for p in catalog["papers"] if p["id"] == "worldrender")
-    paper["benchmarks"].append({**paper["benchmarks"][0], "name": "Different protocol with duplicated ID"})
-    assert any(
-        e.code == "duplicate" and e.field == "benchmarks.1.id" for e in validate_catalog(catalog, vocabulary)
+    paper["technical_details"]["benchmarks"].append(
+        {**paper["technical_details"]["benchmarks"][0], "name": "Different protocol with duplicated ID"}
     )
+    assert any(
+        e.code == "duplicate" and e.field == "technical_details.benchmarks.1.id"
+        for e in validate_catalog(catalog, vocabulary)
+    )
+
+
+@pytest.mark.parametrize("other", ["generation", "understanding"])
+def test_application_overlap_requires_the_same_object(tmp_path, other):
+    source(tmp_path, "datasets", [node("usage", direction="applications"), node("origin", direction=other)])
+    datasets = [{"id": "one", "taxonomy": ["usage"]}, {"id": "two", "taxonomy": ["origin"]}]
+    papers = [{"id": "work", "technical_details": {"datasets": datasets}}]
+    tree, issues = parse_curation(tmp_path, papers)
+    assert not issues and not tree["cross_direction"]["datasets"]
+    datasets[0]["taxonomy"].append("origin")
+    tree, issues = derive_memberships(tree, papers)
+    assert not issues
+    assert tree["cross_direction"]["datasets"] == [{"paper": "work", "dataset": "one"}]
+
+
+def test_markdown_references_and_compact_agent_context(tmp_path):
+    from cwm.catalog.curation import taxonomy_context, taxonomy_navigation
+    from cwm.catalog.taxonomy_markdown import rendered_content
+
+    image = tmp_path / "site" / "diagram.svg"
+    image.parent.mkdir()
+    image.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>')
+    source(
+        tmp_path,
+        "generation",
+        [
+            {
+                "id": "root",
+                "title": "Root",
+                "content": "Ancestor distinction.",
+                "children": [
+                    {
+                        "id": "child",
+                        "title": "Child",
+                        "content": "First **paragraph**. [A work](paper:work) and [Later](topic:later).\n\n"
+                        "![Diagram](diagram.svg)\n\n`[Example](paper:absent)`\n\n| A | B |\n|---|---|\n| 1 | 2 |",
+                    },
+                    {"id": "empty", "title": "No prose", "content": ""},
+                ],
+            }
+        ],
+    )
+    source(tmp_path, "understanding", [{"id": "later", "title": "Later"}])
+    # Review can inspect trusted definitions without a complete catalog.
+    tree, errors = parse_curation(tmp_path)
+    assert not errors
+    _, errors = parse_curation(tmp_path, [])
+    assert any("paper:work" in message and "child" in field for _, field, _, message in errors)
+    papers = [{"id": "work"}]
+    tree, errors = parse_curation(tmp_path, papers)
+    assert not errors and not tree["reverse"]
+    assert tree["tabs"][0]["nodes"][0]["counts"]["papers"] == 0
+    nav = taxonomy_navigation(tree)
+    assert nav["child"] == {
+        "id": "child",
+        "title": "Child",
+        "tab": "generation",
+        "parent": "root",
+        "depth": 1,
+        "direction": "generation",
+    }
+    assert all("content" not in row for row in nav.values())
+    context = taxonomy_context(tree, "child")
+    assert context["ancestors"][-1]["content"] == "Ancestor distinction."
+    assert context["node"]["content"].startswith("First **paragraph**")
+    rendered = rendered_content(tree, papers, tmp_path / "site")["nodes"]
+    assert "empty" not in rendered
+    assert 'href="index.html?paper=work"' in rendered["child"]
+    assert 'data-detail="work"' in rendered["child"]
+    assert "mode=taxonomy&amp;tab=understanding&amp;node=later" in rendered["child"]
+    assert "<strong>paragraph</strong>" in rendered["child"]
+    assert '<img src="diagram.svg"' in rendered["child"]
+    assert "taxonomy-table-scroll" in rendered["child"]
+    assert "paper:absent" in rendered["child"]
+    assert "content" in tree["tabs"][0]["nodes"][0]["children"][0]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "[Broken](topic:missing)",
+        "[Bad](javascript:alert(1))",
+        "[Bad](file:///etc/passwd)",
+        "![Remote](https://example.org/image.png)",
+        "![Traversal](../diagram.svg)",
+        "![Missing](missing.png)",
+    ],
+)
+def test_taxonomy_unsafe_or_broken_links(content, tmp_path):
+    source(tmp_path, "generation", [{"id": "root", "title": "Root", "content": content}])
+    _, errors = parse_curation(tmp_path)
+    assert errors and all("root.content" in field for _, field, _, _ in errors)
+
+
+def test_markup_escapes_html_and_code(tmp_path):
+    from cwm.catalog.taxonomy_markdown import render_markdown
+
+    content = "<script>alert(1)</script>\n\n```\n[Example](paper:missing)\n```\n\n~~old~~"
+    html = render_markdown(content, papers=set(), topics={}, site_root=tmp_path)
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert "<code>" in html and "paper:missing" in html
+    assert "<s>old</s>" in html

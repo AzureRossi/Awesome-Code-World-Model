@@ -22,46 +22,10 @@ publications:
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks coding agents that write Blender code to rebuild outdoor scenes in the metric frame of posed
   cameras, scoring layout, semantics, geometry and appearance directly against exact script-built ground
   truth.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [visual, execution]
-  interaction: [offline]
-  evaluation: [visual]
-  domain: [general]
-
-benchmarks:
-  - id: benchmark-scenewright
-    name: SceneWright
-    input: >-
-      50 script-built outdoor scenes posed as sparse-view and dense survey-video tasks (100 tasks)
-    artifact: >-
-      Blender code producing class-labeled entities in the camera metric frame
-    checks: >-
-      Layout, semantic composition, geometric and visual fidelity against exact Blender ground truth
-    caveat: >-
-      Static synthetic scenes only; no dynamics or physical behavior is tested.
-    source: https://arxiv.org/abs/2611.40692
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
-  search API skipped due to rate limits); absence here is not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.40692
-added: '2026-12-08'
 
 abstract: >-
   Can a coding agent reconstruct an outdoor scene in code from calibrated views? We study multi-view procedural
@@ -79,3 +43,41 @@ abstract: >-
   sparse views, using under 1% of its frames. Finally, turning the inspection, iterative refinement, and
   photogrammetric practices of top-performing agents into harness skills lifts two weaker models without
   weight updates, pointing to the harness as a lever worth exploring.
+
+track:
+  primary: benchmark
+
+domains: [general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-scenewright
+      name: SceneWright
+      input: >-
+        50 script-built outdoor scenes posed as sparse-view and dense survey-video tasks (100 tasks)
+      artifact: >-
+        Blender code producing class-labeled entities in the camera metric frame
+      checks: >-
+        Layout, semantic composition, geometric and visual fidelity against exact Blender ground truth
+      caveat: >-
+        Static synthetic scenes only; no dynamics or physical behavior is tested.
+      source: https://arxiv.org/abs/2611.40692
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [visual, execution]
+  interaction: [offline]
+  evaluation_targets: [visual]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
+  search API skipped due to rate limits); absence here is not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.40692
+added: '2026-12-08'

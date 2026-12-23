@@ -1,0 +1,33 @@
+nodes:
+  - id: interactive-worlds
+    title: Interactive Worlds
+    content: |
+      Suppose a player opens a door and walks away. When the player returns, the door might
+      still be open, or a spring might have pulled it shut. Both outcomes make sense.
+      What matters is whether the outcome follows from the player’s action and the rules
+      of the world.
+    children:
+      - id: persistent-state-rules
+        title: Persistent State & Rules
+        content: |
+          A game engine, a program or a learned model can store the state of a door.
+          A spring-loaded door also needs a rule for how its position changes over time.
+          This distinction between **storing state** and **updating it** matters most
+          when the player looks away.
+
+          Consider a simulation that updates only the area around the player. A character
+          behind the camera can keep walking as long as it stays inside that area. Beyond
+          the boundary, the simulation can save the character’s last position and pause
+          its updates until the area becomes active again (as in [PlayGen2](paper:playgen2)).
+      - id: game-authoring-playability
+        title: Game Authoring & Playability
+        content: |
+          A game can compile and still be impossible to win. Testing playability means
+          checking whether players can control the game, whether actions follow the intended
+          rules and whether the goal is reachable.
+      - id: agent-environment-construction
+        title: Agent Environment Construction
+        content: |
+          In a shopping environment, buying the last item should change what another agent
+          can buy. The environment has to apply actions to shared state, even when each agent
+          sees only a list of available tools.

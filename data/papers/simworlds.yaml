@@ -17,42 +17,9 @@ publications:
 published: '2026-07-02'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A staged Blender construction protocol and runtime inspection expose mechanism failures that visual
   review alone can miss.
-
-scope: core
-dimensions:
-  code_role: [scene, solver, verifier]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical, visual]
-  interaction: [editable]
-  evaluation: [visual, physical]
-  domain: [physical]
-
-benchmarks:
-  - id: benchmark-4dbuildbench
-    name: 4DBuildBench
-    input: Text prompts for dynamic procedural scenes
-    artifact: Editable Blender 4D scene
-    checks: Visual fidelity and physical consistency
-    caveat: >-
-      Text-to-world construction, not inverse reconstruction from source video.
-    source: https://arxiv.org/abs/2607.01766
-
-resources:
-  - id: project
-    kind: project
-    url: https://dynsimworlds.github.io
-    provenance: https://arxiv.org/abs/2607.01766
-resources_checked: '2026-10-21'
-
-verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2607.01766
-added: '2026-10-21'
 
 abstract: >-
   LLM agents are increasingly used to translate natural language into 3D scenes in a procedural way, but
@@ -69,3 +36,42 @@ abstract: >-
   reveal. We also introduce 4DBuildBench, a benchmark for assessing both visual fidelity and physical
   consistency of the procedural dynamic 3D scenes generated from text prompts. Experiments show that SimWorlds
   outperforms prior dynamic Blender generation baselines.
+
+domains: [physical]
+taxonomy:
+  - node: physical-scene-simulation
+    reason: >-
+      Construction-stage runtime inspection reveals errors that rendered appearance alone misses.
+    order: 1
+
+technical_details:
+  benchmarks:
+    - id: benchmark-4dbuildbench
+      name: 4DBuildBench
+      input: Text prompts for dynamic procedural scenes
+      artifact: Editable Blender 4D scene
+      checks: Visual fidelity and physical consistency
+      caveat: >-
+        Text-to-world construction, not inverse reconstruction from source video.
+      source: https://arxiv.org/abs/2607.01766
+
+  code_roles: [scene, solver, verifier]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical, visual]
+  interaction: [editable]
+  evaluation_targets: [visual, physical]
+
+resources:
+  - id: project
+    kind: project
+    url: https://dynsimworlds.github.io
+    provenance: https://arxiv.org/abs/2607.01766
+resources_checked: '2026-10-21'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2607.01766
+added: '2026-10-21'

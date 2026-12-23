@@ -96,11 +96,13 @@
     return {byId, byExternal, duplicateIds};
   }
   // A bare OpenReview ID is meaningful only if known; its case is preserved.
-  function queryKey(value, catalog, allowInternal = true) {
+  function queryKey(value, getCatalog, allowInternal = true) {
     const explicit = value.match(/^id:(.+)$/i);
     if (explicit) return slug.test(explicit[1].toLowerCase()) ? 'id:' + explicit[1].toLowerCase() : null;
     const external = key(value);
     if (external) return external;
+    if (!openreview.test(value)) return null;
+    const catalog = getCatalog();
     if (allowInternal && catalog.byId.has(value.toLowerCase())) return 'id:' + value.toLowerCase();
     const candidate = 'openreview:' + value;
     return catalog.byExternal.has(candidate) ? candidate : null;

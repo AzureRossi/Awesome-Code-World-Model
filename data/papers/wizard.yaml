@@ -11,47 +11,9 @@ publications:
 published: '2026-10-29'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Combines agentic game-state control with skeleton and geometry proxies for customizable gameplay, including
   a two-step real-time rendering variant evaluated on WBench.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program, proxy_video]
-  dynamics: [hybrid]
-  feedback: [training]
-  interaction: [closed_loop, editable]
-  evaluation: [visual, latency]
-  domain: [games, video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-benchmarks:
-  - id: benchmark-wbench
-    name: WBench
-    input: Gameplay and controllable world-generation tasks
-    artifact: Interactive generated observations
-    checks: Gameplay fidelity, video quality and temporal consistency
-    caveat: >-
-      Reported real-time variant uses two-step rendering; setup-specific speed is not universal latency.
-    source: https://arxiv.org/abs/2610.40339
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.40339
-added: '2026-11-24'
 
 abstract: >-
   Recent advances in video world models have enabled increasingly realistic and interactive virtual environments,
@@ -70,3 +32,43 @@ abstract: >-
   are also retained in our two-step real-time variant. Overall, Wizard combines agentic control with structured
   proxy-based generation to enable player-driven game creation with real-time, generalizable, and mechanically
   consistent world simulation.
+
+domains: [games, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  benchmarks:
+    - id: benchmark-wbench
+      name: WBench
+      input: Gameplay and controllable world-generation tasks
+      artifact: Interactive generated observations
+      checks: Gameplay fidelity, video quality and temporal consistency
+      caveat: >-
+        Reported real-time variant uses two-step rendering; setup-specific speed is not universal latency.
+      source: https://arxiv.org/abs/2610.40339
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [training]
+  interaction: [closed_loop, editable]
+  evaluation_targets: [visual, latency]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.40339
+added: '2026-11-24'

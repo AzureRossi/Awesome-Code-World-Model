@@ -23,20 +23,39 @@ publications:
 published: '2026-12-04'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A code world model generates elevator-lobby worlds with pedestrians and doors in which a navigation
   policy learns courteous right-of-way behavior; the world model also predicts pedestrian motion at deployment
   to correct unsafe actions on a real robot.
 
-scope: core
-dimensions:
-  code_role: [environment, scene]
-  representation: [scene_program]
-  dynamics: [unknown]
-  feedback: [none]
+abstract: >-
+  Embodied agents are moving from the laboratory into the open human world, making courteous navigation
+  among people a defining requirement for human-robot coexistence. Elevators, which robots must share
+  with people to serve multi-floor buildings, pose this requirement at its most demanding: within a narrow
+  doorway and a fleeting time window, a robot must resolve right-of-way conflicts with exiting, entering,
+  and crossing pedestrians. We present EleNav, which learns such courtesy entirely in simulation and transfers
+  it zero-shot to a real robot. A code world model generates the worlds in which an interaction-aware
+  action-chunk policy learns to reason jointly about pedestrians, doors, and scene geometry from camera
+  and LiDAR, and at deployment predicts pedestrian motion to correct unsafe actions before execution.
+  Across 480 simulated test worlds, EleNav achieves a 94.6 +/- 1.0% success rate and a 94.7 +/- 0.8% social
+  compliance rate, outperforming ACT, Diffusion Policy, and Flow Matching; in 480 real-trajectory replays,
+  its success rate is 91.7% versus 77.1-85.4%. On a wheeled-legged Unitree A2-W among people in a real
+  elevator lobby, it succeeds in 56 of 60 trials (93.3%).
+
+domains: [embodied]
+taxonomy:
+  - agent-environment-construction
+  - agent-environments-curricula
+  - planning-world-models
+
+technical_details:
+  code_roles: [environment, scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [unknown]
+  refinement_signals: [none]
   interaction: [action]
-  evaluation: [functional]
-  domain: [embodied]
+  evaluation_targets: [functional]
 
 resources:
   - id: project
@@ -53,17 +72,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.07016
 added: '2026-12-08'
-
-abstract: >-
-  Embodied agents are moving from the laboratory into the open human world, making courteous navigation
-  among people a defining requirement for human-robot coexistence. Elevators, which robots must share
-  with people to serve multi-floor buildings, pose this requirement at its most demanding: within a narrow
-  doorway and a fleeting time window, a robot must resolve right-of-way conflicts with exiting, entering,
-  and crossing pedestrians. We present EleNav, which learns such courtesy entirely in simulation and transfers
-  it zero-shot to a real robot. A code world model generates the worlds in which an interaction-aware
-  action-chunk policy learns to reason jointly about pedestrians, doors, and scene geometry from camera
-  and LiDAR, and at deployment predicts pedestrian motion to correct unsafe actions before execution.
-  Across 480 simulated test worlds, EleNav achieves a 94.6 +/- 1.0% success rate and a 94.7 +/- 0.8% social
-  compliance rate, outperforming ACT, Diffusion Policy, and Flow Matching; in 480 real-trajectory replays,
-  its success rate is 91.7% versus 77.1-85.4%. On a wheeled-legged Unitree A2-W among people in a real
-  elevator lobby, it succeeds in 56 of 60 trials (93.3%).

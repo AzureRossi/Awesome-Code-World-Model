@@ -19,20 +19,36 @@ publications:
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A driving world model in which executable code rolls out ego-vehicle motion under each candidate plan
   while a learned visual model predicts scene consequences; evaluated by planning scores on NAVSIM and
   NAVHARD.
 
-scope: core
-dimensions:
-  code_role: [transition]
-  representation: [program_model]
-  dynamics: [script, learned]
-  feedback: [training]
+abstract: >-
+  Driving world models anticipate action consequences through representations of how the world evolves.
+  For autonomous driving, these representations must capture both the surrounding scene and the ego vehicle's
+  motion under a candidate plan. We propose CodeWAM, a driving world model that incorporates executable
+  code as part of its world representation. Code represents ego dynamics by expressing how the vehicle
+  state evolves under plan execution, while a learned visual model captures scene-dependent consequences.
+  Executing the code produces a candidate-conditioned motion sequence, which is evaluated relative to
+  the prior plan and recorded motion history. The resulting execution consequences and learned scene outcomes
+  jointly represent the candidate's future, enabling the planner to assess both what a plan may lead to
+  and how the vehicle transitions into that future. The selected plan becomes part of the next decision's
+  execution context, linking successive choices within the model. CodeWAM achieves 93.6 PDMS on NAVSIM
+  v1 navtest, 92.1 EPDMS on v2 navtest, and 50.6 EPDMS on NAVHARD. Further experiments demonstrate improved
+  pairwise execution consistency and gains on Hydra-MDP and DrivoR without additional training, supporting
+  executable code as a complementary representation for driving world models.
+
+domains: [embodied]
+
+technical_details:
+  code_roles: [transition]
+  world_representation:
+    representations: [program_model]
+    dynamics: [script, learned]
+  refinement_signals: [training]
   interaction: [action]
-  evaluation: [functional]
-  domain: [embodied]
+  evaluation_targets: [functional]
 
 resources:
   - id: project
@@ -49,18 +65,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.32483
 added: '2026-12-08'
-
-abstract: >-
-  Driving world models anticipate action consequences through representations of how the world evolves.
-  For autonomous driving, these representations must capture both the surrounding scene and the ego vehicle's
-  motion under a candidate plan. We propose CodeWAM, a driving world model that incorporates executable
-  code as part of its world representation. Code represents ego dynamics by expressing how the vehicle
-  state evolves under plan execution, while a learned visual model captures scene-dependent consequences.
-  Executing the code produces a candidate-conditioned motion sequence, which is evaluated relative to
-  the prior plan and recorded motion history. The resulting execution consequences and learned scene outcomes
-  jointly represent the candidate's future, enabling the planner to assess both what a plan may lead to
-  and how the vehicle transitions into that future. The selected plan becomes part of the next decision's
-  execution context, linking successive choices within the model. CodeWAM achieves 93.6 PDMS on NAVSIM
-  v1 navtest, 92.1 EPDMS on v2 navtest, and 50.6 EPDMS on NAVHARD. Further experiments demonstrate improved
-  pairwise execution consistency and gains on Hydra-MDP and DrivoR without additional training, supporting
-  executable code as a complementary representation for driving world models.

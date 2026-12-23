@@ -22,60 +22,115 @@ publications:
 published: '2026-12-07'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Introduces RGB and aligned colored/white-box proxies at three detail levels, with auxiliary geometry
   and material buffers for long traversals and revisits. Trains a geometry-guided renderer for appearance
   retention under program-defined proxies. The main data and memory benchmark are released; auxiliary
   modalities await release.
 
-scope: core
+abstract: >-
+  Recent advances in LLM-based 3D modeling have made it possible to pair agent-built coarse proxies with
+  video diffusion renderers, enabling a hybrid generation paradigm for interactive video world models.
+  Scaling this paradigm requires models to handle diverse proxy types and varying levels of detail while
+  maintaining consistent appearance across long trajectories and repeated visits. However, existing datasets
+  are limited in scale and cover a narrow range of proxy fidelities and modalities, with short trajectories
+  that lack sufficient loop closures for learning long-term consistency. To address these limitations,
+  we introduce WorldRender, a comprehensive dataset for proxy-conditioned world modeling. It pairs RGB
+  videos with colored and white-box proxies at three levels of detail, covering diverse local revisits
+  and long traversals in both first- and third-person views. Each sequence also includes aligned ground-truth
+  depth, normals, optical flow, and material buffers. To improve long-horizon consistency, we also develop
+  a geometry-guided memory mechanism that retrieves complementary historical views as references for subsequent
+  generation. Trained on WorldRender, the resulting model produces high-quality videos and surpasses state-of-the-art
+  closed-source models in revisit consistency. Finally, we introduce a benchmark to evaluate appearance
+  memory across scenes and revisit intervals, enabling systematic comparisons of how well models retain
+  generated content under proxy control.
+
 track:
   primary: dataset
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video]
-  dynamics: [none]
-  feedback: [training]
+tasks: [controlled_rendering]
+domains: [video, general]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      Multi-fidelity, multi-modal paired proxy–video data for training generative renderers
+    order: 1
+  - node: appearance-persistence-revisits
+    reason: >-
+      Geometry-guided rendering and paired revisit sequences explicitly target appearance retention.
+    order: 1
+
+technical_details:
+  memory:
+    - content: Historical generated views
+      mechanism: Geometry-guided retrieval of complementary historical views
+      retrieval: References for subsequent generation
+      evidence:
+        source: https://arxiv.org/abs/2612.11702
+        location: Original abstract
+        checked: '2026-12-08'
+
+  datasets:
+    - id: dataset-worldrender-main-training-dataset
+      name: WorldRender main training dataset
+      origin: new
+      access: public
+      scale_note: null
+      resource: data
+      taxonomy:
+        - node: worldrender-main-training-data
+          reason: >-
+            The main training dataset pairs aligned program-built proxies with RGB observations.
+          order: 0
+    - id: dataset-worldrender-aux
+      name: WorldRender-Aux
+      origin: new
+      access: unknown
+      scale_note: null
+      resource: null
+    - id: dataset-worldrender-memory-benchmark
+      name: WorldRender Memory Benchmark
+      origin: new
+      access: public
+      scale_note: >-
+        55 cross-view events (11 scenes); 12 same-pose trajectories (9 scenes, 144 pairs)
+      resource: data-2
+
+      taxonomy:
+        - node: generation-rendering-evaluation-data
+          reason: >-
+            This specific evaluation release supplies cross-view and same-pose revisit sequences.
+          order: 0
+
+  benchmarks:
+    - id: benchmark-worldrender-appearance-memory-benchmark
+      name: WorldRender appearance-memory benchmark
+      input: >-
+        Proxy-controlled revisit sequences: cross-view 55 events across 11 scenes, and same-pose 12 trajectories
+        across 9 scenes (144 pairs)
+      artifact: Generated video under proxy control
+      checks: >-
+        Cross-view DINOv2 and reprojected SigLIP; same-pose PSNR, LPIPS, DINOv2 and SigLIP on matching
+        positions; report both suites separately
+      caveat: >-
+        Measures renderer appearance retention. Use the opening frame and declared proxy controls; reserve
+        ground-truth reference videos and evaluation-only files for scoring. Report the two released suites
+        separately.
+      source: https://huggingface.co/datasets/abc235/WorldRender-bench
+
+      taxonomy:
+        - node: benchmark-rendering
+          reason: >-
+            The appearance-memory protocol generates video under proxy controls and scores repeated views
+            separately.
+          order: 0
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [none]
+  refinement_signals: [training]
   interaction: [offline]
-  evaluation: [visual]
-  domain: [video, general]
-
-datasets:
-  - id: dataset-worldrender-main-training-dataset
-    name: WorldRender main training dataset
-    origin: new
-    access: public
-    scale_note: null
-    resource: data
-  - id: dataset-worldrender-aux
-    name: WorldRender-Aux
-    origin: new
-    access: unknown
-    scale_note: null
-    resource: null
-  - id: dataset-worldrender-memory-benchmark
-    name: WorldRender Memory Benchmark
-    origin: new
-    access: public
-    scale_note: >-
-      55 cross-view events (11 scenes); 12 same-pose trajectories (9 scenes, 144 pairs)
-    resource: data-2
-
-benchmarks:
-  - id: benchmark-worldrender-appearance-memory-benchmark
-    name: WorldRender appearance-memory benchmark
-    input: >-
-      Proxy-controlled revisit sequences: cross-view 55 events across 11 scenes, and same-pose 12 trajectories
-      across 9 scenes (144 pairs)
-    artifact: Generated video under proxy control
-    checks: >-
-      Cross-view DINOv2 and reprojected SigLIP; same-pose PSNR, LPIPS, DINOv2 and SigLIP on matching positions;
-      report both suites separately
-    caveat: >-
-      Measures renderer appearance retention. Use the opening frame and declared proxy controls; reserve
-      ground-truth reference videos and evaluation-only files for scoring. Report the two released suites
-      separately.
-    source: https://huggingface.co/datasets/abc235/WorldRender-bench
+  evaluation_targets: [visual]
 
 resources:
   - id: project
@@ -118,21 +173,19 @@ verification:
   basis: primary_abstract
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.11702
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11702
+      location: Original abstract
+      checked: '2026-12-08'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11702
+      location: Original abstract
+      checked: '2026-12-08'
 added: '2026-12-08'
-
-abstract: >-
-  Recent advances in LLM-based 3D modeling have made it possible to pair agent-built coarse proxies with
-  video diffusion renderers, enabling a hybrid generation paradigm for interactive video world models.
-  Scaling this paradigm requires models to handle diverse proxy types and varying levels of detail while
-  maintaining consistent appearance across long trajectories and repeated visits. However, existing datasets
-  are limited in scale and cover a narrow range of proxy fidelities and modalities, with short trajectories
-  that lack sufficient loop closures for learning long-term consistency. To address these limitations,
-  we introduce WorldRender, a comprehensive dataset for proxy-conditioned world modeling. It pairs RGB
-  videos with colored and white-box proxies at three levels of detail, covering diverse local revisits
-  and long traversals in both first- and third-person views. Each sequence also includes aligned ground-truth
-  depth, normals, optical flow, and material buffers. To improve long-horizon consistency, we also develop
-  a geometry-guided memory mechanism that retrieves complementary historical views as references for subsequent
-  generation. Trained on WorldRender, the resulting model produces high-quality videos and surpasses state-of-the-art
-  closed-source models in revisit consistency. Finally, we introduce a benchmark to evaluate appearance
-  memory across scenes and revisit intervals, enabling systematic comparisons of how well models retain
-  generated content under proxy control.

@@ -18,52 +18,9 @@ publications:
 published: '2026-10-26'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Combines a coding-agent-built world engine with box-state generative rendering for online rule-based
   interaction; PairedStateBench tests fine-grained state changes.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program, proxy_video]
-  dynamics: [hybrid]
-  feedback: [execution, training]
-  interaction: [closed_loop]
-  evaluation: [visual, functional]
-  domain: [games, video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-benchmarks:
-  - id: benchmark-pairedstatebench
-    name: PairedStateBench
-    input: Paired fine-grained state-change conditions
-    artifact: Rendered observations of interactive worlds
-    checks: Control of prescribed state changes
-    caveat: >-
-      Video agreement alone does not establish correctness of every hidden engine rule.
-    source: https://arxiv.org/abs/2610.36371
-
-resources:
-  - id: project
-    kind: project
-    url: https://boxworld-web.github.io
-    provenance: https://arxiv.org/abs/2610.36371
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.36371
-added: '2026-11-24'
 
 abstract: >-
   We tackle the challenge of building real-time interactive video worlds with user-defined behaviors.
@@ -82,3 +39,48 @@ abstract: >-
   automatically, and finally performs rollout distillation on self-generated histories. We further propose
   PairedStateBench, a paired benchmark for fine-grained interaction control. BoxWorld substantially outperforms
   end-to-end world models and remains competitive across multiple public benchmarks. Project page: https://boxworld-web.github.io.
+
+domains: [games, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  benchmarks:
+    - id: benchmark-pairedstatebench
+      name: PairedStateBench
+      input: Paired fine-grained state-change conditions
+      artifact: Rendered observations of interactive worlds
+      checks: Control of prescribed state changes
+      caveat: >-
+        Video agreement alone does not establish correctness of every hidden engine rule.
+      source: https://arxiv.org/abs/2610.36371
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [execution, training]
+  interaction: [closed_loop]
+  evaluation_targets: [visual, functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://boxworld-web.github.io
+    provenance: https://arxiv.org/abs/2610.36371
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.36371
+added: '2026-11-24'

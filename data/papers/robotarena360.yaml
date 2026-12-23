@@ -18,55 +18,10 @@ publications:
 published: '2026-12-09'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Turns robot-policy evaluation into deterministic task programs evaluated against privileged physical
   simulator state. Single-image scene reconstruction provides interactive digital twins, and generated
   milestones expose partial progress and scoring differences.
-
-scope: core
-dimensions:
-  code_role: [verifier, environment]
-  representation: [state_program, physics_program]
-  dynamics: [physics]
-  feedback: [physical, execution, task]
-  interaction: [closed_loop]
-  evaluation: [physical, functional]
-  domain: [embodied]
-
-benchmarks:
-  - id: benchmark-robotarena-360
-    name: RobotArena∞ 360
-    input: >-
-      Twenty DROID-derived interactive manipulation environments reconstructed from single images, with
-      natural-language tasks and policy actions
-    artifact: Policy rollouts in aligned simulator twins
-    checks: >-
-      Deterministic task programs over privileged state, reporting binary completion and milestone/progress
-      measures; comparison to human judgments
-    caveat: >-
-      Simulation-native scoring is sensitive to controller dynamics, appearance and timing differences
-      relative to hardware.
-    source: https://arxiv.org/abs/2612.15479
-
-resources:
-  - id: project
-    kind: project
-    url: https://robotarena360.github.io/
-    provenance: https://arxiv.org/abs/2612.15479
-  - id: code
-    kind: code
-    url: https://github.com/pcseanlo/RobotArena360
-    provenance: https://robotarena360.github.io/
-resources_checked: '2026-12-19'
-resources_note: >-
-  Author project links the official repo, which contains the evaluation package, configs, scripts and
-  tests. No standalone new dataset release was confirmed.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2612.15479
-added: '2026-12-19'
 
 abstract: >-
   Evaluating robot policies at scale remains a fundamental bottleneck: real-world testing is costly and
@@ -87,3 +42,52 @@ abstract: >-
   RobotArena$\infty$ 360 turns existing robot datasets into programmable evaluation platforms even under
   limited camera views or lack of complete environment or object scans, while substantially reducing human
   effort and cost.
+
+domains: [embodied]
+taxonomy: [policy-evaluation]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-robotarena-360
+      name: RobotArena∞ 360
+      input: >-
+        Twenty DROID-derived interactive manipulation environments reconstructed from single images, with
+        natural-language tasks and policy actions
+      artifact: Policy rollouts in aligned simulator twins
+      checks: >-
+        Deterministic task programs over privileged state, reporting binary completion and milestone/progress
+        measures; comparison to human judgments
+      caveat: >-
+        Simulation-native scoring is sensitive to controller dynamics, appearance and timing differences
+        relative to hardware.
+      source: https://arxiv.org/abs/2612.15479
+
+      taxonomy: [benchmarks-applications]
+
+  code_roles: [verifier, environment]
+  world_representation:
+    representations: [state_program, physics_program]
+    dynamics: [physics]
+  refinement_signals: [physical, execution, task]
+  interaction: [closed_loop]
+  evaluation_targets: [physical, functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://robotarena360.github.io/
+    provenance: https://arxiv.org/abs/2612.15479
+  - id: code
+    kind: code
+    url: https://github.com/pcseanlo/RobotArena360
+    provenance: https://robotarena360.github.io/
+resources_checked: '2026-12-19'
+resources_note: >-
+  Author project links the official repo, which contains the evaluation package, configs, scripts and
+  tests. No standalone new dataset release was confirmed.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.15479
+added: '2026-12-19'

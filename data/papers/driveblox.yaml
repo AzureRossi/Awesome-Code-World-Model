@@ -19,20 +19,36 @@ publications:
 published: '2026-12-02'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A driving video diffusion model conditioned on a code-defined blocks world that a closed-loop coding
   agent builds from an image or video, with per-instance KV caching for returning vehicles; evaluated
   on placement, ego-motion control and identity consistency.
 
-scope: core
-dimensions:
-  code_role: [scene, proxy]
-  representation: [scene_program, video_latents]
-  dynamics: [script]
-  feedback: [training]
+abstract: >-
+  Video generative models promise driving simulators that can render arbitrary traffic scenarios, but
+  this requires both precise control over the scene and consistency across long rollouts. Existing driving
+  generators condition only on traffic participants and road layout, leaving the static world, and with
+  it the ego motion, underspecified, while frame-level memories grow quickly and cannot tell which cached
+  tokens belong to which instance. We present DriveBlox, a driving video diffusion model conditioned on
+  a code-defined blocks world, a controllable abstraction of the world defined in code that a closed-loop
+  coding agent builds from a single image or video. This representation densely specifies both instance
+  motion and the ego trajectory, and enables instance-level KV caching: each instance's tokens are cached
+  from its most complete observations and re-embedded where its block projects when it reappears, attending
+  to far fewer tokens than frame-level caching. DriveBlox achieves the most accurate instance placement
+  and ego-motion control among driving generators with competitive visual quality, faithfully places vehicles
+  performing unseen maneuvers such as spin-outs, and substantially improves the identity consistency of
+  returning vehicles. Project page: https://minseop-kwak.github.io/DriveBlox/.
+
+domains: [video, embodied]
+
+technical_details:
+  code_roles: [scene, proxy]
+  world_representation:
+    representations: [scene_program, video_latents]
+    dynamics: [script]
+  refinement_signals: [training]
   interaction: [editable]
-  evaluation: [visual]
-  domain: [video, embodied]
+  evaluation_targets: [visual]
 
 resources:
   - id: project
@@ -54,18 +70,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.04169
 added: '2026-12-08'
-
-abstract: >-
-  Video generative models promise driving simulators that can render arbitrary traffic scenarios, but
-  this requires both precise control over the scene and consistency across long rollouts. Existing driving
-  generators condition only on traffic participants and road layout, leaving the static world, and with
-  it the ego motion, underspecified, while frame-level memories grow quickly and cannot tell which cached
-  tokens belong to which instance. We present DriveBlox, a driving video diffusion model conditioned on
-  a code-defined blocks world, a controllable abstraction of the world defined in code that a closed-loop
-  coding agent builds from a single image or video. This representation densely specifies both instance
-  motion and the ego trajectory, and enables instance-level KV caching: each instance's tokens are cached
-  from its most complete observations and re-embedded where its block projects when it reappears, attending
-  to far fewer tokens than frame-level caching. DriveBlox achieves the most accurate instance placement
-  and ego-motion control among driving generators with competitive visual quality, faithfully places vehicles
-  performing unseen maneuvers such as spin-outs, and substantially improves the identity consistency of
-  returning vehicles. Project page: https://minseop-kwak.github.io/DriveBlox/.

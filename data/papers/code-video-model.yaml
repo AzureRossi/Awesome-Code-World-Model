@@ -11,30 +11,38 @@ publications:
 published: null
 date_basis: unknown
 
-summary: >-
+tldr: >-
   Executable Three.js previs controls layout, motion and camera; training-free early-step conditioning
   preserves proxy structure while releasing its flat appearance. This is a code-to-video pipeline rather
   than necessarily a live interactive simulator.
 
-scope: core
-dimensions:
-  code_role: [scene, proxy]
-  representation: [proxy_video]
-  dynamics: [script]
-  feedback: [none]
-  interaction: [offline, editable]
-  evaluation: [visual, physical]
-  domain: [video]
+abstract: ''
 
-benchmarks:
-  - id: benchmark-codevideobench
-    name: CodeVideoBench
-    input: Complex video-generation requests
-    artifact: Code-built previs followed by diffusion video
-    checks: Composition, motion and spatiotemporal control in generated video
-    caveat: >-
-      Video-generation evaluation does not establish a persistent interactive state machine.
-    source: https://code-video-model.github.io/
+domains: [video]
+taxonomy:
+  - node: video-planning-previsualization
+    reason: >-
+      An executable previs separates structure planning from the subsequent appearance synthesis.
+    order: 1
+
+technical_details:
+  benchmarks:
+    - id: benchmark-codevideobench
+      name: CodeVideoBench
+      input: Complex video-generation requests
+      artifact: Code-built previs followed by diffusion video
+      checks: Composition, motion and spatiotemporal control in generated video
+      caveat: >-
+        Video-generation evaluation does not establish a persistent interactive state machine.
+      source: https://code-video-model.github.io/
+
+  code_roles: [scene, proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [script]
+  refinement_signals: [none]
+  interaction: [offline, editable]
+  evaluation_targets: [visual, physical]
 
 resources:
   - id: project
@@ -56,5 +64,3 @@ verification:
   checked: '2026-10-21'
   source: https://code-video-model.github.io/
 added: '2026-10-21'
-
-abstract: ''

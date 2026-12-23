@@ -1,74 +1,57 @@
 """Prepare evidence-backed patches outside the checkout."""
 
-import json
 import time
 from datetime import date
-from typing import Any
 from urllib.parse import urlencode
-from xml.etree.ElementTree import ParseError
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
+from pydantic import Field, PrivateAttr
 
 from cwm.agents.source_tools import SourceReader, fetch_arxiv_atom, inspected_evidence
 from cwm.catalog.core import ValidationError, paper_file, validate_catalog
-from cwm.catalog.identifiers import identifier_index, new_paper_id, paper_keys
-from cwm.catalog.schema import load_schema
+from cwm.catalog.coverage import transition_errors
+from cwm.catalog.curation import taxonomy_navigation
+from cwm.catalog.facts import technical
+from cwm.catalog.identifiers import new_paper_id, paper_keys
 from cwm.intake.sources import parse_atom
-from cwm.maintenance.queue import digest, move
-from cwm.maintenance.screen import reserve, settle
-from cwm.review.pr_context import transition_errors
+from cwm.schema import PaperFacts, PaperPatch
+from cwm.schema.common import SourceModel
 
 
 class InvalidProposal(ValueError):
     """A proposal failed deterministic validation or exhausted its research limits."""
 
 
-class PaperFactCheckResult(BaseModel):
-    """One schema-guided proposal; the paper schema defines the actual facts."""
+class FactCheckResult[FactsT: PaperFacts](SourceModel):
+    """One proposal containing only the writable facts selected for its source."""
 
-    model_config = ConfigDict(extra="forbid")
     _draft: dict | None = PrivateAttr(default=None)
-    facts: dict[str, Any]
+    facts: FactsT
     evidence: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
 
 
-# These fields are owned by intake or attributed human review.
-INTAKE_FIELDS = {"id", "short_title", "verification", "added", "author_statements"}
-BIBLIOGRAPHY_FIELDS = {"title", "authors", "abstract", "published", "date_basis"}
+def patch_model(metadata):
+    """The supplied primary bibliography is read-only."""
+    return PaperFacts if metadata.get("publications") else PaperPatch
 
 
 def fact_check(
     metadata, form, vocabularies, model, catalog, *, usage=None, reader=None, before=None, allow_draft=False
 ):
-    from dataclasses import replace
-
-    from jsonschema import Draft202012Validator
-    from pydantic_ai.capabilities import PrepareOutputTools
+    from pydantic_ai import ToolOutput
     from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
 
     from cwm.agents.llm import research
 
-    compact = {
-        "scopes": vocabularies["scopes"],
-        "dimensions": {d["id"]: d["values"] for d in vocabularies["dimensions"]},
-        "vocabularies": vocabularies.get("vocabularies", {}),
-    }
-    schema = load_schema()
-    excluded = INTAKE_FIELDS | (BIBLIOGRAPHY_FIELDS if metadata.get("publications") else set())
-    proposal_schema = PaperFactCheckResult.model_json_schema()
-    proposal_schema["$defs"] = schema["$defs"]
-    proposal_schema["properties"]["facts"] = {
-        "type": "object",
-        "properties": {k: v for k, v in schema["properties"].items() if k not in excluded},
-        "additionalProperties": False,
-    }
+    curation = catalog.get("curation", {})
+    taxonomy = taxonomy_navigation(curation)
+    output = FactCheckResult[patch_model(metadata)]
     objects = []
     for paper in catalog["papers"]:
         definitions = {
-            kind: [{field: obj[field] for field in ("id", "name")} for obj in paper[kind]]
+            kind: [{field: obj[field] for field in ("id", "name")} for obj in technical(paper)[kind]]
             for kind in ("benchmarks", "datasets")
-            if paper.get(kind)
+            if technical(paper).get(kind)
         }
         if definitions:
             objects.append(
@@ -81,35 +64,32 @@ def fact_check(
             )
     reader = reader or SourceReader(max_calls=12, max_bytes=30 * 1024 * 1024, deadline=time.monotonic() + 180)
 
-    def output_schema(ctx, tools):
-        return [replace(tool, parameters_json_schema=proposal_schema, strict=False) for tool in tools]
-
-    validator = Draft202012Validator(proposal_schema)
-
     def validate(result):
-        if not result.facts:
+        if not result.facts.present_fields:
             return
-        if error := next(validator.iter_errors(result.model_dump()), None):
-            raise ValueError(f"{error.json_path}: {error.message}")
         if not inspected_evidence(result.evidence, reader.observations):
             raise ValueError("Cite exact URLs inspected with fetch_url, one per evidence line.")
         observed = {s[k] for s in reader.observations for k in ("url", "requested_url")}
-        if missing := evidence_sources(result.facts) - evidence_sources(metadata) - observed:
-            raise ValueError(f"Inspect field sources before citing them: {sorted(missing)[:4]}")
         result._draft = apply_proposal(
-            metadata, result.facts, catalog, vocabularies, before=before, allow_draft=allow_draft
+            metadata,
+            result.facts,
+            catalog,
+            vocabularies,
+            before=before,
+            allow_draft=allow_draft,
+            observed=observed,
         )
 
     try:
         return research(
             model,
             "classify",
-            dict(source=metadata, context=form, terms=compact, objects=objects),
-            PaperFactCheckResult,
-            capabilities=[PrepareOutputTools(output_schema)],
+            dict(source=metadata, context=form, objects=objects, taxonomy=taxonomy),
+            ToolOutput(output, strict=False),
             usage=usage,
             reader=reader,
             validate=validate,
+            taxonomy=curation,
         )
     except (UnexpectedModelBehavior, UsageLimitExceeded) as exc:
         raise InvalidProposal("No validated output within the research limits. Inspect manually.") from exc
@@ -151,8 +131,133 @@ def proposal_evidence_errors(paper, candidate):
             )
 
 
-def apply_proposal(metadata, facts, catalog, vocab, *, before=None, allow_draft=False):
+def check_replacement(prior, value, path):
+    """Require existing facts and their bindings to survive an automated replacement."""
+    if path.endswith(".evidence"):
+        old_sources = prior if isinstance(prior, list) else [prior]
+        new_sources = value if isinstance(value, list) else [value]
+        if any(source not in new_sources for source in old_sources):
+            raise ValueError(f"Removing evidence from {path} requires manual review")
+    elif isinstance(prior, list) and isinstance(value, list):
+        if path.startswith("technical_details.conditioning.") and path.endswith(".injection_methods"):
+            return  # A documented refinement of the same conditioning relation.
+        if len(value) < len(prior):
+            raise ValueError(f"Removing entries from {path} requires manual review")
+        if path == "technical_details.training.stages" or path.rsplit(".", 1)[-1] in {
+            "authors",
+            "contributions",
+        }:
+            remaining = iter(value)
+            for old in prior:
+                for new in remaining:
+                    try:
+                        check_replacement(old, new, path + ".item")
+                        break
+                    except ValueError:
+                        continue
+                else:
+                    raise ValueError(f"Removing or reordering entries from {path} requires manual review")
+            return
+        # Consume exact rows first. An ambiguous refinement needs a human,
+        # not a guess based on the previous array position.
+        remaining = list(value)
+        refinements = []
+        for old in prior:
+            if old in remaining:
+                remaining.remove(old)
+            elif isinstance(old, dict):
+                refinements.append(old)
+            else:
+                raise ValueError(f"Removing or changing entries from {path} requires manual review")
+        for old in refinements:
+            matches = []
+            failure = None
+            for index, new in enumerate(remaining):
+                if not isinstance(new, dict) or "id" in old and old["id"] != new.get("id"):
+                    continue
+                try:
+                    check_replacement(old, new, path + ".item")
+                except ValueError as exc:
+                    failure = exc
+                else:
+                    matches.append(index)
+            if len(matches) != 1:
+                if len(matches) > 1:
+                    raise ValueError(f"Ambiguous replacement in {path} requires manual review")
+                if path in ("technical_details.conditioning", "technical_details.code_usage"):
+                    label = path.split(".")[-1].replace("_", " ")
+                    reason = f": {failure}" if failure else ""
+                    raise ValueError(f"Removing a {label} relation requires manual review{reason}")
+                raise failure or ValueError(f"Removing an object from {path} requires manual review")
+            remaining.pop(matches[0])
+    elif isinstance(prior, dict) and isinstance(value, dict):
+        if prior.keys() - value.keys():
+            raise ValueError(f"Supply the complete object at {path}")
+        for key in prior:
+            if (
+                path.startswith("resources.")
+                and key in ("checked", "reachability")
+                and value.get("checked", "") >= prior.get("checked", "")
+            ):
+                continue
+            if (
+                path.endswith(".release")
+                and value.get("evidence")
+                and value["evidence"] != prior.get("evidence")
+            ):
+                if (
+                    key == "released"
+                    and (
+                        prior[key] is None
+                        and isinstance(value[key], bool)
+                        or prior[key] is False
+                        and value[key] is True
+                    )
+                    or key in ("coverage", "access", "plan")
+                    and prior[key] in ("unknown", "undisclosed")
+                    or key == "coverage"
+                    and prior[key] == "partial"
+                    and value[key] == "full"
+                ):
+                    continue
+            check_replacement(prior[key], value[key], f"{path}.{key}")
+    elif path == "resources_checked" and isinstance(value, str) and value >= prior:
+        return
+    elif prior != value or type(prior) is not type(value):
+        raise ValueError(f"Changing {path} requires manual review")
+
+
+def merge_facts(base, patch, path=""):
+    """Patch only supplied keys. Lists are complete ordered replacements."""
+    result = base.copy()
+    for key, value in patch.items():
+        prior = base.get(key)
+        location = f"{path}.{key}" if path else key
+        if isinstance(prior, dict) and isinstance(value, dict) and key != "evidence":
+            if location.endswith(".release"):
+                merged = {**prior, **value}
+                check_replacement(prior, merged, location)
+                result[key] = merged
+            else:
+                result[key] = merge_facts(prior, value, location)
+        else:
+            if key in base:
+                check_replacement(prior, value, location)
+            result[key] = value
+    return result
+
+
+def apply_proposal(metadata, facts, catalog, vocab, *, before=None, allow_draft=False, observed=None):
     """Accept an entire validated patch or return diagnostics. Never salvage individual rows."""
+    model = patch_model(metadata)
+    if type(facts) is not model:
+        if isinstance(facts, PaperFacts):
+            facts = facts.model_dump()
+        facts = model.model_validate(facts)
+    facts = facts.model_dump()
+    if observed is not None:
+        if missing := evidence_sources(facts) - evidence_sources(metadata) - observed:
+            raise ValueError(f"Inspect field sources before citing them: {sorted(missing)[:4]}")
     if "id" in metadata:
         base = metadata
     else:
@@ -168,16 +273,13 @@ def apply_proposal(metadata, facts, catalog, vocab, *, before=None, allow_draft=
             added=today,
             verification=dict(basis="primary_metadata", checked=today, source=metadata["url"]),
         )
-    draft = {**base, **facts}
+    if not before and base.get("publications") and "publications" in facts:
+        if base["publications"][0] not in facts["publications"]:
+            raise ValueError("Keep the original preprint unchanged in publications.")
+    draft = merge_facts(base, facts)
     if key := metadata.get("identifier"):
         if key not in paper_keys(draft):
             raise ValueError("Include the submitted source identifier in the publication history.")
-    if (
-        not before
-        and base.get("publications")
-        and base["publications"][0] not in draft.get("publications", [])
-    ):
-        raise ValueError("Keep the original preprint unchanged in publications.")
     for name, module in draft.get("module_coverage", {}).items():
         if module.get("status") == "reviewed" and module != (before or {}).get("module_coverage", {}).get(
             name
@@ -219,68 +321,5 @@ def validate_draft(catalog, vocab, draft, before, *, allow_draft=False):
     errors = validate_catalog({**catalog, "papers": [*others, draft]}, vocab, allow_draft=allow_draft)
     if errors:
         raise ValueError("; ".join(f"{e.field} [{e.code}]: {e.message}" for e in errors[:4]))
-    if problems := transition_errors(before, draft):
+    if problems := transition_errors(before, draft, allow_draft=allow_draft):
         raise ValueError("; ".join(problems))
-
-
-def prepare(db, config, catalog, vocab, limit):
-    available = limit - db.execute("SELECT count(*) FROM work WHERE stage='ready'").fetchone()[0]
-    if available <= 0:
-        return
-
-    from pydantic_ai.usage import RunUsage
-
-    from cwm.agents.llm import INPUT_LIMIT, OUTPUT_LIMIT, api_key, get_model
-
-    records = {p["id"]: p for p in catalog["papers"]}
-    index = identifier_index(catalog["papers"])["by_external"]
-    rows = list(
-        db.execute(
-            "SELECT * FROM work WHERE stage='research' ORDER BY received,id LIMIT ?",
-            (available,),
-        )
-    )
-    for row in rows:
-        key = row["id"]
-        source = json.loads(row["source"])
-        before = records.get(source.get("paper"))
-        if not before and ("arxiv:" + key in index or "paper" in source):
-            with db:
-                move(db, key, "manual", "Reconcile changed identity")
-            continue
-        try:
-            if not before:
-                time.sleep(3.2)
-            base = before or bibliography(key, set(records))
-        except (ValueError, OSError, ParseError) as exc:
-            with db:
-                move(db, key, "retry", "research", {"error": str(exc)})
-            continue
-        body = dict(max_output_tokens=OUTPUT_LIMIT + 4000, input_limit=INPUT_LIMIT + 40000)
-        if not api_key():
-            raise ValueError("Set LLM_API_KEY before paid research")
-        cid = reserve(db, config, "research", body, [row])
-        if not cid:
-            break
-        usage = RunUsage()
-        try:
-            proposal = fact_check(base, source, vocab, get_model(), catalog, usage=usage, before=before)
-        except InvalidProposal as exc:
-            proposal = PaperFactCheckResult(facts={}, uncertainties=[str(exc)])
-        response = {"usage": {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}}
-        call = db.execute("SELECT * FROM calls WHERE id=?", (cid,)).fetchone()
-        with db:
-            settle(db, call, response)
-            draft = proposal._draft
-            result = proposal.model_dump(exclude={"facts"})
-            if not draft or draft == base:
-                move(
-                    db,
-                    key,
-                    "manual" if proposal.uncertainties else "rejected",
-                    "No substantiated change",
-                    result,
-                )
-                continue
-            result.update(draft=draft, source_digest=digest(base) if before else None)
-            move(db, key, "ready", "Independent review required", result)

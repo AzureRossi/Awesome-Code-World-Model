@@ -23,20 +23,35 @@ publications:
 published: '2025-05-16'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Small programs predict aspects of a game transition. A weighted product of their predictions defines
   a stochastic simulator, with weights fitted from trajectories. Planning in Atari games tests transfer
   to unseen levels.
 
-scope: foundation
-dimensions:
-  code_role: [transition, hypothesis]
-  representation: [program_model]
-  dynamics: [script]
-  feedback: [trajectory, execution]
+abstract: >-
+  Learning how the world works is central to building AI agents that can adapt to complex environments.
+  Traditional world models based on deep learning demand vast amounts of training data, and do not flexibly
+  update their knowledge from sparse observations. Recent advances in program synthesis using Large Language
+  Models (LLMs) give an alternate approach which learns world models represented as source code, supporting
+  strong generalization from little data. To date, application of program-structured world models remains
+  limited to natural language and grid-world domains. We introduce a novel program synthesis method for
+  effectively modeling complex, non-gridworld domains by representing a world model as an exponentially-weighted
+  product of programmatic experts (PoE-World) synthesized by LLMs. We show that this approach can learn
+  complex, stochastic world models from just a few observations. We evaluate the learned world models
+  by embedding them in a model-based planning agent, demonstrating efficient performance and generalization
+  to unseen levels on Atari's Pong and Montezuma's Revenge. We release our code and display the learned
+  world models and videos of the agent's gameplay at https://topwasu.github.io/poe-world.
+
+domains: [games]
+
+technical_details:
+  code_roles: [transition, hypothesis]
+  world_representation:
+    representations: [program_model]
+    dynamics: [script]
+  refinement_signals: [trajectory, execution]
   interaction: [action]
-  evaluation: [functional, reasoning]
-  domain: [games]
+  evaluation_targets: [functional, reasoning]
 
 resources:
   - id: project
@@ -62,17 +77,3 @@ verification:
     Abstract and selected passages in v4, the expert synthesis and weight fitting procedure on p. 5 and
     the planning evaluation.
 added: '2026-12-16'
-
-abstract: >-
-  Learning how the world works is central to building AI agents that can adapt to complex environments.
-  Traditional world models based on deep learning demand vast amounts of training data, and do not flexibly
-  update their knowledge from sparse observations. Recent advances in program synthesis using Large Language
-  Models (LLMs) give an alternate approach which learns world models represented as source code, supporting
-  strong generalization from little data. To date, application of program-structured world models remains
-  limited to natural language and grid-world domains. We introduce a novel program synthesis method for
-  effectively modeling complex, non-gridworld domains by representing a world model as an exponentially-weighted
-  product of programmatic experts (PoE-World) synthesized by LLMs. We show that this approach can learn
-  complex, stochastic world models from just a few observations. We evaluate the learned world models
-  by embedding them in a model-based planning agent, demonstrating efficient performance and generalization
-  to unseen levels on Atari's Pong and Montezuma's Revenge. We release our code and display the learned
-  world models and videos of the agent's gameplay at https://topwasu.github.io/poe-world.

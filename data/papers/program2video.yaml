@@ -12,57 +12,9 @@ publications:
 published: '2026-12-08'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A visual language specifies entities, timing, layers and camera moves. A compiler derives motion and
   rasterizes a control video. The program and preview can be revised before the generator fills in appearance.
-
-scope: core
-dimensions:
-  code_role: [scene, proxy]
-  representation: [scene_program, proxy_video]
-  dynamics: [script]
-  feedback: [execution, visual]
-  interaction: [editable, offline]
-  evaluation: [visual, functional]
-  domain: [video]
-
-benchmarks:
-  - id: benchmark-program2video-realistic-scenes
-    name: Program2Video realistic scenes
-    input: >-
-      150 text prompts covering camera motion, occlusion, physical events and time changes
-    artifact: Visual program and conditioned video
-    checks: >-
-      Track entities against the compiled plan and assess visual quality and realism.
-    caveat: >-
-      No reference video is available. Control fidelity is measured against the program.
-    source: https://arxiv.org/abs/2612.13678
-  - id: benchmark-program2video-motion-graphics
-    name: Program2Video motion graphics
-    input: >-
-      150 clips derived from 64 held-out templates with keyframes and reference renders
-    artifact: Video generated under the specified motion controls
-    checks: Compare timing and spatial alignment to the template references.
-    caveat: >-
-      The templates test motion graphics and do not establish general physical accuracy.
-    source: https://arxiv.org/abs/2612.13678
-
-resources:
-  - id: project
-    kind: project
-    url: https://program2video.github.io/
-    provenance: https://arxiv.org/abs/2612.13678
-resources_checked: '2026-12-16'
-resources_note: >-
-  The project page lists code as forthcoming. The two evaluations are described in the paper.
-
-verification:
-  basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.13678
-  reading_scope: >-
-    Abstract and selected passages in v1, §3 and the two evaluation settings on p. 7.
-added: '2026-12-16'
 
 abstract: >-
   Precise spatiotemporal control is essential for creative video generation, yet text and image prompts
@@ -84,3 +36,52 @@ abstract: >-
   commonly used input representations, which a user study and a VLM judge additionally confirm. On Physics-IQ
   Verified, it lifts the base model Wan 2.2 by +12 pts. Code and benchmarks will be released upon acceptance.
   Project webpage at https://program2video.github.io/
+
+domains: [video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-program2video-realistic-scenes
+      name: Program2Video realistic scenes
+      input: >-
+        150 text prompts covering camera motion, occlusion, physical events and time changes
+      artifact: Visual program and conditioned video
+      checks: >-
+        Track entities against the compiled plan and assess visual quality and realism.
+      caveat: >-
+        No reference video is available. Control fidelity is measured against the program.
+      source: https://arxiv.org/abs/2612.13678
+    - id: benchmark-program2video-motion-graphics
+      name: Program2Video motion graphics
+      input: >-
+        150 clips derived from 64 held-out templates with keyframes and reference renders
+      artifact: Video generated under the specified motion controls
+      checks: Compare timing and spatial alignment to the template references.
+      caveat: >-
+        The templates test motion graphics and do not establish general physical accuracy.
+      source: https://arxiv.org/abs/2612.13678
+
+  code_roles: [scene, proxy]
+  world_representation:
+    representations: [scene_program, proxy_video]
+    dynamics: [script]
+  refinement_signals: [execution, visual]
+  interaction: [editable, offline]
+  evaluation_targets: [visual, functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://program2video.github.io/
+    provenance: https://arxiv.org/abs/2612.13678
+resources_checked: '2026-12-16'
+resources_note: >-
+  The project page lists code as forthcoming. The two evaluations are described in the paper.
+
+verification:
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.13678
+  reading_scope: >-
+    Abstract and selected passages in v1, §3 and the two evaluation settings on p. 7.
+added: '2026-12-16'

@@ -20,29 +20,57 @@ publications:
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Reconstructs editable Blender blockouts from film shots using recovered cameras, motion and geometric
   evidence; MAVEBench evaluates camera movement, layout and character blocking.
 
-scope: core
-dimensions:
-  code_role: [scene, hypothesis]
-  representation: [scene_program]
-  dynamics: [script]
-  feedback: [visual, execution, trajectory]
-  interaction: [editable]
-  evaluation: [visual]
-  domain: [video, general]
+abstract: >-
+  Animated 3D blockouts support previsualization and provide structural conditions for video generation,
+  but manually reconstructing them from reference videos is costly. This limits both their use by creators
+  and the production of paired training data. We introduce MAVEBench, a benchmark of 50 film shots and
+  416 keyframes for evaluating camera motion, spatial layout, and character blocking. We propose MAVE,
+  a video-to-blockout framework combining Metric observation, Agentic modeling, and evidence-based VErification.
+  It first recovers cameras, human motion, and geometric evidence in a shared metric coordinate system.
+  An agent then constructs an editable environment under constraints from these observations, while programmatic
+  checks report inconsistencies to guide refinement. The outputs are editable Blender scenes and frame-aligned
+  blockout videos. On MAVEBench, MAVE improves overall scores by 27.5-41.1 points across three agents
+  over their corresponding vanilla baselines. With DeepSeek-1017, it achieves a score of 73.2 at an average
+  API cost of only USD 0.054 per shot, outperforming the strongest vanilla baseline while reducing total
+  reconstruction time by 53%. We also construct MAVEData-3K, a dataset of 3,000 blockout-video pairs for
+  model training, and will release it publicly. Creators can change viewpoints and character paths, then
+  render the edited scenes to condition video generation. Code is available at https://github.com/yfChang-cv/MAVE.
 
-benchmarks:
-  - id: benchmark-mavebench
-    name: MAVEBench
-    input: 50 film shots and 416 annotated keyframes
-    artifact: Editable Blender blockouts and aligned videos
-    checks: Camera motion, spatial layout and character blocking
-    caveat: >-
-      Evaluation code is public; film media is gated and the reconstruction pipeline is not released.
-    source: https://arxiv.org/abs/2611.22464
+domains: [video, general]
+taxonomy:
+  - node: inverse-graphics
+    reason: >-
+      Film shots → editable 3D blockouts, closing the loop from footage back to previs
+    order: 1
+
+technical_details:
+  benchmarks:
+    - id: benchmark-mavebench
+      name: MAVEBench
+      input: 50 film shots and 416 annotated keyframes
+      artifact: Editable Blender blockouts and aligned videos
+      checks: Camera motion, spatial layout and character blocking
+      caveat: >-
+        Evaluation code is public; film media is gated and the reconstruction pipeline is not released.
+      source: https://arxiv.org/abs/2611.22464
+
+      taxonomy:
+        - node: benchmark-inverse-graphics
+          reason: >-
+            Film-shot reconstruction is evaluated for camera movement, layout and character blocking.
+          order: 1
+
+  code_roles: [scene, hypothesis]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script]
+  refinement_signals: [visual, execution, trajectory]
+  interaction: [editable]
+  evaluation_targets: [visual]
 
 resources:
   - id: project
@@ -68,19 +96,3 @@ verification:
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.22464
 added: '2026-11-24'
-
-abstract: >-
-  Animated 3D blockouts support previsualization and provide structural conditions for video generation,
-  but manually reconstructing them from reference videos is costly. This limits both their use by creators
-  and the production of paired training data. We introduce MAVEBench, a benchmark of 50 film shots and
-  416 keyframes for evaluating camera motion, spatial layout, and character blocking. We propose MAVE,
-  a video-to-blockout framework combining Metric observation, Agentic modeling, and evidence-based VErification.
-  It first recovers cameras, human motion, and geometric evidence in a shared metric coordinate system.
-  An agent then constructs an editable environment under constraints from these observations, while programmatic
-  checks report inconsistencies to guide refinement. The outputs are editable Blender scenes and frame-aligned
-  blockout videos. On MAVEBench, MAVE improves overall scores by 27.5-41.1 points across three agents
-  over their corresponding vanilla baselines. With DeepSeek-1017, it achieves a score of 73.2 at an average
-  API cost of only USD 0.054 per shot, outperforming the strongest vanilla baseline while reducing total
-  reconstruction time by 53%. We also construct MAVEData-3K, a dataset of 3,000 blockout-video pairs for
-  model training, and will release it publicly. Creators can change viewpoints and character paths, then
-  render the edited scenes to condition video generation. Code is available at https://github.com/yfChang-cv/MAVE.

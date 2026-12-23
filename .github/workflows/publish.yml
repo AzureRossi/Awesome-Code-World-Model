@@ -1,18 +1,12 @@
 name: Publish research website
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-  schedule:
-    - cron: '17 4 * * *'
+  workflow_call:
 permissions: {}
 concurrency: pages
 jobs:
   build:
     permissions:
       contents: read
-      pull-requests: read
-      statuses: read
       pages: read
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -20,45 +14,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Require a protected main merge with a successful approval check
+      - name: Confirm the validated revision is still current
         env:
           GH_TOKEN: ${{ github.token }}
-          BOT_ID: ${{ vars.CWM_APP_BOT_ID }}
-        run: |
-          set -euo pipefail
-          repo="repos/$GITHUB_REPOSITORY"
-          gh api "$repo/branches/main" | jq -e --arg sha "$GITHUB_SHA" '.protected and .commit.sha == $sha'
-          head=$(gh api "$repo/commits/$GITHUB_SHA/pulls" | jq -er --arg sha "$GITHUB_SHA" '[.[] | select(.merged_at and .base.ref == "main" and .merge_commit_sha == $sha)] | if length == 1 then .[0].head.sha else error("Expected one merged PR") end')
-          bot=$(gh api "$repo/commits/$head/statuses" | jq -er '[.[] | select(.context == "cwm/review")][0] | select(.state=="success") | .creator.id')
-          test "$bot" = "$BOT_ID"
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
       - uses: ./.github/actions/setup-cwm
-      - run: cwm format --check
-      - name: Restore community signal snapshots
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ runner.temp }}/cwm-signals.json
-          key: cwm-signals-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: cwm-signals-
-      - name: Synchronize repository documents from verified records
-        run: |
-          cwm sync-docs --repository "$GITHUB_REPOSITORY"
-          git diff -- README.md docs/benchmarks.md > generated-docs.patch
-          if test -s generated-docs.patch; then
-            echo "Tracked docs differ from the published catalog. Review generated-docs.patch for $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: Build website with public community signals
+      - name: Build offline from the validated snapshot
         env:
           CWM_PUBLISHED_SHA: ${{ github.sha }}
-          GITHUB_TOKEN: ${{ secrets.STAR_GITHUB_TOKEN || github.token }}
-        run: cwm build --out dist --repository "$GITHUB_REPOSITORY" --community-signals --signal-cache "$RUNNER_TEMP/cwm-signals.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: generated-docs
-          path: |
-            README.md
-            docs/benchmarks.md
-            generated-docs.patch
-          retention-days: 7
+        run: cwm build --out dist --repository "$GITHUB_REPOSITORY"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:

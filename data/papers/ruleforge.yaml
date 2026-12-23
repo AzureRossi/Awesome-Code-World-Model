@@ -12,41 +12,9 @@ publications:
 published: '2026-10-28'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Learns visual rule understanding and executable scene generation jointly, using repeated program execution
   to assess rule satisfaction, robustness and diversity on Bongard-Forge100k.
-
-scope: core
-dimensions:
-  code_role: [hypothesis, scene]
-  representation: [program_model, scene_program]
-  dynamics: [script]
-  feedback: [execution, training]
-  interaction: [offline]
-  evaluation: [reasoning, visual]
-  domain: [general]
-
-benchmarks:
-  - id: benchmark-bongard-forge100k
-    name: Bongard-Forge100k
-    input: >-
-      108,797 visual-rule problems with familiar-rule and held-out-composition splits
-    artifact: Inferred rules and executable scene instances
-    checks: >-
-      Rule inference and executed rule satisfaction, robustness and diversity
-    caveat: Controlled visual rules are not unrestricted physical laws.
-    source: https://arxiv.org/abs/2610.38737
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.38737
-added: '2026-11-24'
 
 abstract: >-
   Visual rule reasoning asks whether multimodal models can recover an abstract concept from a few examples.
@@ -64,3 +32,36 @@ abstract: >-
   percentage points on held-out rule compositions, while increasing scene-level rule satisfaction on familiar
   rules from 2.91% to 70.99%. Additional experiments on InternVL3.5, Qwen3-VL, and Show-o2 demonstrate
   the effectiveness of the proposed training data and framework across diverse multimodal architectures.
+
+domains: [general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-bongard-forge100k
+      name: Bongard-Forge100k
+      input: >-
+        108,797 visual-rule problems with familiar-rule and held-out-composition splits
+      artifact: Inferred rules and executable scene instances
+      checks: >-
+        Rule inference and executed rule satisfaction, robustness and diversity
+      caveat: Controlled visual rules are not unrestricted physical laws.
+      source: https://arxiv.org/abs/2610.38737
+
+  code_roles: [hypothesis, scene]
+  world_representation:
+    representations: [program_model, scene_program]
+    dynamics: [script]
+  refinement_signals: [execution, training]
+  interaction: [offline]
+  evaluation_targets: [reasoning, visual]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.38737
+added: '2026-11-24'

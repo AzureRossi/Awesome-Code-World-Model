@@ -11,52 +11,10 @@ publications:
 published: '2026-11-26'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Game rules edit a per-pixel integer map of scene, characters and effects that a video diffusion transformer
   renders directly, skipping proxy-footage rendering; a distilled causal student streams frames and reflects
   state edits at the next step.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program, proxy_video]
-  dynamics: [script]
-  feedback: [training]
-  interaction: [action]
-  evaluation: [visual, latency]
-  domain: [games, video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://yeyinglab.github.io/MaLiang/
-    provenance: https://arxiv.org/abs/2611.35782
-  - id: code
-    kind: code
-    url: https://github.com/YeyingLab/MaLiang
-    provenance: https://arxiv.org/abs/2611.35782
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page and code repository linked in the arXiv abstract; repository contains code, configs
-  and scripts. Model/data links on Hugging Face could not be reached from this environment. No code execution
-  or independent reproduction.
-
-performance_note: >-
-  Distilled causal student streams at 22 frames per second on a single GPU (abstract).
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.35782
-added: '2026-12-08'
 
 abstract: >-
   Recent playable video generation systems use a simulator to update the game state and a video model
@@ -74,3 +32,47 @@ abstract: >-
   (154 vs. 391) than the strongest off-the-shelf renderer evaluated, a 33-billion-parameter model, with
   no statistically significant difference in semantic accuracy. Project page: https://yeyinglab.github.io/MaLiang/,
   Code: https://github.com/YeyingLab/MaLiang
+
+domains: [games, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    Distilled causal student streams at 22 frames per second on a single GPU (abstract).
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video]
+    dynamics: [script]
+  refinement_signals: [training]
+  interaction: [action]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://yeyinglab.github.io/MaLiang/
+    provenance: https://arxiv.org/abs/2611.35782
+  - id: code
+    kind: code
+    url: https://github.com/YeyingLab/MaLiang
+    provenance: https://arxiv.org/abs/2611.35782
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page and code repository linked in the arXiv abstract; repository contains code, configs
+  and scripts. Model/data links on Hugging Face could not be reached from this environment. No code execution
+  or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.35782
+added: '2026-12-08'

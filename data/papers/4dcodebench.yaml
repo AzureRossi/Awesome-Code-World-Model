@@ -20,32 +20,45 @@ publications:
 published: '2026-10-02'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   200 real and synthetic videos test dynamic inverse graphics through executable programs. Separate geometry
   and motion metrics expose failures that a convincing static reconstruction can hide.
 
-scope: core
+abstract: >-
+  We introduce 4DCodeBench, a benchmark for 4D inverse graphics through code generation, in which agents
+  reconstruct dynamic scenes from video as executable graphics programs. To accomplish this, agents must
+  translate visual observations into compact representations of scene structure and dynamics, by implementing
+  abstractions such as physical simulations to reproduce complex behavior. To evaluate this capability,
+  we curate a set of real-world videos and construct synthetic scenes spanning diverse physical phenomena,
+  including deformation, fluid flow, and fracture. We perform extensive benchmarking of frontier models,
+  finding that strong static reconstruction capabilities do not yet translate into reliable reconstruction
+  of complex dynamics. 4DCodeBench provides a testbed for tracking progress toward agents that can interpret
+  the dynamics of the world through code. Our benchmark is available at https://github.com/4DCodeBench/4DCodeBench
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene, hypothesis]
-  representation: [scene_program, physics_program]
-  dynamics: [hybrid]
-  feedback: [execution, visual]
-  interaction: [editable, offline]
-  evaluation: [visual, physical]
-  domain: [physical]
 
-benchmarks:
-  - id: benchmark-4dcodebench
-    name: 4DCodeBench
-    input: 100 real + 100 synthetic videos
-    artifact: Executable dynamic graphics program
-    checks: >-
-      Appearance, 2D/3D geometry and motion; synthetic reference-world comparisons
-    caveat: >-
-      Matching observed dynamics does not uniquely identify the governing mechanism.
-    source: https://github.com/4DCodeBench/4DCodeBench
+domains: [physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-4dcodebench
+      name: 4DCodeBench
+      input: 100 real + 100 synthetic videos
+      artifact: Executable dynamic graphics program
+      checks: >-
+        Appearance, 2D/3D geometry and motion; synthetic reference-world comparisons
+      caveat: >-
+        Matching observed dynamics does not uniquely identify the governing mechanism.
+      source: https://github.com/4DCodeBench/4DCodeBench
+
+  code_roles: [scene, hypothesis]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [hybrid]
+  refinement_signals: [execution, visual]
+  interaction: [editable, offline]
+  evaluation_targets: [visual, physical]
 
 resources:
   - id: code
@@ -71,14 +84,3 @@ verification:
   checked: '2026-10-21'
   source: https://github.com/4DCodeBench/4DCodeBench
 added: '2026-10-21'
-
-abstract: >-
-  We introduce 4DCodeBench, a benchmark for 4D inverse graphics through code generation, in which agents
-  reconstruct dynamic scenes from video as executable graphics programs. To accomplish this, agents must
-  translate visual observations into compact representations of scene structure and dynamics, by implementing
-  abstractions such as physical simulations to reproduce complex behavior. To evaluate this capability,
-  we curate a set of real-world videos and construct synthetic scenes spanning diverse physical phenomena,
-  including deformation, fluid flow, and fracture. We perform extensive benchmarking of frontier models,
-  finding that strong static reconstruction capabilities do not yet translate into reliable reconstruction
-  of complex dynamics. 4DCodeBench provides a testbed for tracking progress toward agents that can interpret
-  the dynamics of the world through code. Our benchmark is available at https://github.com/4DCodeBench/4DCodeBench

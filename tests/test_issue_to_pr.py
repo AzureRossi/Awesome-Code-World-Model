@@ -13,6 +13,7 @@ from cwm.agents.llm import get_model
 from cwm.catalog.core import resource_status, validate_catalog
 from cwm.catalog.identifiers import paper_keys
 from cwm.intake import proposals
+from cwm.schema.details import REPORTED_FIELDS
 
 
 @pytest.fixture
@@ -28,11 +29,11 @@ def submission(monkeypatch):
 
 
 def proposal(sample, **facts):
-    core = {
-        k: sample[k]
-        for k in ("scope", "dimensions", "track", "contributions", "benchmarks", "summary")
-        if k in sample
-    }
+    core = {k: sample[k] for k in ("track", "contributions", "technical_details", "tldr") if k in sample}
+    if "technical_details" in core:
+        core["technical_details"] = {
+            k: v for k, v in core["technical_details"].items() if k not in REPORTED_FIELDS
+        }
     return {
         "facts": {**core, **facts},
         "evidence": ["https://arxiv.org/html/2610.99999 — Section 3"],
@@ -51,7 +52,7 @@ def test_no_api_key_is_schema_valid_draft(submission, monkeypatch, catalog_data)
     assert "status" not in paper["verification"]
     assert paper_keys(paper) == ["arxiv:2610.99999"]
     assert paper["publications"][0]["type"] == "preprint"
-    assert "scope" not in paper and "resources" not in paper and "summary" not in paper
+    assert "scope" not in paper and "resources" not in paper and "tldr" not in paper
     assert "Closes #42" in notes and "Model unavailable" in notes
     assert "https://example.com/code" in notes
     assert not proposals.proposal_errors(paper, catalog_data[1], catalog_data[0])
@@ -111,8 +112,10 @@ def test_fact_check_testmodel(submission, catalog_data, monkeypatch):
     model = TestModel(call_tools="all", custom_output_args=result)
     paper, notes = issue.make_draft(submission, model=model)
     output = model.last_model_request_parameters.output_tools[0].parameters_json_schema
-    assert "verification" not in output["properties"]["facts"]["properties"]
-    assert "release_fields" in output["$defs"]
+    facts = output["$defs"][output["properties"]["facts"]["$ref"].split("/")[-1]]
+    assert "verification" not in facts["properties"]
+    assert "title" not in facts["properties"]
+    assert "Release" in output["$defs"]
     assert sorted(calls) == ["github", "hf", "publications", "url"]
     assert paper["title"] != "A paper" and paper_keys(paper) == ["arxiv:2610.99999"]
     assert "status" not in paper["verification"] and "Confirm scope" in notes
@@ -124,7 +127,7 @@ def test_fact_check_testmodel(submission, catalog_data, monkeypatch):
 
 def test_invalid_fact_check_output():
     with pytest.raises(ValidationError):
-        proposals.PaperFactCheckResult.model_validate({"category": "g_scene"})
+        proposals.FactCheckResult[proposals.PaperPatch].model_validate({"category": "g_scene"})
 
 
 @pytest.mark.parametrize(
@@ -165,7 +168,7 @@ Table 2
 """
     paper, notes = issue.make_draft(submission)
     assert "status" not in paper["verification"]
-    assert "summary" not in paper and "resources" not in paper
+    assert "tldr" not in paper and "resources" not in paper
     assert submission["body"].strip() in notes.replace("    ", "")
     assert "Table 2" in notes and "Proposed method summary" in notes
 
@@ -231,16 +234,18 @@ def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corr
                 k: dict(status="partial", scope=["full_text"], evidence=source)
                 for k in ("models", "conditioning")
             },
-            models=[{"id": "renderer", "role": "renderer", "evidence": source}],
-            conditioning=[
-                {
-                    "target": target,
-                    "signal": "depth",
-                    "role": "input",
-                    "stages": ["inference"],
-                    "evidence": source,
-                }
-            ],
+            technical_details=dict(
+                models=[{"id": "renderer", "roles": ["renderer"], "evidence": source}],
+                conditioning=[
+                    {
+                        "target": target,
+                        "signal": "depth",
+                        "role": "input",
+                        "stages": ["inference"],
+                        "evidence": source,
+                    }
+                ],
+            ),
         )
         return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, args)])
 
@@ -249,34 +254,45 @@ def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corr
 
     if corrects:
         draft = run()._draft
-        assert draft["conditioning"][0]["target"] == "renderer" and draft["models"][0]["id"] == "renderer"
+        assert (
+            draft["technical_details"]["conditioning"][0]["target"] == "renderer"
+            and draft["technical_details"]["models"][0]["id"] == "renderer"
+        )
     else:
         with pytest.raises(proposals.InvalidProposal):
             run()
-    assert len(attempts) == 2 and "models" not in base
+    assert len(attempts) == 2 and "models" not in base.get("technical_details", {})
 
 
 def test_cross_work_reference_is_atomic(submission, catalog_data):
     catalog, vocab = catalog_data
     base = proposals.bibliography("2610.99999", set())
-    target = next(p for p in catalog["papers"] if p.get("benchmarks") and p.get("datasets"))
+    target = next(
+        p
+        for p in catalog["papers"]
+        if p.get("technical_details", {}).get("benchmarks") and p.get("technical_details", {}).get("datasets")
+    )
     row = {
-        "protocol": {"paper": target["id"], "benchmark": target["benchmarks"][0]["id"]},
-        "dataset_refs": [{"paper": target["id"], "dataset": target["datasets"][0]["id"]}],
+        "protocol": {"paper": target["id"], "benchmark": target["technical_details"]["benchmarks"][0]["id"]},
+        "dataset_refs": [
+            {"paper": target["id"], "dataset": target["technical_details"]["datasets"][0]["id"]}
+        ],
         "evidence": source_evidence(),
     }
     facts = proposal(
         catalog["papers"][0],
-        evaluations=[row],
+        technical_details={"evaluations": [row]},
         module_coverage={
             "evaluations": dict(status="partial", scope=["full_text"], evidence=source_evidence())
         },
     )["facts"]
-    assert proposals.apply_proposal(base, facts, catalog, vocab)["evaluations"] == [row]
-    facts["evaluations"].append({**row, "protocol": {"paper": target["id"], "benchmark": "missing"}})
+    assert proposals.apply_proposal(base, facts, catalog, vocab)["technical_details"]["evaluations"] == [row]
+    facts["technical_details"]["evaluations"].append(
+        {**row, "protocol": {"paper": target["id"], "benchmark": "missing"}}
+    )
     with pytest.raises(ValueError, match="reference"):
         proposals.apply_proposal(base, facts, catalog, vocab)
-    assert "evaluations" not in base
+    assert "evaluations" not in base.get("technical_details", {})
 
 
 def test_non_arxiv_identity_update_uses_existing_record_without_fetch(submission, catalog_data, monkeypatch):
@@ -454,6 +470,7 @@ def test_quick_issue_ignores_extra_form_headings():
 def test_draft_artifact_round_trip_is_validated_without_a_model(submission, tmp_path):
     context = {}
     paper, _ = issue.make_draft(submission, review_context=context)
+    paper["domains"] = ["games"]
     directory = tmp_path / "artifact"
     issue.write_draft_artifact(directory, paper, context)
     restored, notes = issue.validate_draft_artifact(directory, submission)
@@ -513,8 +530,219 @@ def test_shared_openai_configuration(monkeypatch):
     from cwm.maintenance.screen import client
 
     monkeypatch.setenv("LLM_API_KEY", "intake")
-    monkeypatch.setenv("REVIEW_LLM_API_KEY", "review")
     with client() as api:
         assert api.api_key == "intake"
-        assert get_model("review").client.api_key == "review"
+        assert get_model("review").client.api_key == "intake"
         assert get_model().model_name == automation.settings()["screening"]["models"]["intake"]["name"]
+
+
+def test_openai_compatible_tool_output_corrects_invalid_structure(submission, catalog_data):
+    import json
+
+    import httpx
+    from openai import AsyncOpenAI
+    from pydantic_ai.models.openai import OpenAIChatModel
+    from pydantic_ai.providers.openai import OpenAIProvider
+
+    catalog, vocab = catalog_data
+    base = proposals.bibliography("2610.99999", set())
+    requests = []
+
+    def respond(request):
+        body = json.loads(request.content)
+        requests.append(body)
+        assert request.url.path == "/v1/chat/completions"
+        output = next(
+            tool["function"]
+            for tool in body["tools"]
+            if "facts" in tool["function"]["parameters"].get("properties", {})
+        )
+        assert output.get("strict", False) is False
+        schema = output["parameters"]
+        facts = schema["$defs"][schema["properties"]["facts"]["$ref"].split("/")[-1]]
+        assert {"id", "verification", "title", "author_statements"}.isdisjoint(facts["properties"])
+        # The provider returns a protected field; native validation must request a replacement.
+        patch = {"title": "Untrusted title"} if len(requests) == 1 else {}
+        return httpx.Response(
+            200,
+            json={
+                "id": "completion-offline",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "test-model",
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "tool_calls": [
+                                {
+                                    "id": f"call-{len(requests)}",
+                                    "type": "function",
+                                    "function": {
+                                        "name": output["name"],
+                                        "arguments": json.dumps(
+                                            {"facts": patch, "uncertainties": ["Manual follow-up"]}
+                                        ),
+                                    },
+                                }
+                            ],
+                        },
+                    }
+                ],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20},
+            },
+        )
+
+    client = AsyncOpenAI(
+        api_key="offline-test-key",
+        base_url="https://example.invalid/v1",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)),
+        max_retries=0,
+    )
+    model = OpenAIChatModel("test-model", provider=OpenAIProvider(openai_client=client))
+    result = proposals.fact_check(base, {}, vocab, model, catalog)
+    assert len(requests) == 2
+    from cwm.agents.llm import OUTPUT_LIMIT
+
+    limits = [r.get("max_completion_tokens", r.get("max_tokens")) for r in requests]
+    assert limits == [OUTPUT_LIMIT, OUTPUT_LIMIT - 10]
+    assert result.facts.model_dump() == {} and result._draft is None
+    assert any(m.get("role") == "tool" and "title" in str(m.get("content")) for m in requests[1]["messages"])
+
+
+def test_pydantic_ai_budget_stops_before_model_request(submission, catalog_data):
+    from pydantic_ai.models.function import FunctionModel
+    from pydantic_ai.usage import RunUsage
+
+    catalog, vocab = catalog_data
+    base = proposals.bibliography("2610.99999", set())
+
+    def respond(messages, info):
+        pytest.fail("An exhausted run must not send a provider request")
+
+    with pytest.raises(proposals.InvalidProposal):
+        proposals.fact_check(base, {}, vocab, FunctionModel(respond), catalog, usage=RunUsage(requests=16))
+
+
+def test_incremental_technical_patch_preserves_actual_code_world_model(catalog_data):
+    from copy import deepcopy
+
+    catalog, vocab = catalog_data
+    paper = next(p for p in catalog["papers"] if p["id"] == "code-world-model")
+    before = deepcopy(paper)
+    facts = {"technical_details": {"training": {"note": "Fixture: source-specific training context."}}}
+    draft = proposals.apply_proposal(paper, facts, catalog, vocab, before=paper)
+    expected = deepcopy(before)
+    expected["technical_details"]["training"]["note"] = facts["technical_details"]["training"]["note"]
+    assert draft == expected and paper == before
+
+    models = deepcopy(before["technical_details"]["models"])
+    models[0].pop("evidence")
+    with pytest.raises(ValueError, match="complete object"):
+        proposals.apply_proposal(
+            paper, {"technical_details": {"models": models}}, catalog, vocab, before=paper
+        )
+
+    models = deepcopy(before["technical_details"]["models"])
+    models[0]["evidence"] = {**models[0]["evidence"], "location": "Unrelated section"}
+    with pytest.raises(ValueError, match="Removing evidence"):
+        proposals.apply_proposal(
+            paper, {"technical_details": {"models": models}}, catalog, vocab, before=paper
+        )
+
+
+def test_patch_preserves_scalar_arrays_and_order(catalog_data):
+    catalog, vocab = catalog_data
+    paper = next(p for p in catalog["papers"] if p["id"] == "artilogic")
+    paper = dict(paper, institutions=["ShanghaiTech University", "Other University"])
+    institutions = paper["institutions"]
+    with pytest.raises(ValueError, match="Removing or changing"):
+        proposals.apply_proposal(
+            paper, {"institutions": ["Invented University", *institutions[1:]]}, catalog, vocab, before=paper
+        )
+    proposals.check_replacement(["A", "B"], ["B", "A", "C"], "institutions")
+    proposals.check_replacement(["A", "B"], ["A", "B", "C"], "authors")
+    with pytest.raises(ValueError, match="reordering"):
+        proposals.check_replacement(["A", "B"], ["B", "A"], "authors")
+
+
+def test_patch_preserves_object_bindings_and_evidence():
+    evidence = source_evidence()
+    old = [{"id": "renderer", "name": "Original", "evidence": evidence}]
+    with pytest.raises(ValueError):
+        proposals.check_replacement(
+            old, [{"id": "renderer", "name": "Other", "evidence": evidence}], "technical_details.models"
+        )
+    with pytest.raises(ValueError, match="Removing evidence"):
+        proposals.check_replacement(
+            old,
+            [{"id": "renderer", "name": "Original", "evidence": dict(evidence, location="Other section")}],
+            "technical_details.models",
+        )
+    proposals.check_replacement(
+        old,
+        [{"id": "extra"}, dict(old[0], roles=["renderer"])],
+        "technical_details.models",
+    )
+
+
+def test_patch_preserves_unidentified_rows_without_positional_binding():
+    evidence = source_evidence()
+    rows = [
+        {"kind": "citation", "label": "First", "evidence": evidence},
+        {"kind": "dependency", "label": "Second", "evidence": evidence},
+    ]
+    proposals.check_replacement(rows, [*rows[::-1], {"kind": "citation", "label": "Third"}], "relations")
+    changed = copy.deepcopy(rows)
+    changed[0]["label"] = "Unrelated"
+    with pytest.raises(ValueError):
+        proposals.check_replacement(rows, changed, "relations")
+    changed = copy.deepcopy(rows)
+    del changed[0]["evidence"]
+    with pytest.raises(ValueError, match="complete object"):
+        proposals.check_replacement(rows, changed, "relations")
+
+
+def test_patch_allows_checked_resource_and_evidenced_release_updates():
+    evidence = source_evidence()
+    resource = {
+        "id": "repo",
+        "kind": "code",
+        "url": "https://example.org/code",
+        "provenance": evidence["source"],
+        "checked": "2026-10-01",
+        "reachability": "unknown",
+    }
+    updated = dict(resource, checked="2026-10-02", reachability="reachable")
+    proposals.check_replacement([resource], [updated], "resources")
+    with pytest.raises(ValueError):
+        proposals.check_replacement([resource], [dict(updated, checked="2026-09-01")], "resources")
+    assert (
+        proposals.merge_facts({"resources_checked": "2026-10-01"}, {"resources_checked": "2026-10-02"})[
+            "resources_checked"
+        ]
+        == "2026-10-02"
+    )
+    prior = [{"id": "model", "kind": "weights", "release": {"released": None}}]
+    updated = [
+        {
+            "id": "model",
+            "kind": "weights",
+            "release": {"released": True, "coverage": "full", "access": "public", "evidence": evidence},
+        }
+    ]
+    proposals.check_replacement(prior, updated, "components")
+    with pytest.raises(ValueError):
+        proposals.check_replacement(
+            prior,
+            [
+                {
+                    "id": "model",
+                    "kind": "weights",
+                    "release": {"released": True, "coverage": "full", "access": "public"},
+                }
+            ],
+            "components",
+        )

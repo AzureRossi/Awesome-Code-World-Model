@@ -18,20 +18,34 @@ publications:
 published: '2026-11-20'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A multi-agent framework on an open-weight model turns manufacturing event logs into executable SimPy
   discrete-event simulations with human validation; accurate process parameters did not by themselves
   yield system-level behavioral fidelity.
 
-scope: core
-dimensions:
-  code_role: [solver]
-  representation: [program_model]
-  dynamics: [script]
-  feedback: [execution, trajectory]
+abstract: >-
+  High expertise and cost barriers exclude small and medium-sized enterprises from discrete-event simulation
+  (DES). We introduce GenAI4SimPy, a multi-agent framework powered by Qwen 3.6 (27B), an open-weight large
+  language model, that automates end-to-end DES generation from manufacturing event logs to executable
+  SimPy models through tool-augmented reasoning and human-in-the-loop validation. Evaluated on three execution
+  blocks from a public smart factory dataset, the framework achieved a mean absolute percentage error
+  of 7.9\% and coverage of failure rate for all three blocks and of throughput for two of three. A fidelity
+  paradox was observed: accurate process-level parameters did not ensure system-level behavioral fidelity,
+  with flow-time and throughput errors driven by misinterpreted observation-window truncation and absent
+  system-level calibration. These results demonstrate that local open-weight models can perform DES generation
+  at accuracy comparable to cloud-based alternatives, while identifying parameter extraction as necessary
+  but insufficient for behavioral validity. Source code and results are available at https://github.com/RaikoPipe/genai4simpy
+
+domains: [general]
+
+technical_details:
+  code_roles: [solver]
+  world_representation:
+    representations: [program_model]
+    dynamics: [script]
+  refinement_signals: [execution, trajectory]
   interaction: [offline]
-  evaluation: [functional]
-  domain: [general]
+  evaluation_targets: [functional]
 
 resources:
   - id: code
@@ -48,16 +62,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.27483
 added: '2026-12-08'
-
-abstract: >-
-  High expertise and cost barriers exclude small and medium-sized enterprises from discrete-event simulation
-  (DES). We introduce GenAI4SimPy, a multi-agent framework powered by Qwen 3.6 (27B), an open-weight large
-  language model, that automates end-to-end DES generation from manufacturing event logs to executable
-  SimPy models through tool-augmented reasoning and human-in-the-loop validation. Evaluated on three execution
-  blocks from a public smart factory dataset, the framework achieved a mean absolute percentage error
-  of 7.9\% and coverage of failure rate for all three blocks and of throughput for two of three. A fidelity
-  paradox was observed: accurate process-level parameters did not ensure system-level behavioral fidelity,
-  with flow-time and throughput errors driven by misinterpreted observation-window truncation and absent
-  system-level calibration. These results demonstrate that local open-weight models can perform DES generation
-  at accuracy comparable to cloud-based alternatives, while identifying parameter extraction as necessary
-  but insufficient for behavioral validity. Source code and results are available at https://github.com/RaikoPipe/genai4simpy

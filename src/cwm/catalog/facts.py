@@ -1,8 +1,10 @@
 """Cross-reference and vocabulary checks for the optional, evidence-scoped facts."""
 
-from math import fsum, isclose, isfinite
-from re import fullmatch, sub
+from math import fsum, isclose
 
+from pydantic import MISSING, ValidationError
+
+from cwm.catalog.fields import source_fields
 from cwm.catalog.identifiers import (
     identifier_fields,
     identifier_index,
@@ -10,10 +12,20 @@ from cwm.catalog.identifiers import (
     reference_keys,
     resolve_reference,
 )
+from cwm.schema.terms.schema import Vocabularies
 
 # These fields distinguish evaluations even when the evidence location is shared.
 EVALUATION_CONTEXT_FIELDS = ("suite", "version", "task", "split", "role")
-EVALUATION_BINDING_FIELDS = ("protocol", "datasets", "dataset_refs")
+EVALUATION_BINDING_FIELDS = ("protocol", "datasets", "dataset_refs", "models")
+
+
+def technical(paper):
+    value = paper.get("technical_details")
+    return value if isinstance(value, dict) else {}
+
+
+def evidence_rows(value):
+    return value if isinstance(value, list) else [value]
 
 
 def evaluation_object_refs(paper_id, evaluation):
@@ -27,19 +39,42 @@ def evaluation_object_refs(paper_id, evaluation):
         yield "dataset", dataset["paper"], dataset["dataset"], "dataset_refs"
 
 
+def affected_evaluations(papers, before, after):
+    """Identify other works whose evaluations use a revised dataset or protocol."""
+    owner = before.get("id")
+    changed = set()
+    for kind in ("benchmark", "dataset"):
+        current = {row["id"]: row for row in technical(after).get(kind + "s", [])}
+        for row in technical(before).get(kind + "s", []):
+            if current.get(row["id"]) != row:
+                changed.add((kind, owner, row["id"]))
+    if not changed:
+        return []
+    return sorted(
+        {
+            paper["id"]
+            for paper in papers
+            if paper["id"] != owner
+            for evaluation in technical(paper).get("evaluations", [])
+            for kind, target, identifier, _ in evaluation_object_refs(paper["id"], evaluation)
+            if (kind, target, identifier) in changed
+        }
+    )
+
+
 def evaluation_reference_issues(papers):
     targets = {
         (kind, paper["id"], row["id"])
         for kind in ("benchmark", "dataset")
         for paper in papers
-        for row in paper.get(kind + "s", [])
+        for row in technical(paper).get(kind + "s", [])
     }
     for paper in papers:
-        for i, evaluation in enumerate(paper.get("evaluations", [])):
+        for i, evaluation in enumerate(technical(paper).get("evaluations", [])):
             seen = set()
             for kind, owner, identifier, field in evaluation_object_refs(paper["id"], evaluation):
                 target = (kind, owner, identifier)
-                path = f"evaluations.{i}.{field}"
+                path = f"technical_details.evaluations.{i}.{field}"
                 if target not in targets:
                     yield paper["id"], path, "reference", f"Unknown {kind} {identifier} on {owner}"
                 if target in seen:
@@ -56,12 +91,17 @@ MISSING_TERMS = {"unknown", "not_reported", "not_applicable"}
 
 
 def delivery_modes(paper):
-    """Collect documented work-level and model-specific delivery modes in source order."""
+    """Collect reported delivery modes without inferring model properties."""
+    details = technical(paper)
     return list(
         dict.fromkeys(
             [
-                *paper.get("model_overview", {}).get("delivery", []),
-                *(mode for model in paper.get("models", []) for mode in model.get("delivery", [])),
+                *(
+                    mode
+                    for config in details.get("video_generation", {}).get("configurations", [])
+                    for mode in config.get("delivery", [])
+                ),
+                *(mode for model in details.get("models", []) for mode in model.get("delivery", [])),
             ]
         )
     )
@@ -119,10 +159,10 @@ def comparison_reference_issues(papers, by_external=None):
             )
 
     for paper in papers:
-        for i, evaluation in enumerate(paper.get("evaluations", [])):
+        for i, evaluation in enumerate(technical(paper).get("evaluations", [])):
             seen = {}
             for j, comparison in enumerate(evaluation.get("comparisons", [])):
-                path = f"evaluations.{i}.comparisons.{j}"
+                path = f"technical_details.evaluations.{i}.comparisons.{j}"
                 yield from inspect(paper, comparison, path)
                 reference = comparison.get("reference", {})
                 try:
@@ -148,82 +188,36 @@ def comparison_reference_issues(papers, by_external=None):
 def vocabulary_issues(vocabularies):
     """Yield validation issues independent of individual paper records."""
 
-    def label_mapping(value):
-        return (
-            isinstance(value, dict)
-            and bool(value)
-            and all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in value.items())
-        )
-
-    expected = {"dimensions", "scopes", "vocabularies", "task_groups", "missing_states"}
-    if not isinstance(vocabularies, dict) or set(vocabularies) != expected:
-        yield (
-            "",
-            "vocabulary",
-            "Expected only dimensions, scopes, vocabularies, task groups and missing-state definitions",
-        )
+    try:
+        source = Vocabularies.model_validate(vocabularies)
+    except ValidationError as exc:
+        for error in exc.errors(include_url=False, include_input=False):
+            yield ".".join(map(str, error["loc"])), "vocabulary", error["msg"]
         return
-    for field in ("scopes", "missing_states"):
-        if not label_mapping(vocabularies[field]):
-            yield field, "vocabulary", "Expected a nonempty mapping of IDs to labels"
-    dimensions = vocabularies["dimensions"]
-    if not isinstance(dimensions, list) or any(
-        not isinstance(row, dict)
-        or set(row) != {"id", "name", "question", "values"}
-        or not all(isinstance(row[k], str) and row[k].strip() for k in ("id", "name", "question"))
-        or not label_mapping(row["values"])
-        for row in dimensions
-    ):
-        yield (
-            "dimensions",
-            "vocabulary",
-            "Expected dimension IDs, names, questions and nonempty value mappings",
-        )
-    elif len({row["id"] for row in dimensions}) != len(dimensions):
-        yield "dimensions", "vocabulary", "Dimension IDs must be unique"
-    definitions = vocabularies.get("vocabularies", {})
-    if not isinstance(definitions, dict):
-        yield "vocabularies", "vocabulary", "Expected a vocabulary mapping"
-        return
-    for name, vocabulary in definitions.items():
+    used = {}
+    for field in source_fields().values():
+        if name := field.get("vocabulary"):
+            used.setdefault(name, set()).update(field.get("options", ()))
+    for name in sorted(set(used) | set(source.vocabularies)):
+        vocabulary = source.vocabularies.get(name)
+        if not vocabulary or used.get(name) != set(vocabulary.values):
+            yield f"vocabularies.{name}", "vocabulary", "Schema options and documented term IDs differ"
+    for name, vocabulary in source.vocabularies.items():
         field = f"vocabularies.{name}"
-        if not isinstance(vocabulary, dict):
-            yield field, "vocabulary", "Expected a vocabulary definition"
-            continue
-        values = vocabulary.get("values", {})
-        aliases = vocabulary.get("aliases", {})
-        parents = vocabulary.get("parents", {})
-        mappings = (values, aliases, parents)
-        if (
-            not isinstance(values, dict)
-            or not values
-            or any(not isinstance(mapping, dict) for mapping in mappings)
-        ):
-            yield field, "vocabulary", "Expected nonempty values and optional ID mappings"
-            continue
-        if any(
-            not isinstance(term, str) or not fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)*", term)
-            for mapping in mappings
-            for term in mapping
-        ):
-            yield field, "vocabulary", "Vocabulary IDs use lowercase snake case"
-            continue
-        if any(
-            not isinstance(value, str) or not value.strip()
-            for mapping in mappings
-            for value in mapping.values()
-        ):
-            yield field, "vocabulary", "Vocabulary labels and mapping targets must be nonempty strings"
-            continue
+        values = vocabulary.values
+        aliases = {} if vocabulary.aliases is MISSING else vocabulary.aliases
+        parents = {} if vocabulary.parents is MISSING else vocabulary.parents
+        for key in ("definitions", "examples", "includes", "excludes"):
+            descriptions = getattr(vocabulary, key)
+            if descriptions is not MISSING and not set(descriptions) <= values.keys():
+                yield field, "vocabulary", f"Unknown term in {key}"
         if set(values) & set(aliases):
             yield field, "vocabulary", "Canonical and alias IDs must be disjoint"
-        if ("other" in values) != bool(vocabulary.get("open")):
-            yield field, "vocabulary", "Only an open vocabulary may contain other"
         for term in aliases:
-            if resolve_term(vocabulary, term) is None:
+            if resolve_term(vocabularies["vocabularies"][name], term) is None:
                 yield field, "vocabulary", f"Unresolved or cyclic alias: {term}"
         for child, parent in parents.items():
-            if not {child, parent} <= values.keys() or {child, parent} & (MISSING_TERMS | {"other"}):
+            if not {child, parent} <= values.keys() or {child, parent} & MISSING_TERMS:
                 yield field, "vocabulary", f"Invalid hierarchy edge: {child} → {parent}"
             seen = {child}
             node = parent
@@ -233,24 +227,10 @@ def vocabulary_issues(vocabularies):
                     break
                 seen.add(node)
                 node = parents[node]
-    task_vocab = definitions.get("task", {})
-    tasks = (
-        set(task_vocab.get("values", {}))
-        if isinstance(task_vocab, dict) and isinstance(task_vocab.get("values", {}), dict)
-        else set()
-    )
-    groups = vocabularies.get("task_groups", [])
-    if not isinstance(groups, list) or any(
-        not isinstance(group, dict)
-        or not isinstance(group.get("id"), str)
-        or not isinstance(group.get("tasks"), list)
-        or not all(isinstance(task, str) for task in group["tasks"])
-        for group in groups
-    ):
-        yield "task_groups", "vocabulary", "Expected task groups with IDs and task ID lists"
-        return
-    group_ids = [group["id"] for group in groups]
-    group_tasks = [task for group in groups for task in group["tasks"]]
+    task_vocab = source.vocabularies.get("task")
+    tasks = set(task_vocab.values) if task_vocab else set()
+    group_ids = [group.id for group in source.task_groups]
+    group_tasks = [task for group in source.task_groups for task in group.tasks]
     if (
         len(set(group_ids)) != len(group_ids)
         or len(set(group_tasks)) != len(group_tasks)
@@ -259,98 +239,80 @@ def vocabulary_issues(vocabularies):
         yield "task_groups", "vocabulary", "Each task must occur in one unique task group"
 
 
-def validate_facts(paper, vocabularies, check, secure_url, strict=True):
+def validate_facts(paper, vocabularies, check, strict=True):
     """Called after the source schema check."""
-    validation = FactValidation(paper, vocabularies, check, secure_url, strict)
+    validation = FactValidation(paper, vocabularies, check, strict)
     validation.validate()
 
 
 class FactValidation:
     """Validate related facts and evidence within a single paper."""
 
-    def __init__(self, paper, vocabularies, check, secure_url, strict=True):
+    def __init__(self, paper, vocabularies, check, strict=True):
         self.paper = paper
+        self.details = technical(paper)
         self.vocabularies = vocabularies.get("vocabularies", {})
         self.strict = strict
         self.coverage = paper.get("module_coverage", {})
         self.check = check
-        self.secure_url = secure_url
         self.groups = {
-            name: paper.get(name, [])
+            name: paper.get(name, []) if name in ("resources", "components") else self.details.get(name, [])
             for name in (
                 "datasets",
                 "resources",
                 "models",
                 "components",
-                "worlds",
+                "world_states",
                 "proxies",
                 "code_usage",
                 "benchmarks",
             )
         }
-        self.groups["stages"] = paper.get("training", {}).get("stages", [])
+        self.groups["stages"] = self.details.get("training", {}).get("stages", [])
         self.kinds = {}
 
     def validate(self):
-        self.validate_evidence_and_coverage()
+        self.validate_terms()
         self.index_objects()
         self.validate_resources()
         self.validate_datasets()
         self.validate_components()
-        self.validate_models_and_worlds()
+        self.validate_models_and_world_states()
         self.validate_conditions()
         self.validate_code_usage()
         self.validate_training()
         self.validate_evaluations()
         self.validate_classification()
+        self.validate_technical_details()
 
-    def check_term(self, value, vocabulary, path, obj):
-        terms = [t for t in obj.get("other_terms", []) if t["vocabulary"] == vocabulary]
+    def check_term(self, value, path):
         if value is None:
-            self.check(not terms, path, "other", "Other terms must describe a field of the same object")
             return
         values = value if isinstance(value, list) else [value]
-        definition = self.vocabularies.get(vocabulary, {})
-        allowed = definition.get("values", {})
-        self.check(
-            all(v in allowed for v in values), path, "vocabulary", f"Use canonical IDs from {vocabulary}"
-        )
         self.check(
             not set(values) & MISSING_TERMS or len(values) == 1,
             path,
             "contradiction",
             "A missing state cannot coexist with other values for the same field",
         )
-        self.check(
-            ("other" in values) == bool(terms),
-            path,
-            "other",
-            "Other requires a local original term, reason and evidence; remove unrelated other terms",
-        )
-        if terms:
 
-            def normalize(label):
-                return sub(r"[\W_]+", " ", label.casefold()).strip()
+    def validate_terms(self):
+        fields = source_fields()
 
-            known = {
-                normalize(label) for label in (*allowed, *allowed.values(), *definition.get("aliases", {}))
-            }
-            self.check(
-                all(normalize(term["label"]) not in known for term in terms),
-                path,
-                "other",
-                "An existing canonical term or alias must be used instead of Other",
-            )
+        def walk(value, path="", location=""):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    field = f"{path}.{key}" if path else key
+                    where = f"{location}.{key}" if location else key
+                    if fields.get(field, {}).get("vocabulary"):
+                        self.check_term(child, where)
+                    else:
+                        walk(child, field, where)
+            elif isinstance(value, list):
+                for i, item in enumerate(value):
+                    walk(item, path, f"{location}.{i}")
 
-    def check_terms(self, obj, path, mapping):
-        for field, vocabulary in mapping.items():
-            self.check_term(obj.get(field), vocabulary, f"{path}.{field}", obj)
-        self.check(
-            all(t["vocabulary"] in mapping.values() for t in obj.get("other_terms", [])),
-            f"{path}.other_terms",
-            "other",
-            "Other terms must describe a field of the same object",
-        )
+        walk(self.paper)
 
     def require_coverage(self, module, path):
         status = self.coverage.get(module, {}).get("status")
@@ -362,22 +324,6 @@ class FactValidation:
                 f"Published {module} facts require partial or reviewed module coverage",
             )
 
-    def inspect_evidence(self, value, path):
-        if isinstance(value, list):
-            for i, item in enumerate(value):
-                self.inspect_evidence(item, f"{path}.{i}")
-        elif isinstance(value, dict):
-            if "evidence" in value:
-                evidence = value["evidence"]
-                self.check(
-                    self.secure_url(evidence["source"]),
-                    f"{path}.evidence.source",
-                    "url",
-                    "Expected safe HTTPS URL",
-                )
-            for key, item in value.items():
-                self.inspect_evidence(item, f"{path}.{key}" if path else key)
-
     def reference(self, identifier, target_kind, path):
         if identifier is None:
             return None
@@ -386,22 +332,11 @@ class FactValidation:
         return item
 
     def check_scales(self, records, path):
-        if not isinstance(records, list):
+        if records is None:
             return
         keys = set()
         for i, scale in enumerate(records):
             where = f"{path}.{i}"
-            self.check_terms(scale, where, {"unit": "scale_unit", "purpose": "dataset_purpose"})
-            for field in ("value", "minimum", "maximum"):
-                if field in scale:
-                    value = scale[field]
-                    # JavaScript must also be able to read the published numeric value.
-                    self.check(
-                        abs(value) <= 2**53 - 1 and isfinite(value),
-                        f"{where}.{field}",
-                        "scale",
-                        "Scale must be finite and within the interoperable numeric range",
-                    )
             if scale["qualifier"] == "range":
                 self.check(
                     scale["minimum"] <= scale["maximum"], where, "scale", "Scale minimum exceeds maximum"
@@ -424,11 +359,10 @@ class FactValidation:
         return item
 
     def check_release(self, record, path, allowed):
-        self.check_term(record.get("access"), "release_access", f"{path}.access", record)
         self.resource_reference(record.get("resource"), f"{path}.resource", allowed)
         if "released_on" in record and record.get("evidence"):
             self.check(
-                record["released_on"] <= record["evidence"]["checked"],
+                record["released_on"] <= max(e["checked"] for e in evidence_rows(record["evidence"])),
                 f"{path}.released_on",
                 "date",
                 "Release date is later than its evidence check",
@@ -438,27 +372,16 @@ class FactValidation:
                 "evidence" in record, path, "evidence", "Published release facts require direct evidence"
             )
 
-    def validate_evidence_and_coverage(self):
-        self.inspect_evidence({k: v for k, v in self.paper.items() if k != "resource_status"}, "")
-        for module, review in self.coverage.items():
-            self.check_term(review.get("scope"), "coverage_scope", f"module_coverage.{module}.scope", review)
-            if self.strict and review["status"] == "not_applicable":
-                self.check(
-                    bool(review.get("scope") and review.get("evidence")),
-                    f"module_coverage.{module}",
-                    "coverage",
-                    "A reviewed finding of non-applicability needs a scope and evidence",
-                )
-
     def index_objects(self):
         objects = {}
         for kind, group in self.groups.items():
             self.kinds[kind] = {}
             for i, item in enumerate(group):
-                identifier = item.get("id")
-                if identifier is None:
+                if "id" not in item:
                     continue
-                path = f"{'training.stages' if kind == 'stages' else kind}.{i}.id"
+                identifier = item["id"]
+                prefix = "" if kind in ("resources", "components") else "technical_details."
+                path = f"{prefix}{'training.stages' if kind == 'stages' else kind}.{i}.id"
                 self.check(identifier not in objects, path, "duplicate", f"Duplicate object ID: {identifier}")
                 objects[identifier] = kind
                 self.kinds[kind][identifier] = item
@@ -466,9 +389,6 @@ class FactValidation:
     def validate_resources(self):
         for i, resource in enumerate(self.groups["resources"]):
             path = f"resources.{i}"
-            self.check_terms(resource, path, {"role": "resource_role", "reachability": "reachability"})
-            if "reachability" in resource:
-                self.check("checked" in resource, path, "date", "Link reachability requires a check date")
             if any(k in resource for k in ("role", "reachability")):
                 self.require_coverage("resources", path)
                 if self.strict:
@@ -481,17 +401,7 @@ class FactValidation:
 
     def validate_datasets(self):
         for i, dataset in enumerate(self.groups["datasets"]):
-            path = f"datasets.{i}"
-            self.check_terms(
-                dataset,
-                path,
-                {
-                    "access": "dataset_access",
-                    "coverage": "release_coverage",
-                    "purpose": "dataset_purpose",
-                    "modalities": "modality",
-                },
-            )
+            path = f"technical_details.datasets.{i}"
             # Identifiers and artifact references identify the basic dataset card.
             # More detailed scoped facts require an explicit module review.
             if set(dataset) - {
@@ -503,6 +413,7 @@ class FactValidation:
                 "parent",
                 "scale_note",
                 "resource",
+                "taxonomy",
             }:
                 self.require_coverage("datasets", path)
             self.resource_reference(dataset.get("resource"), f"{path}.resource", {"data"})
@@ -531,7 +442,6 @@ class FactValidation:
                     subset["subset"] not in subsets, where, "duplicate", "Repeated dataset release subset"
                 )
                 subsets.add(subset["subset"])
-                self.check_terms(subset, where, {"purpose": "dataset_purpose"})
                 self.check_release(subset, where, {"data"})
                 self.check_scales(subset.get("scale"), f"{where}.scale")
 
@@ -539,7 +449,6 @@ class FactValidation:
         for i, component in enumerate(self.groups["components"]):
             path = f"components.{i}"
             self.require_coverage("resources", path)
-            self.check_terms(component, path, {"kind": "component_kind"})
             allowed = (
                 {"weights"}
                 if component["kind"] == "weights"
@@ -550,85 +459,147 @@ class FactValidation:
             if "release" in component:
                 self.check_release(component["release"], f"{path}.release", allowed)
 
-    def validate_models_and_worlds(self):
-        overview = self.paper.get("model_overview", {})
-        self.check_term(overview.get("delivery"), "delivery", "model_overview.delivery", {})
-        techniques = overview.get("inference_acceleration", {}).get("techniques", [])
-        delivery_terms = set(self.vocabularies.get("delivery", {}).get("values", {})) - MISSING_TERMS
-        self.check(
-            not set(techniques) & delivery_terms,
-            "model_overview.inference_acceleration.techniques",
-            "delivery",
-            "Record delivery modes separately from acceleration techniques",
-        )
+    def validate_models_and_world_states(self):
         for i, model in enumerate(self.groups["models"]):
-            path = f"models.{i}"
-            self.require_coverage("models", path)
-            self.check_terms(
-                model, path, {"role": "model_role", "generates": "modality", "delivery": "delivery"}
-            )
-            self.check(
-                not set(model.get("inference_acceleration", [])) & delivery_terms,
-                f"{path}.inference_acceleration",
-                "delivery",
-                "Record delivery separately from acceleration techniques",
-            )
+            self.require_coverage("models", f"technical_details.models.{i}")
 
-        for i, world in enumerate(self.groups["worlds"]):
-            path = f"worlds.{i}"
-            self.require_coverage("worlds", path)
-            self.check_terms(
-                world,
-                path,
-                {
-                    "state_representation": "state_representation",
-                    "observations": "modality",
-                    "dynamics": "dynamics_authority",
-                    "interaction": "interaction",
-                },
-            )
-            self.reference(world.get("model"), "models", f"{path}.model")
-            for j, feedback in enumerate(world.get("feedback", [])):
-                self.check_terms(feedback, f"{path}.feedback.{j}", {"signal": "feedback_signal"})
-            for j, memory in enumerate(world.get("memory", [])):
-                self.check_terms(memory, f"{path}.memory.{j}", {})
+        for i, state in enumerate(self.groups["world_states"]):
+            path = f"technical_details.world_states.{i}"
+            self.require_coverage("world_states", path)
+            for model in state.get("models", []):
+                self.reference(model, "models", f"{path}.models")
+            dynamics = state.get("dynamics", [])
             self.check(
-                "none" not in world.get("dynamics", []) or len(world["dynamics"]) == 1,
-                path,
+                "none" not in dynamics or len(dynamics) == 1,
+                path + ".dynamics",
                 "contradiction",
-                "No transition and positive dynamics are mutually exclusive for this world",
+                "No transition and positive dynamics are mutually exclusive for this state",
             )
+            self.check(
+                "none" not in dynamics
+                or state.get("stochasticity") in (None, "unknown", "not_reported", "not_applicable"),
+                path + ".stochasticity",
+                "contradiction",
+                "A state without transitions has no transition stochasticity",
+            )
+            if self.strict and set(state) - {
+                "id",
+                "scope",
+                "note",
+                "evidence",
+                "observability",
+                "persistence",
+                "feedback",
+            }:
+                self.check("evidence" in state, path, "evidence", "World state facts need direct evidence")
+            observations = state.get("observability", [])
+            self.check(
+                len({(row["observer"], row.get("model"), row.get("scope")) for row in observations})
+                == len(observations),
+                path + ".observability",
+                "duplicate",
+                "Record one access fact per observer and scope",
+            )
+            for j, observation in enumerate(observations):
+                where = f"{path}.observability.{j}"
+                self.reference(observation.get("model"), "models", where + ".model")
+                if self.strict:
+                    self.check(
+                        "evidence" in observation or "evidence" in state,
+                        where,
+                        "evidence",
+                        "Observer-specific state access needs evidence",
+                    )
+            persistence_rows = state.get("persistence", [])
+            self.check(
+                len({(row["scope"], row.get("boundary")) for row in persistence_rows})
+                == len(persistence_rows),
+                path + ".persistence",
+                "duplicate",
+                "Record one set of persistence facts per boundary",
+            )
+            for j, persistence in enumerate(persistence_rows):
+                where = f"{path}.persistence.{j}"
+                self.check(
+                    bool({"offscreen_retained", "offscreen_evolves"} & persistence.keys()),
+                    where,
+                    "required",
+                    "Record at least one persistence property",
+                )
+                if self.strict:
+                    self.check(
+                        "evidence" in persistence or "evidence" in state,
+                        where,
+                        "evidence",
+                        "Persistence properties need evidence",
+                    )
+                self.check(
+                    persistence.get("offscreen_retained") is not False
+                    or persistence.get("offscreen_evolves") is not True,
+                    where,
+                    "contradiction",
+                    "A discarded offscreen entity cannot continue evolving in the same configuration",
+                )
+
+            for j, feedback in enumerate(state.get("feedback", [])):
+                if self.strict:
+                    self.check(
+                        "evidence" in feedback or "evidence" in state,
+                        f"{path}.feedback.{j}",
+                        "evidence",
+                        "Feedback needs scoped evidence",
+                    )
 
     def validate_conditions(self):
+        video = self.details.get("video_generation", {})
+        configs = video.get("configurations", [])
+        configurations = {row["id"]: row for row in configs if "id" in row}
         for i, proxy in enumerate(self.groups["proxies"]):
-            path = f"proxies.{i}"
+            path = f"technical_details.proxies.{i}"
             self.require_coverage("proxies", path)
-            self.check_terms(
-                proxy,
-                path,
-                {"source": "proxy_source", "modalities": "modality", "rendering": "proxy_rendering"},
-            )
-            self.reference(proxy.get("target"), "models", f"{path}.target")
+            if self.strict:
+                self.check(
+                    bool(set(proxy) - {"id", "note", "evidence"}),
+                    path,
+                    "required",
+                    "Supply a documented proxy fact",
+                )
+                self.check("evidence" in proxy, path, "evidence", "Proxy facts need direct evidence")
+            self.reference(proxy.get("model"), "models", f"{path}.model")
+            for state in proxy.get("world_states", []):
+                self.reference(state, "world_states", f"{path}.world_states")
 
         seen_conditions = set()
-        for i, condition in enumerate(self.paper.get("conditioning", [])):
-            path = f"conditioning.{i}"
+        for i, condition in enumerate(self.details.get("conditioning", [])):
+            path = f"technical_details.conditioning.{i}"
             self.require_coverage("conditioning", path)
-            self.check_terms(
-                condition,
-                path,
-                {"signal": "condition_signal", "role": "condition_role", "stages": "condition_stage"},
-            )
             self.reference(condition["target"], "models", f"{path}.target")
-            proxy = self.reference(condition.get("proxy"), "proxies", f"{path}.proxy")
-            if proxy and proxy.get("target"):
+            self.reference(condition.get("proxy"), "proxies", f"{path}.proxy")
+            self.reference(condition.get("source_model"), "models", f"{path}.source_model")
+            self.check(
+                not {"source_model", "proxy"} <= condition.keys(),
+                path,
+                "contradiction",
+                "Use the proxy's source model for a proxy relation; source_model is for direct model signals.",
+            )
+            if "configuration" in condition:
+                config = configurations.get(condition["configuration"])
                 self.check(
-                    proxy["target"] == condition["target"],
-                    path,
-                    "reference",
-                    "Conditioning and proxy target different models",
+                    config is not None, path + ".configuration", "reference", "Unknown video configuration ID"
                 )
-            # Injection techniques can differ for the same condition. Identical relations should be stored once.
+                if config:
+                    effective_models = config.get("models") or video.get("models", [])
+                    self.check(
+                        not effective_models or condition["target"] in effective_models,
+                        path + ".configuration",
+                        "reference",
+                        "Configuration must include the target model",
+                    )
+            if self.strict:
+                self.check(
+                    "evidence" in condition, path, "evidence", "Conditioning facts need direct evidence"
+                )
+            # Order of multi-select methods and explanatory prose do not identify a different relation.
             keys = {
                 (
                     condition["target"],
@@ -636,7 +607,10 @@ class FactValidation:
                     condition.get("role"),
                     stage,
                     condition.get("proxy"),
-                    condition.get("injection"),
+                    condition.get("source_model"),
+                    condition.get("timing"),
+                    frozenset(condition.get("injection_methods", [])),
+                    condition.get("configuration"),
                 )
                 for stage in condition["stages"]
             }
@@ -647,34 +621,74 @@ class FactValidation:
 
     def validate_code_usage(self):
         for i, item in enumerate(self.groups["code_usage"]):
-            path = f"code_usage.{i}"
+            path = f"technical_details.code_usage.{i}"
             self.require_coverage("code", path)
-            self.check_terms(
-                item, path, {"role": "code_role", "stages": "code_stage", "origin": "code_origin"}
-            )
-            for field, kind in [("component", "components"), ("model", "models"), ("world", "worlds")]:
+            if self.strict:
+                self.check("evidence" in item, path, "evidence", "Code usage needs scoped evidence")
+            for field, kind in [
+                ("component", "components"),
+                ("model", "models"),
+                ("world_state", "world_states"),
+                ("proxy", "proxies"),
+            ]:
                 self.reference(item.get(field), kind, f"{path}.{field}")
 
     def validate_training(self):
-        for i, stage in enumerate(self.groups["stages"]):
-            path = f"training.stages.{i}"
-            self.require_coverage("training", path)
-            self.check_terms(
-                stage,
-                path,
-                {
-                    "kind": "training_kind",
-                    "methods": "training_method",
-                    "parameter_updates": "parameter_update",
-                    "data_disclosure": "data_disclosure",
-                },
+        training = self.details.get("training", {})
+        if training:
+            self.require_coverage("training", "technical_details.training")
+        if self.strict and training.get("status") == "training_free":
+            self.check(
+                "evidence" in training,
+                "technical_details.training.status",
+                "evidence",
+                "Training-free status requires affirmative evidence.",
             )
-            self.reference(stage["model"], "models", f"{path}.model")
+        if training.get("status") in ("not_applicable", "training_free", "not_reported", "unknown"):
+            self.check(
+                not training.get("stages") and not training.get("reported_methods"),
+                "technical_details.training",
+                "contradiction",
+                "A status denying or leaving training unknown cannot declare training stages or methods",
+            )
+        for i, stage in enumerate(self.groups["stages"]):
+            path = f"technical_details.training.stages.{i}"
+            self.require_coverage("training", path)
+            updates = stage.get("parameter_updates_by_model", [])
+            by_model = {row["model"]: row["methods"] for row in updates}
+            for model in stage["models"]:
+                target = self.reference(model, "models", f"{path}.models")
+                methods = by_model.get(model, [])
+                self.check(
+                    not target or target.get("frozen") is not True or methods == ["frozen"],
+                    f"{path}.models",
+                    "contradiction",
+                    "A globally frozen model can participate only with an explicit frozen stage update",
+                )
+                self.check(
+                    "frozen" not in methods or methods == ["frozen"],
+                    f"{path}.parameter_updates_by_model",
+                    "contradiction",
+                    "A frozen model cannot simultaneously have parameter updates",
+                )
+            self.check(
+                len(by_model) == len(updates),
+                path,
+                "duplicate",
+                "Record one parameter update per model",
+            )
+            for update in updates:
+                self.check(
+                    update["model"] in stage["models"],
+                    path,
+                    "reference",
+                    "Parameter update must reference a model participating in this stage",
+                )
+
             uses = set()
             data = stage.get("data", [])
             for j, use in enumerate(data):
                 where = f"{path}.data.{j}"
-                self.check_term(use.get("ratio_basis"), "ratio_basis", f"{where}.ratio_basis", use)
                 dataset = self.reference(use["dataset"], "datasets", f"{where}.dataset")
                 self.check(
                     (use["dataset"], use.get("subset")) not in uses,
@@ -698,13 +712,6 @@ class FactValidation:
                         "contradiction",
                         "An explicitly evaluation-only dataset or subset cannot serve as a training source",
                     )
-                if "sampling_ratio" in use:
-                    self.check(
-                        isfinite(use["sampling_ratio"]),
-                        f"{where}.sampling_ratio",
-                        "ratio",
-                        "Sampling ratio must be finite",
-                    )
             if stage.get("sampling_complete"):
                 complete = all("sampling_ratio" in use for use in data)
                 self.check(
@@ -722,19 +729,29 @@ class FactValidation:
                     )
 
     def validate_evaluations(self):
+        for i, benchmark in enumerate(self.groups["benchmarks"]):
+            if {"stages", "reference_basis", "outputs", "scale"} & benchmark.keys():
+                self.require_coverage("evaluations", f"technical_details.benchmarks.{i}")
+            self.check_scales(benchmark.get("scale"), f"technical_details.benchmarks.{i}.scale")
         seen_evaluations = set()
-        for i, evaluation in enumerate(self.paper.get("evaluations", [])):
-            path = f"evaluations.{i}"
+        for i, evaluation in enumerate(self.details.get("evaluations", [])):
+            path = f"technical_details.evaluations.{i}"
             self.require_coverage("evaluations", path)
-            self.check_terms(evaluation, path, {"role": "evaluation_role"})
+            if self.strict and evaluation.get("generalization"):
+                self.check(
+                    evaluation.get("role") == "used",
+                    path + ".generalization",
+                    "context",
+                    "Generalization settings require an actual experiment",
+                )
             bindings = frozenset(
                 reference[:3] for reference in evaluation_object_refs(self.paper["id"], evaluation)
             )
             context = (
                 tuple(evaluation.get(key) for key in EVALUATION_CONTEXT_FIELDS),
                 bindings,
-                evaluation["evidence"]["source"],
-                evaluation["evidence"]["location"],
+                tuple((row["source"], row["location"]) for row in evidence_rows(evaluation["evidence"])),
+                frozenset(evaluation.get("models", [])),
             )
             self.check(
                 context not in seen_evaluations,
@@ -743,19 +760,71 @@ class FactValidation:
                 "Combine comparisons within the same evaluation context",
             )
             seen_evaluations.add(context)
-            for j, comparison in enumerate(evaluation.get("comparisons", [])):
-                where = f"{path}.comparisons.{j}"
-                self.check_terms(comparison, where, {"result_source": "comparison_source"})
+            for model in evaluation.get("models", []):
+                self.reference(model, "models", f"{path}.models")
 
     def validate_classification(self):
         if "tasks" in self.paper:
             self.require_coverage("classification", "tasks")
-            self.check_term(self.paper["tasks"], "task", "tasks", {})
         if track := self.paper.get("track"):
-            self.check_terms(track, "track", {"primary": "track", "secondary": "track"})
             self.check(
                 track["primary"] not in track.get("secondary", []),
                 "track.secondary",
                 "duplicate",
                 "The primary track cannot also be secondary",
             )
+
+    def validate_technical_details(self):
+        details = self.details
+        video = details.get("video_generation", {})
+        configs = video.get("configurations", [])
+        specific = set(video) - {"configurations"} or any(set(c) - {"delivery"} for c in configs)
+        if specific or any(
+            k in details
+            for k in ("agentic_construction", "simulation", "reconstruction", "frameworks", "memory")
+        ):
+            self.require_coverage("technical_details", "technical_details")
+        delivery_terms = set(self.vocabularies.get("delivery", {}).get("values", {})) - MISSING_TERMS
+        config_ids = [config["id"] for config in configs if "id" in config]
+        self.check(
+            len(config_ids) == len(set(config_ids)),
+            "technical_details.video_generation.configurations",
+            "duplicate",
+            "Video configuration IDs must be unique",
+        )
+        for i, acceleration in enumerate(details.get("acceleration", [])):
+            path = f"technical_details.acceleration.{i}"
+            if set(acceleration) - {"supported", "note", "techniques", "evidence"}:
+                self.require_coverage("technical_details", path)
+            self.check(
+                not set(acceleration.get("techniques", [])) & delivery_terms,
+                path,
+                "delivery",
+                "Record delivery separately from acceleration techniques",
+            )
+            for identifier in acceleration.get("video_configurations", []):
+                self.check(
+                    identifier in config_ids,
+                    path + ".video_configurations",
+                    "reference",
+                    "Unknown video configuration ID",
+                )
+        for name in ("video_generation", "agentic_construction"):
+            for model in details.get(name, {}).get("models", []):
+                self.reference(model, "models", f"technical_details.{name}.models")
+        for name in ("memory", "acceleration", "simulation", "reconstruction"):
+            for i, row in enumerate(details.get(name, [])):
+                for kind in ("models", "world_states"):
+                    for identifier in row.get(kind, []):
+                        self.reference(identifier, kind, f"technical_details.{name}.{i}.{kind}")
+        for i, config in enumerate(configs):
+            for model in config.get("models", []):
+                self.reference(
+                    model, "models", f"technical_details.video_generation.configurations.{i}.models"
+                )
+                self.check(
+                    not video.get("models") or model in video["models"],
+                    "technical_details.video_generation.configurations",
+                    "reference",
+                    "Configuration model must belong to video generation",
+                )

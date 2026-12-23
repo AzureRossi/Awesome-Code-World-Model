@@ -25,31 +25,60 @@ publications:
 published: '2026-10-03'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Video-to-simulation is evaluated as an end-to-end coding task; visual reconstruction quality and successful
   embodied interaction can diverge.
 
-scope: core
+abstract: >-
+  Building interactive simulators from real-world observations is a promising way to scale embodied data,
+  but current pipelines still rely heavily on manual environment construction and calibration. We study
+  whether frontier foundation models and coding agents can automate this process end to end. We formulate
+  \emph{autonomous video-to-simulation} as a software engineering task in which an agent observes an embodied
+  video, constructs the corresponding simulated environment and robot behavior, and iteratively refines
+  the result through execution feedback. To evaluate this capability, we introduce \textbf{Video2World},
+  a benchmark comprising 222 reconstruction instances derived from 189 robot and human demonstration videos.
+  Video2World measures reconstructed worlds along geometric fidelity, dynamic fidelity, and functional
+  correctness, capturing spatial perception, physical reasoning, and executable interaction. Evaluating
+  9 frontier coding-agent systems reveals a sharp improvement in Task success beginning with Claude Opus
+  5, rising from below 5\% to over 15\%, while substantial gaps to human-assisted reconstruction remain.
+  We further find that worlds that look better could work worse: better visual fidelity does not always
+  lead to higher task success. This echoes the broader gap between perceptual realism and factual correctness
+  observed in generative models.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene, hypothesis]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, visual, task]
-  interaction: [editable, closed_loop]
-  evaluation: [visual, physical, functional]
-  domain: [embodied]
+domains: [embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Video-to-simulation as an end-to-end coding task; visual fidelity and embodied interaction success
+      can diverge
+    order: 1
 
-benchmarks:
-  - id: benchmark-video2world
-    name: Video2World
-    input: 222 reconstruction instances from 189 embodied videos
-    artifact: Simulation scene + physical settings + robot behavior
-    checks: Geometric fidelity, dynamic fidelity and functional task correctness
-    caveat: >-
-      A visually accurate reconstruction can still fail the manipulation task.
-    source: https://aetherlabsai.github.io/Video2World
+technical_details:
+  benchmarks:
+    - id: benchmark-video2world
+      name: Video2World
+      input: 222 reconstruction instances from 189 embodied videos
+      artifact: Simulation scene + physical settings + robot behavior
+      checks: Geometric fidelity, dynamic fidelity and functional task correctness
+      caveat: >-
+        A visually accurate reconstruction can still fail the manipulation task.
+      source: https://aetherlabsai.github.io/Video2World
+
+      taxonomy:
+        - node: benchmark-physical-identification
+          reason: >-
+            Video inputs yield simulation scenes, physical settings and robot behavior.
+          order: 2
+
+  code_roles: [scene, hypothesis]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, visual, task]
+  interaction: [editable, closed_loop]
+  evaluation_targets: [visual, physical, functional]
 
 resources:
   - id: project
@@ -71,19 +100,3 @@ verification:
   checked: '2026-10-21'
   source: https://arxiv.org/abs/2610.04432
 added: '2026-10-21'
-
-abstract: >-
-  Building interactive simulators from real-world observations is a promising way to scale embodied data,
-  but current pipelines still rely heavily on manual environment construction and calibration. We study
-  whether frontier foundation models and coding agents can automate this process end to end. We formulate
-  \emph{autonomous video-to-simulation} as a software engineering task in which an agent observes an embodied
-  video, constructs the corresponding simulated environment and robot behavior, and iteratively refines
-  the result through execution feedback. To evaluate this capability, we introduce \textbf{Video2World},
-  a benchmark comprising 222 reconstruction instances derived from 189 robot and human demonstration videos.
-  Video2World measures reconstructed worlds along geometric fidelity, dynamic fidelity, and functional
-  correctness, capturing spatial perception, physical reasoning, and executable interaction. Evaluating
-  9 frontier coding-agent systems reveals a sharp improvement in Task success beginning with Claude Opus
-  5, rising from below 5\% to over 15\%, while substantial gaps to human-assisted reconstruction remain.
-  We further find that worlds that look better could work worse: better visual fidelity does not always
-  lead to higher task success. This echoes the broader gap between perceptual realism and factual correctness
-  observed in generative models.

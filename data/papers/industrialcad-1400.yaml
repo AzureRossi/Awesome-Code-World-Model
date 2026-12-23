@@ -19,41 +19,9 @@ publications:
 published: '2026-10-17'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Evaluates text-to-program generation of detailed industrial assemblies across 1,400 requests, including
   component structure, interfaces and numerical design variations.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene, verifier]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [execution]
-  interaction: [offline]
-  evaluation: [execution, visual]
-  domain: [physical]
-
-benchmarks:
-  - id: benchmark-industrialcad-1400
-    name: IndustrialCAD-1400
-    input: 1,400 industrial assembly requests
-    artifact: Executable CAD assembly programs
-    checks: Component structure, interfaces and numerical design response
-    caveat: Design/geometry evaluation does not certify manufacturing safety.
-    source: https://arxiv.org/abs/2610.24789
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.24789
-added: '2026-11-24'
 
 abstract: >-
   Industrial assemblies require more than a recognizable shape: functional parts, interfaces, dimensions
@@ -70,3 +38,37 @@ abstract: >-
   and separating industrial breadth from controlled numerical responsiveness. In conclusion, IndustrialCAD-1400
   extends text-to-CAD from recognizable part geometry to industrial assembly synthesis under joint component,
   interface, spatial, and numerical specifications.
+
+track:
+  primary: benchmark
+
+domains: [physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-industrialcad-1400
+      name: IndustrialCAD-1400
+      input: 1,400 industrial assembly requests
+      artifact: Executable CAD assembly programs
+      checks: Component structure, interfaces and numerical design response
+      caveat: Design/geometry evaluation does not certify manufacturing safety.
+      source: https://arxiv.org/abs/2610.24789
+
+  code_roles: [scene, verifier]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [execution]
+  interaction: [offline]
+  evaluation_targets: [execution, visual]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.24789
+added: '2026-11-24'

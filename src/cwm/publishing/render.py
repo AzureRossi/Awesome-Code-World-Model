@@ -3,21 +3,21 @@
 import html
 import json
 import os
-import re
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
+from urllib.parse import urljoin
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from cwm import ROOT
-from cwm.catalog.core import load_collection
-from cwm.catalog.identifiers import preferred_title, primary_url, publication_links
+from cwm.catalog.core import load_citation
+from cwm.catalog.facts import technical
+from cwm.catalog.taxonomy_markdown import rendered_content
 from cwm.catalog.yaml_source import decode_yaml, read_bytes
 from cwm.publishing.feeds import feeds
-from cwm.publishing.markdown import DOCUMENT_SOURCES, markdown_body
-from cwm.publishing.projection import machine_files, object_anchor
+from cwm.publishing.news import PAPER_LINK, validate_news
+from cwm.publishing.projection import machine_files
 
 env = Environment(
     loader=FileSystemLoader(ROOT / "templates"),
@@ -28,220 +28,77 @@ env = Environment(
 )
 
 
-def md(value):
-    return value.replace("|", "\\|").replace("\n", " ")
+NEWS_LINK_LABELS = {
+    "arxiv": "arXiv",
+    "paper": "Paper",
+    "code": "Code",
+    "project": "Project",
+    "data": "Data",
+    "weights": "Weights",
+    "hf": "HF paper",
+    "blog": "Blog",
+    "video": "Video",
+    "docs": "Docs",
+}
 
 
-NAVIGATION = [
-    ("index", "Discovery"),
-    ("taxonomy", "Taxonomy"),
-    ("benchmarks", "Benchmark Atlas"),
-    ("data-guide", "Data guide"),
-    ("contributing", "Contribute"),
-    ("readme", "README"),
-]
-
-
-def document_page(title, content, filename, repository=""):
-    # Supplemental documents identify themselves in the breadcrumb, not a changing main menu.
-    context_title = html.escape(title.split(" / ")[0])
-    current = (
-        f'<a class="document-current" href="{html.escape(filename, quote=True)}.html" aria-current="page">{context_title}</a>'
-        if filename not in {name for name, _ in NAVIGATION}
-        else f"<span>{context_title}</span>"
-    )
-    body = markdown_body(content, DOCUMENT_SOURCES.get(filename, "README.md"), repository)
-    headings = []
-    used_ids = set(re.findall(r'\bid="([^"]+)"', body))
-
-    def heading_anchor(match):
-        level, content = match.groups()
-        label = html.unescape(re.sub(r"<[^>]+>", "", content))
-        slug = re.sub(r"[^\w-]+", "-", label.lower()).strip("-") or "section"
-        anchor = slug
-        number = 2
-        while anchor in used_ids:
-            anchor = f"{slug}-{number}"
-            number += 1
-        used_ids.add(anchor)
-        if level == "2":
-            headings.append((anchor, label))
-        # GitHub's Markdown slugs can differ from the site's existing slugs
-        # (for example, an ampersand between spaces). Support both forms.
-        github_slug = re.sub(r"[^\w -]", "", label.lower()).replace(" ", "-")
-        alias = ""
-        if github_slug and github_slug not in used_ids:
-            used_ids.add(github_slug)
-            alias = f'<div id="{github_slug}"></div>'
-        return alias + f'<h{level} id="{anchor}">{content}</h{level}>'
-
-    body = re.sub(r"<h([2-6])>(.*?)</h\1>", heading_anchor, body)
-    toc = ""
-    if len(headings) >= 4:
-        entries = "".join(
-            f'<a href="#{html.escape(anchor, quote=True)}">{html.escape(label)}</a>'
-            for anchor, label in headings
-        )
-        toc = f"""<aside class="document-toc" aria-label="Table of contents">
-<div class="toc-desktop"><p class="eyebrow">ON THIS PAGE</p><nav aria-label="Sections">{entries}</nav></div>
-<details class="toc-mobile"><summary>On this page</summary><nav aria-label="Sections">{entries}</nav></details>
-</aside>"""
-    return env.get_template("document.html.j2").render(
-        title=title,
-        current=current,
-        toc=toc,
-        body=body,
-        navigation=NAVIGATION,
-        current_page=filename,
-        GITHUB="https://github.com/" + repository if repository else "readme.html",
-    )
-
-
-env.filters["md"] = md
-env.filters["primary_url"] = primary_url
-env.filters["preferred_title"] = preferred_title
-env.filters["publication_links"] = publication_links
-
-
-def curation_nodes(nodes, direction=None, depth=0):
-    """Walk the canonical node order and carry inherited direction."""
+def curation_nodes(nodes, depth=0):
     for node in nodes:
-        effective_direction = node.get("direction") or direction
-        yield node, effective_direction, depth
-        yield from curation_nodes(node["children"], effective_direction, depth + 1)
+        yield node, depth
+        yield from curation_nodes(node["children"], depth + 1)
 
 
-def document_curation(curation, by_id):
-    """Resolve selected objects without storing paper metadata in the curation source."""
-    tabs = []
-    for tab in curation["tabs"]:
-        nodes = []
-        for node, direction, depth in curation_nodes(tab["nodes"]):
-            entries = []
-            for member in node["members"]:
-                paper = by_id[member["paper"]]
-                anchor = f"#paper-{paper['id']}"
-                title = paper["short_title"]
-                for kind in ("benchmark", "dataset"):
-                    if kind not in member:
-                        continue
-                    fact = next(row for row in paper[kind + "s"] if row["id"] == member[kind])
-                    anchor = ("docs/benchmarks.md#" if kind == "benchmark" else "#") + object_anchor(
-                        kind, paper["id"], fact["id"]
-                    )
-                    title = fact["name"]
-                entries.append({"title": title, "link": anchor, "reason": member["reason"]})
-            nodes.append(
-                {**node, "heading": "#" * min(4 + depth, 6), "direction": direction, "entries": entries}
-            )
-        tabs.append({**tab, "nodes": nodes})
-    return tabs
+def upstream_repository(citation):
+    return citation["repository-code"].removeprefix("https://github.com/")
 
 
-def protocol_groups(papers, curation):
-    """Partition protocols by their exact object membership, preserving unselected protocols."""
-    directions = {}
-    for tab in curation["tabs"]:
-        if tab["id"] != "benchmarks":
-            continue
-        for node, direction, _ in curation_nodes(tab["nodes"]):
-            if direction not in ("generation", "understanding"):
-                continue
-            for member in node["members"]:
-                if "benchmark" in member:
-                    directions.setdefault((member["paper"], member["benchmark"]), set()).add(direction)
-    groups = [
-        ("Generation", {"generation"}, []),
-        ("Understanding", {"understanding"}, []),
-        ("Cross-direction", {"generation", "understanding"}, []),
-        ("Discovery-only protocols", set(), []),
-    ]
-    for paper in papers:
-        for fact in paper.get("benchmarks", []):
-            key = (paper["id"], fact["id"])
-            selected = directions.get(key, set())
-            rows = next(rows for _, supported, rows in groups if supported == selected)
-            rows.append({"paper": paper, "protocol": fact, "anchor": object_anchor("benchmark", *key)})
-    return [{"title": title, "rows": rows} for title, _, rows in groups if rows]
+def deployment_repository(citation):
+    return os.getenv("GITHUB_REPOSITORY") or upstream_repository(citation)
 
 
-def deployment_repository(collection, root=ROOT):
-    """Use the Actions repository or local GitHub origin; archives default upstream."""
-    if repository := os.getenv("GITHUB_REPOSITORY"):
-        return repository
-    try:
-        result = subprocess.run(
-            ["git", "remote", "get-url", "origin"], cwd=root, capture_output=True, text=True
-        )
-    except FileNotFoundError:
-        return collection["upstream_repository"]
-    if result.returncode == 0:
-        match = re.fullmatch(
-            r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)",
-            result.stdout.strip().removesuffix(".git"),
-        )
-        if match:
-            return match[1]
-    return collection["upstream_repository"]
+def pages_url(repository):
+    owner, name = repository.split("/")
+    return f"https://{owner.lower()}.github.io/{name}/"
 
 
-def view_model(catalog, vocabularies, repository, *, collection=None):
+def view_model(catalog, vocabularies, repository, *, citation=None):
     papers = catalog["papers"]
-    curation = catalog["curation"]
-    if collection is None:
-        collection = load_collection()
-    upstream = collection["upstream_repository"]
-    news = decode_yaml(read_bytes(ROOT / "data/news.yaml"))[1]["news"]
-    site_url = (
-        f"https://{repository.split('/')[0].lower()}.github.io/{repository.split('/')[1]}/"
-        if repository
-        else "./"
-    )
-    benchmarks = sum(len(p.get("benchmarks", [])) for p in papers)
-    datasets = sum(len(p.get("datasets", [])) for p in papers)
-    by_id = {p["id"]: p for p in papers}
+    if citation is None:
+        citation = load_citation()
+    upstream = upstream_repository(citation)
+    news = validate_news(decode_yaml(read_bytes(ROOT / "data/news.yaml"))[1], {p["id"] for p in papers})
+    benchmarks = sum(len(technical(p).get("benchmarks", [])) for p in papers)
+    datasets = sum(len(technical(p).get("datasets", [])) for p in papers)
     return dict(
         catalog=catalog,
         papers=papers,
         vocabularies=vocabularies,
-        curation=curation,
         news=news,
-        citation=collection["citation"],
-        navigation=NAVIGATION,
-        current_page="index",
-        SITE_URL=site_url,
+        citation=citation,
+        authors=" and ".join(f"{a['given-names']} {a['family-names']}" for a in citation["authors"]),
+        year=str(citation["date-released"])[:4],
+        SITE_URL=pages_url(repository) if repository else "./",
         GITHUB="https://github.com/" + repository if repository else "readme.html",
-        REPOSITORY=repository,
         UPSTREAM=upstream,
-        UPSTREAM_GITHUB="https://github.com/" + upstream,
-        IS_FORK=bool(repository and repository.casefold() != upstream.casefold()),
+        UPSTREAM_GITHUB=citation["repository-code"],
         PAPERS=len(papers),
         BENCHMARKS=benchmarks,
         DATASETS=datasets,
-        CODE=sum(any(r["kind"] == "code" for r in p.get("resources", [])) for p in papers),
         UPDATED=catalog["curated_at"],
         STATS=f"<b>{len(papers)} papers &amp; projects</b> · <b>{benchmarks} benchmark protocols</b> · <b>{datasets} datasets</b><br>Collection updated {catalog['curated_at']}",
-        recent=sorted(
-            (p for p in papers if p["published"]), key=lambda p: (p["published"], p["id"]), reverse=True
-        )[:20],
-        curation_tabs=document_curation(curation, by_id),
-        protocol_groups=protocol_groups(papers, curation),
-        object_anchor=object_anchor,
     )
 
 
-def render_documents(view):
-    return {
-        ROOT / "README.md": env.get_template("README.md.j2").render(**view),
-        ROOT / DOCUMENT_SOURCES["benchmarks"]: env.get_template("benchmarks.md.j2").render(**view),
-    }
+def render_readme(view):
+    """The tracked README always belongs to the upstream project, even on fork CI."""
+    view = {**view, "SITE_URL": pages_url(view["UPSTREAM"]), "GITHUB": view["UPSTREAM_GITHUB"]}
+    return env.get_template("README.md.j2").render(**view, curation_nodes=curation_nodes)
 
 
-def build_site(catalog, vocabularies, repository, out, *, collection=None, schema=None):
+def build_site(catalog, vocabularies, repository, out, *, citation=None):
     """Render a complete generation before replacing the dedicated output directory."""
-    machine = machine_files(catalog, vocabularies, schema=schema)
-    view = view_model(catalog, vocabularies, repository, collection=collection)
-    documents = render_documents(view)
+    machine = machine_files(catalog, vocabularies)
+    view = view_model(catalog, vocabularies, repository, citation=citation)
     out = Path(out).absolute()
     if out.is_symlink():
         raise ValueError(f"Output must be an ordinary directory: {out}")
@@ -275,7 +132,7 @@ def build_site(catalog, vocabularies, repository, out, *, collection=None, schem
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".cwm-build-") as temporary:
         temporary = Path(temporary)
         stage = temporary / "site"
-        write_site(view, documents, machine, repository, stage)
+        write_site(view, machine, repository, stage)
         previous = temporary / "previous"
         if out.exists():
             out.rename(previous)
@@ -287,43 +144,94 @@ def build_site(catalog, vocabularies, repository, out, *, collection=None, schem
             raise
 
 
-def write_site(view, documents, machine, repository, out):
-    shutil.copytree(ROOT / "site", out, ignore=shutil.ignore_patterns("*.cjs"))
-    catalog, vocabularies = view["catalog"], view["vocabularies"]
-    home = env.get_template("index.html.j2").render(**view)
+def news_links(entry, site_url):
+    """Markdown link badges for README news lines."""
+    rows = []
+    for row in entry.get("links", []):
+        if "paper" in row:
+            rows.append(f"[Paper]({site_url}?paper={row['paper']})")
+        else:
+            rows.append(
+                f"[{row.get('label') or NEWS_LINK_LABELS[row['kind']]}]({urljoin(site_url, row['url'])})"
+            )
+    return " · ".join(rows)
+
+
+def news_markdown(text, site_url):
+    """Resolve in-site paper links for Markdown outputs such as the README."""
+    return PAPER_LINK.sub(lambda m: f"]({site_url}?paper={m.group(1)})", text or "")
+
+
+env.filters["news_markdown"] = news_markdown
+env.filters["news_links"] = news_links
+
+
+def redirect_page(title, target, keep_query=False):
+    """A minimal page that forwards an old URL, preserving its anchor."""
+    url = json.dumps(target)
+    suffix = "location.search+location.hash" if keep_query else "location.hash"
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<meta http-equiv="refresh" content="0; url={html.escape(target, quote=True)}">'
+        f"<title>{html.escape(title)}</title>"
+        f"<script>location.replace({url}+{suffix})</script></head>"
+        f'<body><p><a href="{html.escape(target, quote=True)}">{html.escape(title)}</a></p></body></html>\n'
+    )
+
+
+def write_site(view, machine, repository, out):
+    def source_files(_directory, names):
+        return [
+            name
+            for name in names
+            if name.endswith((".js", ".css", ".cjs")) and not name.endswith((".bundle.js", ".bundle.css"))
+        ]
+
+    shutil.copytree(ROOT / "site", out, ignore=source_files)
+    catalog, vocabularies = dict(view["catalog"]), view["vocabularies"]
+    # Metrics history is large and only Trending needs it, so it ships separately.
+    history = catalog.pop("metrics_history", None)
+    home = env.get_template("index.html.j2").render(**view, has_history=bool(history))
     payload = {
         **catalog,
-        "vocabularies": vocabularies,
+        "vocabularies": {**vocabularies, "fields": machine["fields.json"]},
         "repository": repository,
         "upstream_repository": view["UPSTREAM"],
         "news": view["news"],
+        "taxonomy_html": rendered_content(catalog["curation"], catalog["papers"], ROOT / "site"),
     }
     machine["index.json"]["feeds"] = {"rss": "feed.xml", "json": "feed.json"}
+    machine["index.json"]["citation"] = "CITATION.cff"
     files = {
+        "CITATION.cff": (ROOT / "CITATION.cff").read_text(),
         **feeds(view),
         "index.html": home,
-        "papers.html": home,
         "catalog.js": "window.CWM_CATALOG = "
         + json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
         + ";\n",
         "papers.json": json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
+        **(
+            {
+                "metrics.js": "window.CWM_METRICS = "
+                + json.dumps(history, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+                + ";\n"
+            }
+            if history
+            else {}
+        ),
         "news.json": json.dumps({"news": view["news"]}, ensure_ascii=False, indent=2) + "\n",
+        "scope.md": (ROOT / "src/cwm/agents/scope.md").read_text(),
         "llms.txt": env.get_template("llms.txt.j2").render(**view),
         ".nojekyll": "",
         "LICENSE": (ROOT / "LICENSE").read_text(),
     }
-    titles = {
-        "taxonomy": "Taxonomy",
-        "data-guide": "Data guide",
-        "contributing": "Contributing",
-        "agent-review": "Agent review prompt",
-        "readme": "Repository guide",
-        "benchmarks": "Benchmark Atlas",
-    }
-    for filename, source in DOCUMENT_SOURCES.items():
-        path = ROOT / source
-        content = documents[path] if path in documents else path.read_text()
-        files[filename + ".html"] = document_page(titles[filename], content, filename, repository)
+    github = "https://github.com/" + (repository or view["UPSTREAM"]) + "/blob/main/"
+    files["taxonomy.html"] = redirect_page("Taxonomy", "index.html?mode=taxonomy")
+    files["data-guide.html"] = redirect_page("Research scope", github + "src/cwm/agents/scope.md")
+    files["readme.html"] = redirect_page("README", github + "README.md")
+    files["contributing.html"] = redirect_page("Contributing", github + "CONTRIBUTING.md")
+    files["agent-review.html"] = redirect_page("Review", github + "src/cwm/agents/review.md")
+    files["papers.html"] = redirect_page("Paper Index", "index.html", keep_query=True)
     for name, content in files.items():
         (out / name).write_text(content)
     (out / "papers").mkdir()

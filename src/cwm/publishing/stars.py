@@ -3,12 +3,10 @@
 import json
 import re
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import UTC, datetime
 from itertools import batched
-from pathlib import Path
 from urllib.parse import urlsplit
 
 import urllib3
@@ -75,7 +73,7 @@ def fetch_stars(papers, token):
     aliases = [f"r{i}" for i in range(len(repos))]
     fields = [
         f"{alias}:repository(owner:{json.dumps(owner)},name:{json.dumps(name)})"
-        "{nameWithOwner url stargazerCount isPrivate}"
+        "{databaseId nameWithOwner url stargazerCount isPrivate}"
         for alias, (owner, name) in zip(aliases, repos)
     ]
     try:
@@ -126,6 +124,8 @@ def fetch_stars(papers, token):
                 "checked_at": timestamp,
                 "source": GITHUB_API,
             }
+            if type(row.get("databaseId")) is int and row["databaseId"] > 0:
+                result[repo]["repository_id"] = row["databaseId"]
     print(
         f"GitHub stars: {sum(row is not None for row in result.values())}/{len(repos)} repositories resolved.",
         file=sys.stderr,
@@ -135,14 +135,6 @@ def fetch_stars(papers, token):
 
 def valid_count(value):
     return type(value) is int and value >= 0
-
-
-def valid_timestamp(value):
-    try:
-        timestamp = datetime.fromisoformat(value)
-        return timestamp.tzinfo is not None and timestamp <= datetime.now(UTC)
-    except (TypeError, ValueError):
-        return False
 
 
 def hf_ids(papers):
@@ -214,111 +206,3 @@ def fetch_upvotes(papers):
         file=sys.stderr,
     )
     return result
-
-
-def load_cache(path):
-    """Accept only dated, source-identified public snapshots from the supported format."""
-    if not path:
-        return {}, {}
-    try:
-        data = json.loads(Path(path).read_text())
-    except (OSError, ValueError):
-        return {}, {}
-    if not isinstance(data, dict):
-        return {}, {}
-    github, hf = {}, {}
-    raw = data.get("github", {})
-    if isinstance(raw, dict):
-        for key, row in raw.items():
-            if not isinstance(row, dict):
-                continue
-            url = row.get("url")
-            name = row.get("repository")
-            repo = repository_id(url) if isinstance(url, str) else None
-            if (
-                repo
-                and key == "/".join(repo)
-                and isinstance(name, str)
-                and name.casefold() == key
-                and url.casefold() == "https://github.com/" + key
-                and row.get("source") == GITHUB_API
-                and valid_count(row.get("stars"))
-                and valid_timestamp(row.get("checked_at"))
-            ):
-                github[repo] = {k: row[k] for k in ("repository", "url", "stars", "source", "checked_at")}
-    raw = data.get("hf", {})
-    if isinstance(raw, dict):
-        for aid, row in raw.items():
-            if (
-                isinstance(row, dict)
-                and re.fullmatch(r"\d{4}\.\d{4,5}", aid)
-                and row.get("arxiv") == aid
-                and row.get("source") == HF_API + aid
-                and row.get("url") == HF_PAPERS + aid
-                and valid_count(row.get("upvotes"))
-                and valid_timestamp(row.get("checked_at"))
-            ):
-                hf[aid] = {k: row[k] for k in ("arxiv", "url", "upvotes", "source", "checked_at")}
-    return github, hf
-
-
-def save_cache(path, github, hf):
-    if not path:
-        return
-    path = Path(path)
-    tmp = None
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        data = {"github": {"/".join(repo): row for repo, row in github.items()}, "hf": hf}
-        with tempfile.NamedTemporaryFile(
-            mode="w", prefix=path.name + ".", suffix=".tmp", dir=path.parent, delete=False
-        ) as file:
-            tmp = Path(file.name)
-            json.dump(data, file, ensure_ascii=False, sort_keys=True, indent=2)
-            file.write("\n")
-        tmp.replace(path)
-    except OSError as exc:
-        print(f"Community cache could not be saved ({type(exc).__name__}).", file=sys.stderr)
-    finally:
-        if tmp is not None:
-            try:
-                tmp.unlink(missing_ok=True)
-            except OSError:
-                pass
-
-
-def enrich_stars(catalog, token, cache_path=None, include_hf=False):
-    counts, upvotes = load_cache(cache_path)
-    for repo, row in fetch_stars(catalog["papers"], token).items():
-        if row is None:
-            counts.pop(repo, None)
-        else:
-            counts[repo] = row
-    if include_hf:
-        upvotes.update(fetch_upvotes(catalog["papers"]))
-    active = {repo for paper in catalog["papers"] for repo in repositories(paper)}
-    counts = {repo: row for repo, row in counts.items() if repo in active}
-    identifiers = set(hf_ids(catalog["papers"]))
-    upvotes = {aid: row for aid, row in upvotes.items() if aid in identifiers}
-    save_cache(cache_path, counts, upvotes)
-    papers = []
-    for paper in catalog["papers"]:
-        roles = repository_roles(paper)
-        matches = [{**counts[repo], "role": role} for repo, role in roles.items() if repo in counts]
-        result = dict(paper)
-        if "official" in roles.values():
-            result["github_star_basis"] = "official"
-        elif "unknown" in roles.values():
-            result["github_star_basis"] = "associated"
-        if matches:
-            result["github_stars"] = sorted(matches, key=lambda r: (-r["stars"], r["repository"]))
-        aid = preferred_identifier(paper, "arxiv")
-        if include_hf and aid in upvotes:
-            result["hf_upvotes"] = upvotes[aid]
-        papers.append(result)
-    signals = {
-        "github": {"eligible_repositories": len(active), "snapshots": len(counts)},
-    }
-    if include_hf:
-        signals["hf_upvotes"] = {"eligible_arxiv_ids": len(identifiers), "snapshots": len(upvotes)}
-    return {**catalog, "papers": papers, "community_signals": signals}

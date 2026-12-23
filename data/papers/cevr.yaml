@@ -12,20 +12,37 @@ publications:
 published: '2026-12-16'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Studies code as an executable visual representation (CEVR) via an Image-to-Code-to-Image loop in which
   coding agents author and iteratively refine Blender Python scene programs from photograph captions over
   up to six turns inside a photographic harness, without generative image models or external assets.
 
-scope: core
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [execution, visual]
+abstract: >-
+  Modern image generation relies on implicit visual representations by GANs, diffusion or autoregressive
+  models, which synthesize pixels without explicit objects, lights or camera, so their output cannot be
+  verified or corrected except by generating again. We explore an alternative paradigm: code as an executable
+  visual representation (CEVR) implemented through an Image-to-Code-to-Image framework, in which coding
+  agents generate images through structured scene construction, physical rendering, and iterative refinement.
+  Despite its interpretability, editability, and verifiability, code-based image generation exhibits a
+  substantial photorealism gap. We argue that much of this realism gap is a harness gap. To bridge it,
+  we introduce a photographic agentic harness integrating three essential components: a physical world,
+  a photographic camera, and a critical eye. The harness enables physically grounded scene construction,
+  photographic rendering, and feedback-driven code refinement, without generative models or external assets.
+  Across four frontier coding agents and 12,790 real photographs from ten ImageNet-1K scene categories,
+  CEVR reduces KD-DINOv2 by 41-61% and CMMD by 4-17% relative to a Canvas2D harness. Although a realism
+  gap remains, our findings highlight the potential of CEVR and establish agentic harness design as a
+  promising direction for photorealistic image generation. Code is available at https://github.com/Jiacheng8/CEVR.
+
+domains: [general]
+
+technical_details:
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [execution, visual]
   interaction: [editable, offline]
-  evaluation: [execution, visual]
-  domain: [general]
+  evaluation_targets: [execution, visual]
 
 resources:
   - id: code
@@ -45,19 +62,3 @@ verification:
     Abstract and selected passages in v1, §3 and Appendix B on the Blender photographic harness and iterative
     critique loop.
 added: '2026-12-18'
-
-abstract: >-
-  Modern image generation relies on implicit visual representations by GANs, diffusion or autoregressive
-  models, which synthesize pixels without explicit objects, lights or camera, so their output cannot be
-  verified or corrected except by generating again. We explore an alternative paradigm: code as an executable
-  visual representation (CEVR) implemented through an Image-to-Code-to-Image framework, in which coding
-  agents generate images through structured scene construction, physical rendering, and iterative refinement.
-  Despite its interpretability, editability, and verifiability, code-based image generation exhibits a
-  substantial photorealism gap. We argue that much of this realism gap is a harness gap. To bridge it,
-  we introduce a photographic agentic harness integrating three essential components: a physical world,
-  a photographic camera, and a critical eye. The harness enables physically grounded scene construction,
-  photographic rendering, and feedback-driven code refinement, without generative models or external assets.
-  Across four frontier coding agents and 12,790 real photographs from ten ImageNet-1K scene categories,
-  CEVR reduces KD-DINOv2 by 41-61% and CMMD by 4-17% relative to a Canvas2D harness. Although a realism
-  gap remains, our findings highlight the potential of CEVR and establish agentic harness design as a
-  promising direction for photorealistic image generation. Code is available at https://github.com/Jiacheng8/CEVR.

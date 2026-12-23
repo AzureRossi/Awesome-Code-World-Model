@@ -12,71 +12,10 @@ publications:
 published: '2026-09-22'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A single indoor image is reconstructed as an editable compositional scene using hierarchical VLM placement
   and geometric refinement. Code assembles and renders scene hypotheses; the reconstruction loop does
   not learn a world transition model.
-
-scope: core
-dimensions:
-  code_role: [scene, hypothesis]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [visual]
-  interaction: [editable]
-  evaluation: [visual]
-  domain: [general]
-
-datasets:
-  - id: dataset-harmony300
-    name: HARMONY300
-    origin: new
-    access: public
-    scale_note: null
-    resource: data
-
-benchmarks:
-  - id: benchmark-harmony300
-    name: HARMONY300
-    input: >-
-      Single indoor reference images across 300 scenes and three complexity tiers.
-    artifact: >-
-      Compositional 3D scene meshes, recovered camera and rendered reference view.
-    checks: >-
-      N-CLIP, photometric loss and LPIPS on 300 scenes; Chamfer distance and F-scores on 100 synthetic
-      scenes with ground-truth geometry.
-    caveat: >-
-      Public-release protocol: geometry ground truth covers only the synthetic tier. Image similarity
-      does not establish physical dynamics. Dataset uses CC-BY-NC-4.0 and retains source-specific terms.
-    source: https://github.com/ShufanSun/harmony-release#evaluation
-
-resources:
-  - id: project
-    kind: project
-    url: https://cwchenwang.github.io/harmony/
-    provenance: https://arxiv.org/abs/2609.26793
-  - id: code
-    kind: code
-    url: https://github.com/ShufanSun/harmony-release
-    provenance: https://cwchenwang.github.io/harmony/
-  - id: data
-    kind: data
-    url: https://huggingface.co/datasets/ShufanSun/harmony
-    provenance: https://cwchenwang.github.io/harmony/
-resources_checked: '2026-10-23'
-resources_note: >-
-  Public-resource convention: official code, data, weights or project. Code license: MIT (https://github.com/ShufanSun/harmony-release/blob/main/LICENSE).
-  HARMONY300: CC-BY-NC-4.0; upstream models and source images retain separate terms. Availability was
-  inspected, not independently reproduced.
-
-performance_note: >-
-  No end-to-end real-time interaction claim is established by this review.
-
-verification:
-  basis: official_project
-  checked: '2026-10-23'
-  source: https://cwchenwang.github.io/harmony/
-added: '2026-10-23'
 
 abstract: >-
   Compositional 3D scene reconstruction has recently been explored from two directions: agentic reasoning
@@ -98,3 +37,78 @@ abstract: >-
   real-world images demonstrate that HARMONY outperforms the evaluated reconstruction baselines, while
   qualitative comparisons with GPT-6 Astra suggest more faithful object arrangements and better preservation
   of scene details.
+
+domains: [general]
+
+technical_details:
+  datasets:
+    - id: dataset-harmony300
+      name: HARMONY300
+      origin: new
+      access: public
+      scale_note: null
+      resource: data
+
+      taxonomy:
+        - node: understanding-scene-observation-data
+          reason: >-
+            Reference indoor images and available synthetic ground truth assess compositional reconstruction.
+          order: 0
+
+  benchmarks:
+    - id: benchmark-harmony300
+      name: HARMONY300
+      input: >-
+        Single indoor reference images across 300 scenes and three complexity tiers.
+      artifact: >-
+        Compositional 3D scene meshes, recovered camera and rendered reference view.
+      checks: >-
+        N-CLIP, photometric loss and LPIPS on 300 scenes; Chamfer distance and F-scores on 100 synthetic
+        scenes with ground-truth geometry.
+      caveat: >-
+        Public-release protocol: geometry ground truth covers only the synthetic tier. Image similarity
+        does not establish physical dynamics. Dataset uses CC-BY-NC-4.0 and retains source-specific terms.
+      source: https://github.com/ShufanSun/harmony-release#evaluation
+
+      taxonomy:
+        - node: benchmark-inverse-graphics
+          reason: >-
+            Single-image inputs yield compositional scenes, tested on appearance and available geometry
+            ground truth.
+          order: 2
+
+  performance_note: >-
+    No end-to-end real-time interaction claim is established by this review.
+
+  code_roles: [scene, hypothesis]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [visual]
+  interaction: [editable]
+  evaluation_targets: [visual]
+
+resources:
+  - id: project
+    kind: project
+    url: https://cwchenwang.github.io/harmony/
+    provenance: https://arxiv.org/abs/2609.26793
+  - id: code
+    kind: code
+    url: https://github.com/ShufanSun/harmony-release
+    provenance: https://cwchenwang.github.io/harmony/
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/ShufanSun/harmony
+    provenance: https://cwchenwang.github.io/harmony/
+resources_checked: '2026-10-23'
+resources_note: >-
+  Public-resource convention: official code, data, weights or project. Code license: MIT (https://github.com/ShufanSun/harmony-release/blob/main/LICENSE).
+  HARMONY300: CC-BY-NC-4.0; upstream models and source images retain separate terms. Availability was
+  inspected, not independently reproduced.
+
+verification:
+  basis: official_project
+  checked: '2026-10-23'
+  source: https://cwchenwang.github.io/harmony/
+added: '2026-10-23'

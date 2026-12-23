@@ -23,40 +23,9 @@ publications:
 published: '2026-10-19'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Cross-engine game creation is judged by actual input-driven play, completion and persistence, distinguishing
   successful builds from playable systems.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [environment, verifier]
-  representation: [state_program]
-  dynamics: [hybrid]
-  feedback: [execution, task]
-  interaction: [closed_loop]
-  evaluation: [execution, functional]
-  domain: [games]
-
-benchmarks:
-  - id: benchmark-cegame-bench
-    name: CEGame-Bench
-    input: Design document + empty project across five production engines
-    artifact: Complete executable game
-    checks: >-
-      Real-input play, gameplay completion, integration and saved-world behavior
-    caveat: >-
-      A successful build or high integration score is insufficient for completion.
-    source: https://arxiv.org/abs/2610.26098
-
-resources_checked: '2026-10-21'
-
-verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.26098
-added: '2026-10-21'
 
 abstract: >-
   A game ships when a player can launch it, finish it, and return to a saved world, none of which a successful
@@ -71,3 +40,74 @@ abstract: >-
   (Kendall's tau 0.14-0.62), and the same game usually scores higher on Unity and Unreal Engine, which
   check more before play. We release Game Completion Boost, an agent skill for requirement-driven playtesting
   and repair that raises the execution-based score of three models by 14.1-24.3 points.
+
+track:
+  primary: benchmark
+tasks: [world_construction, executable_verification]
+domains: [games]
+taxonomy:
+  - node: game-authoring-playability
+    reason: >-
+      Real-input play across five production engines separates successful builds from shippable games
+    order: 0
+
+technical_details:
+  benchmarks:
+    - id: benchmark-cegame-bench
+      name: CEGame-Bench
+      input: Design document + empty project across five production engines
+      artifact: Complete executable game
+      checks: >-
+        Real-input play, gameplay completion, integration and saved-world behavior
+      caveat: >-
+        A successful build or high integration score is insufficient for completion.
+      source: https://arxiv.org/abs/2610.26098
+
+      taxonomy:
+        - node: benchmark-game-interaction
+          reason: >-
+            The protocol supplies an empty project and design document and scores real-input play and
+            persistence.
+          order: 0
+
+  evaluations:
+    - suite: CEGame-Bench
+      role: used
+      protocol:
+        paper: cegame-bench
+        benchmark: benchmark-cegame-bench
+      evidence:
+        source: https://arxiv.org/abs/2610.26098
+        location: Original abstract
+        checked: '2026-10-21'
+
+  code_roles: [environment, verifier]
+  world_representation:
+    representations: [state_program]
+    dynamics: [hybrid]
+  refinement_signals: [execution, task]
+  interaction: [closed_loop]
+  evaluation_targets: [execution, functional]
+
+resources_checked: '2026-10-21'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.26098
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.26098
+      location: Original abstract
+      checked: '2026-10-21'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.26098
+      location: Original abstract
+      checked: '2026-10-21'
+added: '2026-10-21'

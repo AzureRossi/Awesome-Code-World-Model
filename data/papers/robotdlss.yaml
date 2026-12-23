@@ -21,37 +21,84 @@ publications:
 published: '2026-12-08'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A reference-conditioned one-step diffusion renderer converts simulator images into aligned realistic
   frames for robotics. The underlying simulator supplies the geometry and action state; the learned component
   closes the appearance gap for training and evaluation.
 
-scope: core
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video]
-  dynamics: [none]
-  feedback: [training]
+abstract: >-
+  Simulation is fundamental to scaling robot learning, yet images rendered in simulation differ significantly
+  from real images. This visual sim-to-real gap limits the use of simulated data. No standardized sim-to-real
+  rendering technique yet exists for robotics. Existing methods generalize poorly beyond specific scenarios,
+  have weak geometric consistency, and lack flexibility across robotics applications. We present RobotDLSS,
+  a one-step diffusion renderer inspired by DLSS for video games. Given simulated images and a few reference
+  real images of target scenes and objects, RobotDLSS synthesizes photorealistic, pixel-aligned video
+  frames grounded in the references. RobotDLSS outperforms existing image-editing, video-generation, and
+  neural-rendering methods on image quality for static and moving cameras over diverse robots, while running
+  at 14.5 FPS on a single H100. We demonstrate two robotics applications: (i) RobotDLSS generates realistic
+  training data. We train diffusion policy, $π_{0.5}$ and MolmoBot entirely on simulated data. They generalize
+  to real-robot manipulation tasks and improve significantly over ray-tracing with texture-swap augmentation.
+  (ii) RobotDLSS enables accurate evaluation of real robot policies in simulation, outperforming hand-tuned
+  visual matching in SIMPLER. Code and models: https://allenai.github.io/RobotDLSS
+
+track:
+  primary: method
+tasks: [controlled_rendering, experience_generation]
+domains: [video, embodied]
+
+technical_details:
+  models:
+    - id: robotdlss
+      roles: [renderer]
+      name: RobotDLSS
+      paradigm: [diffusion]
+      evidence:
+        source: https://arxiv.org/abs/2612.14021
+        location: Original abstract
+        checked: '2026-12-19'
+
+  acceleration:
+    - supported: true
+      techniques: [one-step diffusion]
+      note: >-
+        Single-step reference-conditioned inference; no causal world-streaming claim derived from frame
+        throughput.
+
+  video_generation:
+    evidence:
+      source: https://arxiv.org/abs/2612.14021
+      location: Original abstract
+      checked: '2026-12-19'
+
+    models: [robotdlss]
+  datasets:
+    - id: dataset-robotdlss-molmospaces
+      name: RobotDLSS-MolmoSpaces
+      origin: new
+      access: public
+      scale_note: null
+      resource: data
+
+
+  evaluations:
+    - suite: SIMPLER
+      role: used
+      task: Evaluation of real robot policies in simulation
+      evidence:
+        source: https://arxiv.org/abs/2612.14021
+        location: Original abstract
+        checked: '2026-12-19'
+
+  performance_note: >-
+    The abstract reports 14.5 FPS on one H100 for the renderer, not robot control latency.
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [none]
+  refinement_signals: [training]
   interaction: [offline]
-  evaluation: [visual, functional, latency]
-  domain: [video, embodied]
-
-model_overview:
-  inference_acceleration:
-    supported: true
-    techniques: [one-step diffusion]
-    note: >-
-      Single-step reference-conditioned inference; no causal world-streaming claim derived from frame
-      throughput.
-
-datasets:
-  - id: dataset-robotdlss-molmospaces
-    name: RobotDLSS-MolmoSpaces
-    origin: new
-    access: public
-    scale_note: null
-    resource: data
-
+  evaluation_targets: [visual, functional, latency]
 
 resources:
   - id: project
@@ -76,26 +123,37 @@ resources_note: >-
   and rerendering; public Hugging Face listings contain model.safetensors and dataset archives. No independent
   inference or training reproduction.
 
-performance_note: >-
-  The abstract reports 14.5 FPS on one H100 for the renderer, not robot control latency.
-
 verification:
   basis: primary_abstract
   checked: '2026-12-19'
   source: https://arxiv.org/abs/2612.14021
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.14021
+      location: Original abstract
+      checked: '2026-12-19'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.14021
+      location: Original abstract
+      checked: '2026-12-19'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.14021
+      location: Original abstract
+      checked: '2026-12-19'
+  models:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.14021
+      location: Original abstract
+      checked: '2026-12-19'
 added: '2026-12-19'
-
-abstract: >-
-  Simulation is fundamental to scaling robot learning, yet images rendered in simulation differ significantly
-  from real images. This visual sim-to-real gap limits the use of simulated data. No standardized sim-to-real
-  rendering technique yet exists for robotics. Existing methods generalize poorly beyond specific scenarios,
-  have weak geometric consistency, and lack flexibility across robotics applications. We present RobotDLSS,
-  a one-step diffusion renderer inspired by DLSS for video games. Given simulated images and a few reference
-  real images of target scenes and objects, RobotDLSS synthesizes photorealistic, pixel-aligned video
-  frames grounded in the references. RobotDLSS outperforms existing image-editing, video-generation, and
-  neural-rendering methods on image quality for static and moving cameras over diverse robots, while running
-  at 14.5 FPS on a single H100. We demonstrate two robotics applications: (i) RobotDLSS generates realistic
-  training data. We train diffusion policy, $π_{0.5}$ and MolmoBot entirely on simulated data. They generalize
-  to real-robot manipulation tasks and improve significantly over ray-tracing with texture-swap augmentation.
-  (ii) RobotDLSS enables accurate evaluation of real robot policies in simulation, outperforming hand-tuned
-  visual matching in SIMPLER. Code and models: https://allenai.github.io/RobotDLSS

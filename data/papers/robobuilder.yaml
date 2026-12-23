@@ -12,33 +12,49 @@ publications:
 published: '2026-11-18'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks coding-agent robot co-design through simulated and physical trials, using real-world failure
   videos to revise designs and, when needed, their simulators.
 
-scope: core
+abstract: >-
+  Can AI agents design robots that work in the real world? We introduce RoboBuilder, a benchmark in which
+  coding agents co-design a robot's hardware and program from standard parts, motors and a custom 3D-printed
+  part, and every design that passes in simulation is built and tested on a physical course. Simulation
+  alone is not enough: under public part data, none of 15 initial passing designs crossed the real course,
+  so an agent learns the simulator from measurements it requests and videos of real runs. Across four
+  frontier coding agents, ten obstacles at three difficulty levels, 16,427 simulations of 12,774 distinct
+  robots and 135 physical robots built in an estimated 240 hours, agents solve nearly all easy obstacles
+  and invent mechanisms our search baselines do not reach, but falter at harder levels, when one robot
+  must cross every obstacle, and in the real world, where 66% of simulated passes hold across all levels.
+  Closing the loop helps: shown a video of its real failure, an agent redesigns the robot, sometimes correcting
+  its simulator, and removes 72% of level-1 and level-2 failures. RoboBuilder measures progress toward
+  agents that engineer real machines. Project Page: https://ghadinehme.com/robobuilder.github.io/
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene, solver, environment]
-  representation: [scene_program, physics_program]
-  dynamics: [physics]
-  feedback: [physical, task, visual]
-  interaction: [closed_loop, editable]
-  evaluation: [physical, functional]
-  domain: [embodied, physical]
 
-benchmarks:
-  - id: benchmark-robobuilder
-    name: RoboBuilder
-    input: >-
-      Robot co-design tasks with standard parts, motors and a custom printed part
-    artifact: Robot hardware designs, programs and simulated/physical trials
-    checks: >-
-      Simulation-passing designs are built and evaluated on a physical course
-    caveat: >-
-      Results are limited to the tested courses and hardware; simulation success alone is insufficient.
-    source: https://arxiv.org/abs/2611.23855
+domains: [embodied, physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-robobuilder
+      name: RoboBuilder
+      input: >-
+        Robot co-design tasks with standard parts, motors and a custom printed part
+      artifact: Robot hardware designs, programs and simulated/physical trials
+      checks: >-
+        Simulation-passing designs are built and evaluated on a physical course
+      caveat: >-
+        Results are limited to the tested courses and hardware; simulation success alone is insufficient.
+      source: https://arxiv.org/abs/2611.23855
+
+  code_roles: [scene, solver, environment]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [physics]
+  refinement_signals: [physical, task, visual]
+  interaction: [closed_loop, editable]
+  evaluation_targets: [physical, functional]
 
 resources:
   - id: project
@@ -59,17 +75,3 @@ verification:
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.23855
 added: '2026-11-24'
-
-abstract: >-
-  Can AI agents design robots that work in the real world? We introduce RoboBuilder, a benchmark in which
-  coding agents co-design a robot's hardware and program from standard parts, motors and a custom 3D-printed
-  part, and every design that passes in simulation is built and tested on a physical course. Simulation
-  alone is not enough: under public part data, none of 15 initial passing designs crossed the real course,
-  so an agent learns the simulator from measurements it requests and videos of real runs. Across four
-  frontier coding agents, ten obstacles at three difficulty levels, 16,427 simulations of 12,774 distinct
-  robots and 135 physical robots built in an estimated 240 hours, agents solve nearly all easy obstacles
-  and invent mechanisms our search baselines do not reach, but falter at harder levels, when one robot
-  must cross every obstacle, and in the real world, where 66% of simulated passes hold across all levels.
-  Closing the loop helps: shown a video of its real failure, an agent redesigns the robot, sometimes correcting
-  its simulator, and removes 72% of level-1 and level-2 failures. RoboBuilder measures progress toward
-  agents that engineer real machines. Project Page: https://ghadinehme.com/robobuilder.github.io/

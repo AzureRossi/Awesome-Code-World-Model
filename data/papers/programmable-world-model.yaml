@@ -22,46 +22,9 @@ publications:
 published: '2026-09-09'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   An explicit global state includes off-screen entities and non-visual attributes. State-augmented 3D
   boxes bridge programmable rules and visual observations.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program]
-  dynamics: [script]
-  feedback: [training]
-  interaction: [closed_loop, editable]
-  evaluation: [visual, functional]
-  domain: [games, general]
-
-benchmarks:
-  - id: benchmark-combatstatebench
-    name: CombatStateBench
-    input: Programmable combat worlds
-    artifact: State-driven interactive visual world
-    checks: Entity count and state accuracy
-    caveat: >-
-      Count/state fidelity does not exhaust general world intelligence or physical correctness.
-    source: https://arxiv.org/abs/2609.10540
-
-resources:
-  - id: project
-    kind: project
-    url: https://alaya-lab.github.io/pwm
-    provenance: https://arxiv.org/abs/2609.10540
-  - id: code
-    kind: code
-    url: https://github.com/AlayaLab/pwm
-    provenance: https://arxiv.org/abs/2609.10540
-resources_checked: '2026-10-21'
-
-verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2609.10540
-added: '2026-10-21'
 
 abstract: >-
   Recent video world models generate increasingly realistic and interactive visual experiences, yet lack
@@ -81,3 +44,83 @@ abstract: >-
   existing interactive video world models while supporting coherent long-horizon generation. These results
   demonstrate the effectiveness of separating explicit state evolution from generative rendering for building
   persistent, programmable worlds.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [world_construction, state_execution, controlled_rendering]
+domains: [games, general]
+taxonomy:
+  - node: persistent-state-rules
+    reason: >-
+      Explicit global state, including off-screen entities and non-visual attributes, decoupled from observation
+      generation
+    order: 1
+
+technical_details:
+  benchmarks:
+    - id: benchmark-combatstatebench
+      name: CombatStateBench
+      input: Programmable combat worlds
+      artifact: State-driven interactive visual world
+      checks: Entity count and state accuracy
+      caveat: >-
+        Count/state fidelity does not exhaust general world intelligence or physical correctness.
+      source: https://arxiv.org/abs/2609.10540
+
+      taxonomy:
+        - node: benchmark-game-interaction
+          reason: >-
+            The protocol evaluates entity count and state fidelity in a generated interactive visual world.
+          order: 1
+
+  evaluations:
+    - suite: CombatStateBench
+      role: used
+      protocol:
+        paper: programmable-world-model
+        benchmark: benchmark-combatstatebench
+      evidence:
+        source: https://arxiv.org/abs/2609.10540
+        location: Original abstract
+        checked: '2026-10-21'
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [training]
+  interaction: [closed_loop, editable]
+  evaluation_targets: [visual, functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/pwm
+    provenance: https://arxiv.org/abs/2609.10540
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/pwm
+    provenance: https://arxiv.org/abs/2609.10540
+resources_checked: '2026-10-21'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2609.10540
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.10540
+      location: Original abstract
+      checked: '2026-10-21'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.10540
+      location: Original abstract
+      checked: '2026-10-21'
+added: '2026-10-21'

@@ -8,7 +8,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   generate:
-    if: vars.CWM_APP_ID != '' && github.event.label.name == 'to-pr' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event.label.name == 'to-pr' && contains(github.event.issue.labels.*.name, 'paper')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -55,7 +57,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
+      pull-requests: write
+      actions: write
       issues: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -76,16 +80,15 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           cwm internal issue-preflight --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        id: app
-        if: steps.preflight.outputs.create == 'true'
-        with:
-          app-id: ${{ vars.CWM_APP_ID }}
-          private-key: ${{ secrets.CWM_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Validate and submit the proposed record
+      - id: submit
+        name: Validate and submit the proposed record
         if: steps.preflight.outputs.create == 'true'
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
         run: cwm internal issue --validate-artifact "$RUNNER_TEMP/cwm-issue-draft" --submit "$GITHUB_REPOSITORY"
+      - name: Request independent review for a ready proposal
+        if: steps.submit.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.submit.outputs.pr }}
+        run: gh workflow run paper-review.yml --ref main -f pr="$PR_NUMBER"

@@ -4,6 +4,7 @@ import re
 import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
+from contextlib import closing
 from datetime import date
 
 import urllib3
@@ -64,17 +65,28 @@ def parse_atom(data):
 
 def fetch(url):
     """Read the fixed arXiv feed. Untrusted research URLs use SourceReader."""
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or parsed.netloc != "oaipmh.arxiv.org" or parsed.path != "/oai":
+        raise ValueError("Expected the fixed arXiv OAI feed")
     try:
-        response = urllib3.request(
-            "GET",
-            url,
-            timeout=40,
-            retries=urllib3.Retry(
-                total=2, backoff_factor=3, retry_after_max=300, status_forcelist={429, 500, 502, 503, 504}
-            ),
-        )
+        with closing(
+            urllib3.request(
+                "GET",
+                url,
+                timeout=40,
+                redirect=False,
+                preload_content=False,
+                retries=urllib3.Retry(
+                    total=2, backoff_factor=3, retry_after_max=300, status_forcelist={429, 500, 502, 503, 504}
+                ),
+            )
+        ) as response:
+            if response.status != 200:
+                raise OSError(f"arXiv returned HTTP {response.status}")
+            limit = 32 * 1024 * 1024
+            data = response.read(limit + 1)
+            if len(data) > limit:
+                raise OSError("arXiv OAI response exceeds the size limit")
+            return data
     except urllib3.exceptions.HTTPError as exc:
         raise OSError("arXiv unavailable") from exc
-    if response.status != 200:
-        raise OSError(f"arXiv returned HTTP {response.status}")
-    return response.data

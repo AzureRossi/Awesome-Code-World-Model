@@ -23,20 +23,35 @@ publications:
 published: '2026-11-28'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A vision-language agent writes Blender programs, calls specialist tools and revises explicit assets
   from renders, with task-specific harnesses for mesh editing, surface emission, rig-based animation and
   3D/4D scene generation; no task-specific agent training.
 
-scope: core
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [script]
-  feedback: [execution, visual]
+abstract: >-
+  Creating usable 3D and 4D content requires more than generating geometry: assets must be edited without
+  damaging existing content, articulated motion must respect a rig, and objects must retain their identities
+  when assembled into scenes. These operations are typically addressed by separate models and workflows.
+  We present a unified agentic framework that organizes them around executable Blender programs and visual
+  feedback. A vision-language agent authors code, invokes specialist tools, inspects rendered outcomes,
+  and revises explicit assets within a shared execution environment, without task-specific agent training.
+  Task-specific execution harnesses make this loop concrete: asset editing couples local operations on
+  the original mesh with an issue ledger, candidate-bound evidence, and source-preservation checks; animation
+  operates on native rigs; and scene creation separates layout reasoning from detailed asset generation.
+  The same architecture supports five tasks spanning 3D asset editing, surface emission, rig-based animation,
+  and 3D/4D scene generation. Across five tasks, our framework achieves the best reported results on key
+  metrics for editing, emission generation, animation, and scene reconstruction.
+
+domains: [general]
+
+technical_details:
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script]
+  refinement_signals: [execution, visual]
   interaction: [editable]
-  evaluation: [visual]
-  domain: [general]
+  evaluation_targets: [visual]
 
 resources:
   - id: project
@@ -53,17 +68,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.38609
 added: '2026-12-08'
-
-abstract: >-
-  Creating usable 3D and 4D content requires more than generating geometry: assets must be edited without
-  damaging existing content, articulated motion must respect a rig, and objects must retain their identities
-  when assembled into scenes. These operations are typically addressed by separate models and workflows.
-  We present a unified agentic framework that organizes them around executable Blender programs and visual
-  feedback. A vision-language agent authors code, invokes specialist tools, inspects rendered outcomes,
-  and revises explicit assets within a shared execution environment, without task-specific agent training.
-  Task-specific execution harnesses make this loop concrete: asset editing couples local operations on
-  the original mesh with an issue ledger, candidate-bound evidence, and source-preservation checks; animation
-  operates on native rigs; and scene creation separates layout reasoning from detailed asset generation.
-  The same architecture supports five tasks spanning 3D asset editing, surface emission, rig-based animation,
-  and 3D/4D scene generation. Across five tasks, our framework achieves the best reported results on key
-  metrics for editing, emission generation, animation, and scene reconstruction.

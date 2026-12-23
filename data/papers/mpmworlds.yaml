@@ -12,10 +12,20 @@ publications:
 published: '2026-06-01'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   The code-versus-diffusion comparison separates inferring material parameters from extrapolating stable
   dynamics in 2D MPM simulations.
 
+abstract: >-
+  To study the ability to infer physical dynamics from videos and extrapolate them forward in time, we
+  assemble a dataset of 2D Material Point Method (MPM) physical simulations covering rich physical phenomena
+  such as deformable objects, fluids, kinetic objects, and emitters. We study code generation and video
+  diffusion approaches on this dataset, identifying their strengths and weaknesses by varying the amount
+  of physically relevant side information. The code generation model, beyond giving a working demonstration
+  of automatic synthesis of MPM simulations, reveals that such an approach struggles with inferring physical
+  parameters from visual input, but relative to video diffusion, produces physically and temporally stable
+  extrapolations forward in time, while the video diffusion model more strongly identifies geometric properties
+  from visual input but produces physically implausible extrapolations.
 contributions:
   - >-
     Assemble a dataset of 2D material point method simulations covering deformable objects, fluids, kinetic
@@ -24,36 +34,53 @@ contributions:
     Compare code generation and video diffusion for inferring and extrapolating dynamics under varying
     amounts of physical side information.
 
-scope: foundation
 track:
   primary: dataset
   secondary: [benchmark]
-dimensions:
-  code_role: [hypothesis, solver]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [trajectory]
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: Code vs. video diffusion for inverse physics and stable extrapolation
+    order: 0
+
+technical_details:
+  datasets:
+    - id: dataset-mpmworlds
+      name: MPMWorlds
+      origin: new
+      access: unknown
+      scale_note: null
+      resource: null
+
+      taxonomy:
+        - node: understanding-physical-observation-data
+          reason: >-
+            The documented corpus supports inverse parameter and geometry inference in the 2D MPM setting.
+          order: 1
+
+  benchmarks:
+    - id: benchmark-mpmworlds
+      name: MPMWorlds
+      input: 2D MPM simulation videos with varying physical side information
+      artifact: Inferred simulation code or video-model continuation
+      checks: Parameter/geometry inference and future physical extrapolation
+      caveat: >-
+        Inference and extrapolation are distinct; the comparisons concern the stated 2D MPM setting.
+      source: https://arxiv.org/abs/2606.01538
+
+      taxonomy:
+        - node: benchmark-physical-identification
+          reason: >-
+            The protocol separates parameter and geometry inference from future physical extrapolation.
+          order: 1
+
+  code_roles: [hypothesis, solver]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [trajectory]
   interaction: [offline]
-  evaluation: [physical, visual, reasoning]
-  domain: [physical]
-
-datasets:
-  - id: dataset-mpmworlds
-    name: MPMWorlds
-    origin: new
-    access: unknown
-    scale_note: null
-    resource: null
-
-benchmarks:
-  - id: benchmark-mpmworlds
-    name: MPMWorlds
-    input: 2D MPM simulation videos with varying physical side information
-    artifact: Inferred simulation code or video-model continuation
-    checks: Parameter/geometry inference and future physical extrapolation
-    caveat: >-
-      Inference and extrapolation are distinct; the comparisons concern the stated 2D MPM setting.
-    source: https://arxiv.org/abs/2606.01538
+  evaluation_targets: [physical, visual, reasoning]
 
 resources:
   - id: project
@@ -67,14 +94,3 @@ verification:
   checked: '2026-10-21'
   source: https://arxiv.org/abs/2606.01538
 added: '2026-10-21'
-
-abstract: >-
-  To study the ability to infer physical dynamics from videos and extrapolate them forward in time, we
-  assemble a dataset of 2D Material Point Method (MPM) physical simulations covering rich physical phenomena
-  such as deformable objects, fluids, kinetic objects, and emitters. We study code generation and video
-  diffusion approaches on this dataset, identifying their strengths and weaknesses by varying the amount
-  of physically relevant side information. The code generation model, beyond giving a working demonstration
-  of automatic synthesis of MPM simulations, reveals that such an approach struggles with inferring physical
-  parameters from visual input, but relative to video diffusion, produces physically and temporally stable
-  extrapolations forward in time, while the video diffusion model more strongly identifies geometric properties
-  from visual input but produces physically implausible extrapolations.

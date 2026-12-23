@@ -13,30 +13,33 @@ from cwm import ROOT
 from cwm.catalog.core import validate_catalog
 from cwm.intake import proposals
 from cwm.intake.issue_to_pr import parse_issue, review_notes
-from cwm.intake.proposals import INTAKE_FIELDS
-from cwm.review.review_papers import changes, checklist, revision_context
+from cwm.review.review_papers import changed_paths, changes, checklist, revision_context
+from cwm.schema import PaperFacts, PaperPatch
 
 
 def test_issue_entry_points_and_unverified_context():
-    for template in ("quick.yml",):
-        fields = YAML(typ="safe", pure=True).load((ROOT / ".github/ISSUE_TEMPLATE" / template).read_text())[
-            "body"
-        ]
-        assert [f["id"] for f in fields if f.get("validations", {}).get("required")] == ["source"]
-        labels = [f["attributes"]["label"] for f in fields]
-        assert labels[0] == "Primary source URL / arXiv ID"
-        assert (len(labels) == 1) == (template == "quick.yml")
-        issue = {"number": 42, "body": "\r\n".join(f"### {label}\r\n\r\n{label} value" for label in labels)}
-        form = parse_issue(issue["body"])
-        assert form == {label: label + " value" for label in labels}
-        notes = review_notes(issue, [], [], draft=True)
-        assert "Independent review" in notes
+    directory = ROOT / ".github/ISSUE_TEMPLATE"
+    yaml = YAML(typ="safe", pure=True)
+    assert yaml.load(directory / "config.yml")["blank_issues_enabled"] is True
+    for name, label in (("quick", "paper"), ("bug", "bug"), ("feature", "enhancement")):
+        template = yaml.load(directory / f"{name}.yml")
+        assert template["labels"] == [label]
+        assert sum(field.get("validations", {}).get("required", False) for field in template["body"]) == 1
+
+    fields = yaml.load(directory / "quick.yml")["body"]
+    assert [field["id"] for field in fields] == ["source"]
+    label = fields[0]["attributes"]["label"]
+    assert label == "Primary source URL / arXiv ID"
+    issue = {"number": 42, "body": f"### {label}\r\n\r\n{label} value"}
+    assert parse_issue(issue["body"]) == {label: label + " value"}
+    assert "Independent review" in review_notes(issue, [], [], draft=True)
 
 
 def test_attribution_is_separate_from_paper_facts(catalog_data):
     catalog, vocabularies = catalog_data
     paper = copy.deepcopy(catalog["papers"][0])
-    assert "author_statements" in INTAKE_FIELDS
+    assert "author_statements" not in PaperFacts.model_fields
+    assert "author_statements" not in PaperPatch.model_fields
     paper["author_statements"] = [
         {
             "kind": "author_statement",
@@ -86,11 +89,10 @@ def test_review_diff_includes_untracked_and_omits_untrusted_text(tmp_path, monke
     )
     base = git("rev-parse", "HEAD")
     previous.write_text("verification: {basis: primary_abstract}\ndatasets: []\n")
-    (papers / "new.yaml").write_text(
-        'verification: {basis: primary_metadata}\nsummary: "untrusted content"\n'
-    )
+    (papers / "new.yaml").write_text('verification: {basis: primary_metadata}\ntldr: "untrusted content"\n')
     (tmp_path / "untrusted note.txt").write_text("additional change")
-    result = "\n".join(checklist(changes(base), revision_context(base, base)))
+    paths = changed_paths(base)
+    result = "\n".join(checklist(changes(base, paths), revision_context(base, paths, base)))
     assert "New proposal." in result and "Correction." in result and "subset access" in result
     assert "untrusted content" not in result
     assert f"Base revision: `{base}`" in result and f"Proposed PR head: `{base}`" in result
@@ -108,18 +110,17 @@ def test_curation_review_reports_member_and_reason_changes(tmp_path, monkeypatch
         return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
 
     git("init", "-q")
-    path = tmp_path / "data/taxonomy/datasets.yaml"
+    path = tmp_path / "data/papers/work.yaml"
     path.parent.mkdir(parents=True)
-    node = {
-        "id": "paired-data",
-        "title": "Paired data",
-        "question": "What is paired?",
-        "boundary": "Training examples",
-        "direction": "generation",
-        "members": [{"paper": "work", "dataset": "first", "reason": "An existing reason."}],
+    record = {
+        "id": "work",
+        "technical_details": {
+            "datasets": [
+                {"id": "first", "taxonomy": [{"node": "paired-data", "reason": "An existing reason."}]}
+            ]
+        },
     }
-    tree = {"id": "datasets", "title": "Datasets", "nodes": [node]}
-    YAML(typ="safe").dump(tree, path)
+    YAML(typ="safe").dump(record, path)
     git("add", ".")
     git(
         "-c",
@@ -134,13 +135,15 @@ def test_curation_review_reports_member_and_reason_changes(tmp_path, monkeypatch
         "fixture",
     )
     base = git("rev-parse", "HEAD")
-    node["members"][0]["reason"] = "Updated rationale"
-    node["members"].append({"paper": "work", "dataset": "second", "reason": "Example @reader"})
-    YAML(typ="safe").dump(tree, path)
-    output = "\n".join(review_papers.curation_checklist(base))
-    assert "1 → 2 direct members" in output
-    assert "Reason changed" in output and "Updated rationale" in output and "dataset:first" in output
-    assert "Added" in output and "dataset:second" in output and "@reader" not in output
+    record["technical_details"]["datasets"][0]["taxonomy"][0]["reason"] = "Updated rationale"
+    record["technical_details"]["datasets"].append(
+        {"id": "second", "taxonomy": [{"node": "paired-data", "reason": "Example @reader"}]}
+    )
+    YAML(typ="safe").dump(record, path)
+    paths = changed_paths(base)
+    output = "\n".join(review_papers.curation_checklist(paths, changes(base, paths)))
+    assert "Changed" in output and "Updated rationale" in output and "dataset/first" in output
+    assert "Added" in output and "dataset/second" in output and "@reader" not in output
 
 
 def test_draft_and_strict_checks_are_separated():
@@ -153,9 +156,7 @@ def test_draft_and_strict_checks_are_separated():
         runs["cwm check --allow-draft"]
         == "github.event_name == 'pull_request' && github.event.pull_request.draft"
     )
-    strict = [
-        condition for command, condition in runs.items() if command.startswith("cwm internal validate ")
-    ]
+    strict = [condition for command, condition in runs.items() if "cwm internal validate " in command]
     assert len(strict) == 1 and "!github.event.pull_request.draft" in strict[0]
     assert "pytest -v --reuse-site" in runs
     assert "--allow-draft" not in (ROOT / ".github/workflows/publish.yml").read_text()
@@ -166,8 +167,15 @@ def test_issue_generation_and_publication_have_separate_permissions():
     assert workflow["permissions"] == {}
     assert workflow["concurrency"]["cancel-in-progress"] == "false"
     generate, publish = workflow["jobs"]["generate"], workflow["jobs"]["publish"]
+    assert "github.event.label.name == 'to-pr'" in generate["if"]
+    assert "contains(github.event.issue.labels.*.name, 'paper')" in generate["if"]
     assert all(value == "read" for value in generate["permissions"].values())
-    assert all(v == "read" for v in publish["permissions"].values())
+    assert publish["permissions"] == {
+        "actions": "write",
+        "contents": "write",
+        "pull-requests": "write",
+        "issues": "read",
+    }
     steps = {step.get("id"): step for step in generate["steps"] if step.get("id")}
     generation = steps["generate"]
     assert generation["if"] == "steps.preflight.outputs.create == 'true'"
@@ -197,8 +205,7 @@ def test_review_research_permissions_and_trusted_comment_publication():
     )
     jobs = workflow["jobs"]
     assert all(value == "read" for value in jobs["research"]["permissions"].values())
-    assert any("REVIEW_LLM_API_KEY" in step.get("env", {}) for step in jobs["research"]["steps"])
-    assert all("CWM_APP_PRIVATE_KEY" not in str(step) for step in jobs["research"]["steps"])
+    assert any("LLM_API_KEY" in step.get("env", {}) for step in jobs["research"]["steps"])
     for name, job in jobs.items():
         if name != "research":
             assert all("LLM_API_KEY" not in step.get("env", {}) for step in job["steps"])
@@ -206,7 +213,8 @@ def test_review_research_permissions_and_trusted_comment_publication():
         assert checkout["with"]["ref"] == "${{ github.sha }}"
         assert checkout["with"]["persist-credentials"] == "false"
     publisher = "\n".join(step.get("run", "") for step in jobs["publish"]["steps"])
-    assert "--check-id" in publisher
+    assert '--head "$REVIEW_HEAD"' in publisher
+    assert jobs["publish"]["permissions"]["statuses"] == "write"
 
 
 def test_workflow_actions_are_pinned_in_sensitive_workflows():
@@ -215,11 +223,14 @@ def test_workflow_actions_are_pinned_in_sensitive_workflows():
         "issue-to-pr.yml",
         "paper-review.yml",
         "decision.yml",
-        "gate.yml",
         "maintenance.yml",
         "publish.yml",
+        "metrics.yml",
     ):
         for job_id, job in read_workflow(name)["jobs"].items():
+            if "uses" in job:
+                assert job["uses"] == "./.github/workflows/publish.yml"
+                continue
             steps = job["steps"]
             for i, step in enumerate(steps):
                 if step.get("uses") == "./.github/actions/setup-cwm":
@@ -227,30 +238,48 @@ def test_workflow_actions_are_pinned_in_sensitive_workflows():
                     if name not in {"check.yml", "publish.yml", "maintenance.yml"}:
                         assert checkout["with"]["ref"] in {
                             "${{ github.sha }}",
-                            "refs/heads/main",
+                            "${{ github.event.pull_request.base.sha }}",
                         }
                     continue
                 if "uses" in step:
                     assert re.fullmatch(r"[^@]+@[a-f0-9]{40}", step["uses"]), (name, step["uses"])
 
 
-def test_protected_main_publication():
-    workflow = (ROOT / ".github/workflows/publish.yml").read_text()
-    assert "git push" not in workflow
-    assert ".protected" in workflow and "cwm/review" in workflow
+def test_native_workflow_handoffs():
+    for name in ("issue-to-pr.yml", "maintenance.yml", "metrics.yml"):
+        jobs = read_workflow(name)["jobs"]
+        reader, writer = jobs.values()
+        assert "write" not in reader.get("permissions", {}).values()
+        assert writer["permissions"]["actions"] == "write"
+        assert not any("secrets." in str(step) for step in writer["steps"])
+        dispatch = writer["steps"][-1]
+        target = "check.yml" if name == "metrics.yml" else "paper-review.yml"
+        assert f"gh workflow run {target} --ref main" in dispatch["run"]
+        assert "steps.submit.outputs." in dispatch["if"]
+    approval = read_workflow("decision.yml")
+    assert set(approval["permissions"].values()) == {"read"}
+    assert set(approval["on"]) == {"pull_request_review"}
+    checks = read_workflow("check.yml")
+    assert "workflow_dispatch" in checks["on"]
+    publish = checks["jobs"]["publish"]
+    assert publish["needs"] == "validate"
+    assert "refs/heads/main" in publish["if"] and "!= 'pull_request'" in publish["if"]
+    assert set(read_workflow("publish.yml")["on"]) == {"workflow_call"}
 
 
 def test_query_source_matches_snapshot_without_build(built_site):
     command = [sys.executable, "-B", "-m", "cwm", "query-input"]
     data = subprocess.check_output(command, cwd=ROOT)
-    args = [sys.executable, "-m", "cwm", "query", "scope:core code:yes", "--ids"]
+    readme = (ROOT / "README.md").read_text()
+    example = re.search(r"Search `([^`]+)`", readme)
+    assert example
+    args = [sys.executable, "-m", "cwm", "query", example[1], "--ids"]
     expected = json.loads(
         subprocess.check_output([*args, "--catalog", str(built_site / "papers.json")], cwd=ROOT)
     )
     assert expected["count"] > 0
     assert json.loads(subprocess.check_output([*args, "--stdin"], input=data, cwd=ROOT)) == expected
-    for name in ("readme.html", "llms.txt"):
-        content = (built_site / name).read_text()
+    for content in (readme, (built_site / "llms.txt").read_text()):
         for target in (
             "quick.yml",
             "add-paper/SKILL.md",
@@ -326,7 +355,8 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     ready = next(s for s in steps if s.get("id") == "ready")
     restore = next(s["with"] for s in steps if s.get("uses", "").startswith("actions/download-artifact"))
     assert restore["run-id"] == "${{ steps.prior.outputs.run }}"
-    assert restore["name"] == steps[-1]["with"]["name"] == "catalog-state"
+    assert restore["name"] == "${{ steps.prior.outputs.name }}"
+    assert steps[-1]["with"]["name"] == "catalog-state"
     first, second = tmp_path / "first", tmp_path / "second"
     env = dict(
         os.environ,
@@ -368,7 +398,14 @@ def test_checkpoint_handoff_between_runners(tmp_path):
             shell(prior_script)
     env["PAID"] = "skipped"
     shell(prior_script)
-    assert (tmp_path / "output").read_text().strip() == "run=100"
+    output = tmp_path / "output"
+    assert output.read_text().splitlines() == ["run=100", "name=catalog-state"]
+    shell(
+        prior_script.replace(
+            '{"name":"catalog-state"', '{"name":"submitted-state","expired":false},{"name":"catalog-state"'
+        )
+    )
+    assert output.read_text().splitlines()[-1] == "name=submitted-state"
     with pytest.raises(subprocess.CalledProcessError):
         shell(ready["run"])
     second.mkdir()

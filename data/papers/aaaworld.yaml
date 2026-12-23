@@ -63,35 +63,56 @@ publications:
 published: '2026-11-28'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A human-grounded benchmark of LLM-generated games in which annotators play before judging, scoring quality
   relative to reference games; also compares harnesses and feedback strategies and trains a reviewer agent
   to approximate human ratings.
 
-scope: core
+abstract: >-
+  As Large Language Models (LLMs) advance in programming, complex game generation has emerged as a challenging
+  testbed for spatial reasoning capability. However, evaluating generated games beyond runnability remains
+  difficult: existing benchmarks rely mainly on programmatic checks or LLM-as-judges, overlooking the
+  open-ended, subjective nature of player experience. We introduce AAAWorld, a human-grounded benchmark
+  of 1,001 games across 15 primary and 42 secondary genres. Our play-before-judge protocol pairs synchronized
+  gameplay recordings and inputs with human ratings to measure Reference Attainment (RA), the percentage
+  of quality achieved relative to the reference game. We propose an Efficient Elimination Evaluation (EEE)
+  mechanism to facilitate game generation evaluation across Easy, Medium, and Hard tasks, plus a 15-task
+  challenge comparing five harnesses and four-round feedback strategies. In the main study, certified
+  annotators contributed 11,794 qualified evaluations over 979 playable versions across eight models and
+  five harnesses. GPT-6 Astra achieves the highest RA in all three OpenCode tiers and outperforms Opus
+  5.5 on Easy and Medium despite lower Auto checklist scores. Multi-round analysis shows player feedback
+  outperforms Reward-driven Self-Improvement (RSI) guided by Auto reports across both playability bottlenecks
+  and overall experience. Our trained Game Reviewer Agent (GRA) produces scores closer to human judgments
+  than those of the frozen baselines, with DEV/TEST mean absolute errors of 6.92/7.45 when scoring shared
+  human replays (GRA-35B) and 7.58/7.85 when playing and scoring its own trajectories (GRA-GRPO-9B).
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [environment]
-  representation: [state_program]
-  dynamics: [script]
-  feedback: [execution, task]
-  interaction: [closed_loop]
-  evaluation: [functional, execution]
-  domain: [games]
 
-benchmarks:
-  - id: benchmark-aaaworld
-    name: AAAWorld
-    input: >-
-      1,001 game-generation tasks across 15 primary and 42 secondary genres (Easy/Medium/Hard) with reference
-      games
-    artifact: Generated playable game
-    checks: >-
-      Play-before-judge human ratings as Reference Attainment against the reference game
-    caveat: >-
-      Human experience ratings can diverge from automated checklists; scores are relative to chosen references.
-    source: https://arxiv.org/abs/2611.38800
+domains: [games]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-aaaworld
+      name: AAAWorld
+      input: >-
+        1,001 game-generation tasks across 15 primary and 42 secondary genres (Easy/Medium/Hard) with
+        reference games
+      artifact: Generated playable game
+      checks: >-
+        Play-before-judge human ratings as Reference Attainment against the reference game
+      caveat: >-
+        Human experience ratings can diverge from automated checklists; scores are relative to chosen
+        references.
+      source: https://arxiv.org/abs/2611.38800
+
+  code_roles: [environment]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [execution, task]
+  interaction: [closed_loop]
+  evaluation_targets: [functional, execution]
 
 resources:
   - id: project
@@ -113,21 +134,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.38800
 added: '2026-12-08'
-
-abstract: >-
-  As Large Language Models (LLMs) advance in programming, complex game generation has emerged as a challenging
-  testbed for spatial reasoning capability. However, evaluating generated games beyond runnability remains
-  difficult: existing benchmarks rely mainly on programmatic checks or LLM-as-judges, overlooking the
-  open-ended, subjective nature of player experience. We introduce AAAWorld, a human-grounded benchmark
-  of 1,001 games across 15 primary and 42 secondary genres. Our play-before-judge protocol pairs synchronized
-  gameplay recordings and inputs with human ratings to measure Reference Attainment (RA), the percentage
-  of quality achieved relative to the reference game. We propose an Efficient Elimination Evaluation (EEE)
-  mechanism to facilitate game generation evaluation across Easy, Medium, and Hard tasks, plus a 15-task
-  challenge comparing five harnesses and four-round feedback strategies. In the main study, certified
-  annotators contributed 11,794 qualified evaluations over 979 playable versions across eight models and
-  five harnesses. GPT-6 Astra achieves the highest RA in all three OpenCode tiers and outperforms Opus
-  5.5 on Easy and Medium despite lower Auto checklist scores. Multi-round analysis shows player feedback
-  outperforms Reward-driven Self-Improvement (RSI) guided by Auto reports across both playability bottlenecks
-  and overall experience. Our trained Game Reviewer Agent (GRA) produces scores closer to human judgments
-  than those of the frozen baselines, with DEV/TEST mean absolute errors of 6.92/7.45 when scoring shared
-  human replays (GRA-35B) and 7.58/7.85 when playing and scoring its own trajectories (GRA-GRPO-9B).

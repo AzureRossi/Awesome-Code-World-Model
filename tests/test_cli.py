@@ -20,7 +20,7 @@ def cli(*args):
         "check",
         "format",
         "schema",
-        "sync-docs",
+        "sync-readme",
         "query",
         "query-input",
         "identify",
@@ -28,12 +28,15 @@ def cli(*args):
         "audit",
         "review",
         "serve",
+        "preview",
+        "metrics",
         "internal issue",
         "internal pr",
         "internal issue-preflight",
         "maintain",
         "internal maintenance",
-        "internal gate",
+        "internal approval",
+        "internal submit-metrics",
     ],
 )
 def test_help(command):
@@ -45,7 +48,6 @@ def test_invalid_options():
     for args in [
         ("check", "--out", "dist"),
         ("format", "--write", "--check"),
-        ("check", "--docs", "--allow-draft"),
     ]:
         result = cli(*args)
         assert result.returncode and not result.stdout and result.stderr and "Traceback" not in result.stderr
@@ -54,8 +56,8 @@ def test_invalid_options():
 def test_json_output(built_site):
     check = cli("check", "--format", "json")
     assert check.returncode == 0 and json.loads(check.stdout) == []
-    live = cli("query", "scope:core code:yes", "--ids")
-    snapshot = cli("query", "--catalog", str(built_site / "papers.json"), "scope:core code:yes", "--ids")
+    live = cli("query", "code.linked == True", "--ids")
+    snapshot = cli("query", "--catalog", str(built_site / "papers.json"), "code.linked == True", "--ids")
     assert live.returncode == snapshot.returncode == 0
     assert json.loads(live.stdout) == json.loads(snapshot.stdout)
     assert not (built_site / "query.cjs").exists()
@@ -89,10 +91,10 @@ def test_query_rejects_ambiguous_sources(args):
     assert result.returncode and not result.stdout and "Traceback" not in result.stderr
 
 
-def test_stale_docs_json_is_not_success(monkeypatch, capsys):
+def test_stale_readme_json_is_not_success(monkeypatch, capsys):
     from cwm import build
     from cwm import cli as commands
 
-    monkeypatch.setattr(build, "stale_documents", lambda source: {ROOT / "README.md": "stale"})
-    assert commands.check(docs=True, format="json") == 1
+    monkeypatch.setattr(build, "render_readme", lambda view: "stale")
+    assert commands.check(format="json") == 1
     assert "README.md" in json.loads(capsys.readouterr().out)[0]["message"]

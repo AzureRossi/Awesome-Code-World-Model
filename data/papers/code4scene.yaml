@@ -21,52 +21,10 @@ publications:
 published: '2026-09-29'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Evaluates saved Unreal Engine scenes for task fulfillment, integrity, static physical validity and unintended
   edits. The paper covers 190 construction/editing cases; the repository currently describes an earlier
   160-task construction release.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene, verifier]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [execution, visual]
-  interaction: [editable]
-  evaluation: [execution, visual, physical, functional]
-  domain: [general]
-
-benchmarks:
-  - id: benchmark-code4scene
-    name: Code4Scene
-    input: >-
-      Paper: 190 construction/editing cases, 95 public; repository: 160 construction tasks
-    artifact: Engine-native Unreal scene (.umap)
-    checks: >-
-      Task fulfillment, artifact integrity, static physical validity, repair and preservation
-    caveat: >-
-      Paper and repository currently describe different releases; do not mix their sizes or leaderboard
-      scores.
-    source: https://arxiv.org/html/2609.36777v1
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/SimWorld-AI/Code4Scene
-    provenance: https://arxiv.org/html/2609.36777v1
-  - id: project
-    kind: project
-    url: https://simworld-ai-code4scene.static.hf.space
-    provenance: https://arxiv.org/html/2609.36777v1
-resources_checked: '2026-10-21'
-
-verification:
-  basis: full_text
-  checked: '2026-10-21'
-  source: https://arxiv.org/html/2609.36777v1
-added: '2026-10-21'
 
 abstract: >-
   Frontier coding agents can now write and execute code that authors 3D environments, but whether they
@@ -86,3 +44,47 @@ abstract: >-
   the best Repair F1 is only 0.527, and 35.8% of edits that fully recover the target still introduce unintended
   changes elsewhere in the scene. These results expose a gap between plausible 3D generation and reliable
   spatial reasoning and state control.
+
+track:
+  primary: benchmark
+
+domains: [general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-code4scene
+      name: Code4Scene
+      input: >-
+        Paper: 190 construction/editing cases, 95 public; repository: 160 construction tasks
+      artifact: Engine-native Unreal scene (.umap)
+      checks: >-
+        Task fulfillment, artifact integrity, static physical validity, repair and preservation
+      caveat: >-
+        Paper and repository currently describe different releases; do not mix their sizes or leaderboard
+        scores.
+      source: https://arxiv.org/html/2609.36777v1
+
+  code_roles: [scene, verifier]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [execution, visual]
+  interaction: [editable]
+  evaluation_targets: [execution, visual, physical, functional]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/SimWorld-AI/Code4Scene
+    provenance: https://arxiv.org/html/2609.36777v1
+  - id: project
+    kind: project
+    url: https://simworld-ai-code4scene.static.hf.space
+    provenance: https://arxiv.org/html/2609.36777v1
+resources_checked: '2026-10-21'
+
+verification:
+  basis: full_text
+  checked: '2026-10-21'
+  source: https://arxiv.org/html/2609.36777v1
+added: '2026-10-21'

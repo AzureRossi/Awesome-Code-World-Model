@@ -32,45 +32,66 @@ publications:
 published: '2026-12-07'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks whole-body humanoid manipulation in reconstructed deployment spaces using agent-authored,
   physics-checked assets and demonstrations. The evaluation tests policy behavior across tasks, environments
   and embodiments rather than image realism alone.
 
-scope: core
+abstract: >-
+  Humanoid robots need to coordinate locomotion, posture, and dexterous hand actions in human environments,
+  yet collecting demonstrations by teleoperation is costly and hard to scale across embodiments. Simulation
+  is a scalable alternative, but existing humanoid benchmarks assemble scenes from modeled assets rather
+  than real deployment spaces, lack visual and geometric fidelity, focus on rigid and articulated objects,
+  and rarely support cross-embodiment or cross-scene evaluation. To address these challenges, we propose
+  Humanoid World, a comprehensive sim-to-real benchmark for whole-body loco-manipulation and dexterous
+  manipulation. Specifically, we reconstruct 50 scenes from real-world homes, hotels, restaurants, and
+  offices with LiDAR and 3D Gaussian Splatting, and a coding agent builds 1K physically validated assets
+  spanning rigid, articulated, deformable, granular, and liquid interactions. A coding agent also generates
+  demonstrations in these scenes, physically verifying each stage and reusing validated skills across
+  tasks and embodiments. The benchmark provides 100 tasks for multiple humanoids, including 40 foundational
+  interaction, 20 dexterous manipulation, and 40 long-horizon compositional tasks, and supports within-scene,
+  cross-scene, and sim-to-real evaluation. On Humanoid World, representative imitation-learning policies,
+  vision-language-action models, and world action models struggle with long-horizon execution and dexterous
+  manipulation and achieve limited success in unseen scenes. On the real Unitree G1, policies trained
+  in simulation transfer zero-shot to foundational interaction tasks, whereas long-horizon compositional
+  tasks require few-shot fine-tuning on real demonstrations for deployment.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene, environment]
-  representation: [scene_program, physics_program]
-  dynamics: [physics]
-  feedback: [physical, execution, task]
+
+domains: [embodied]
+
+technical_details:
+  datasets:
+    - id: dataset-humanoid-world-asset-collection
+      name: Humanoid World asset collection
+      origin: new
+      access: public
+      scale_note: Paper reports 1K validated assets; 50 reconstructed scenes
+      resource: data
+
+  benchmarks:
+    - id: benchmark-humanoid-world
+      name: Humanoid World
+      input: >-
+        100 humanoid tasks in reconstructed real settings (40 foundational, 20 dexterous, 40 long-horizon
+        compositional)
+      artifact: >-
+        Policy rollouts in physically modeled scenes across humanoid embodiments
+      checks: >-
+        Task outcomes for within-scene, cross-scene and real-robot transfer tests
+      caveat: >-
+        Zero-shot transfer is reported for foundational tasks; long-horizon real-robot deployment required
+        few-shot adaptation.
+      source: https://arxiv.org/abs/2612.11498
+
+  code_roles: [scene, environment]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [physics]
+  refinement_signals: [physical, execution, task]
   interaction: [closed_loop]
-  evaluation: [functional, physical]
-  domain: [embodied]
-
-datasets:
-  - id: dataset-humanoid-world-asset-collection
-    name: Humanoid World asset collection
-    origin: new
-    access: public
-    scale_note: Paper reports 1K validated assets; 50 reconstructed scenes
-    resource: data
-
-benchmarks:
-  - id: benchmark-humanoid-world
-    name: Humanoid World
-    input: >-
-      100 humanoid tasks in reconstructed real settings (40 foundational, 20 dexterous, 40 long-horizon
-      compositional)
-    artifact: >-
-      Policy rollouts in physically modeled scenes across humanoid embodiments
-    checks: >-
-      Task outcomes for within-scene, cross-scene and real-robot transfer tests
-    caveat: >-
-      Zero-shot transfer is reported for foundational tasks; long-horizon real-robot deployment required
-      few-shot adaptation.
-    source: https://arxiv.org/abs/2612.11498
+  evaluation_targets: [functional, physical]
 
 resources:
   - id: project
@@ -96,22 +117,3 @@ verification:
   checked: '2026-12-19'
   source: https://arxiv.org/abs/2612.11498
 added: '2026-12-19'
-
-abstract: >-
-  Humanoid robots need to coordinate locomotion, posture, and dexterous hand actions in human environments,
-  yet collecting demonstrations by teleoperation is costly and hard to scale across embodiments. Simulation
-  is a scalable alternative, but existing humanoid benchmarks assemble scenes from modeled assets rather
-  than real deployment spaces, lack visual and geometric fidelity, focus on rigid and articulated objects,
-  and rarely support cross-embodiment or cross-scene evaluation. To address these challenges, we propose
-  Humanoid World, a comprehensive sim-to-real benchmark for whole-body loco-manipulation and dexterous
-  manipulation. Specifically, we reconstruct 50 scenes from real-world homes, hotels, restaurants, and
-  offices with LiDAR and 3D Gaussian Splatting, and a coding agent builds 1K physically validated assets
-  spanning rigid, articulated, deformable, granular, and liquid interactions. A coding agent also generates
-  demonstrations in these scenes, physically verifying each stage and reusing validated skills across
-  tasks and embodiments. The benchmark provides 100 tasks for multiple humanoids, including 40 foundational
-  interaction, 20 dexterous manipulation, and 40 long-horizon compositional tasks, and supports within-scene,
-  cross-scene, and sim-to-real evaluation. On Humanoid World, representative imitation-learning policies,
-  vision-language-action models, and world action models struggle with long-horizon execution and dexterous
-  manipulation and achieve limited success in unseen scenes. On the real Unitree G1, policies trained
-  in simulation transfer zero-shot to foundational interaction tasks, whereas long-horizon compositional
-  tasks require few-shot fine-tuning on real demonstrations for deployment.

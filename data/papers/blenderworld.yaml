@@ -27,40 +27,59 @@ publications:
 published: '2026-10-14'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   223 reference-driven creation tasks require editable Blender deliverables. 2,651 binary rubrics and
   multi-view visual ratings test instruction and structural fidelity across text, image, video and specification
   inputs.
 
-scope: core
+abstract: >-
+  Recent advances in multimodal large language models (MLLMs) have enabled them to act as autonomous agents,
+  creating and editing 3D models via code or direct software manipulation. In practical workflows, these
+  models must infer object shapes, materials, spatial layouts, and lighting from diverse references while
+  strictly following instructions to reconstruct, modify, or design 3D content. However, existing benchmarks
+  provide limited coverage of such open-ended requests across real-world scenarios. To bridge this gap,
+  we introduce BlenderWorld, the first comprehensive benchmark dedicated to evaluating frontier models
+  on realistic 3D creation tasks. BlenderWorld comprises 223 tasks spanning architecture, products, natural
+  environments, and scientific visualization, driven by text, image, video, and structured specification
+  inputs. To rigorously assess these complex deliverables, we establish a unified evaluation protocol:
+  we render the submitted Blender projects from multiple viewpoints and evaluate them against 2,651 task-specific
+  binary rubrics alongside holistic visual quality scores. Benchmarking thirteen frontier models reveals
+  that GPT-6-Astra achieves the highest overall fused score of 79.9, followed by Opus-5 (73.0) and GPT-5.6-Sol
+  (67.7). Ultimately, our findings reveal a critical bottleneck: while current models can parse broad
+  instructions, they still profoundly struggle with fine-grained 3D spatial coherence and accurate structural
+  reproduction in Blender, leaving substantial headroom for future 3D-native agentics.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [script]
-  feedback: [execution, visual]
+
+domains: [general]
+
+technical_details:
+  datasets:
+    - id: dataset-blenderworld
+      name: BlenderWorld
+      origin: new
+      access: public
+      scale_note: 223 tasks; 2,651 binary rubrics
+      resource: data
+
+  benchmarks:
+    - id: benchmark-blenderworld
+      name: BlenderWorld
+      input: 223 tasks with text, images, videos and optional specifications
+      artifact: Editable .blend plus requested exports
+      checks: 2,651 binary rubrics + multi-view holistic visual ratings
+      caveat: >-
+        Broad creation coverage; not a dedicated dynamics or closed-loop physics benchmark.
+      source: https://github.com/QwenLM/BlenderWorld
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script]
+  refinement_signals: [execution, visual]
   interaction: [editable]
-  evaluation: [execution, visual, functional]
-  domain: [general]
-
-datasets:
-  - id: dataset-blenderworld
-    name: BlenderWorld
-    origin: new
-    access: public
-    scale_note: 223 tasks; 2,651 binary rubrics
-    resource: data
-
-benchmarks:
-  - id: benchmark-blenderworld
-    name: BlenderWorld
-    input: 223 tasks with text, images, videos and optional specifications
-    artifact: Editable .blend plus requested exports
-    checks: 2,651 binary rubrics + multi-view holistic visual ratings
-    caveat: >-
-      Broad creation coverage; not a dedicated dynamics or closed-loop physics benchmark.
-    source: https://github.com/QwenLM/BlenderWorld
+  evaluation_targets: [execution, visual, functional]
 
 resources:
   - id: code
@@ -82,20 +101,3 @@ verification:
   checked: '2026-10-21'
   source: https://github.com/QwenLM/BlenderWorld
 added: '2026-10-21'
-
-abstract: >-
-  Recent advances in multimodal large language models (MLLMs) have enabled them to act as autonomous agents,
-  creating and editing 3D models via code or direct software manipulation. In practical workflows, these
-  models must infer object shapes, materials, spatial layouts, and lighting from diverse references while
-  strictly following instructions to reconstruct, modify, or design 3D content. However, existing benchmarks
-  provide limited coverage of such open-ended requests across real-world scenarios. To bridge this gap,
-  we introduce BlenderWorld, the first comprehensive benchmark dedicated to evaluating frontier models
-  on realistic 3D creation tasks. BlenderWorld comprises 223 tasks spanning architecture, products, natural
-  environments, and scientific visualization, driven by text, image, video, and structured specification
-  inputs. To rigorously assess these complex deliverables, we establish a unified evaluation protocol:
-  we render the submitted Blender projects from multiple viewpoints and evaluate them against 2,651 task-specific
-  binary rubrics alongside holistic visual quality scores. Benchmarking thirteen frontier models reveals
-  that GPT-6-Astra achieves the highest overall fused score of 79.9, followed by Opus-5 (73.0) and GPT-5.6-Sol
-  (67.7). Ultimately, our findings reveal a critical bottleneck: while current models can parse broad
-  instructions, they still profoundly struggle with fine-grained 3D spatial coherence and accurate structural
-  reproduction in Blender, leaving substantial headroom for future 3D-native agentics.

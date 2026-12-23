@@ -18,19 +18,44 @@ publications:
 published: '2026-10-26'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Trains physical reasoning through model-proposed executable worlds, paired counterfactual simulations
   and verifier-grounded tasks, with feedback updating both the policy and curriculum.
 
-scope: core
-dimensions:
-  code_role: [environment, solver]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [physical, task]
+abstract: >-
+  Physical reasoning underpins how embodied systems understand and act in the physical world, yet vision-language
+  models (VLMs) remain unreliable on questions about dynamics and physical causality. Progress is critically
+  constrained by the scarcity of grounded counterfactual training data, as observational videos capture
+  only the factual trajectory that occurred. The self-evolving paradigm offers a route beyond fixed datasets
+  by enabling models to construct their own training problems. Extending this paradigm to physics, however,
+  requires an external source of truth that can both validate model-proposed environments and verify alternative
+  physical outcomes under intervention. We introduce \physevolve{}, a verifier-grounded self-evolving
+  framework that trains VLMs for causal physical reasoning from model-proposed executable worlds and simulation-authored
+  tasks. At each round, a shared VLM proposes executable world programs and evidence schemas; a deterministic
+  physics engine freezes each valid world, simulates matched baseline and body-elided counterfactual branches,
+  and synthesizes discrete, answer-bound visual tasks. Exact verifier feedback from task solving updates
+  both the shared policy via GRPO and an adaptive curriculum over physical intents. Starting from Qwen3-VL-8B-Instruct,
+  \physevolve{} achieves targeted gains across PhysBench, CausalPhys, and ContPhy without human intervention
+  data, improving PhysBench Throwing by $8.8$ points and ContPhy Counterfactual Removal and Goal-Pit by
+  $7.4$ and $24.4$ points. These gains concentrate on interaction-sensitive and altered-world questions,
+  demonstrating zero-shot transfer of causal principles to unseen complex dynamics (cloth, fluid, soft
+  bodies) and real-world video.
+
+domains: [physical]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Links program-driven counterfactual supervision with policy and curriculum updates.
+    order: 2
+
+technical_details:
+  code_roles: [environment, solver]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [physical, task]
   interaction: [closed_loop]
-  evaluation: [reasoning]
-  domain: [physical]
+  evaluation_targets: [reasoning]
 
 resources:
   - id: project
@@ -51,22 +76,3 @@ verification:
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2610.34921
 added: '2026-11-24'
-
-abstract: >-
-  Physical reasoning underpins how embodied systems understand and act in the physical world, yet vision-language
-  models (VLMs) remain unreliable on questions about dynamics and physical causality. Progress is critically
-  constrained by the scarcity of grounded counterfactual training data, as observational videos capture
-  only the factual trajectory that occurred. The self-evolving paradigm offers a route beyond fixed datasets
-  by enabling models to construct their own training problems. Extending this paradigm to physics, however,
-  requires an external source of truth that can both validate model-proposed environments and verify alternative
-  physical outcomes under intervention. We introduce \physevolve{}, a verifier-grounded self-evolving
-  framework that trains VLMs for causal physical reasoning from model-proposed executable worlds and simulation-authored
-  tasks. At each round, a shared VLM proposes executable world programs and evidence schemas; a deterministic
-  physics engine freezes each valid world, simulates matched baseline and body-elided counterfactual branches,
-  and synthesizes discrete, answer-bound visual tasks. Exact verifier feedback from task solving updates
-  both the shared policy via GRPO and an adaptive curriculum over physical intents. Starting from Qwen3-VL-8B-Instruct,
-  \physevolve{} achieves targeted gains across PhysBench, CausalPhys, and ContPhy without human intervention
-  data, improving PhysBench Throwing by $8.8$ points and ContPhy Counterfactual Removal and Goal-Pit by
-  $7.4$ and $24.4$ points. These gains concentrate on interaction-sensitive and altered-world questions,
-  demonstrating zero-shot transfer of causal principles to unseen complex dynamics (cloth, fluid, soft
-  bodies) and real-world video.

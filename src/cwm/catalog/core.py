@@ -5,15 +5,13 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlsplit
 
-from jsonschema import Draft202012Validator, FormatChecker
+from pydantic import ValidationError as ModelValidationError
 
 from cwm import ROOT
 from cwm.catalog.coverage import coverage_counts
 from cwm.catalog.curation import parse_curation, reference_issues
 from cwm.catalog.facts import (
-    MISSING_TERMS,
     comparison_reference_issues,
     evaluation_reference_issues,
     validate_facts,
@@ -27,8 +25,10 @@ from cwm.catalog.identifiers import (
     paper_keys,
     publication_links,
 )
-from cwm.catalog.schema import load_schema
+from cwm.catalog.vocabularies import vocabularies as source_vocabularies
 from cwm.catalog.yaml_source import PaperDataError, decode_yaml, read_bytes
+from cwm.schema import DraftPaper, Paper
+from cwm.schema.common import HTTPS_URL_PATTERN, REPOSITORY_NAME_PATTERN
 
 
 @dataclass
@@ -95,54 +95,32 @@ def resource_status(record):
     }
 
 
-def load_collection(root=ROOT):
-    """Read shared collection metadata independently of the deployment repository."""
-    _, metadata = decode_yaml(read_bytes(Path(root) / "data/collection.yaml"))
-    if not isinstance(metadata, dict) or set(metadata) - {
-        "upstream_repository",
-        "description",
-        "citation",
-        "curated_at",
-    }:
-        raise PaperDataError("data/collection.yaml: invalid collection fields")
-    upstream = metadata.get("upstream_repository")
-    if not isinstance(upstream, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", upstream):
-        raise PaperDataError("data/collection.yaml: expected upstream_repository as owner/name")
-    citation = metadata.get("citation")
-    if (
-        not isinstance(citation, dict)
-        or set(citation) != {"key", "title", "author", "journal", "year"}
-        or type(citation["year"]) is not int
-        or not 1000 <= citation["year"] <= 9999
-    ):
-        raise PaperDataError("data/collection.yaml: invalid citation fields or year")
-    for key in ("description", "key", "title", "author", "journal"):
-        value = metadata.get(key) if key == "description" else citation[key]
-        if not isinstance(value, str) or not value.strip():
-            raise PaperDataError(f"data/collection.yaml: expected text for {key}")
-    if "curated_at" in metadata:
-        try:
-            metadata["curated_at"] = date.fromisoformat(str(metadata["curated_at"])).isoformat()
-        except ValueError as exc:
-            raise PaperDataError("data/collection.yaml: invalid curated_at date") from exc
-    return metadata
+def load_citation(root=ROOT):
+    """Read only the CFF fields needed by the catalog and the site."""
+    _, cff = decode_yaml(read_bytes(Path(root) / "CITATION.cff"))
+    try:
+        if not re.fullmatch(r"https://github\.com/" + REPOSITORY_NAME_PATTERN, cff["repository-code"]):
+            raise ValueError("expected a GitHub repository-code URL")
+        if not cff["authors"] or not cff["abstract"].strip() or not cff["title"].strip():
+            raise ValueError("missing title, authors or abstract")
+        for author in cff["authors"]:
+            if not author["given-names"].strip() or not author["family-names"].strip():
+                raise ValueError("missing author name")
+        date.fromisoformat(str(cff["date-released"]))
+    except (KeyError, AttributeError, TypeError, ValueError) as exc:
+        raise PaperDataError(f"CITATION.cff: {exc}") from exc
+    return cff
 
 
-def load_catalog(root=ROOT, *, collection=None):
+def load_catalog(root=ROOT, *, citation=None):
     """Load source facts and structurally checked editorial selections without public projections."""
     root = Path(root)
     if (root / "data").is_symlink() or not (root / "data").is_dir():
         raise PaperDataError("data: expected an ordinary data directory")
     errors = []
-    try:
-        _, vocabularies = decode_yaml(read_bytes(root / "data/vocabularies.yaml"))
-    except (OSError, PaperDataError) as exc:
-        errors.append(
-            ValidationError("data/vocabularies.yaml", "", "yaml", str(exc), "Repair the vocabulary source.")
-        )
-        vocabularies = {}
-    if collection is None:
-        collection = load_collection(root)
+    vocabularies = source_vocabularies()
+    if citation is None:
+        citation = load_citation(root)
     papers = []
     directory = root / "data/papers"
     if directory.is_symlink() or not directory.is_dir():
@@ -212,11 +190,11 @@ def load_catalog(root=ROOT, *, collection=None):
         if isinstance(d, str)
     ]
     papers.sort(key=lambda p: (str(p.get("published") or ""), str(p.get("id") or "")), reverse=True)
-    curation, issues = parse_curation(root)
+    curation, issues = parse_curation(root, papers)
     errors.extend(ValidationError(*issue, "Correct the editorial taxonomy source.") for issue in issues)
     catalog = {
-        "curated_at": collection.get("curated_at") or max(days, default=""),
-        "description": collection["description"],
+        "curated_at": max(days, default=""),
+        "description": citation["abstract"],
         "papers": papers,
         "curation": curation,
     }
@@ -231,39 +209,20 @@ def derive_catalog(catalog):
     return {**catalog, "papers": papers, "module_coverage": coverage_counts(papers)}
 
 
-def secure_url(value):
-    try:
-        parsed = urlsplit(value)
-        return (
-            parsed.scheme == "https"
-            and bool(parsed.hostname)
-            and parsed.username is None
-            and "\\" not in value
-            and not any(c.isspace() or ord(c) < 32 for c in value)
-            and (parsed.port is None or parsed.port > 0)
-        )
-    except ValueError:
-        return False
-
-
-def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
+def validate_catalog(catalog, vocabularies, allow_draft=False):
     errors = list(catalog.get("_errors", []))
-    schema = schema if schema is not None else load_schema()
-    if allow_draft:
-        schema = {**schema, "required": [k for k in schema["required"] if k not in ("summary", "scope")]}
-    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    model = DraftPaper if allow_draft else Paper
     vocabulary_errors = list(vocabulary_issues(vocabularies))
     for field, code, message in vocabulary_errors:
         errors.append(
             ValidationError(
-                "data/vocabularies.yaml",
+                "src/cwm/schema/terms/",
                 field,
                 code,
                 message,
                 "Check the vocabulary and task group definitions.",
             )
         )
-    dimensions = {d["id"]: d for d in vocabularies["dimensions"]} if not vocabulary_errors else {}
     seen_ids = set()
     valid_records = []
     for p in catalog["papers"]:
@@ -276,16 +235,43 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
                 errors.append(ValidationError(file, field, code, message, hint))
 
         raw = {k: v for k, v in p.items() if k != "resource_status"}
-        schema_errors = list(validator.iter_errors(raw))
-        for error in schema_errors:
-            check(
-                False,
-                ".".join(map(str, error.absolute_path)),
-                "schema",
-                error.message,
-                "See schema/paper.schema.yaml and its modules.",
-            )
-        verification = p.get("verification")
+        schema_errors = []
+        try:
+            validated = model.model_validate(raw)
+        except ModelValidationError as exc:
+            schema_errors = exc.errors(include_url=False, include_input=False)
+            for error in schema_errors:
+                location = error["loc"]
+                # Evidence permits one source or an ordered list. Pydantic includes
+                # its union branch names in loc; public diagnostics use source paths.
+                if "evidence" in location:
+                    index = location.index("evidence") + 1
+                    branch = location[index : index + 1]
+                    if branch and (branch[0] == "Evidence" or str(branch[0]).startswith("function-after[")):
+                        source = raw
+                        for part in location[:index]:
+                            source = source[part]
+                        if isinstance(source, (dict, list)) and (
+                            isinstance(source, dict) != (branch[0] == "Evidence")
+                        ):
+                            continue
+                        location = location[:index] + location[index + 1 :]
+                code = "schema"
+                if error["type"] in {"finite_number", "less_than_equal"} and "scale" in error["loc"]:
+                    code = "scale"
+                elif error["type"] == "finite_number" and "sampling_ratio" in error["loc"]:
+                    code = "ratio"
+                elif error["type"] == "reachability_date":
+                    code = "date"
+                elif error["type"] == "https_url" or error.get("ctx", {}).get("pattern") == HTTPS_URL_PATTERN:
+                    code = "url"
+                check(
+                    False,
+                    ".".join(map(str, location)),
+                    code,
+                    error["msg"],
+                    "See the source models in src/cwm/schema/ and the exported schema.json.",
+                )
         identifier = p.get("id")
         if isinstance(identifier, str):
             check(identifier not in seen_ids, "id", "duplicate", f"Duplicate id: {identifier}")
@@ -293,38 +279,23 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
         if schema_errors:
             continue
         valid_records.append(p)
-        if not vocabulary_errors and "scope" in p:
-            check(p["scope"] in vocabularies["scopes"], "scope", "vocabulary", "Unknown scope")
-        if not vocabulary_errors and "dimensions" in p:
-            for key, values in p["dimensions"].items():
-                check(
-                    key in dimensions and set(values) <= set(dimensions[key]["values"]),
-                    f"dimensions.{key}",
-                    "vocabulary",
-                    "Unknown dimension or value",
-                )
-                check(
-                    not MISSING_TERMS.intersection(values) or len(values) == 1,
-                    f"dimensions.{key}",
-                    "contradiction",
-                    "A missing state cannot coexist with other values for the same field",
-                )
-        checked = verification["checked"]
+        checked = validated.verification.checked
         work_keys = set(paper_keys(p))
         check(
-            not p["published"] or p["published"] <= checked,
+            not validated.published or validated.published <= checked,
             "published",
             "date",
             "Date is later than verification",
         )
         check(
-            bool(p["published"]) == (p["date_basis"] != "unknown"),
+            bool(validated.published) == (validated.date_basis != "unknown"),
             "date_basis",
             "date",
             "Date basis and publication date disagree",
         )
         check(
-            p["date_basis"] != "arxiv_first_submission" or any(key.startswith("arxiv:") for key in work_keys),
+            validated.date_basis != "arxiv_first_submission"
+            or any(key.startswith("arxiv:") for key in work_keys),
             "date_basis",
             "date",
             "An arXiv first-submission date requires an arXiv identifier",
@@ -336,22 +307,7 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
                 "identity",
                 "A paper with an arXiv identity must have a publication record",
             )
-        if "summary" in p:
-            check(bool(p["summary"].strip()), "summary", "empty", "Summary must contain text")
-        benchmarks = p.get("benchmarks", [])
-        for i, b in enumerate(benchmarks):
-            check(
-                all(value.strip() for value in b.values()),
-                f"benchmarks.{i}",
-                "empty",
-                "Benchmark fields must contain text",
-            )
-            check(secure_url(b["source"]), f"benchmarks.{i}.source", "url", "Expected safe HTTPS URL")
         resources = p.get("resources", [])
-        links = [("verification.source", verification["source"])]
-        links.extend(
-            (f"resources.{i}.{key}", r[key]) for i, r in enumerate(resources) for key in ("url", "provenance")
-        )
         resources_by_id = {r["id"]: r for r in resources}
         resource_urls = [r["url"] for r in resources]
         for i, record in enumerate(p.get("publications", [])):
@@ -359,9 +315,6 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
             publication_keys = {
                 key for kind, value, _ in identifier_fields(record) if (key := identifier_key(value, kind))
             }
-            for field in ("source", "provenance"):
-                if record.get(field):
-                    links.append((f"{path}.{field}", record[field]))
             if record.get("source"):
                 source_key = identifier_key(record["source"])
                 check(
@@ -404,9 +357,9 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
                     "date",
                     "Publication date is later than verification",
                 )
-                if p["published"]:
+                if validated.published:
                     check(
-                        publication_date >= p["published"],
+                        publication_date >= validated.published,
                         f"{path}.date",
                         "date",
                         "Publication predates the first public release",
@@ -426,25 +379,23 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
                 )
                 if not publication_date:
                     check(
-                        not p["published"] or record["updated"] >= p["published"],
+                        not validated.published or record["updated"] >= validated.published,
                         f"{path}.updated",
                         "date",
                         "Update date predates the first public release",
                     )
             if (
                 any(key.startswith("arxiv:") for key in publication_keys)
-                and p["date_basis"] == "arxiv_first_submission"
+                and validated.date_basis == "arxiv_first_submission"
                 and record["type"] == "preprint"
                 and publication_date
             ):
                 check(
-                    publication_date == p["published"],
+                    publication_date == validated.published,
                     f"{path}.date",
                     "date",
                     "arXiv first submission and first public date disagree",
                 )
-        for field, value in links:
-            check(secure_url(value), field, "url", "Expected safe HTTPS URL")
         check(
             len(resource_urls) == len(set(resource_urls)),
             "resources",
@@ -480,7 +431,7 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
                 "Resource status and evidence disagree",
             )
         if not vocabulary_errors:
-            validate_facts(p, vocabularies, check, secure_url, strict=not allow_draft)
+            validate_facts(p, vocabularies, check, strict=not allow_draft)
     identity, identity_issues = collect_identifiers(
         [p for p in catalog["papers"] if isinstance(p.get("id"), str)]
     )
@@ -519,3 +470,25 @@ def validate_catalog(catalog, vocabularies, allow_draft=False, *, schema=None):
                 )
             )
     return errors
+
+
+def bounded_yaml(content):
+    """Reject recursive/expanded YAML, excessive depth, duplicate keys and unsafe tags."""
+    from cwm.catalog.format_papers import format_paper, yaml_engine
+
+    try:
+        record = decode_paper_yaml(content)
+        text = content.decode("utf-8")
+        if "resource_status" in record:
+            raise PaperDataError("Derived fields cannot occur in paper source YAML")
+        canonical = format_paper(yaml_engine().load(text))
+        if canonical != text:
+            raise PaperDataError("Paper YAML is not formatted; run uv run cwm format --write")
+        return record
+    except (PaperDataError, UnicodeError, RecursionError, TypeError, ValueError) as exc:
+        if isinstance(exc, PaperDataError):
+            raise
+        raise PaperDataError(f"Invalid paper YAML ({type(exc).__name__})") from None
+    except Exception as exc:
+        # ruamel.yaml has its own parser exceptions; keep untrusted text out of logs.
+        raise PaperDataError(f"Paper formatting failed ({type(exc).__name__})") from None

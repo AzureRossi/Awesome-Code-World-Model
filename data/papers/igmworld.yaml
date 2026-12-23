@@ -29,50 +29,10 @@ publications:
 published: '2026-10-01'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   110 Minecraft and Terraria modding tasks evaluate property, entity, dynamics and system interventions.
   Executability, requested behavior, preservation and visual checks distinguish a working edit from a
   build that merely loads.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [transition, scene]
-  representation: [state_program]
-  dynamics: [script]
-  feedback: [execution, task]
-  interaction: [editable, closed_loop]
-  evaluation: [execution, functional, visual]
-  domain: [games]
-
-benchmarks:
-  - id: benchmark-igmbench
-    name: IGMBench
-    input: 110 Minecraft/Terraria editing tasks at four intervention depths
-    artifact: Executable game modification
-    checks: >-
-      Build/load, behavior, preservation and visual checks; over 1.1K criteria
-    caveat: >-
-      Successful loading does not imply correct behavior or preservation of unaffected state.
-    source: https://vinesmsuic.github.io/IGMWorld/
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/vinesmsuic/IGMWorld/
-    provenance: https://vinesmsuic.github.io/IGMWorld/
-  - id: project
-    kind: project
-    url: https://vinesmsuic.github.io/IGMWorld/
-    provenance: https://vinesmsuic.github.io/IGMWorld/
-resources_checked: '2026-10-21'
-
-verification:
-  basis: official_project
-  checked: '2026-10-21'
-  source: https://vinesmsuic.github.io/IGMWorld/
-added: '2026-10-21'
 
 abstract: >-
   Interactive world models are increasingly capable of generating environments and acting within them,
@@ -91,3 +51,45 @@ abstract: >-
   a separate weakness, with all evaluated configurations below 50% joint visual pass rate. These results
   show that world editing is a distinct capability from world generation and interaction, and that executable
   games provide a practical testbed for studying it.
+
+track:
+  primary: benchmark
+
+domains: [games]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-igmbench
+      name: IGMBench
+      input: 110 Minecraft/Terraria editing tasks at four intervention depths
+      artifact: Executable game modification
+      checks: >-
+        Build/load, behavior, preservation and visual checks; over 1.1K criteria
+      caveat: >-
+        Successful loading does not imply correct behavior or preservation of unaffected state.
+      source: https://vinesmsuic.github.io/IGMWorld/
+
+  code_roles: [transition, scene]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [execution, task]
+  interaction: [editable, closed_loop]
+  evaluation_targets: [execution, functional, visual]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/vinesmsuic/IGMWorld/
+    provenance: https://vinesmsuic.github.io/IGMWorld/
+  - id: project
+    kind: project
+    url: https://vinesmsuic.github.io/IGMWorld/
+    provenance: https://vinesmsuic.github.io/IGMWorld/
+resources_checked: '2026-10-21'
+
+verification:
+  basis: official_project
+  checked: '2026-10-21'
+  source: https://vinesmsuic.github.io/IGMWorld/
+added: '2026-10-21'

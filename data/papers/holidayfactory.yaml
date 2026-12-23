@@ -28,39 +28,9 @@ publications:
 published: '2026-11-09'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Combines industrial simulation and agentic world construction with 24/7-BENCH, which evaluates repeated
   jobs in persistent scenes rather than resetting after each episode.
-
-scope: core
-dimensions:
-  code_role: [scene, solver, environment]
-  representation: [scene_program, physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical, task]
-  interaction: [closed_loop]
-  evaluation: [functional, physical]
-  domain: [embodied, physical]
-
-benchmarks:
-  - id: benchmark-24-7-bench
-    name: 24/7-BENCH
-    input: Repeated industrial jobs in persistent scenes
-    artifact: Robot rollouts without per-episode scene resets
-    checks: Task performance under accumulated scene changes
-    caveat: Persistent-job evaluation differs from isolated reset-based tasks.
-    source: https://arxiv.org/abs/2611.11789
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.11789
-added: '2026-11-24'
 
 abstract: >-
   Robots are typically evaluated in episodes that begin from a reset, while industrial work consists of
@@ -81,3 +51,34 @@ abstract: >-
   the limitations of model critics and the difficulty of ensuring that generated evaluations faithfully
   capture task requirements. We examine job-level evaluations with scripted trajectories (e.g., code-as-policy)
   but have not yet compared policies over persistent runs.
+
+domains: [embodied, physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-24-7-bench
+      name: 24/7-BENCH
+      input: Repeated industrial jobs in persistent scenes
+      artifact: Robot rollouts without per-episode scene resets
+      checks: Task performance under accumulated scene changes
+      caveat: Persistent-job evaluation differs from isolated reset-based tasks.
+      source: https://arxiv.org/abs/2611.11789
+
+  code_roles: [scene, solver, environment]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical, task]
+  interaction: [closed_loop]
+  evaluation_targets: [functional, physical]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.11789
+added: '2026-11-24'

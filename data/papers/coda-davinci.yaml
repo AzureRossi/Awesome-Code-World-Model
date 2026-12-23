@@ -34,19 +34,36 @@ publications:
 published: '2026-11-19'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Studies proxy granularity, simulation and prompting, then uses a task-adaptive agentic pipeline to choose
   and refine code-guided or direct video generation.
 
-scope: core
-dimensions:
-  code_role: [scene, solver, proxy]
-  representation: [scene_program, physics_program, proxy_video]
-  dynamics: [hybrid]
-  feedback: [execution, visual]
+abstract: >-
+  Code2Video uses agent-authored 3D proxies to guide video generation, enabling explicit control over
+  structure and dynamics. However, how to construct proxies and prompts for optimal downstream quality
+  remains underexplored, as do the capabilities and limitations of this paradigm. Through controlled experiments
+  and blinded human evaluation, we study proxy granularity, physics simulation, and prompting. The results
+  reveal task-dependent trade-offs: coarse proxies favor natural motion, while medium-grained proxies
+  favor consistency. Physics simulation and proxy-aligned prompting further improve average quality. Guided
+  by these findings, we introduce Coda-DaVinci, a task-adaptive agentic framework for Code2Video generation
+  that selects between proxy-guided and direct generation, adapts modeling granularity to each entity,
+  and coordinates simulation with proxy-grounded prompting. Its multi-agent harness preserves scene assets
+  and guides repairs through visual inspection and independent review. Experiments demonstrate leading
+  instruction following on VTR and scene consistency on R2M, improved physical plausibility over direct
+  generation, and higher visual realism than the compared Code2Video baselines. Long-video evaluations
+  further show gains in event structure and consistency across successive interactions, while revealing
+  limitations in transition stability and adherence to scene settings.
+
+domains: [video, physical]
+
+technical_details:
+  code_roles: [scene, solver, proxy]
+  world_representation:
+    representations: [scene_program, physics_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [execution, visual]
   interaction: [editable, offline]
-  evaluation: [visual]
-  domain: [video, physical]
+  evaluation_targets: [visual]
 
 resources:
   - id: project
@@ -67,19 +84,3 @@ verification:
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.26595
 added: '2026-11-24'
-
-abstract: >-
-  Code2Video uses agent-authored 3D proxies to guide video generation, enabling explicit control over
-  structure and dynamics. However, how to construct proxies and prompts for optimal downstream quality
-  remains underexplored, as do the capabilities and limitations of this paradigm. Through controlled experiments
-  and blinded human evaluation, we study proxy granularity, physics simulation, and prompting. The results
-  reveal task-dependent trade-offs: coarse proxies favor natural motion, while medium-grained proxies
-  favor consistency. Physics simulation and proxy-aligned prompting further improve average quality. Guided
-  by these findings, we introduce Coda-DaVinci, a task-adaptive agentic framework for Code2Video generation
-  that selects between proxy-guided and direct generation, adapts modeling granularity to each entity,
-  and coordinates simulation with proxy-grounded prompting. Its multi-agent harness preserves scene assets
-  and guides repairs through visual inspection and independent review. Experiments demonstrate leading
-  instruction following on VTR and scene consistency on R2M, improved physical plausibility over direct
-  generation, and higher visual realism than the compared Code2Video baselines. Long-video evaluations
-  further show gains in event structure and consistency across successive interactions, while revealing
-  limitations in transition stability and adherence to scene settings.

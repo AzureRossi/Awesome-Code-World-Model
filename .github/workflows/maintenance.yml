@@ -27,6 +27,8 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CWM_MAINTENANCE == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    outputs:
+      task: ${{ env.TASK }}
     env:
       TASK: ${{ inputs.task || (github.event.schedule == '23 14 * * 6' && 'weekly' || 'daily') }}
     steps:
@@ -50,13 +52,18 @@ jobs:
             exit 0
           fi
           api="repos/$GITHUB_REPOSITORY/actions"
+          checkpoint_name() {
+            gh api "$api/runs/$1/artifacts" | jq -r '
+              [.artifacts[] | select(.expired==false) | .name] |
+              if index("submitted-state") then "submitted-state"
+              elif index("catalog-state") then "catalog-state" else empty end'
+          }
           if [[ -z "$CHECKPOINT" ]]; then
             runs=$(gh api "$api/workflows/maintenance.yml/runs?branch=main&per_page=100" |
               jq -r --argjson id "$GITHUB_RUN_ID" '.workflow_runs[] | select(.id < $id and .status=="completed" and .conclusion!="skipped") | .id')
             for run in $runs; do
-              count=$(gh api "$api/runs/$run/artifacts?name=catalog-state" |
-                jq -er '[.artifacts[] | select(.name=="catalog-state" and .expired==false)] | length')
-              if [[ "$count" == 1 ]]; then
+              name=$(checkpoint_name "$run")
+              if [[ -n "$name" ]]; then
                 CHECKPOINT=$run
                 break
               fi
@@ -72,13 +79,16 @@ jobs:
             .path==".github/workflows/maintenance.yml" and .status=="completed" and
             .head_repository.full_name==$repo and .head_branch=="main" and
             (.event=="schedule" or .event=="workflow_dispatch")'
+          name=${name:-$(checkpoint_name "$CHECKPOINT")}
+          test -n "$name"
           echo "run=$CHECKPOINT" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: steps.prior.outputs.run != ''
         with:
           github-token: ${{ github.token }}
           run-id: ${{ steps.prior.outputs.run }}
-          name: catalog-state
+          name: ${{ steps.prior.outputs.name }}
           path: ${{ env.CWM_RUNTIME }}
       - name: Verify or initialize checkpoint
         id: ready
@@ -109,19 +119,6 @@ jobs:
         run: |
           if [[ "$TASK" = daily ]]; then cwm internal maintenance screen --paid --limit 500; fi
           cwm internal maintenance prepare --paid --limit 1
-      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        if: vars.CWM_SUBMIT == 'true' && (env.TASK == 'daily' || env.TASK == 'weekly')
-        id: app
-        with:
-          app-id: ${{ vars.CWM_APP_ID }}
-          private-key: ${{ secrets.CWM_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Submit at most one ready proposal
-        if: steps.app.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: cwm internal maintenance submit --open-pr "$GITHUB_REPOSITORY" --limit 1
       - name: Save cursors, outstanding reservations and results even on partial failure
         if: always() && steps.ready.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -130,3 +127,39 @@ jobs:
           path: ${{ env.CWM_RUNTIME }}/maintenance.sqlite3
           if-no-files-found: error
           retention-days: 30
+  submit:
+    needs: maintain
+    if: vars.CWM_SUBMIT == 'true' && (needs.maintain.outputs.task == 'daily' || needs.maintain.outputs.task == 'weekly')
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: catalog-state
+          path: ${{ runner.temp }}/maintenance
+      - name: Submit at most one ready proposal
+        id: submit
+        env:
+          CWM_RUNTIME: ${{ runner.temp }}/maintenance
+          GH_TOKEN: ${{ github.token }}
+        run: cwm internal maintenance submit --open-pr "$GITHUB_REPOSITORY" --limit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: submitted-state
+          path: ${{ runner.temp }}/maintenance/maintenance.sqlite3
+          if-no-files-found: error
+          retention-days: 30
+      - name: Request independent review for a ready proposal
+        if: steps.submit.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.submit.outputs.pr }}
+        run: gh workflow run paper-review.yml --ref main -f pr="$PR_NUMBER"

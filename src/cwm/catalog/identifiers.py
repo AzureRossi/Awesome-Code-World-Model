@@ -198,10 +198,6 @@ def preferred_identifier(paper, kind):
     return None
 
 
-def preferred_title(paper):
-    return preferred_publication(paper).get("title") or paper["title"]
-
-
 def publication_url(record, resources=()):
     keys = [key for kind, value, _ in identifier_fields(record) if (key := identifier_key(value, kind))]
     for kind in ("doi", "openreview", "arxiv"):

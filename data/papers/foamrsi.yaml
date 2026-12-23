@@ -18,36 +18,9 @@ publications:
 published: '2026-12-15'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   The agent refines reusable skills and tools from OpenFOAM case libraries and execution traces. It generates
   simulation artifacts for the solver, with success judged by execution and field error against a reference.
-
-scope: core
-dimensions:
-  code_role: [solver, environment]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical, task]
-  interaction: [offline]
-  evaluation: [execution, physical]
-  domain: [physical]
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/XLearning-SCU/FoamRSI
-    provenance: https://arxiv.org/pdf/2612.23954v1
-resources_checked: '2026-12-16'
-resources_note: >-
-  The paper links a repository containing code and agent tools. FoamBench is an existing benchmark.
-
-verification:
-  basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.23954
-  reading_scope: >-
-    Abstract and selected passages in v1, §3, Eq. 1 and the FoamBench evaluation setup.
-added: '2026-12-16'
 
 abstract: >-
   Computational Fluid Dynamics (CFD) simulations are central to numerous industrial applications, yet
@@ -65,3 +38,31 @@ abstract: >-
   mechanism exploits execution experience to simultaneously refine skills and develop reusable tools through
   iterative reflection and consolidation. Extensive experiments demonstrate that FoamRSI outperforms existing
   general-purpose and specialized harnesses across different LLMs.
+
+domains: [physical]
+
+technical_details:
+  code_roles: [solver, environment]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical, task]
+  interaction: [offline]
+  evaluation_targets: [execution, physical]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/XLearning-SCU/FoamRSI
+    provenance: https://arxiv.org/pdf/2612.23954v1
+resources_checked: '2026-12-16'
+resources_note: >-
+  The paper links a repository containing code and agent tools. FoamBench is an existing benchmark.
+
+verification:
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.23954
+  reading_scope: >-
+    Abstract and selected passages in v1, §3, Eq. 1 and the FoamBench evaluation setup.
+added: '2026-12-16'

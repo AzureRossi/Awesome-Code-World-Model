@@ -12,45 +12,9 @@ publications:
 published: '2026-10-13'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A compiler and simulator critic turn visual 4D scenes into MuJoCo-loadable worlds with collisions, joints
   and contact. The key advance is operational physical semantics.
-
-scope: core
-dimensions:
-  code_role: [scene, solver]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical]
-  interaction: [editable, closed_loop]
-  evaluation: [execution, physical, functional]
-  domain: [embodied]
-
-benchmarks:
-  - id: benchmark-simcode4d
-    name: SimCode4D
-    input: Five embodied task templates
-    artifact: MuJoCo-loadable scene with contacts, joints and physical attributes
-    checks: State-based physical and robot-interaction evaluation
-    caveat: Simulator compatibility should be separated from rendered appearance.
-    source: https://arxiv.org/abs/2610.17651
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/AIGeeksGroup/Code2Worlds-2
-    provenance: https://arxiv.org/abs/2610.17651
-  - id: project
-    kind: project
-    url: https://aigeeksgroup.github.io/Code2Worlds-2
-    provenance: https://arxiv.org/abs/2610.17651
-resources_checked: '2026-10-21'
-
-verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.17651
-added: '2026-10-21'
 
 abstract: >-
   Recent coding large language models (LLMs) can synthesize dynamic 4D worlds from natural language, but
@@ -72,3 +36,79 @@ abstract: >-
   simulation. Experiments on SimCode4D and across natural, indoor, industrial, urban, and service scenes
   show that Code2Worlds-2 produces physically plausible, simulator-compatible, and robot-interactable
   scenes.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [world_construction, simulation_authoring, executable_verification]
+domains: [embodied]
+taxonomy:
+  - node: physical-scene-simulation
+    reason: >-
+      Moves from visual scene programs to simulator-loadable physical scenes.
+    order: 4
+
+technical_details:
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        Rigid and articulated dynamics; simulator-in-the-loop refinement of contact, friction, joints
+        and collision geometry
+      evidence:
+        source: https://arxiv.org/abs/2610.17651
+        location: Original abstract
+        checked: '2026-10-21'
+
+  benchmarks:
+    - id: benchmark-simcode4d
+      name: SimCode4D
+      input: Five embodied task templates
+      artifact: MuJoCo-loadable scene with contacts, joints and physical attributes
+      checks: State-based physical and robot-interaction evaluation
+      caveat: Simulator compatibility should be separated from rendered appearance.
+      source: https://arxiv.org/abs/2610.17651
+
+      taxonomy:
+        - node: benchmark-solver-construction
+          reason: SimCode4D evaluates simulator-ready executable dynamic scenes.
+          order: 2
+
+  code_roles: [scene, solver]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical]
+  interaction: [editable, closed_loop]
+  evaluation_targets: [execution, physical, functional]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/AIGeeksGroup/Code2Worlds-2
+    provenance: https://arxiv.org/abs/2610.17651
+  - id: project
+    kind: project
+    url: https://aigeeksgroup.github.io/Code2Worlds-2
+    provenance: https://arxiv.org/abs/2610.17651
+resources_checked: '2026-10-21'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.17651
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.17651
+      location: Original abstract
+      checked: '2026-10-21'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.17651
+      location: Original abstract
+      checked: '2026-10-21'
+added: '2026-10-21'

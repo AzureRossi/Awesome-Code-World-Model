@@ -22,28 +22,57 @@ publications:
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Pairs offline creation and four-step causal rendering with multi-granularity proxies; Progressive Forcing
   supports long streaming rollouts. The official release provides inference code and weights, while training
   data and training code remain unpublished.
 
-scope: core
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video]
-  dynamics: [none]
-  feedback: [training]
+abstract: >-
+  Visual proxies decouple explicit world-state simulation from photorealistic video synthesis, offering
+  a controllable interface for both offline clip creation and real-time interactive streaming. Yet a practical
+  renderer must address two challenges. Upstream proxies vary from coarse layouts to fine articulated
+  geometry depending on the interaction, and streaming inference must operate in a few causal steps without
+  accumulating drift across self-generated history. We present Invoker-Render, pairing a bidirectional
+  creation model with a causal four-step streaming model under a shared conditioning interface over structural
+  proxies, an appearance reference, and language. Trained on an aligned approximately 200-hour multi-granularity
+  corpus, Invoker-Render honors fine geometric constraints when supplied while synthesizing plausible
+  local motion under coarse proxies, enabling runtime selection of input detail. To bridge bidirectional
+  creation and real-time streaming without compounding step compression and rollout drift, we introduce
+  Progressive Forcing (ProForcing). ProForcing first trains a causal predictor and distills it into a
+  four-step renderer using histories derived from training videos. Training then shifts to continuous
+  self-generated rollouts. A pipelined serving stack supports efficient streaming inference. Experiments
+  show versatile control across proxy families, granularities, and camera paths, consistent gains over
+  recent streaming baselines, and stable 30-minute racing rollouts that preserve scene and subject appearance.
+
+domains: [video, games]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      Illustrates a reusable proxy-conditioned renderer paired with an offline world-creation workflow.
+    order: 2
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    The paper evaluates 140 held-out sequences of 6.58–20 seconds. Thirty-minute racing is a long-form
+    demonstration, not the length of every benchmark sample. The official demo uses a reference-guided
+    quality strategy not enabled in the default service; 6 FPS GIF playback is not inference throughput.
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [none]
+  refinement_signals: [training]
   interaction: [offline, action]
-  evaluation: [visual, latency]
-  domain: [video, games]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
+  evaluation_targets: [visual, latency]
 
 resources:
   - id: project
@@ -63,11 +92,6 @@ resources_note: >-
   Official repository documents released inference code and links weights; training code and training
   data are not released. Hugging Face download was not independently checked.
 
-performance_note: >-
-  The paper evaluates 140 held-out sequences of 6.58–20 seconds. Thirty-minute racing is a long-form demonstration,
-  not the length of every benchmark sample. The official demo uses a reference-guided quality strategy
-  not enabled in the default service; 6 FPS GIF playback is not inference throughput.
-
 verification:
   basis: full_text
   checked: '2026-11-24'
@@ -75,20 +99,3 @@ verification:
   reading_scope: >-
     Abstract and selected method/evaluation sections; not a full-paper audit.
 added: '2026-11-24'
-
-abstract: >-
-  Visual proxies decouple explicit world-state simulation from photorealistic video synthesis, offering
-  a controllable interface for both offline clip creation and real-time interactive streaming. Yet a practical
-  renderer must address two challenges. Upstream proxies vary from coarse layouts to fine articulated
-  geometry depending on the interaction, and streaming inference must operate in a few causal steps without
-  accumulating drift across self-generated history. We present Invoker-Render, pairing a bidirectional
-  creation model with a causal four-step streaming model under a shared conditioning interface over structural
-  proxies, an appearance reference, and language. Trained on an aligned approximately 200-hour multi-granularity
-  corpus, Invoker-Render honors fine geometric constraints when supplied while synthesizing plausible
-  local motion under coarse proxies, enabling runtime selection of input detail. To bridge bidirectional
-  creation and real-time streaming without compounding step compression and rollout drift, we introduce
-  Progressive Forcing (ProForcing). ProForcing first trains a causal predictor and distills it into a
-  four-step renderer using histories derived from training videos. Training then shifts to continuous
-  self-generated rollouts. A pipelined serving stack supports efficient streaming inference. Experiments
-  show versatile control across proxy families, granularities, and camera paths, consistent gains over
-  recent streaming baselines, and stable 30-minute racing rollouts that preserve scene and subject appearance.

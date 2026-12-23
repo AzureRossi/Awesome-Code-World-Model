@@ -30,44 +30,9 @@ publications:
 published: '2026-10-20'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Executable game mechanics and neural observations are separated; reported key-to-display latency makes
   this a stronger interaction claim than video throughput alone.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program]
-  dynamics: [script]
-  feedback: [training]
-  interaction: [closed_loop, editable]
-  evaluation: [visual, functional, latency]
-  domain: [games]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://matrix-game-v4-0.github.io/page/
-    provenance: https://arxiv.org/abs/2610.27999
-resources_checked: '2026-10-21'
-
-performance_note: >-
-  Paper abstract: 480p / 60 FPS gameplay; 112 ms key-press-to-display latency on one RTX 5090. 83 FPS
-  refers to single-step steady-state throughput, not input latency.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.27999
-added: '2026-10-21'
 
 abstract: >-
   Moving from controllable videos to genuinely playable worlds requires persistent world state, executable
@@ -86,3 +51,46 @@ abstract: >-
   throughput also reaches 67FPS on an RTX5080 and 58FPS on an RTX5070Ti. We demonstrate customizable shooter
   and driving games with engine-enforced mechanics, and release code, model weights, and low-poly game
   assets to support research and creation of playable game worlds.
+
+domains: [games]
+taxonomy:
+  - node: persistent-state-rules
+    reason: >-
+      Executable game harness plus real-time video renderer, judged by key-to-display latency rather than
+      throughput alone
+    order: 2
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    Paper abstract: 480p / 60 FPS gameplay; 112 ms key-press-to-display latency on one RTX 5090. 83 FPS
+    refers to single-step steady-state throughput, not input latency.
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [training]
+  interaction: [closed_loop, editable]
+  evaluation_targets: [visual, functional, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://matrix-game-v4-0.github.io/page/
+    provenance: https://arxiv.org/abs/2610.27999
+resources_checked: '2026-10-21'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-10-21'
+  source: https://arxiv.org/abs/2610.27999
+added: '2026-10-21'

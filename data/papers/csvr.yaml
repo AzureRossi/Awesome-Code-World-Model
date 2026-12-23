@@ -27,48 +27,10 @@ publications:
 published: '2026-12-15'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A shared simulator applies or withholds a command while the camera looks away. On return, a controller
   uses the rendered video to decide whether to retry. Freezing the object pose in the RGB guide reduced
   paired successes from 7/8 to 0/8.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program, proxy_video]
-  dynamics: [hybrid]
-  feedback: [training]
-  interaction: [action, closed_loop]
-  evaluation: [functional, visual, latency]
-  domain: [physical, video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://yisuanwang.github.io/CSVR/
-    provenance: https://arxiv.org/abs/2612.25010
-resources_checked: '2026-12-16'
-resources_note: >-
-  The project page shows interactive examples. Public access to the implementation could not be verified.
-
-performance_note: >-
-  In the two-step load test, the authors report 24.01 FPS and a median frame age of 1.62 s. Frame age
-  is measured from guide publication to display. It excludes the time from input to guide publication.
-
-verification:
-  basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.25010
-  reading_scope: v1, §§3.1 and 4.2, especially the paired trials in Table 3.
-added: '2026-12-16'
 
 abstract: >-
   An action outside the camera view can determine what a player should do next. CSVR maintains a persistent
@@ -81,3 +43,43 @@ abstract: >-
   responds correctly to both action outcomes in seven of eight settings with current RGB guides and none
   with frozen target poses. A two-step renderer presents 24.01 FPS on one H800 at a median frame age of
   1.62 s. With pre-encoded guides, two H800s deliver 25.45 FPS.
+
+domains: [physical, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    In the two-step load test, the authors report 24.01 FPS and a median frame age of 1.62 s. Frame age
+    is measured from guide publication to display. It excludes the time from input to guide publication.
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [training]
+  interaction: [action, closed_loop]
+  evaluation_targets: [functional, visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://yisuanwang.github.io/CSVR/
+    provenance: https://arxiv.org/abs/2612.25010
+resources_checked: '2026-12-16'
+resources_note: >-
+  The project page shows interactive examples. Public access to the implementation could not be verified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.25010
+  reading_scope: v1, §§3.1 and 4.2, especially the paired trials in Table 3.
+added: '2026-12-16'

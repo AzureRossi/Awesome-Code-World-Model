@@ -18,32 +18,48 @@ publications:
 published: '2026-11-16'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Tests consistency across solver code, equations, descriptions and trajectories, including whether execution
   helps models identify deliberately introduced physical defects.
 
-scope: core
+abstract: >-
+  Simulators based on partial differential equations (PDEs) are widely used to model physical systems,
+  but generating and interpreting PDE solver code with large language models (LLMs) remains challenging.
+  Scientific simulation code is a useful testbed for LLM scientific reasoning because (1) one system can
+  be represented by code, equations, natural language, and numerical trajectories and (2) code can execute
+  successfully while implementing invalid physics. We introduce Solver2System, a dataset of PDE solvers
+  with multiple representations, controlled corruptions, and lexical perturbations, to evaluate whether
+  LLMs can recover the underlying physical system through (1) cross-representation consistency and (2)
+  static and agentic detection of physical invalidity. Across eight open-weight models, LLMs systematically
+  favor some representations when evidence conflicts, and lexical perturbations to code alter interpretation
+  of other unchanged representations. Execution improves physical-validity judgments, but weaker agents
+  can judge correctly without identifying the causal defect. Thus, LLMs may reach correct judgments despite
+  inconsistent representation reconciliation or causal misdiagnosis.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [verifier, hypothesis]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical]
-  interaction: [offline]
-  evaluation: [reasoning, physical]
-  domain: [physical]
 
-benchmarks:
-  - id: benchmark-solver2system
-    name: Solver2System
-    input: >-
-      PDE solver code, equations, descriptions and trajectories, with controlled corruptions
-    artifact: Physical-system interpretations and validity judgments
-    checks: Cross-representation consistency and static/agentic defect detection
-    caveat: >-
-      Correct validity labels can coexist with causal misdiagnosis; code can run with invalid physics.
-    source: https://arxiv.org/abs/2611.21964
+domains: [physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-solver2system
+      name: Solver2System
+      input: >-
+        PDE solver code, equations, descriptions and trajectories, with controlled corruptions
+      artifact: Physical-system interpretations and validity judgments
+      checks: Cross-representation consistency and static/agentic defect detection
+      caveat: >-
+        Correct validity labels can coexist with causal misdiagnosis; code can run with invalid physics.
+      source: https://arxiv.org/abs/2611.21964
+
+  code_roles: [verifier, hypothesis]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical]
+  interaction: [offline]
+  evaluation_targets: [reasoning, physical]
 
 resources:
   - id: code
@@ -60,17 +76,3 @@ verification:
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.21964
 added: '2026-11-24'
-
-abstract: >-
-  Simulators based on partial differential equations (PDEs) are widely used to model physical systems,
-  but generating and interpreting PDE solver code with large language models (LLMs) remains challenging.
-  Scientific simulation code is a useful testbed for LLM scientific reasoning because (1) one system can
-  be represented by code, equations, natural language, and numerical trajectories and (2) code can execute
-  successfully while implementing invalid physics. We introduce Solver2System, a dataset of PDE solvers
-  with multiple representations, controlled corruptions, and lexical perturbations, to evaluate whether
-  LLMs can recover the underlying physical system through (1) cross-representation consistency and (2)
-  static and agentic detection of physical invalidity. Across eight open-weight models, LLMs systematically
-  favor some representations when evidence conflicts, and lexical perturbations to code alter interpretation
-  of other unchanged representations. Execution improves physical-validity judgments, but weaker agents
-  can judge correctly without identifying the causal defect. Thus, LLMs may reach correct judgments despite
-  inconsistent representation reconciliation or causal misdiagnosis.

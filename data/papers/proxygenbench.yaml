@@ -26,36 +26,51 @@ publications:
 published: '2026-11-25'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks video generators guided by animated 3D blockout proxies, using 312 cases from 60 scenes to
   test structure preservation, completion of missing content and binding of text, image and audio conditions.
 
-scope: core
+abstract: >-
+  Recent video generators produce realistic videos, yet controlling how scenes unfold remains challenging.
+  Structural proxies, such as animated 3D blockouts, guide generation by specifying scene layout, motion,
+  camera behavior, and event order. However, these coarse inputs leave details unspecified and may contain
+  artifacts that should not be reproduced. Successful proxy-guided generation must therefore Preserve
+  intended structure, Complete missing content and correct proxy artifacts, and Bind text, image, and
+  audio conditions to the right entities and events. We introduce ProxyGenBench to study these interacting
+  requirements, with 312 evaluation cases from 60 scenes across three scene tasks and controlled variations
+  in proxy fidelity, text detail, and multimodal inputs. We evaluate five video generators using verified,
+  case-specific checklists. Experiments show that proxies improve spatiotemporal control, but greater
+  proxy detail can coincide with poorer completion, while strong structural adherence does not ensure
+  correct binding.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video]
-  dynamics: [unknown]
-  feedback: [none]
-  interaction: [offline]
-  evaluation: [visual]
-  domain: [video]
 
-benchmarks:
-  - id: benchmark-proxygenbench
-    name: ProxyGenBench
-    input: >-
-      312 cases from 60 scenes across three scene tasks, varying proxy fidelity, text detail and multimodal
-      inputs
-    artifact: Proxy-guided generated video
-    checks: >-
-      Structure preservation, completion and artifact correction, and condition binding via verified case-specific
-      checklists
-    caveat: >-
-      The abstract does not state that proxies are produced by executable code; only video generation
-      is evaluated.
-    source: https://arxiv.org/abs/2611.34457
+domains: [video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-proxygenbench
+      name: ProxyGenBench
+      input: >-
+        312 cases from 60 scenes across three scene tasks, varying proxy fidelity, text detail and multimodal
+        inputs
+      artifact: Proxy-guided generated video
+      checks: >-
+        Structure preservation, completion and artifact correction, and condition binding via verified
+        case-specific checklists
+      caveat: >-
+        The abstract does not state that proxies are produced by executable code; only video generation
+        is evaluated.
+      source: https://arxiv.org/abs/2611.34457
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [unknown]
+  refinement_signals: [none]
+  interaction: [offline]
+  evaluation_targets: [visual]
 
 resources:
   - id: project
@@ -77,16 +92,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.34457
 added: '2026-12-08'
-
-abstract: >-
-  Recent video generators produce realistic videos, yet controlling how scenes unfold remains challenging.
-  Structural proxies, such as animated 3D blockouts, guide generation by specifying scene layout, motion,
-  camera behavior, and event order. However, these coarse inputs leave details unspecified and may contain
-  artifacts that should not be reproduced. Successful proxy-guided generation must therefore Preserve
-  intended structure, Complete missing content and correct proxy artifacts, and Bind text, image, and
-  audio conditions to the right entities and events. We introduce ProxyGenBench to study these interacting
-  requirements, with 312 evaluation cases from 60 scenes across three scene tasks and controlled variations
-  in proxy fidelity, text detail, and multimodal inputs. We evaluate five video generators using verified,
-  case-specific checklists. Experiments show that proxies improve spatiotemporal control, but greater
-  proxy detail can coincide with poorer completion, while strong structural adherence does not ensure
-  correct binding.

@@ -19,40 +19,9 @@ publications:
 published: '2026-11-19'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Trains small agents to navigate and trigger world defects, then combines their evidence for a stronger
   reviewer; WorldAuditBench evaluates 213 auditing tasks.
-
-scope: core
-dimensions:
-  code_role: [verifier]
-  representation: [scene_program]
-  dynamics: [unknown]
-  feedback: [task]
-  interaction: [closed_loop]
-  evaluation: [functional]
-  domain: [games, general]
-
-benchmarks:
-  - id: benchmark-worldauditbench
-    name: WorldAuditBench
-    input: 213 tasks in Unreal Engine 5 and Three.js worlds
-    artifact: Agent exploration traces and defect evidence
-    checks: Success in finding and documenting world defects
-    caveat: >-
-      The auditor can miss defects outside its exploration; this is not a complete correctness proof.
-    source: https://arxiv.org/abs/2611.25543
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.25543
-added: '2026-11-24'
 
 abstract: >-
   Multimodal agents can now build interactive 3D worlds and games, yet these worlds, like those built
@@ -71,3 +40,35 @@ abstract: >-
   exploring on its own at 4.6 times lower cost and about half the latency. Without further training, it
   also answers embodied questions about real-world scans, matching the frontier reviewer exploring on
   its own and surpassing four other frontier models by 6.4 to 16.6 points.
+
+domains: [games, general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-worldauditbench
+      name: WorldAuditBench
+      input: 213 tasks in Unreal Engine 5 and Three.js worlds
+      artifact: Agent exploration traces and defect evidence
+      checks: Success in finding and documenting world defects
+      caveat: >-
+        The auditor can miss defects outside its exploration; this is not a complete correctness proof.
+      source: https://arxiv.org/abs/2611.25543
+
+  code_roles: [verifier]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [unknown]
+  refinement_signals: [task]
+  interaction: [closed_loop]
+  evaluation_targets: [functional]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.25543
+added: '2026-11-24'

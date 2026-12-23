@@ -4,6 +4,8 @@ from cwm.intake.preflight import issue_preflight
 
 
 class BranchGitHub:
+    labels = ("paper", "to-pr")
+
     def __init__(self, *, exists=False, stale=False, denied=False):
         self.exists, self.stale, self.denied = exists, stale, denied
 
@@ -17,7 +19,7 @@ class BranchGitHub:
         if path == "/users/maintainer":
             return {"type": "User", "login": "Maintainer"}
         if path == "/issues/23":
-            return {"state": "open", "labels": [{"name": "to-pr"}]}
+            return {"state": "open", "labels": [{"name": name} for name in self.labels]}
         if path == "/git/ref/heads/paper/issue-23":
             assert allow_404
             if self.exists:
@@ -28,6 +30,13 @@ class BranchGitHub:
             "ref": "refs/heads/main",
             "object": {"type": "commit", "sha": ("c" if self.stale else "b") * 40},
         }
+
+
+@pytest.mark.parametrize("labels", [(), ("paper",), ("to-pr",), ("bug", "to-pr"), ("enhancement", "to-pr")])
+def test_issue_preflight_requires_both_live_labels(labels):
+    github = BranchGitHub()
+    github.labels = labels
+    assert issue_preflight(github, 23, "maintainer", "b" * 40) == {"create": "false"}
 
 
 def test_issue_preflight_preserves_existing_branch_and_requires_live_base():

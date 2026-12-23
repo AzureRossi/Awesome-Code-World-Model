@@ -1,19 +1,20 @@
-"""Read editorial selections and derive exact, object-level membership views."""
+"""Derive editorial membership from the paper and object source records."""
 
-import re
 from collections import defaultdict
+from copy import deepcopy
 from pathlib import Path
 
-from cwm.catalog.yaml_source import PaperDataError, decode_yaml, read_bytes
+from pydantic import MISSING, ValidationError
 
-TAB_IDS = ("generation", "understanding", "benchmarks", "datasets", "surveys")
-DIRECTIONS = {"generation", "understanding"}
+from cwm.catalog.facts import technical
+from cwm.catalog.taxonomy_markdown import render_markdown, topic_tabs
+from cwm.catalog.yaml_source import PaperDataError, decode_yaml, read_bytes
+from cwm.schema.taxonomy import DIRECTIONS, TAB_IDS, TaxonomyTab, TaxonomyTopic
+
 OBJECT_TABS = {"benchmarks": "benchmark", "datasets": "dataset"}
-ID = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*\Z")
 
 
 def member_key(member):
-    """A work and each of its protocols or datasets have distinct identities."""
     return (member["paper"], member.get("benchmark", ""), member.get("dataset", ""))
 
 
@@ -31,178 +32,255 @@ def counts(tab, members):
     }
 
 
-def parse_curation(root):
-    """Validate source structure and derive the public index without consulting facts."""
+def parse_curation(root, papers=None):
+    """Read ordered theme files, then derive membership from the supplied paper records."""
     directory = Path(root) / "data/taxonomy"
     tabs, errors, node_ids = [], [], set()
-    reverse = defaultdict(list)
-    directional = defaultdict(lambda: defaultdict(list))
+    source_files = {}
 
     def issue(file, where, message):
         errors.append((file, where, "curation", message))
 
-    def nodes(rows, file, tab, where, direction=None):
-        if not isinstance(rows, list):
-            issue(file, where, "Expected a node list")
-            return []
+    def nodes(rows, file, tab, direction=None):
         result = []
-        for i, row in enumerate(rows):
-            path = f"{where}.{i}"
-            fields = {"id", "title", "question", "boundary"}
-            if (
-                not isinstance(row, dict)
-                or not fields <= row.keys()
-                or set(row) - fields - {"direction", "members", "children"}
-                or not all(isinstance(row[key], str) and row[key].strip() for key in fields)
-                or not ID.fullmatch(row["id"])
+        for node in rows:
+            if node.id in node_ids:
+                issue(file, node.id, "Duplicate curation node ID")
+                continue
+            node_ids.add(node.id)
+            source_files[node.id] = file
+            branch = direction if node.direction is MISSING else node.direction
+            if node.direction is not MISSING and (
+                tab not in OBJECT_TABS or direction and direction != branch
             ):
-                issue(file, path, "Invalid curation node fields or stable ID")
+                issue(file, node.id, "Direction is inherited from a resource branch")
                 continue
-            if row["id"] in node_ids:
-                issue(file, path, "Duplicate curation node ID")
-                continue
-            node_ids.add(row["id"])
-            branch = row.get("direction", direction)
-            if "direction" in row and (
-                tab not in OBJECT_TABS
-                or not isinstance(branch, str)
-                or branch not in DIRECTIONS
-                or direction
-                and direction != branch
-            ):
-                issue(file, path, "Direction is inherited from a resource branch")
-                continue
-            direct = []
-            members = row.get("members", [])
-            if not isinstance(members, list):
-                issue(file, path, "Expected a member list")
-                members = []
-            keys = set()
-            for j, member in enumerate(members):
-                position = f"{path}.members.{j}"
-                if (
-                    not isinstance(member, dict)
-                    or not {"paper", "reason"} <= member.keys()
-                    or set(member) - {"paper", "reason", OBJECT_TABS.get(tab)}
-                    or not all(isinstance(value, str) and value.strip() for value in member.values())
-                    or not all(ID.fullmatch(val) for key, val in member.items() if key != "reason")
-                ):
-                    issue(
-                        file,
-                        position,
-                        "Expected a paper and optional exact object ID with an editorial reason",
-                    )
-                    continue
-                if tab in OBJECT_TABS and branch not in DIRECTIONS:
-                    issue(file, position, "Resource members must belong to a directional branch")
-                    continue
-                key = member_key(member)
-                if key in keys:
-                    issue(file, position, "Duplicate exact member in one node")
-                    continue
-                keys.add(key)
-                direct.append(member)
-                reverse[member["paper"]].append(
-                    {
-                        "tab": tab,
-                        "node": row["id"],
-                        **{k: member[k] for k in ("dataset", "benchmark") if k in member},
-                    }
-                )
-                if tab in OBJECT_TABS and OBJECT_TABS[tab] in member:
-                    directional[tab][branch].append(member)
-            children = nodes(row.get("children", []), file, tab, path + ".children", branch)
-            all_members = unique_members([*direct, *(m for child in children for m in child["all_members"])])
-            if not all_members:
-                issue(file, path, "Empty nodes must be omitted")
             result.append(
                 {
-                    **{k: row[k] for k in ("id", "title", "question", "boundary")},
+                    **node.model_dump(exclude={"direction", "children"}),
                     **({"direction": branch} if branch else {}),
-                    "members": direct,
-                    "children": children,
-                    "all_members": all_members,
-                    "counts": counts(tab, all_members),
+                    "children": nodes([] if node.children is MISSING else node.children, file, tab, branch),
                 }
             )
         return result
 
-    if directory.parent.is_symlink():
-        issue("data/taxonomy", "", "Expected an ordinary data directory")
-        candidates = []
-    elif directory.exists() and directory.is_dir() and not directory.is_symlink():
-        candidates = sorted(directory.iterdir())
-    elif directory.exists() or directory.is_symlink():
-        issue("data/taxonomy", "", "Expected an ordinary taxonomy directory")
-        candidates = []
-    else:
-        # Partial fixture catalogs need not contain an editorial tree.
-        candidates = []
-    for path in candidates:
-        file = str(path.relative_to(root))
-        if path.stem not in TAB_IDS or path.suffix != ".yaml" or not path.is_file() or path.is_symlink():
-            issue(file, "", "Use one ordinary YAML file per supported taxonomy tab")
-            continue
-        try:
-            _, data = decode_yaml(read_bytes(path))
-            if (
-                not isinstance(data, dict)
-                or set(data) != {"id", "title", "nodes"}
-                or data["id"] != path.stem
-                or not isinstance(data["title"], str)
-                or not data["title"].strip()
-            ):
-                raise ValueError("Invalid taxonomy tab fields")
-            children = nodes(
-                data["nodes"], file, path.stem, "nodes", path.stem if path.stem in DIRECTIONS else None
-            )
-            if not children:
-                issue(file, "nodes", "Empty tabs must be omitted")
-                continue
-            members = unique_members(m for node in children for m in node["all_members"])
-            tabs.append(
-                {
-                    "id": data["id"],
-                    "title": data["title"],
-                    "nodes": children,
-                    "all_members": members,
-                    "counts": counts(data["id"], members),
-                }
-            )
-        except (OSError, PaperDataError, ValueError, RecursionError) as exc:
-            issue(file, "", f"Invalid curation YAML: {exc}")
+    def read(path, model):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Expected an ordinary YAML file")
+        _, data = decode_yaml(read_bytes(path))
+        return model.model_validate(data)
 
+    if directory.parent.is_symlink() or directory.is_symlink():
+        issue("data/taxonomy", "", "Expected an ordinary taxonomy directory")
+    elif directory.exists() and not directory.is_dir():
+        issue("data/taxonomy", "", "Expected an ordinary taxonomy directory")
+    elif directory.exists():
+        for path in sorted(directory.iterdir()):
+            file = str(path.relative_to(root))
+            if path.name not in TAB_IDS or path.is_symlink() or not path.is_dir():
+                issue(file, "", "Use one ordinary directory per taxonomy tab")
+                continue
+            try:
+                tab = read(path / "index.yaml", TaxonomyTab)
+                if tab.id != path.name:
+                    raise ValueError("Tab ID must match directory")
+                if set(p.name for p in path.iterdir()) != {
+                    "index.yaml",
+                    *(topic + ".yaml" for topic in tab.topics),
+                }:
+                    raise ValueError("Topic files must match the tab index")
+                children = []
+                for topic in tab.topics:
+                    source = read(path / (topic + ".yaml"), TaxonomyTopic)
+                    children.extend(
+                        nodes(
+                            source.nodes,
+                            file + "/" + topic + ".yaml",
+                            tab.id,
+                            tab.id if tab.id in DIRECTIONS else None,
+                        )
+                    )
+                source_files["tab:" + tab.id] = file + "/index.yaml"
+                tabs.append({**tab.model_dump(exclude={"topics"}), "nodes": children})
+            except ValidationError as exc:
+                for error in exc.errors(include_url=False, include_input=False):
+                    issue(file, ".".join(map(str, error["loc"])), error["msg"])
+            except (OSError, PaperDataError, ValueError, RecursionError) as exc:
+                issue(file, "", f"Invalid curation YAML: {exc}")
+    tabs.sort(key=lambda tab: TAB_IDS.index(tab["id"]))
+    for key, message in content_issues({"tabs": tabs}, papers, Path(root) / "site"):
+        issue(source_files.get(key, "data/taxonomy"), key + ".content", message)
+    result, membership_errors = derive_memberships({"tabs": tabs}, papers or ())
+    return result, [*errors, *membership_errors]
+
+
+def content_issues(curation, papers=None, site_root=None):
+    """Check references only against complete indexes supplied by the caller."""
+    topic_index = topic_tabs(curation)
+    paper_ids = None if papers is None else {p["id"] for p in papers if isinstance(p.get("id"), str)}
+
+    def check(item, key):
+        if content := item.get("content"):
+            try:
+                render_markdown(content, papers=paper_ids, topics=topic_index, site_root=site_root)
+            except ValueError as exc:
+                yield key, str(exc)
+
+    def visit(nodes):
+        for node in nodes:
+            yield from check(node, node["id"])
+            yield from visit(node["children"])
+
+    for tab in curation.get("tabs", []):
+        yield from check(tab, "tab:" + tab["id"])
+        yield from visit(tab["nodes"])
+
+
+def taxonomy_navigation(curation):
+    """Compact research navigation shared by Intake and Review."""
+    result = {}
+
+    def visit(tab, nodes, parent=None, depth=0):
+        for node in nodes:
+            result[node["id"]] = {
+                "id": node["id"],
+                "title": node["title"],
+                "tab": tab,
+                "parent": parent,
+                "depth": depth,
+                **({"direction": node["direction"]} if "direction" in node else {}),
+            }
+            visit(tab, node["children"], node["id"], depth + 1)
+
+    for tab in curation.get("tabs", []):
+        visit(tab["id"], tab["nodes"])
+    return result
+
+
+def taxonomy_context(curation, node_id):
+    """Read one theme with ancestor context, without attaching paper memberships."""
+
+    def context(item):
+        return {key: item[key] for key in ("id", "title", "content", "direction") if key in item}
+
+    def visit(nodes, ancestors):
+        for node in nodes:
+            if node["id"] == node_id:
+                return {"node": context(node), "ancestors": ancestors}
+            if result := visit(node["children"], [*ancestors, context(node)]):
+                return result
+        return None
+
+    for tab in curation.get("tabs", []):
+        if result := visit(tab["nodes"], [context(tab)]):
+            return result
+    return {"error": "Unknown taxonomy node"}
+
+
+def placements(paper):
+    owners = [(None, paper)]
+    for kind in OBJECT_TABS.values():
+        entries = technical(paper).get(kind + "s")
+        if isinstance(entries, list):
+            owners.extend((kind, obj) for obj in entries if isinstance(obj, dict))
+    for kind, owner in owners:
+        if not isinstance(owner.get("id"), str) or not isinstance(owner.get("taxonomy", []), list):
+            continue
+        for i, value in enumerate(owner.get("taxonomy", [])):
+            row = {"node": value} if isinstance(value, str) else value
+            if not isinstance(row, dict) or not isinstance(row.get("node"), str):
+                continue
+            if "order" in row and type(row["order"]) is not int:
+                continue
+            if "reason" in row and not isinstance(row["reason"], str):
+                continue
+            yield kind, owner, row, i
+
+
+def derive_memberships(curation, papers):
+    """Rebuild all aggregates, including when validating a draft against trusted definitions."""
+    tabs = deepcopy(curation.get("tabs", []))
+    by_node, errors = {}, []
+    directional = defaultdict(lambda: defaultdict(list))
+    reverse = defaultdict(list)
+
+    def index(tab, nodes):
+        for node in nodes:
+            node["members"] = []
+            by_node[node["id"]] = (tab, node)
+            index(tab, node["children"])
+
+    for tab in tabs:
+        index(tab["id"], tab["nodes"])
+
+    for paper in papers:
+        if not isinstance(paper.get("id"), str):
+            continue
+        seen = set()
+        for kind, owner, row, i in placements(paper):
+            identifier = row["node"]
+            path = f"technical_details.{kind}s.{owner.get('id')}.taxonomy.{i}" if kind else f"taxonomy.{i}"
+            key = (kind, owner.get("id"), identifier)
+            target = by_node.get(identifier)
+            message = None
+            if not target:
+                message = f"Unknown curated node {identifier}"
+            elif OBJECT_TABS.get(target[0]) != kind:
+                message = f"Membership type does not match {identifier}"
+            elif kind and target[1].get("direction") not in DIRECTIONS:
+                message = "Object membership requires a directional node"
+            elif key in seen:
+                message = "Duplicate membership"
+            if message:
+                errors.append((f"data/papers/{paper.get('id')}.yaml", path, "curation", message))
+                continue
+            seen.add(key)
+            tab, node = target
+            member = {"paper": paper["id"], **({kind: owner["id"]} if kind else {})}
+            if "reason" in row:
+                member["reason"] = row["reason"]
+            node["members"].append((row.get("order", float("inf")), member))
+
+    def aggregate(tab, nodes):
+        for node in nodes:
+            direct = [
+                member
+                for _, member in sorted(node["members"], key=lambda item: (item[0], member_key(item[1])))
+            ]
+            node["members"] = direct
+            for member in direct:
+                reverse[member["paper"]].append(
+                    {
+                        "tab": tab,
+                        "node": node["id"],
+                        **{k: member[k] for k in ("dataset", "benchmark") if k in member},
+                    }
+                )
+                if tab in OBJECT_TABS:
+                    directional[tab][node["direction"]].append(member)
+            children = aggregate(tab, node["children"])
+            node["all_members"] = unique_members([*direct, *children])
+            node["counts"] = counts(tab, node["all_members"])
+        return unique_members(m for node in nodes for m in node["all_members"])
+
+    for tab in tabs:
+        tab["all_members"] = aggregate(tab["id"], tab["nodes"])
+        tab["counts"] = counts(tab["id"], tab["all_members"])
     cross_direction = {}
     for tab in OBJECT_TABS:
         groups = directional[tab]
-        other = {member_key(m) for m in groups["understanding"]}
-        cross_direction[tab] = unique_members(m for m in groups["generation"] if member_key(m) in other)
-    tabs.sort(key=lambda tab: TAB_IDS.index(tab["id"]))
+        directions = defaultdict(set)
+        for direction, members in groups.items():
+            for member in members:
+                directions[member_key(member)].add(direction)
+        cross_direction[tab] = unique_members(
+            m for members in groups.values() for m in members if len(directions[member_key(m)]) > 1
+        )
     return {"tabs": tabs, "reverse": dict(reverse), "cross_direction": cross_direction}, errors
 
 
 def reference_issues(curation, papers):
-    """Validate direct membership against the live candidate paper set."""
-    by_id = {p["id"]: p for p in papers if isinstance(p.get("id"), str)}
-
-    def visit(tab, nodes):
-        for node in nodes:
-            for i, member in enumerate(node["members"]):
-                path = f"nodes.{node['id']}.members.{i}"
-                paper = by_id.get(member["paper"])
-                if paper is None:
-                    yield path, "reference", f"Unknown curated paper {member['paper']}"
-                    continue
-                for kind in ("dataset", "benchmark"):
-                    if kind not in member:
-                        continue
-                    objects = paper.get(kind + "s", [])
-                    if not isinstance(objects, list) or not any(
-                        isinstance(item, dict) and item.get("id") == member[kind] for item in objects
-                    ):
-                        yield path, "reference", f"Unknown {kind} {member[kind]} on {member['paper']}"
-            yield from visit(tab, node["children"])
-
-    for tab in curation["tabs"]:
-        for path, code, message in visit(tab["id"], tab["nodes"]):
-            yield f"data/taxonomy/{tab['id']}.yaml", path, code, message
+    _, errors = derive_memberships(curation, papers)
+    yield from errors
+    for key, message in content_issues(curation, papers):
+        yield "data/taxonomy", key + ".content", "curation", message

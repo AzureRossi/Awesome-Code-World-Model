@@ -22,46 +22,9 @@ publications:
 published: '2026-10-12'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Synthesizes executable tool environments and verifiers to collect grounded demonstrations and outcome-based
   preferences for training multi-step tool-use agents.
-
-scope: adjacent
-track:
-  primary: dataset
-dimensions:
-  code_role: [environment]
-  representation: [state_program]
-  dynamics: [script]
-  feedback: [execution, task]
-  interaction: [closed_loop]
-  evaluation: [functional, execution]
-  domain: [software]
-
-datasets:
-  - id: dataset-davinci-tool-trajectories
-    name: Davinci-Tool trajectories
-    origin: new
-    coverage: partial
-    scale_note: 15,166 public trajectories; 30,395 collected
-    resource: null
-
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/MassLab-SII/Davinci-Tool
-    provenance: https://arxiv.org/abs/2610.16867
-resources_checked: '2026-11-24'
-resources_note: >-
-  Pipeline code is available; full environments are not released. README lists 15,166 public trajectories,
-  while the paper reports 30,395 collected trajectories.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.16867
-added: '2026-11-24'
 
 abstract: >-
   Reliable agentic tool use requires training data that pair diverse multi-step workflows with executable
@@ -80,3 +43,45 @@ abstract: >-
   from 52.4 to 88.2 on $\tau^2$-bench, from 30.4 to 62.8 on BFCL v4 multi-turn, and from 16.9 to 56.2
   on MCP-Atlas, outperforming Qwen3-Coder-480B-A35B-Instruct on all three benchmarks with only 1/16 of
   its total parameters. Code is available at https://github.com/MassLab-SII/Davinci-Tool.
+
+track:
+  primary: dataset
+
+domains: [software]
+taxonomy: [agent-environment-construction, program-derived-supervision]
+
+technical_details:
+  datasets:
+    - id: dataset-davinci-tool-trajectories
+      name: Davinci-Tool trajectories
+      origin: new
+      coverage: partial
+      scale_note: 15,166 public trajectories; 30,395 collected
+      resource: null
+
+
+      taxonomy: [datasets-applications]
+
+  code_roles: [environment]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [execution, task]
+  interaction: [closed_loop]
+  evaluation_targets: [functional, execution]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/MassLab-SII/Davinci-Tool
+    provenance: https://arxiv.org/abs/2610.16867
+resources_checked: '2026-11-24'
+resources_note: >-
+  Pipeline code is available; full environments are not released. README lists 15,166 public trajectories,
+  while the paper reports 30,395 collected trajectories.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.16867
+added: '2026-11-24'

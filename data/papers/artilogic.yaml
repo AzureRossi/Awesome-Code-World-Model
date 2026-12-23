@@ -12,32 +12,49 @@ publications:
 published: '2026-12-13'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Appliance manuals and images become articulated assets with executable control logic. A behavior program
   reads part states and issues actuator commands. The physics engine computes the motion, allowing tests
   of both operating rules and physical effects.
 
-scope: core
-dimensions:
-  code_role: [scene, transition, solver]
-  representation: [state_program, physics_program]
-  dynamics: [hybrid]
-  feedback: [execution, physical]
-  interaction: [action]
-  evaluation: [physical, functional, reasoning]
-  domain: [embodied, physical]
+abstract: >-
+  Existing 3D generation methods model geometry, articulation, and physical properties to provide interactive
+  assets for training and evaluating embodied agents in simulation. However, correctly executing device
+  functions also requires control logic that specifies operating modes and dependencies on assembly states.
+  Such logic is typically programmed manually for each device, making functional assets costly to generate
+  at scale. To address this problem, we present ArtiLogic, which automatically generates 3D appliance
+  assets with executable control logic from user manuals and product images. Each asset includes movable
+  parts, detachable accessories, and a control program written in the Behavior Description Language (BDL).
+  BDL reads part states and issues actuator commands, while the physics simulator computes the resulting
+  part motion. ArtiLogic uses a multi-agent construction process in which agents collaborate on requirement
+  extraction, asset construction, and verification feedback. We generate a dataset of 200 assets covering
+  33 types of household devices, with a substantially higher executable function rate than the baseline
+  methods. Using these assets, we also construct TINKER, an embodied benchmark that evaluates agents'
+  ability to predict device behavior and execute tasks. This evaluation demonstrates the value of generated
+  assets for analyzing the gap between prediction and execution in embodied agents.
 
-benchmarks:
-  - id: benchmark-tinker
-    name: TINKER
-    input: >-
-      205 tasks on 30 appliances, each with paired prediction questions and an operation goal
-    artifact: Predictions and an action sequence on the same simulated appliance
-    checks: >-
-      Change one prerequisite between questions and check execution order, constraints and physical effects
-      from state traces.
-    caveat: A correct prediction alone does not establish successful operation.
-    source: https://arxiv.org/abs/2612.20635
+domains: [embodied, physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-tinker
+      name: TINKER
+      input: >-
+        205 tasks on 30 appliances, each with paired prediction questions and an operation goal
+      artifact: Predictions and an action sequence on the same simulated appliance
+      checks: >-
+        Change one prerequisite between questions and check execution order, constraints and physical
+        effects from state traces.
+      caveat: A correct prediction alone does not establish successful operation.
+      source: https://arxiv.org/abs/2612.20635
+
+  code_roles: [scene, transition, solver]
+  world_representation:
+    representations: [state_program, physics_program]
+    dynamics: [hybrid]
+  refinement_signals: [execution, physical]
+  interaction: [action]
+  evaluation_targets: [physical, functional, reasoning]
 
 resources:
   - id: project
@@ -55,19 +72,3 @@ verification:
   reading_scope: >-
     Abstract and selected passages in v1, §3 and the TINKER evaluation protocol.
 added: '2026-12-16'
-
-abstract: >-
-  Existing 3D generation methods model geometry, articulation, and physical properties to provide interactive
-  assets for training and evaluating embodied agents in simulation. However, correctly executing device
-  functions also requires control logic that specifies operating modes and dependencies on assembly states.
-  Such logic is typically programmed manually for each device, making functional assets costly to generate
-  at scale. To address this problem, we present ArtiLogic, which automatically generates 3D appliance
-  assets with executable control logic from user manuals and product images. Each asset includes movable
-  parts, detachable accessories, and a control program written in the Behavior Description Language (BDL).
-  BDL reads part states and issues actuator commands, while the physics simulator computes the resulting
-  part motion. ArtiLogic uses a multi-agent construction process in which agents collaborate on requirement
-  extraction, asset construction, and verification feedback. We generate a dataset of 200 assets covering
-  33 types of household devices, with a substantially higher executable function rate than the baseline
-  methods. Using these assets, we also construct TINKER, an embodied benchmark that evaluates agents'
-  ability to predict device behavior and execute tasks. This evaluation demonstrates the value of generated
-  assets for analyzing the gap between prediction and execution in embodied agents.

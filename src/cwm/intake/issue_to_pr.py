@@ -10,17 +10,18 @@ from textwrap import indent
 from typing import Annotated
 from xml.etree.ElementTree import ParseError
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
 from cwm import ROOT
 from cwm.agents.llm import get_model
 from cwm.agents.source_tools import SourceReader
-from cwm.catalog.core import load_catalog, secure_url, validate_catalog
+from cwm.catalog.core import load_catalog, validate_catalog
 from cwm.catalog.format_papers import write_paper
 from cwm.catalog.identifiers import identifier_index, identifier_key, identifier_url, paper_keys
 from cwm.errors import fail
 from cwm.intake.proposals import bibliography, fact_check, proposal_errors
 from cwm.intake.sources import canonical_arxiv, normalized_title
+from cwm.schema.common import SourceModel, secure_url
 
 
 def fetch_url(url):
@@ -179,17 +180,17 @@ def write_draft_artifact(directory, paper, context):
     (directory / "review.json").write_text(json.dumps(context, ensure_ascii=False), encoding="utf-8")
 
 
-class DraftNotes(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+class DraftNotes(SourceModel):
     evidence: str = Field(max_length=12000)
     uncertainties: list[Annotated[str, Field(max_length=1000)]] = Field(max_length=31)
 
 
 def validate_draft_artifact(directory, issue, root=ROOT):
     """Validate the proposal from the read-only generation job before any write."""
+    from cwm.catalog.core import bounded_yaml
+    from cwm.catalog.coverage import transition_errors
+    from cwm.catalog.json_source import decode_json
     from cwm.catalog.yaml_source import MAX_FILE_BYTES
-    from cwm.intake.preflight import unique_mapping
-    from cwm.review.pr_context import bounded_yaml, transition_errors
 
     if directory.is_symlink() or not directory.is_dir():
         raise ValueError("Draft artifact must be an ordinary directory")
@@ -210,7 +211,7 @@ def validate_draft_artifact(directory, issue, root=ROOT):
     if proposal_errors(paper, vocabularies, catalog):
         raise ValueError("Draft artifact fails catalog validation")
     if (
-        transition_errors(None, paper)
+        transition_errors(None, paper, allow_draft=True)
         or any(m.get("status") == "reviewed" for m in paper.get("module_coverage", {}).values())
         or "author_statements" in paper
     ):
@@ -225,9 +226,7 @@ def validate_draft_artifact(directory, issue, root=ROOT):
     ):
         raise ValueError("Draft artifact does not describe the submitted primary source")
     try:
-        context = DraftNotes.model_validate(
-            json.loads(entries["review.json"].read_bytes(), object_pairs_hook=unique_mapping)
-        )
+        context = DraftNotes.model_validate(decode_json(entries["review.json"].read_bytes()))
     except ValueError:
         raise ValueError("Invalid draft review context") from None
     notes = review_notes(

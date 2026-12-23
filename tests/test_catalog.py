@@ -4,19 +4,18 @@ import pytest
 from ruamel.yaml import YAML
 
 from cwm import ROOT
-from cwm.catalog.core import decode_paper_yaml, load_catalog, load_collection, validate_catalog
+from cwm.catalog.core import decode_paper_yaml, load_catalog, load_citation, validate_catalog
 from cwm.catalog.facts import MISSING_TERMS
 from cwm.catalog.yaml_source import MAX_FILE_BYTES, PaperDataError
+from cwm.schema.taxonomy import TAB_IDS
 
 
 def test_curated_schema_and_cross_references(catalog_data):
     catalog, vocabularies = catalog_data
     assert len(catalog["papers"]) == len(list((ROOT / "data/papers").glob("*.yaml")))
     assert not validate_catalog(catalog, vocabularies)
-    collection = load_collection()
-    assert catalog["curated_at"] == (
-        collection.get("curated_at")
-        or max(max(p["added"], p["verification"]["checked"]) for p in catalog["papers"])
+    assert catalog["curated_at"] == max(
+        max(p["added"], p["verification"]["checked"]) for p in catalog["papers"]
     )
     assert all((ROOT / "data/papers" / f"{p['id']}.yaml").exists() for p in catalog["papers"])
 
@@ -49,7 +48,7 @@ def test_invalid_retired_classification_resource_badge_and_benchmark(catalog_dat
     assert any(e.code == "schema" and "track" in e.field for e in validate_catalog(catalog, vocabularies))
     del p["track"]
     assert any(e.field == "resource_status" for e in validate_catalog(catalog, vocabularies))
-    p["benchmarks"][0]["checks"] = ""
+    p["technical_details"]["benchmarks"][0]["checks"] = ""
     assert any(e.code == "schema" and "checks" in e.field for e in validate_catalog(catalog, vocabularies))
 
 
@@ -60,7 +59,7 @@ def test_optional_research_schema(catalog_data):
         for p in catalog["papers"]
         if p["id"] not in catalog["curation"]["reverse"] and p.get("publications")
     )
-    p["datasets"] = [
+    p.setdefault("technical_details", {})["datasets"] = [
         {
             "id": "fixture-corpus",
             "name": "Corpus",
@@ -70,11 +69,32 @@ def test_optional_research_schema(catalog_data):
             "resource": None,
         }
     ]
-    p["model_overview"] = {
-        "base_models": [],
-        "training_methods": [],
-        "inference_acceleration": {"supported": None, "techniques": [], "note": None},
-        "engines": [],
+    p["technical_details"].update(
+        {
+            "base_model_names": ["Example model"],
+            "simulation": [{"engines": ["Example engine"]}],
+            "acceleration": [{"supported": None, "techniques": []}],
+        }
+    )
+    p["module_coverage"] = {
+        "technical_details": {
+            "status": "partial",
+            "scope": ["abstract"],
+            "evidence": {
+                "source": p["verification"]["source"],
+                "location": "Abstract",
+                "checked": p["verification"]["checked"],
+            },
+        },
+        "models": {
+            "status": "partial",
+            "scope": ["abstract"],
+            "evidence": {
+                "source": p["verification"]["source"],
+                "location": "Abstract",
+                "checked": p["verification"]["checked"],
+            },
+        },
     }
     assert not validate_catalog(catalog, vocabularies)
     p["publications"][0]["badges"] = [{"label": "Oral", "url": "https://example.com/venue"}]
@@ -85,8 +105,7 @@ def test_optional_research_schema(catalog_data):
 
 def test_loader_reports_malformed_yaml_and_filename(tmp_path, catalog_data):
     (tmp_path / "data/papers").mkdir(parents=True)
-    for name in ("vocabularies.yaml", "collection.yaml"):
-        (tmp_path / "data" / name).write_text((ROOT / "data" / name).read_text())
+    (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     (tmp_path / "data/papers/broken.yaml").write_text("title: [")
     (tmp_path / "data/papers/wrong.yaml").write_text("id: another\nresource_status: wrong\n")
     c, t = load_catalog(tmp_path)
@@ -96,16 +115,20 @@ def test_loader_reports_malformed_yaml_and_filename(tmp_path, catalog_data):
 
 def test_streaming_delivery_does_not_imply_interaction(catalog_data):
     records = {p["id"]: p for p in catalog_data[0]["papers"]}
-    assert records["h3-streaming-vae"]["dimensions"]["interaction"] == ["none"]
-    assert records["h3-streaming-vae"]["model_overview"]["delivery"] == ["streaming"]
-    assert records["h3-streaming-vae"]["model_overview"]["inference_acceleration"]["supported"] is None
-    assert "techniques" not in records["h3-streaming-vae"]["model_overview"]["inference_acceleration"]
-    assert records["streaming-cwm"]["dimensions"]["interaction"] == ["unknown"]
-    assert records["streaming-cwm"]["model_overview"]["delivery"] == ["streaming"]
-    assert all("delivery" not in p.get("dimensions", {}) for p in records.values())
+    assert records["h3-streaming-vae"]["technical_details"]["interaction"] == ["none"]
+    assert records["h3-streaming-vae"]["technical_details"]["video_generation"]["configurations"][0][
+        "delivery"
+    ] == ["streaming"]
+    assert records["h3-streaming-vae"]["technical_details"]["acceleration"][0]["supported"] is None
+    assert "techniques" not in records["h3-streaming-vae"]["technical_details"]["acceleration"][0]
+    assert records["streaming-cwm"]["technical_details"]["interaction"] == ["unknown"]
+    assert records["streaming-cwm"]["technical_details"]["video_generation"]["configurations"][0][
+        "delivery"
+    ] == ["streaming"]
+    assert all("delivery" not in p.get("technical_details", {}) for p in records.values())
     assert all("collections" not in p for p in records.values())
     assert all(
-        not {"streaming", "world_streaming"} & set(p.get("dimensions", {}).get("interaction", []))
+        not {"streaming", "world_streaming"} & set(p.get("technical_details", {}).get("interaction", []))
         for p in records.values()
     )
 
@@ -114,43 +137,28 @@ def test_dimension_missing_states_are_exclusive(catalog_data):
     catalog, vocabularies = copy.deepcopy(catalog_data)
     assert set(vocabularies["missing_states"]) == MISSING_TERMS | {"unrecorded", "false", "null"}
     paper = next(p for p in catalog["papers"] if p["id"] == "streaming-cwm")
-    paper["dimensions"]["interaction"] = ["unknown", "offline"]
+    paper["technical_details"]["interaction"] = ["unknown", "offline"]
     assert any(
-        e.code == "contradiction" and e.field == "dimensions.interaction"
+        e.code == "contradiction" and e.field == "technical_details.interaction"
         for e in validate_catalog(catalog, vocabularies)
     )
 
 
-def test_collection_rejects_duplicate_citation_source(tmp_path):
-    collection = load_collection()
-    collection["citation"]["url"] = "https://example.org"
-    (tmp_path / "data").mkdir()
-    YAML(typ="safe").dump(collection, tmp_path / "data/collection.yaml")
-    with pytest.raises(PaperDataError, match="citation"):
-        load_collection(tmp_path)
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("repository-code", "https://example.org/repo"), ("date-released", "2026-02-29"), ("authors", [])],
+)
+def test_rejects_unusable_citation_fields(tmp_path, key, value):
+    citation = load_citation()
+    citation[key] = value
+    YAML(typ="safe").dump(citation, tmp_path / "CITATION.cff")
+    with pytest.raises(PaperDataError, match="CITATION.cff"):
+        load_citation(tmp_path)
 
 
-def test_curated_date_can_be_overridden(tmp_path):
-    (tmp_path / "data/papers").mkdir(parents=True)
-    (tmp_path / "data/vocabularies.yaml").write_text((ROOT / "data/vocabularies.yaml").read_text())
-    collection = load_collection()
-    collection["curated_at"] = "2026-12-01"
-    YAML(typ="safe").dump(collection, tmp_path / "data/collection.yaml")
-    paper = next((ROOT / "data/papers").glob("*.yaml"))
-    (tmp_path / "data/papers" / paper.name).write_text(paper.read_text())
-    catalog, _ = load_catalog(tmp_path)
-    assert catalog["curated_at"] == "2026-12-01"
-
-
-def test_curated_selections_and_discovery_are_independent(catalog_data):
+def test_curated_selections_and_paper_index_are_independent(catalog_data):
     catalog, vocabularies = catalog_data
-    assert set(t["id"] for t in catalog["curation"]["tabs"]) == {
-        "generation",
-        "understanding",
-        "benchmarks",
-        "datasets",
-        "surveys",
-    }
+    assert tuple(t["id"] for t in catalog["curation"]["tabs"]) == TAB_IDS
     assert set(catalog["curation"]["reverse"]) < {p["id"] for p in catalog["papers"]}
     assert all("category" not in p and "classic" not in p for p in catalog["papers"])
 
@@ -159,7 +167,7 @@ def test_documented_streaming_does_not_require_an_editorial_index(catalog_data):
     catalog, vocabularies = copy.deepcopy(catalog_data)
     paper = next(p for p in catalog["papers"] if p["id"] == "h3-streaming-vae")
     assert paper["id"] not in catalog["curation"]["reverse"]
-    assert paper["model_overview"]["delivery"] == ["streaming"]
+    assert paper["technical_details"]["video_generation"]["configurations"][0]["delivery"] == ["streaming"]
     assert not validate_catalog(catalog, vocabularies)
 
 
@@ -184,8 +192,7 @@ def test_bounded_paper_source_parser_rejects_abnormal_data(content):
 def test_loader_rejects_unexpected_files_and_symlinks(tmp_path):
     directory = tmp_path / "data/papers"
     directory.mkdir(parents=True)
-    for name in ("vocabularies.yaml", "collection.yaml"):
-        (tmp_path / "data" / name).write_text((ROOT / "data" / name).read_text())
+    (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     ordinary = directory / "not-a-card.txt"
     ordinary.write_text("ignored before the strict source check")
     link = directory / "link.yaml"
@@ -202,8 +209,7 @@ def test_loader_rejects_unexpected_files_and_symlinks(tmp_path):
 def test_nonregular_paper_directory_fails_closed(tmp_path):
     directory = tmp_path / "data"
     directory.mkdir()
-    for name in ("vocabularies.yaml", "collection.yaml"):
-        (directory / name).write_text((ROOT / "data" / name).read_text())
+    (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     (directory / "papers").symlink_to(ROOT / "data/papers", target_is_directory=True)
     catalog, vocabulary = load_catalog(tmp_path)
     assert not catalog["papers"]
@@ -239,3 +245,12 @@ def test_track_and_highlight_constraints(catalog_data, change):
     catalog, vocab = copy.deepcopy(catalog_data)
     catalog["papers"][0].update(change)
     assert validate_catalog(catalog, vocab)
+
+
+def test_unknown_dimension_named_evidence_reports_vocabulary_error(catalog_data):
+    catalog, vocabulary = catalog_data
+    paper = {**catalog["papers"][0], "technical_details": {"interaction": ["invalid"]}}
+    errors = validate_catalog({"papers": [paper]}, vocabulary)
+    assert any(
+        error.code == "schema" and error.field == "technical_details.interaction.0" for error in errors
+    )

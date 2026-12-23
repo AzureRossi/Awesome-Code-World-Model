@@ -25,13 +25,21 @@ EVIDENCE = {"source": "https://example.org/paper", "location": "Table 2", "check
 @pytest.fixture
 def works(catalog_data):
     catalog, vocabularies = deepcopy(catalog_data)
-    base = next(p for p in catalog["papers"] if p["id"] == "cwm-meta")
+    catalog["papers"] = []
+    catalog["curation"] = {"tabs": []}
+    catalog["module_coverage"] = coverage_counts([])
 
     def record(identifier, **fields):
-        p = deepcopy(base)
-        for field in ("identifiers", "publications"):
-            p.pop(field, None)
-        p.update(
+        p = dict(
+            authors=["Example author"],
+            tldr="Synthetic identity record.",
+            verification={
+                "basis": "primary_metadata",
+                "checked": "2026-12-19",
+                "source": "https://example.org",
+            },
+            added="2026-12-19",
+            resources_checked="2026-12-19",
             id=identifier,
             title="Synthetic same title",
             short_title=identifier,
@@ -48,8 +56,8 @@ def works(catalog_data):
             resource_status={
                 "status": "not_found",
                 "evidence": [],
-                "checked": base["resources_checked"],
-                "basis": base.get("resources_note", ""),
+                "checked": "2026-12-19",
+                "basis": "",
             },
         )
         p.update(fields)
@@ -77,9 +85,10 @@ def works(catalog_data):
             },
         ],
     )
-    source["evaluations"] = [
+    source.setdefault("technical_details", {})["evaluations"] = [
         {
             "suite": "Example benchmark",
+            "role": "used",
             "version": "v1",
             "task": "A",
             "split": "test",
@@ -91,6 +100,7 @@ def works(catalog_data):
         },
         {
             "suite": "Other benchmark",
+            "role": "used",
             "version": "v2",
             "task": "B",
             "split": "dev",
@@ -200,12 +210,14 @@ def test_unindexed_reference_resolves_through_all_aliases_after_intake(works):
         assert reverse["by_reference"][alias] == [0]
     assert reverse["by_target"][target["id"]] == [0]
     assert reverse["entries"][1]["kind"] == "ablation"
-    source["evaluations"][0]["comparisons"][1]["reference"] = {"doi": "10.1234/source-variant"}
+    source["technical_details"]["evaluations"][0]["comparisons"][1]["reference"] = {
+        "doi": "10.1234/source-variant"
+    }
     source["identifiers"] = {"doi": ["10.1234/source-variant"]}
     assert not validate_catalog(catalog, vocabularies)
     ablation = machine_files(catalog, vocabularies)["comparisons.json"]["entries"][1]
     assert "target_id" not in ablation
-    source["evaluations"][0]["comparisons"][1]["reference"] = {"arxiv": "2601.99999"}
+    source["technical_details"]["evaluations"][0]["comparisons"][1]["reference"] = {"arxiv": "2601.99999"}
     source.pop("identifiers")
     assert reverse["by_suite"]["Example benchmark"] == [0]
     assert reverse["by_suite"]["Other benchmark"] == [2]
@@ -233,7 +245,7 @@ def test_conflicts_and_duplicate_alias_rows_are_reported(works):
     catalog["papers"] += [source, target]
     other = record("fixture-other", identifiers={"doi": ["10.1234/other"]})
     catalog["papers"].append(other)
-    comparison = source["evaluations"][0]["comparisons"][0]
+    comparison = source["technical_details"]["evaluations"][0]["comparisons"][0]
     comparison["reference"]["doi"] = "10.1234/other"
     assert any(
         e.code == "reference" and "different indexed papers" in e.message
@@ -242,14 +254,14 @@ def test_conflicts_and_duplicate_alias_rows_are_reported(works):
     with pytest.raises(ValueError, match="different indexed papers"):
         machine_files(catalog, vocabularies)
     comparison["reference"].pop("doi")
-    source["evaluations"][0]["comparisons"].append(
+    source["technical_details"]["evaluations"][0]["comparisons"].append(
         {"label": "Prior variant", "reference": {"openreview": "AbCd_99"}}
     )
     assert any(
         e.code == "duplicate" and "Repeated method variant" in e.message
         for e in validate_catalog(catalog, vocabularies)
     )
-    source["evaluations"][0]["comparisons"].pop()
+    source["technical_details"]["evaluations"][0]["comparisons"].pop()
     other["identifiers"]["doi"] = ["https://doi.org/10.1234/FORMAL"]
     assert any(
         e.code == "duplicate" and "doi:10.1234/formal" in e.message
@@ -351,16 +363,28 @@ def test_browser_cli_and_publication_priority(works, server_url, tmp_path):
     public = catalog
     (tmp_path / "papers.json").write_text(json.dumps(public))
     (tmp_path / "vocabularies.json").write_text(json.dumps(vocabularies))
-    payload = {**public, "vocabularies": vocabularies}
+    from cwm.catalog.fields import field_catalog
+
+    (tmp_path / "fields.json").write_text(json.dumps(field_catalog()))
+    payload = {**public, "vocabularies": {**vocabularies, "fields": field_catalog()}}
     cases = [
         ("https://arxiv.org/pdf/2601.99999v5.pdf", target["id"]),
         ("https://doi.org/10.1234/FORMAL", target["id"]),
         ("openreview:AbCd_99", target["id"]),
         ("https://openreview.net/forum?id=AbCd_99", target["id"]),
         ("id:fixture-target", target["id"]),
-        ('comparison:fixture-target evaluation_suite:"Example benchmark"', source["id"]),
-        ('comparison:doi:10.1234/formal evaluation_suite:"Example benchmark"', source["id"]),
-        ('comparison:openreview:AbCd_99 evaluation_suite:"Example benchmark"', source["id"]),
+        (
+            'any(e.suite == "Example benchmark" and "id:fixture-target" in e.baseline_keys for e in technical_details.evaluations)',
+            source["id"],
+        ),
+        (
+            'any(e.suite == "Example benchmark" and "doi:10.1234/formal" in e.baseline_keys for e in technical_details.evaluations)',
+            source["id"],
+        ),
+        (
+            'any(e.suite == "Example benchmark" and "openreview:AbCd_99" in e.baseline_keys for e in technical_details.evaluations)',
+            source["id"],
+        ),
     ]
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -403,6 +427,8 @@ def test_browser_cli_and_publication_priority(works, server_url, tmp_path):
         assert history.count() == 2
         assert "ExampleConf" in history.nth(0).inner_text() and "Preferred" in history.nth(0).inner_text()
         assert "arXiv" in history.nth(1).inner_text()
+        if dialog.locator(".detail-citation").get_attribute("open") is None:
+            dialog.locator(".detail-citation summary").click()
         assert "10.1234/formal" in dialog.locator("#citation-text").inner_text()
         assert "eprint" not in dialog.locator("#citation-text").inner_text()
         page.set_viewport_size({"width": 390, "height": 844})

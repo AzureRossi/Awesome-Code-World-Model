@@ -12,32 +12,55 @@ publications:
 published: '2025-04-02'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   An early code-based graphics editing benchmark: agents modify starting scene scripts to match target
   images across geometry, placement, blend shape, lighting and material tasks. Generator and verifier
   scaling are studied separately.
 
-scope: foundation
+abstract: >-
+  3D graphics editing is crucial in applications like movie production and game design, yet it remains
+  a time-consuming process that demands highly specialized domain expertise. Automating this process is
+  challenging because graphical editing requires performing a variety of tasks, each requiring distinct
+  skill sets. Recently, vision-language models (VLMs) have emerged as a powerful framework for automating
+  the editing process, but their development and evaluation are bottlenecked by the lack of a comprehensive
+  benchmark that requires human-level perception and presents real-world editing complexity. In this work,
+  we present BlenderGym, the first comprehensive VLM system benchmark for 3D graphics editing. BlenderGym
+  evaluates VLM systems through code-based 3D reconstruction tasks. We evaluate closed- and open-source
+  VLM systems and observe that even the state-of-the-art VLM system struggles with tasks relatively easy
+  for human Blender users. Enabled by BlenderGym, we study how inference scaling techniques impact VLM's
+  performance on graphics editing tasks. Notably, our findings reveal that the verifier used to guide
+  the scaling of generation can itself be improved through inference scaling, complementing recent insights
+  on inference scaling of LLM generation in coding and math tasks. We further show that inference compute
+  is not uniformly effective and can be optimized by strategically distributing it between generation
+  and verification.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [execution, visual]
-  interaction: [editable]
-  evaluation: [visual]
-  domain: [general]
+domains: [general]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      Early benchmark for code-based 3D graphics editing against target images
+    order: 1
 
-benchmarks:
-  - id: benchmark-blendergym
-    name: BlenderGym
-    input: Starting scene script + start/goal images; five editing families
-    artifact: Edited Blender Python script
-    checks: Image/perceptual metrics and geometry distances against the target
-    caveat: >-
-      Graphics editing and verifier scaling; not a video-to-physical-simulation benchmark.
-    source: https://arxiv.org/html/2504.01786v1
+technical_details:
+  benchmarks:
+    - id: benchmark-blendergym
+      name: BlenderGym
+      input: Starting scene script + start/goal images; five editing families
+      artifact: Edited Blender Python script
+      checks: Image/perceptual metrics and geometry distances against the target
+      caveat: >-
+        Graphics editing and verifier scaling; not a video-to-physical-simulation benchmark.
+      source: https://arxiv.org/html/2504.01786v1
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [execution, visual]
+  interaction: [editable]
+  evaluation_targets: [visual]
 
 resources:
   - id: code
@@ -59,20 +82,3 @@ verification:
   checked: '2026-10-21'
   source: https://arxiv.org/html/2504.01786v1
 added: '2026-10-21'
-
-abstract: >-
-  3D graphics editing is crucial in applications like movie production and game design, yet it remains
-  a time-consuming process that demands highly specialized domain expertise. Automating this process is
-  challenging because graphical editing requires performing a variety of tasks, each requiring distinct
-  skill sets. Recently, vision-language models (VLMs) have emerged as a powerful framework for automating
-  the editing process, but their development and evaluation are bottlenecked by the lack of a comprehensive
-  benchmark that requires human-level perception and presents real-world editing complexity. In this work,
-  we present BlenderGym, the first comprehensive VLM system benchmark for 3D graphics editing. BlenderGym
-  evaluates VLM systems through code-based 3D reconstruction tasks. We evaluate closed- and open-source
-  VLM systems and observe that even the state-of-the-art VLM system struggles with tasks relatively easy
-  for human Blender users. Enabled by BlenderGym, we study how inference scaling techniques impact VLM's
-  performance on graphics editing tasks. Notably, our findings reveal that the verifier used to guide
-  the scaling of generation can itself be improved through inference scaling, complementing recent insights
-  on inference scaling of LLM generation in coding and math tasks. We further show that inference compute
-  is not uniformly effective and can be optimized by strategically distributing it between generation
-  and verification.

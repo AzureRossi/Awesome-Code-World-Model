@@ -6,28 +6,36 @@ authors: [Tingting Liao, Guangyi Liu]
 published: null
 date_basis: unknown
 
-summary: >-
+tldr: >-
   A community streaming extension of Code World Model uses causal chunks and four-step distillation. Its
   README explicitly reports 5.1 seconds per 0.71-second chunk on one H200: streaming does not mean real
   time.
 
-scope: core
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video]
-  dynamics: [none]
-  feedback: [training]
+abstract: ''
+
+domains: [video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    README: 1344×768; 0.71 s output chunks cost 5.1 s each on one H200. Four held-out CARLA clips, one
+    seed; not real time.
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [none]
+  refinement_signals: [training]
   interaction: [unknown]
-  evaluation: [visual, latency]
-  domain: [video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
+  evaluation_targets: [visual, latency]
 
 resources:
   - id: code
@@ -40,14 +48,8 @@ resources:
     provenance: https://github.com/TingtingLiao/streaming-code-world-model
 resources_checked: '2026-10-21'
 
-performance_note: >-
-  README: 1344×768; 0.71 s output chunks cost 5.1 s each on one H200. Four held-out CARLA clips, one seed;
-  not real time.
-
 verification:
   basis: official_project
   checked: '2026-10-21'
   source: https://github.com/TingtingLiao/streaming-code-world-model
 added: '2026-10-21'
-
-abstract: ''

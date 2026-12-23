@@ -13,20 +13,30 @@ publications:
 published: '2024-02-19'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   An agent revises a Python transition and reward model after interacting with the environment. Search
   favors programs that explain past transitions and allow a planner to find a rewarding path, guiding
   the next round of exploration.
 
-scope: foundation
-dimensions:
-  code_role: [transition, hypothesis]
-  representation: [program_model]
-  dynamics: [script]
-  feedback: [trajectory, execution, task]
+abstract: >-
+  We give a model-based agent that builds a Python program representing its knowledge of the world based
+  on its interactions with the environment. The world model tries to explain its interactions, while also
+  being optimistic about what reward it can achieve. We define this optimism as a logical constraint between
+  a program and a planner. We study our agent on gridworlds, and on task planning, finding our approach
+  is more sample-efficient compared to deep RL, more compute-efficient compared to ReAct-style agents,
+  and that it can transfer its knowledge across environments by editing its code.
+
+domains: [games, embodied]
+taxonomy: [planning-world-models, rule-induction]
+
+technical_details:
+  code_roles: [transition, hypothesis]
+  world_representation:
+    representations: [program_model]
+    dynamics: [script]
+  refinement_signals: [trajectory, execution, task]
   interaction: [action, closed_loop]
-  evaluation: [functional, reasoning]
-  domain: [games, embodied]
+  evaluation_targets: [functional, reasoning]
 
 resources:
   - id: code
@@ -44,11 +54,3 @@ verification:
   reading_scope: >-
     Abstract and selected passages in v3, §2 on the planning constraint and program search.
 added: '2026-12-16'
-
-abstract: >-
-  We give a model-based agent that builds a Python program representing its knowledge of the world based
-  on its interactions with the environment. The world model tries to explain its interactions, while also
-  being optimistic about what reward it can achieve. We define this optimism as a logical constraint between
-  a program and a planner. We study our agent on gridworlds, and on task planning, finding our approach
-  is more sample-efficient compared to deep RL, more compute-efficient compared to ReAct-style agents,
-  and that it can transfer its knowledge across environments by editing its code.

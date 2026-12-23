@@ -44,50 +44,10 @@ publications:
 published: '2026-12-01'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks full-cycle game production by LLM agents and generative models in three stages, white-box
   construction, asset generation and playtesting with refinement, while keeping the integrated playable
   game as the final target.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene, environment]
-  representation: [scene_program, state_program]
-  dynamics: [unknown]
-  feedback: [task]
-  interaction: [unknown]
-  evaluation: [functional, visual]
-  domain: [games]
-
-benchmarks:
-  - id: benchmark-3agamefactory-gamebench
-    name: 3AGameFactory-GameBench
-    input: >-
-      Multiple complex game-production cases (count not given in the abstract)
-    artifact: White-box game build, standalone assets and integrated playable game
-    checks: >-
-      Stage-level scoring of white-box quality, asset generation and reference consistency, playtesting
-      and refinement
-    caveat: >-
-      High-quality standalone assets do not guarantee a working integrated game.
-    source: https://arxiv.org/abs/2612.01413
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/OpenDCAI/GameFactory-3A
-    provenance: https://arxiv.org/html/2612.01413v1
-resources_checked: '2026-12-08'
-resources_note: >-
-  Code repository linked from the arXiv HTML author block. No code execution or independent reproduction.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.01413
-added: '2026-12-08'
 
 abstract: >-
   Recent advances in large language models (LLMs) and multimodal generative models have made automated
@@ -105,3 +65,45 @@ abstract: >-
   models. Moreover, high-quality standalone assets do not guarantee successful integration into a playable
   game. We hope 3AGameFactory-GameBench provides a foundation for diagnosing bottlenecks and guiding future
   research on full-cycle game generation.
+
+track:
+  primary: benchmark
+
+domains: [games]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-3agamefactory-gamebench
+      name: 3AGameFactory-GameBench
+      input: >-
+        Multiple complex game-production cases (count not given in the abstract)
+      artifact: White-box game build, standalone assets and integrated playable game
+      checks: >-
+        Stage-level scoring of white-box quality, asset generation and reference consistency, playtesting
+        and refinement
+      caveat: >-
+        High-quality standalone assets do not guarantee a working integrated game.
+      source: https://arxiv.org/abs/2612.01413
+
+  code_roles: [scene, environment]
+  world_representation:
+    representations: [scene_program, state_program]
+    dynamics: [unknown]
+  refinement_signals: [task]
+  interaction: [unknown]
+  evaluation_targets: [functional, visual]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/OpenDCAI/GameFactory-3A
+    provenance: https://arxiv.org/html/2612.01413v1
+resources_checked: '2026-12-08'
+resources_note: >-
+  Code repository linked from the arXiv HTML author block. No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.01413
+added: '2026-12-08'

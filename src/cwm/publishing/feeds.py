@@ -2,14 +2,13 @@
 
 import html
 import json
-import re
 from datetime import UTC, datetime
 from email.utils import format_datetime
 from xml.etree import ElementTree as ET
 
 from cwm.catalog.identifiers import primary_url
+from cwm.publishing.news import NewsEvent
 
-EVENTS = {"publication_updated", "code_released", "dataset_released", "weights_released", "research_updated"}
 TITLE = "Awesome Code World Model"
 LIMIT = 100
 
@@ -22,19 +21,11 @@ def events(papers, news):
     for entry in news:
         if "event" not in entry:
             continue
-        event = entry["event"]
-        if (
-            not isinstance(event, dict)
-            or set(event) != {"id", "paper", "type"}
-            or not all(isinstance(value, str) for value in event.values())
-        ):
-            raise ValueError("news.yaml: expected event id, paper and type")
-        key = event["id"]
-        paper = records.get(event["paper"])
+        event = NewsEvent.model_validate(entry["event"])
+        key = event.id
+        paper = records.get(event.paper)
         if (
             not paper
-            or event["type"] not in EVENTS
-            or not re.fullmatch("[a-z0-9-]+", key)
             or key in known
             or not isinstance(entry.get("date"), str)
             or entry["date"] < paper["added"]
@@ -44,7 +35,7 @@ def events(papers, news):
             raise ValueError("news.yaml: missing event summary")
         datetime.strptime(entry["date"], "%Y-%m-%d")
         known.add(key)
-        rows.append((entry["date"], "update/" + key, event["type"], paper, entry["body"]))
+        rows.append((entry["date"], "update/" + key, event.type, paper, entry["body"]))
     return sorted(rows, reverse=True)
 
 
@@ -66,7 +57,7 @@ def feeds(view):
             )
         )
         text = "\n\n".join(
-            filter(None, [note, p["summary"], "First public: " + (p["published"] or "unknown"), *links])
+            filter(None, [note, p["tldr"], "First public: " + (p["published"] or "unknown"), *links])
         )
         items.append(
             {
@@ -79,8 +70,7 @@ def feeds(view):
                     "paper": p["id"],
                     "event": kind,
                     "published": p["published"],
-                    "scope": p["scope"],
-                    "summary": p["summary"],
+                    "tldr": p["tldr"],
                     "change": note,
                     "links": links,
                     "detail_url": base + "papers/" + p["id"] + ".json",

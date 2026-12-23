@@ -2,13 +2,27 @@
 
 import json
 import sqlite3
+import time
 from contextlib import closing
 from typing import Literal
+from xml.etree.ElementTree import ParseError
 
 from cwm import automation
 from cwm.catalog.core import load_catalog, validate_catalog
+from cwm.catalog.identifiers import identifier_index
+from cwm.catalog.json_source import digest
 from cwm.maintenance.queue import connect, move, runtime
-from cwm.maintenance.screen import client, cycle, price, screen, usage
+from cwm.maintenance.screen import (
+    ScreeningResult,
+    client,
+    cycle,
+    price,
+    request,
+    reserve,
+    screen,
+    settle,
+    usage,
+)
 from cwm.maintenance.sync import sync
 from cwm.maintenance.updates import updates
 
@@ -30,10 +44,14 @@ Action = Literal[
 def estimate(config, n):
     model = config["models"]["initial"]
     rates = [model[k] for k in ("input", "output")]
+
+    batches = (n + config["batch_size"] - 1) // config["batch_size"]
+    instructions = request(config, "initial", [])["instructions"]
+    overhead = (len(instructions) + len(json.dumps(ScreeningResult.model_json_schema()))) // 4
     return {
         "initial_papers": n,
-        "estimated_initial_usd": round(price(rates, n * 350, n * 20), 5),
-        "assumption": "350 input and 20 output tokens per paper. Excludes deeper review and retries.",
+        "estimated_initial_usd": round(price(rates, n * 350 + batches * overhead, n * 20), 5),
+        "assumption": "350 input and 20 output tokens per paper, plus batch instructions and schema at four characters per token. Excludes research and retries.",
     }
 
 
@@ -155,8 +173,6 @@ def run(
                         with client() as api:
                             screen(db, api, config, limit or 500)
                     if action != "screen":
-                        from cwm.intake.proposals import prepare
-
                         prepare(db, config, catalog, vocab, min(limit or 1, 3))
                 except Exception as exc:
                     raise ValueError(
@@ -165,9 +181,113 @@ def run(
             else:
                 report["openai"] = "Disabled. Use --paid for model processing."
         if open_pr:
-            from cwm.intake.submit import submit_ready
-
             report["created"] = submit_ready(db, catalog, vocab, open_pr, min(limit or 1, 3))
         report.update(summary(db, config, stage, 20))
     print(json.dumps(report, indent=2))
     return int(any("error" in row for row in report.get("sync", {}).values()))
+
+
+def prepare(db, config, catalog, vocab, limit):
+    available = limit - db.execute("SELECT count(*) FROM work WHERE stage='ready'").fetchone()[0]
+    if available <= 0:
+        return
+
+    from pydantic_ai.usage import RunUsage
+
+    from cwm.agents.llm import INPUT_LIMIT, OUTPUT_LIMIT, api_key, get_model
+    from cwm.intake.proposals import FactCheckResult, InvalidProposal, PaperFacts, bibliography, fact_check
+
+    records = {p["id"]: p for p in catalog["papers"]}
+    index = identifier_index(catalog["papers"])["by_external"]
+    rows = list(
+        db.execute(
+            "SELECT * FROM work WHERE stage='research' ORDER BY received,id LIMIT ?",
+            (available,),
+        )
+    )
+    for row in rows:
+        key = row["id"]
+        source = json.loads(row["source"])
+        before = records.get(source.get("paper"))
+        if not before and ("arxiv:" + key in index or "paper" in source):
+            with db:
+                move(db, key, "manual", "Reconcile changed identity")
+            continue
+        try:
+            if not before:
+                time.sleep(3.2)
+            base = before or bibliography(key, set(records))
+        except (ValueError, OSError, ParseError) as exc:
+            with db:
+                move(db, key, "retry", "research", {"error": str(exc)})
+            continue
+        body = dict(max_output_tokens=OUTPUT_LIMIT, input_limit=INPUT_LIMIT + 40000)
+        if not api_key():
+            raise ValueError("Set LLM_API_KEY before paid research")
+        cid = reserve(db, config, "research", body, [row])
+        if not cid:
+            break
+        usage = RunUsage()
+        try:
+            proposal = fact_check(base, source, vocab, get_model(), catalog, usage=usage, before=before)
+        except InvalidProposal as exc:
+            proposal = FactCheckResult[PaperFacts](facts={}, uncertainties=[str(exc)])
+        response = {"usage": {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}}
+        call = db.execute("SELECT * FROM calls WHERE id=?", (cid,)).fetchone()
+        with db:
+            settle(db, call, response)
+            draft = proposal._draft
+            result = proposal.model_dump(exclude={"facts"})
+            if not draft or draft == base:
+                move(
+                    db,
+                    key,
+                    "manual" if proposal.uncertainties else "rejected",
+                    "No substantiated change",
+                    result,
+                )
+                continue
+            result.update(draft=draft, source_digest=digest(base) if before else None)
+            move(db, key, "ready", "Independent review required", result)
+
+
+def open_pr(db, row, catalog, vocab, repo):
+    from cwm.intake.submit import InvalidProposal, submit_paper
+
+    result = json.loads(row["result"])
+    draft = result["draft"]
+    before = next((p for p in catalog["papers"] if p["id"] == draft["id"]), None)
+    if (digest(before) if before else None) != result["source_digest"]:
+        with db:
+            move(db, row["id"], "manual", "Formal record changed; reconcile before submission", result)
+        return False
+    notes = json.dumps({k: result[k] for k in ("evidence", "uncertainties")}, ensure_ascii=True)
+    try:
+        url, created = submit_paper(
+            repo,
+            draft,
+            catalog,
+            vocab,
+            "Automated proposal. Inspect evidence and scope.\n\n    " + notes[:12000],
+            before=before,
+        )
+    except InvalidProposal as exc:
+        with db:
+            move(db, row["id"], "manual", f"Catalog conflict: {exc}", result)
+        return False
+    with db:
+        if created:
+            db.execute("UPDATE work SET pr=? WHERE id=?", (url, row["id"]))
+        move(db, row["id"], "submitted" if created else "manual", url, result)
+    return created
+
+
+def submit_ready(db, catalog, vocab, repo, limit):
+    """Count actual PRs. A conflicting proposal must not strand later work."""
+    created = 0
+    for row in db.execute("SELECT * FROM work WHERE stage='ready' ORDER BY received,id").fetchall():
+        if open_pr(db, row, catalog, vocab, repo):
+            created += 1
+            if created >= limit:
+                break
+    return created

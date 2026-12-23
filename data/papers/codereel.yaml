@@ -12,40 +12,9 @@ publications:
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Accelerates iterative code-to-video agents with exact frame reuse and blocking-aware build scheduling;
   EditLoop checks output equivalence to fresh renders while measuring waiting time and rendering work.
-
-scope: core
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [script]
-  feedback: [execution]
-  interaction: [offline]
-  evaluation: [latency, visual]
-  domain: [video]
-
-benchmarks:
-  - id: benchmark-editloop
-    name: EditLoop
-    input: Replayable code-to-video agent editing sessions
-    artifact: Rendered films produced with caching and scheduling
-    checks: Agent wait, work saved and exact comparison with renders from scratch
-    caveat: >-
-      An execution-efficiency benchmark; it does not measure neural world-model quality.
-    source: https://arxiv.org/abs/2611.22967
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.22967
-added: '2026-11-24'
 
 abstract: >-
   Coding agents make videos by writing and refining programs in a build--inspect--edit loop. A finished
@@ -65,3 +34,35 @@ abstract: >-
   pixels are new, while Manim-style caching renders 99.8%. With real agents, the median wait per build
   is 0.62x Rebuild's in Claude Code, on topics never used in development, and 0.67x in Codex CLI. The
   gain holds for five models and two frameworks.
+
+domains: [video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-editloop
+      name: EditLoop
+      input: Replayable code-to-video agent editing sessions
+      artifact: Rendered films produced with caching and scheduling
+      checks: Agent wait, work saved and exact comparison with renders from scratch
+      caveat: >-
+        An execution-efficiency benchmark; it does not measure neural world-model quality.
+      source: https://arxiv.org/abs/2611.22967
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script]
+  refinement_signals: [execution]
+  interaction: [offline]
+  evaluation_targets: [latency, visual]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.22967
+added: '2026-11-24'

@@ -1,0 +1,35 @@
+nodes:
+  - id: code-guided-visual-generation
+    title: Code-Guided Visual Generation
+    content: |
+      Programs can specify executable video plans, supply structured conditions to a learned
+      renderer, or organize memory for revisits. These mechanisms address different bottlenecks:
+      planning, faithful realization and appearance retention. Streaming describes delivery,
+      independent of state authority.
+    children:
+      - id: video-planning-previsualization
+        title: Video Planning & Previsualization
+        content: |
+          An executable plan lets a researcher inspect camera motion, layout and prescribed object
+          actions before expensive visual synthesis. When the final footage misses a planned action,
+          check whether the plan specified it and whether the renderer followed that plan. See also
+          [Proxy-conditioned Rendering](topic:proxy-conditioned-rendering).
+      - id: proxy-conditioned-rendering
+        title: Proxy-conditioned Rendering
+        content: |
+          A proxy conveys controllable structure to a learned renderer; its source and the model's
+          conditioning relation determine which constraints reach the output. [Code World
+          Model](paper:code-world-model) demonstrates program-compiled, prerecorded proxy sequences.
+          [FastCWM](paper:fastcwm) produces proxies at live chunk boundaries. This timing distinction
+          has separate implications for interaction, independent of renderer fidelity.
+      - id: appearance-persistence-revisits
+        title: Appearance Persistence & Revisits
+        content: |
+          When a camera returns to a room, the renderer can use earlier views indexed by
+          geometry to recover the texture of a door. Whether the door is still open depends
+          on [how the world tracks state](topic:persistent-state-rules).
+      - id: programmatic-video-editing
+        title: Programmatic Video Editing
+        content: |
+          A program specifies changes to an existing source sequence, such as object motion or camera
+          behavior. This differs from authoring the plan for a newly generated video.

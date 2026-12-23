@@ -18,77 +18,10 @@ publications:
 published: '2026-10-11'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Video plus an engine identifier must yield physical laws, parameters and runnable simulation code. The
   paper describes 160,614 generated samples; the linked public evaluation release contains 2,430 videos
   across 162 phenomena.
-
-contributions:
-  - >-
-    Introduce a benchmark for inferring physical laws and parameters from video and generating runnable
-    simulation code.
-  - >-
-    Generate 160.6K samples spanning 162 physics phenomena with paired videos, simulation code and physical
-    parameters.
-
-scope: core
-track:
-  primary: benchmark
-  secondary: [dataset]
-dimensions:
-  code_role: [solver, hypothesis]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [none]
-  interaction: [offline, editable]
-  evaluation: [execution, visual, physical, reasoning]
-  domain: [physical]
-
-datasets:
-  - id: dataset-physimcode-generated-corpus
-    name: PhySimCode generated corpus
-    origin: new
-    access: unknown
-    scale_note: 160,614 generated samples
-    resource: null
-  - id: dataset-physimcode-public-evaluation-release
-    name: PhySimCode public evaluation release
-    origin: new
-    access: public
-    scale_note: 2,430 videos across 162 phenomena
-    resource: data
-
-benchmarks:
-  - id: benchmark-physimcode
-    name: PhySimCode
-    input: 2,430 evaluation videos + engine identifier; 162 phenomena
-    artifact: Physical-law/parameter explanation + runnable Python
-    checks: >-
-      Law correctness/equivalence, execution, parameter recovery and regenerated video similarity
-    caveat: >-
-      The full described corpus has 160,614 samples; the linked release is the evaluation subset.
-    source: https://github.com/SourajaKundu/PhySimCode
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/SourajaKundu/PhySimCode
-    provenance: https://github.com/SourajaKundu/PhySimCode
-  - id: project
-    kind: project
-    url: https://sourajakundu.github.io/PhySimCode/
-    provenance: https://github.com/SourajaKundu/PhySimCode
-  - id: data
-    kind: data
-    url: https://huggingface.co/datasets/SourajaKundu123/PhySimCode
-    provenance: https://github.com/SourajaKundu/PhySimCode
-resources_checked: '2026-10-21'
-
-verification:
-  basis: official_project
-  checked: '2026-10-21'
-  source: https://github.com/SourajaKundu/PhySimCode
-added: '2026-10-21'
 
 abstract: >-
   Multimodal large language models (MLLMs) are good at video understanding and code generation, but it
@@ -110,3 +43,134 @@ abstract: >-
   parameters within $\pm 20\%$, exposing a substantial video-to-simulation gap. The 2,430-video evaluation
   set is available at https://huggingface.co/datasets/SourajaKundu123/PhySimCode and the evaluation code
   at https://github.com/SourajaKundu/PhySimCode
+contributions:
+  - >-
+    Introduce a benchmark for inferring physical laws and parameters from video and generating runnable
+    simulation code.
+  - >-
+    Generate 160.6K samples spanning 162 physics phenomena with paired videos, simulation code and physical
+    parameters.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks:
+  - simulation_authoring
+  - physical_parameter_identification
+  - executable_verification
+domains: [physical]
+taxonomy:
+  - node: rule-induction
+    reason: >-
+      Video and an engine identifier are used to infer physical laws and parameters as executable simulation
+      code.
+    order: 1
+
+technical_details:
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Runnable Python simulations, governing dynamics and physical parameters
+      evidence:
+        source: https://github.com/SourajaKundu/PhySimCode
+        location: Original abstract
+        checked: '2026-10-21'
+
+  datasets:
+    - id: dataset-physimcode-generated-corpus
+      name: PhySimCode generated corpus
+      origin: new
+      access: unknown
+      scale_note: 160,614 generated samples
+      resource: null
+    - id: dataset-physimcode-public-evaluation-release
+      name: PhySimCode public evaluation release
+      origin: new
+      access: public
+      scale_note: 2,430 videos across 162 phenomena
+      resource: data
+
+      taxonomy:
+        - node: understanding-physical-observation-data
+          reason: >-
+            2,430 released evaluation videos across 162 phenomena support physical-law and parameter recovery.
+          order: 0
+
+  benchmarks:
+    - id: benchmark-physimcode
+      name: PhySimCode
+      input: 2,430 evaluation videos + engine identifier; 162 phenomena
+      artifact: Physical-law/parameter explanation + runnable Python
+      checks: >-
+        Law correctness/equivalence, execution, parameter recovery and regenerated video similarity
+      caveat: >-
+        The full described corpus has 160,614 samples; the linked release is the evaluation subset.
+      source: https://github.com/SourajaKundu/PhySimCode
+
+      taxonomy:
+        - node: benchmark-physical-identification
+          reason: >-
+            Video and engine identifier must yield runnable Python plus physical laws and parameters.
+          order: 0
+
+  evaluations:
+    - suite: PhySimCode
+      role: used
+      protocol:
+        paper: physimcode
+        benchmark: benchmark-physimcode
+      evidence:
+        source: https://github.com/SourajaKundu/PhySimCode
+        location: Original abstract
+        checked: '2026-10-21'
+
+  code_roles: [solver, hypothesis]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [none]
+  interaction: [offline, editable]
+  evaluation_targets: [execution, visual, physical, reasoning]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/SourajaKundu/PhySimCode
+    provenance: https://github.com/SourajaKundu/PhySimCode
+  - id: project
+    kind: project
+    url: https://sourajakundu.github.io/PhySimCode/
+    provenance: https://github.com/SourajaKundu/PhySimCode
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/SourajaKundu123/PhySimCode
+    provenance: https://github.com/SourajaKundu/PhySimCode
+resources_checked: '2026-10-21'
+
+verification:
+  basis: official_project
+  checked: '2026-10-21'
+  source: https://github.com/SourajaKundu/PhySimCode
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://github.com/SourajaKundu/PhySimCode
+      location: Original abstract
+      checked: '2026-10-21'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://github.com/SourajaKundu/PhySimCode
+      location: Original abstract
+      checked: '2026-10-21'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://github.com/SourajaKundu/PhySimCode
+      location: Original abstract
+      checked: '2026-10-21'
+added: '2026-10-21'

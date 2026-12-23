@@ -20,46 +20,10 @@ publications:
 published: '2026-12-07'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks generated games by agent-driven play: an execution subagent collects timestamped gameplay
   evidence and a separate reviewer judges vision-grounded checkpoints, exposing games that launch but
   fail mechanics, state transitions or multi-stage objectives.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [transition, verifier]
-  representation: [state_program]
-  dynamics: [script]
-  feedback: [none]
-  interaction: [closed_loop]
-  evaluation: [execution, functional]
-  domain: [games]
-
-benchmarks:
-  - id: benchmark-unigamebench
-    name: UniGameBench
-    input: >-
-      100 human-reviewed game tasks across 18 genres, seven implementation technologies and 2D/2.5D/3D
-      formats
-    artifact: Playable generated game
-    checks: >-
-      782 interaction trajectories with 2,198 vision-grounded checkpoints across nine capabilities
-    caveat: >-
-      Launch success can coexist with failing over 40% of checkpoints; verdicts come from an agent reviewer.
-    source: https://arxiv.org/abs/2612.10323
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
-  due to API rate limit); absence here is not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.10323
-added: '2026-12-08'
 
 abstract: >-
   Large language models can generate increasingly complex games, yet evaluating whether these games function
@@ -79,3 +43,41 @@ abstract: >-
   capabilities. Case analysis reveals inconsistent rule enforcement, incomplete state restoration, and
   broken state-dependent feedback during multi-stage gameplay. UniGameBench links task requirements to
   interaction evidence, enabling fine-grained assessment of generated games throughout gameplay.
+
+track:
+  primary: benchmark
+
+domains: [games]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-unigamebench
+      name: UniGameBench
+      input: >-
+        100 human-reviewed game tasks across 18 genres, seven implementation technologies and 2D/2.5D/3D
+        formats
+      artifact: Playable generated game
+      checks: >-
+        782 interaction trajectories with 2,198 vision-grounded checkpoints across nine capabilities
+      caveat: >-
+        Launch success can coexist with failing over 40% of checkpoints; verdicts come from an agent reviewer.
+      source: https://arxiv.org/abs/2612.10323
+
+  code_roles: [transition, verifier]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [none]
+  interaction: [closed_loop]
+  evaluation_targets: [execution, functional]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
+  due to API rate limit); absence here is not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.10323
+added: '2026-12-08'

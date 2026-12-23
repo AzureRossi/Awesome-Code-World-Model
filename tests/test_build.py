@@ -3,55 +3,64 @@ import re
 import subprocess
 
 import pytest
+from markdown_it import MarkdownIt
 from ruamel.yaml import YAML
 
 from cwm import ROOT
-from cwm.catalog.core import load_collection
-from cwm.publishing.markdown import markdown_body, safe_readme_html
-from cwm.publishing.projection import object_anchor
+from cwm.catalog.core import load_citation
+from cwm.catalog.curation import taxonomy_navigation
 from cwm.publishing.render import (
     build_site,
     curation_nodes,
     deployment_repository,
-    document_page,
     env,
-    render_documents,
+    news_markdown,
+    render_readme,
+    upstream_repository,
     view_model,
 )
 
 
 def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site):
     c, t = catalog_data
-    repository = deployment_repository(load_collection())
+    repository = deployment_repository(load_citation())
     view = view_model(c, t, repository)
-    description = load_collection()["description"]
+    description = load_citation()["abstract"]
     assert description in (built_site / "index.html").read_text()
     assert description in (built_site / "llms.txt").read_text()
     assert json.loads((built_site / "papers.json").read_text())["description"] == description
-    docs = render_documents(view)
-    assert docs == render_documents(view_model(c, t, repository))
-    for filename, path in (("readme", ROOT / "README.md"), ("benchmarks", ROOT / "docs/benchmarks.md")):
-        assert (built_site / f"{filename}.html").read_text() == document_page(
-            "Repository guide" if filename == "readme" else "Benchmark Atlas",
-            docs[path],
-            filename,
-            repository,
-        )
-    assert json.loads((built_site / "papers.json").read_text()) == {**c, "publication": "preview"}
+    readme = render_readme(view)
+    assert readme == render_readme(view_model(c, t, repository))
+    from cwm.publishing import metrics
+
+    projected = metrics.project(c, metrics.load(), history=False)
+    assert json.loads((built_site / "papers.json").read_text()) == {**projected, "publication": "preview"}
     payload = (
         (built_site / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
     )
-    assert json.loads(payload)["vocabularies"] == t
+    assert json.loads(payload)["vocabularies"] == {
+        **t,
+        "fields": json.loads((built_site / "fields.json").read_text()),
+    }
     assert json.loads(payload)["curation"] == c["curation"]
+    taxonomy_html = json.loads(payload)["taxonomy_html"]
+    assert "paper=playgen2" in taxonomy_html["nodes"]["persistent-state-rules"]
+    assert "topic:" not in taxonomy_html["nodes"]["video-planning-previsualization"]
+    assert json.loads((built_site / "curation.json").read_text()) == c["curation"]
+    assert "content" in c["curation"]["tabs"][0]
+    assert "content_html" not in c["curation"]["tabs"][0]
     source_news = YAML(typ="safe", pure=True).load((ROOT / "data/news.yaml").read_text())
     assert json.loads((built_site / "news.json").read_text()) == source_news
     assert json.loads(payload)["news"] == source_news["news"]
     dates = [entry["date"] for entry in source_news["news"]]
     assert dates == sorted(dates, reverse=True)
     for entry in source_news["news"]:
-        line = f"{entry['icon']} **[{entry['date']}] {entry['title']}** — {entry['body']}"
-        assert docs[ROOT / "README.md"].count(line) == 1
-    assert (built_site / "llms.txt").exists()
+        body = news_markdown(entry["body"], view["SITE_URL"])
+        line = f"{entry['icon']} **[{entry['date']}]** {body}"
+        assert readme.count(line) == 1
+    assert json.loads((built_site / "index.json").read_text())["citation"] == "CITATION.cff"
+    assert (built_site / "CITATION.cff").read_bytes() == (ROOT / "CITATION.cff").read_bytes()
+    assert "CITATION.cff" in (built_site / "llms.txt").read_text()
     assert f"{view['SITE_URL']}news.json" in (built_site / "llms.txt").read_text()
     assert len((built_site / "llms.txt").read_text().splitlines()) <= 100
     assert not (built_site / "papers.bib").exists()
@@ -59,146 +68,55 @@ def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site
 
 
 def test_generated_navigation_and_current_page(built_site):
-    expected = [
-        ("index.html", "Discovery"),
-        ("index.html?mode=taxonomy", "Taxonomy"),
-        ("benchmarks.html", "Benchmark Atlas"),
-        ("data-guide.html", "Data guide"),
-        ("contributing.html", "Contribute"),
-        ("readme.html", "README"),
+    doc = (built_site / "index.html").read_text()
+    assert 'href="index.html" data-mode-link="paper-index">Paper Index' in doc
+    assert 'href="index.html?mode=taxonomy" data-mode-link="taxonomy">Taxonomy' in doc
+    for control in (
+        "query-editor",
+        "filter-dialog",
+        "query-help",
+        "paper-list",
+        "month-nav",
+        "detail-dialog",
+        "compare-dialog",
+        "taxonomy-tree",
+        "export-bib",
+        "export-csv",
+        "agents-dialog",
+        "contribute-dialog",
+        "cite-dialog",
+        "github-link",
+    ):
+        assert doc.count(f'id="{control}"') == 1
+    assert re.findall(r'<script src="([^"]+)"', doc) == [
+        "catalog.js",
+        *(["metrics.js"] if (built_site / "metrics.js").is_file() else []),
+        "query-editor.bundle.js",
+        "browser.bundle.js",
     ]
-    for path in built_site.glob("*.html"):
-        doc = path.read_text()
-        navigation = re.search(
-            r'<nav class="[^"]+" aria-label="Main navigation">(.*?)</nav>', doc, re.DOTALL
-        ).group(1)
-        actual = re.findall(r'<a[^>]*href="([^"]+)"[^>]*>([^<]+)</a>', navigation)
-        links = list(expected)
-        if path.stem == "taxonomy":
-            links[1] = ("taxonomy.html", "Taxonomy")
-        assert actual[:-1] == links
-        assert actual[-1][1] == "GitHub"
-        assert doc.count('aria-current="page"') == 1
-        assert '<html lang="en"' in doc
-        if path.stem in ("index", "papers"):
-            assert 'href="index.html" aria-current="page"' in doc
-            assert 'id="taxonomy-tree"' in doc
-            assert "{{" not in doc
-            footer = doc.split("<footer", 1)[1]
-            for target in ["taxonomy.html", "data-guide.html", "contributing.html"]:
-                assert f'href="{target}"' in footer
-            for button in ["export-bib", "export-csv", "github-link"]:
-                assert f'id="{button}"' in footer
-            for control in [
-                "search",
-                "filter-dialog",
-                "completions",
-                "paper-list",
-                "month-nav",
-                "detail-dialog",
-                "compare-dialog",
-                "taxonomy-tree",
-            ]:
-                assert f'id="{control}"' in doc
-            assert re.findall(r'<script src="([^"]+)"', doc) == [
-                "catalog.js",
-                "identity.js",
-                "query.js",
-                "query-export.js",
-                "search-ui.js",
-                "views.js",
-                "app.js",
-            ]
-        else:
-            assert f'href="{path.name}" aria-current="page"' in doc
-    assert 'id="maintenance"' in (built_site / "contributing.html").read_text()
-    assert {p.stem for p in built_site.glob("*.html")} == {
-        "index",
-        "papers",
-        "taxonomy",
-        "benchmarks",
-        "data-guide",
-        "contributing",
-        "agent-review",
-        "readme",
-    }
+    assert (built_site / "browser.bundle.css").is_file()
+    assert not (built_site / "app.js").exists()
+    assert not (built_site / "home.css").exists()
+    assert "mock_metrics" not in (built_site / "catalog.js").read_text()
 
 
-def test_long_documents_have_unique_linked_section_anchors():
-    doc = document_page("Example", "# Title\n\n## Same\n\n## Same\n\n## Third\n\n## Fourth\n", "example")
-    for anchor in ["same", "same-2", "third", "fourth"]:
-        assert doc.count(f'id="{anchor}"') == 1
-        assert doc.count(f'href="#{anchor}"') == 2
-    assert 'class="toc-mobile"' in doc
-    assert 'class="document-toc"' not in document_page("Short", "## One heading\n", "short")
-
-
-def test_static_discovery_keeps_every_record_and_curated_members(catalog_data, built_site):
-    repository = deployment_repository(load_collection())
-    documents = render_documents(view_model(*catalog_data, repository))
-    rendered = documents[ROOT / "README.md"]
-    papers = catalog_data[0]["papers"]
-    entry = env.get_template("entry.md.j2").module.entry
-    discovery = rendered.split('<a id="discovery"></a>', 1)[1]
-    for p in papers:
-        assert discovery.count(f'<a id="paper-{p["id"]}"></a>') == 1
-        assert f"{entry(p)} · [Record]" in discovery
-        for d in p.get("datasets", []):
-            assert discovery.count(f'<a id="{object_anchor("dataset", p["id"], d["id"])}"></a>') == 1
+def test_readme_links_every_topic_without_duplicating_the_catalog(catalog_data):
+    view = view_model(*catalog_data, upstream_repository(load_citation()))
+    rendered = render_readme(view)
+    assert "## Paper Index" not in rendered and "## Recent papers" not in rendered
+    assert not re.search(r"\]\((?:#(?:paper|benchmark|dataset)-|paper:|topic:)", rendered)
+    html = MarkdownIt().render(rendered)
+    site = view["SITE_URL"]
+    header = rendered.split("</div>", 1)[0]
+    assert re.findall(r"<a [^>]+>([^<]+)</a>", header) == ["Paper Index", "Taxonomy"]
     curation = catalog_data[0]["curation"]
-    assert {p["id"] for p in papers} - set(curation["reverse"])
     for tab in curation["tabs"]:
-        for node, _, _ in curation_nodes(tab["nodes"]):
-            assert rendered.count(f'<a id="node-{node["id"]}"></a>') == 1
-            for member in node["members"]:
-                kind = next((key for key in ("benchmark", "dataset") if key in member), None)
-                anchor = (
-                    f"paper-{member['paper']}"
-                    if kind is None
-                    else object_anchor(kind, member["paper"], member[kind])
-                )
-                assert f"#{anchor})" in rendered
-    body = markdown_body(rendered)
-    anchors = re.findall(r'id="([a-z0-9-]+)"', body)
-    assert len(anchors) == len(set(anchors))
-    assert set(re.findall(r'href="#([a-z0-9-]+)"', body)) <= set(anchors)
-    assert body.count("<details>") == body.count("</details>")
-    assert "<summary>Earlier collection updates</summary>" in body
-    assert {path.name for path in (ROOT / "docs").iterdir()} == {
-        "taxonomy.md",
-        "data-guide.md",
-        "benchmarks.md",
-    }
-    protocols = sum(len(p.get("benchmarks", [])) for p in papers)
-    benchmarks = documents[ROOT / "docs/benchmarks.md"]
-    rows = sum(line.startswith('| <a id="benchmark-') for line in benchmarks.splitlines())
-    assert f"{protocols} protocols" in benchmarks
-    assert rows == protocols
-    assert {
-        object_anchor("benchmark", p["id"], b["id"]) for p in papers for b in p.get("benchmarks", [])
-    } == set(re.findall(r'<a id="(benchmark-[^"]+)"></a>', benchmarks))
-    assert "SimCode4D" in benchmarks
-    assert "CombatStateBench" in rendered
-
-
-def test_dates_and_safe_markup(catalog_data):
-    papers = {p["id"]: p for p in catalog_data[0]["papers"]}
-    entry = env.get_template("entry.md.j2").module.entry
-    assert papers["streaming-cwm"]["published"] is None
-    assert entry(papers["streaming-cwm"]).startswith("[Date TBC]")
-    for identifier, published in [("harmony", "2026-09-22"), ("vibeworlding", "2026-08-15")]:
-        p = papers[identifier]
-        assert p["published"] == published
-        assert entry(p, recent=True, update_date="2026-10-21").startswith("[2026-10-21]")
-        assert entry(p).startswith("[" + published[:7] + "]")
-        assert entry(p, recent=True).startswith("[" + published + "]")
-    rendered = markdown_body(entry(papers["code-world-model"]))
-    assert '<a href="https://arxiv.org/abs/2608.25927">' in rendered
-    rendered = safe_readme_html(
-        '<div onclick="bad()"><img src="site/banner.svg" onerror="bad()"><a href="javascript:bad()">bad</a></div>'
-    )
-    assert not any(x in rendered for x in ("onclick", "onerror", "javascript:"))
-    assert 'src="banner.svg"' in rendered
+        url = f"{site}?mode=taxonomy&tab={tab['id']}"
+        assert f"]({url})" in rendered
+        key = "objects" if tab["id"] in ("benchmarks", "datasets") else "papers"
+        for node, _ in curation_nodes(tab["nodes"]):
+            assert f"]({url}&node={node['id']}) ({node['counts'][key]})" in rendered
+    assert html.count("&amp;node=") == len(taxonomy_navigation(curation))
 
 
 def test_generated_local_links_resolve(built_site):
@@ -224,7 +142,7 @@ def test_generated_local_links_resolve(built_site):
         parsed.feed(page.read_text())
         assert len(parsed.ids) == len(set(parsed.ids)), page.name
         pages[page.name] = parsed
-    repository = deployment_repository(load_collection())
+    repository = deployment_repository(load_citation())
     owner, repo = repository.split("/")
     public_host = f"{owner.lower()}.github.io"
     public_prefix = f"/{repo}/"
@@ -244,34 +162,23 @@ def test_generated_local_links_resolve(built_site):
                 assert unquote(url.fragment) in pages[target].ids, (name, value)
 
 
-def test_document_links_and_section_anchors(built_site):
-    guide = (built_site / "data-guide.html").read_text()
-    contributing = (built_site / "contributing.html").read_text()
-    repository = deployment_repository(load_collection())
-    assert 'href="vocabularies.json"' in guide
-    assert 'href="curation.json"' in guide
-    assert 'href="schema.json"' in guide
-    assert 'href="benchmarks.html"' in guide
-    assert 'href="contributing.html#development-and-tests"' in guide
-    assert f'href="https://github.com/{repository}/tree/main/schema"' in guide
+def test_document_redirects_preserve_anchors_and_library_queries(built_site):
+    page = (built_site / "taxonomy.html").read_text()
+    assert 'location.replace("index.html?mode=taxonomy"+location.hash)' in page
+    scope = (ROOT / "src/cwm/agents/scope.md").read_text()
+    from cwm.agents.llm import collection_scope
+
+    assert scope == collection_scope() == (built_site / "scope.md").read_text()
+    assert json.loads((built_site / "index.json").read_text())["research_scope"] == "scope.md"
     assert (
-        f'href="https://github.com/{repository}/blob/main/.agents/skills/add-paper/SKILL.md"' in contributing
+        'location.replace("index.html"+location.search+location.hash)'
+        in (built_site / "papers.html").read_text()
     )
-    readme = (built_site / "readme.html").read_text()
-    assert 'href="papers/worldrender.json"' in readme
-    assert 'href="index.html?mode=taxonomy' in readme
-    for filename, anchors in {
-        "taxonomy": ["1-two-directions-by-research-objective"],
-        "benchmarks": ["interpret-protocol-use"],
-    }.items():
-        page = (built_site / f"{filename}.html").read_text()
-        for anchor in anchors:
-            assert f'id="{anchor}"' in page, (filename, anchor)
 
 
 def test_rebuild_replaces_previous_generation_without_touching_sources(tmp_path, catalog_data):
-    repository = deployment_repository(load_collection())
-    documents = [ROOT / "README.md", ROOT / "docs/benchmarks.md"]
+    repository = deployment_repository(load_citation())
+    documents = [ROOT / "README.md"]
     before_sources = {path: path.read_bytes() for path in documents}
     out = tmp_path / "site"
     build_site(*catalog_data, repository, out)
@@ -296,18 +203,18 @@ def test_check_repo_detects_stale_generated_documents_without_writing(tmp_path, 
     stale.write_text("stale")
     monkeypatch.setattr(build, "ROOT", tmp_path)
     (tmp_path / "data").mkdir()
-    (tmp_path / "data/collection.yaml").write_bytes((ROOT / "data/collection.yaml").read_bytes())
+    (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     monkeypatch.setattr(build, "load_catalog", lambda **kwargs: catalog_data)
     monkeypatch.setattr(build, "derive_catalog", lambda c: c)
     monkeypatch.setattr(build, "view_model", lambda *args, **kwargs: {})
-    monkeypatch.setattr(build, "render_documents", lambda view: {stale: "fresh"})
+    monkeypatch.setattr(build, "render_readme", lambda view: "fresh")
     source = build.load()
     with pytest.raises(ValueError, match="out of date"):
-        build.check_documents(source)
+        build.sync_readme(source, check=True)
     assert stale.read_text() == "stale"
-    build.sync_documents(source)
+    build.sync_readme(source)
     assert stale.read_text() == "fresh"
-    assert build.check_documents(source) is None
+    assert build.sync_readme(source, check=True) is None
 
 
 def test_ci_document_sync_deferral_only_for_data_changes(tmp_path, monkeypatch):
@@ -338,67 +245,62 @@ def test_ci_document_sync_deferral_only_for_data_changes(tmp_path, monkeypatch):
     assert not build.data_only_revision("invalid")
 
 
-def test_project_attribution_is_independent_of_deployment(tmp_path, monkeypatch, catalog_data):
-    config = load_collection()
-    upstream = config["upstream_repository"]
+def test_project_attribution_is_independent_of_deployment(monkeypatch, catalog_data):
+    config = load_citation()
+    upstream = upstream_repository(config)
     original = "https://github.com/" + upstream
     assert upstream == "AzureRossi/Awesome-Code-World-Model"
-    assert "url" not in config["citation"]
-    assert (
-        config["citation"]["author"]
-        == "Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang"
-    )
-    fork = "contributor/Awesome-Code-World-Model"
+    assert config["repository-code"] == original
+    assert config["date-released"] == "2026-12-08"
+    fork = "contributor/renamed-library"
     monkeypatch.setenv("GITHUB_REPOSITORY", fork)
-    assert deployment_repository(config, root=tmp_path) == fork
+    assert deployment_repository(config) == fork
     monkeypatch.delenv("GITHUB_REPOSITORY")
-    assert deployment_repository(config, root=tmp_path) == upstream
-    subprocess.run(["git", "init", "-q", tmp_path], check=True)
-    subprocess.run(
-        ["git", "remote", "add", "origin", "git@github.com:" + fork + ".git"], cwd=tmp_path, check=True
-    )
-    assert deployment_repository(config, root=tmp_path) == fork
+    assert deployment_repository(config) == upstream
+    canonical = render_readme(view_model(*catalog_data, upstream, citation=config))
     for repository in (upstream, fork):
-        view = view_model(*catalog_data, repository, collection=config)
-        assert view["IS_FORK"] == (repository != upstream)
-        rendered = render_documents(view)[ROOT / "README.md"]
-        assert f'Original project: <a href="{original}">' in rendered
-        assert f"https://github.com/{repository}/issues/new?template=quick.yml" in rendered
-        assert config["citation"]["author"] in rendered
-        assert f"url = {{{original}}}" in rendered
+        view = view_model(*catalog_data, repository, citation=config)
+        assert render_readme(view) == canonical
+        rendered = canonical
+        assert f"{original}/issues/new?template=quick.yml" in rendered
+        assert "https://azurerossi.github.io/Awesome-Code-World-Model/" in rendered
+        assert "(CITATION.cff)" in rendered and "@misc" not in rendered
         home = env.get_template("index.html.j2").render(**view)
-        assert ("Contributor-maintained fork" in home) == (repository != upstream)
+        assert "Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang" in home
+        assert f"url = {{{original}}}" in home and "year = {2026}" in home
+        assert "journal =" not in home
         assert f'id="github-star-link" class="hero-cta" href="{original}"' in home
-        assert f'id="github-home-link" class="github-link" href="https://github.com/{repository}"' in home
+        assert f'id="github-home-link" class="header-github" href="https://github.com/{repository}"' in home
         guide = env.get_template("llms.txt.j2").render(**view)
         assert f"https://github.com/{repository}/issues/new?template=quick.yml" in guide
         assert original in guide
+        if repository == fork:
+            assert "https://contributor.github.io/renamed-library/" in guide
 
 
 def test_draft_validation_never_authorizes_publication(tmp_path):
     from cwm import build
 
     source = build.load(allow_draft=True)
-    for operation in (build.sync_documents, lambda ref: build.publish(ref, tmp_path)):
+    for operation in (build.sync_readme, lambda ref: build.publish(ref, tmp_path)):
         with pytest.raises(ValueError, match="strict validation"):
             operation(source)
     assert not list(tmp_path.iterdir())
 
 
-def test_commonmark_links_tables_and_final_allowlist():
-    body = markdown_body(
-        """1. [Guide](docs/data-guide.md#scope)
-   - **Nested** and `inline`
+def test_mock_preview_does_not_change_formal_sources_or_normal_build(built_site, tmp_path):
+    from cwm.build import load, publish
 
-| Name | Value |
-| --- | --- |
-| Example | 42 |
-
-<div onclick="x"><a href="jav&#x61;script:bad()">broken</a></div>
-
-[other](//untrusted.example/path)
-"""
+    sources = [ROOT / "data/news.yaml", ROOT / "data/metrics.json"]
+    before = [path.read_bytes() for path in sources]
+    normal = (built_site / "catalog.js").read_text()
+    mocked = tmp_path / "mock"
+    publish(load(), mocked, mock=True)
+    mock_catalog = json.loads(
+        (mocked / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
     )
-    assert '<a href="data-guide.html#scope">' in body and "<strong>Nested</strong>" in body
-    assert '<div class="table-scroll" tabindex="0"><table>' in body and "<td>42</td>" in body
-    assert "onclick" not in body and "javascript:" not in body and 'href="//' not in body
+    assert mock_catalog["mock_metrics"] is True
+    assert (mocked / "metrics.js").is_file()
+    assert "mock_metrics" not in normal
+    assert (built_site / "catalog.js").read_text() == normal
+    assert [path.read_bytes() for path in sources] == before

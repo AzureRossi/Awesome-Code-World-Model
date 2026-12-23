@@ -12,40 +12,9 @@ publications:
 published: '2026-09-28'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   50 GPU physics coding tasks separate numerical correctness from runtime relative to expert implementations.
   This tests the solver implementation layer, without requiring a model to infer a world from video.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [solver]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical]
-  interaction: [offline]
-  evaluation: [execution, physical, latency]
-  domain: [physical]
-
-benchmarks:
-  - id: benchmark-gpuphysbench
-    name: GPUPhysBench
-    input: 50 specified GPU physics operators/simulators
-    artifact: GPU solver implementation
-    checks: >-
-      Numerical acceptance checks + runtime relative to expert implementations
-    caveat: >-
-      Measures implementation correctness and efficiency, not physical-law discovery from observations.
-    source: https://arxiv.org/html/2609.35639v1
-
-resources_checked: '2026-10-21'
-
-verification:
-  basis: full_text
-  checked: '2026-10-21'
-  source: https://arxiv.org/html/2609.35639v1
-added: '2026-10-21'
 
 abstract: >-
   Writing fast GPU code for physical simulation is difficult: implementations must preserve numerical
@@ -59,3 +28,47 @@ abstract: >-
   is more than 5% faster than the reference. The largest gaps arise in collision detection, constraint
   solving, and iterative solvers. GPUPhysBench brings physical simulation workloads to coding-agent evaluation,
   testing both the ability to implement numerical methods correctly and the ability to make them run efficiently.
+
+track:
+  primary: benchmark
+domains: [physical]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      Separates numerical correctness and runtime in generated GPU physics solvers
+    order: 0
+
+technical_details:
+  benchmarks:
+    - id: benchmark-gpuphysbench
+      name: GPUPhysBench
+      input: 50 specified GPU physics operators/simulators
+      artifact: GPU solver implementation
+      checks: >-
+        Numerical acceptance checks + runtime relative to expert implementations
+      caveat: >-
+        Measures implementation correctness and efficiency, not physical-law discovery from observations.
+      source: https://arxiv.org/html/2609.35639v1
+
+      taxonomy:
+        - node: benchmark-solver-construction
+          reason: >-
+            Specified GPU physics coding tasks return implementations checked for numerical correctness
+            and runtime.
+          order: 0
+
+  code_roles: [solver]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical]
+  interaction: [offline]
+  evaluation_targets: [execution, physical, latency]
+
+resources_checked: '2026-10-21'
+
+verification:
+  basis: full_text
+  checked: '2026-10-21'
+  source: https://arxiv.org/html/2609.35639v1
+added: '2026-10-21'

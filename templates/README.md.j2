@@ -1,148 +1,67 @@
 <div align="center">
 <h1>Awesome Code World Model</h1>
-<p><b>Executable worlds and code-based explanations of worlds.</b></p>
+<p><b>Research on building, understanding and using executable worlds.</b></p>
 <img src="site/banner.svg" width="100%" alt="Awesome Code World Model research map: code constructs worlds and explains observations.">
 <p><a href="{{ SITE_URL }}"><img src="site/browse.svg" width="248" height="40" alt="Open the research library"></a></p>
 <p>{{ STATS }}</p>
-<p>Original project: <a href="{{ UPSTREAM_GITHUB }}">{{ UPSTREAM }}</a>{% if IS_FORK %} · Library and contributions on this fork: <a href="{{ GITHUB }}">{{ REPOSITORY }}</a>{% endif %}.</p>
-<p><a href="{{ SITE_URL }}">Discovery</a> · <a href="{{ SITE_URL }}?mode=taxonomy">Taxonomy</a> · <a href="docs/benchmarks.md">Benchmark Atlas</a> · <a href="{{ SITE_URL }}index.json">Data index</a> · <a href="{{ SITE_URL }}llms.txt">Agent guide</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+<p><a href="{{ SITE_URL }}">Paper Index</a> · <a href="{{ SITE_URL }}?mode=taxonomy">Taxonomy</a></p>
 </div>
-
-## Two ways to explore
-
-- **[Discovery]({{ SITE_URL }})** includes every human-approved work. Search by title, authors, resource availability or recorded technical facts; browse papers, protocols and datasets independently. [Complete static collection](#discovery).
-- **[Taxonomy]({{ SITE_URL }}?mode=taxonomy)** offers selected reading on Generation and Understanding, with Benchmarks, Datasets and Surveys as separate entry points. Each node explains its scope and reading choices. [Static taxonomy](#taxonomy) · [Research guide](docs/taxonomy.md).
 
 ## Research and submit with an agent
 
-[Agent guide]({{ SITE_URL }}llms.txt) · [Query skill](.agents/skills/query-papers/SKILL.md)
+[Agent guide]({{ SITE_URL }}llms.txt) · [Data index]({{ SITE_URL }}index.json) · [Full catalog]({{ SITE_URL }}papers.json) · [Query examples](.agents/skills/query-papers/SKILL.md)
 
 ```text
-Read {{ SITE_URL }}llms.txt. Which works provide publicly accessible training
-data? Search both `dataset_access:public dataset_purpose:training` and
-`dataset_release_access:public dataset_release_purpose:training`. Inspect
-broader candidates when structured coverage is sparse. Return unique paper IDs,
-primary sources, exact query predicates and their reviewed coverage.
+Read {{ SITE_URL }}llms.txt.
+Which papers define a benchmark and link to code?
+Search `exists(technical_details.benchmarks) and code.linked == True`.
+Check whether the linked code implements the evaluation protocol. Return
+paper and protocol IDs, source links and any gaps in the evidence.
 ```
 
 **Submitting a work?** Start with the [add-paper skill](.agents/skills/add-paper/SKILL.md).
 
 ```text
-Read the add-paper skill. Check my paper and official links, prepare the record,
-and show me uncertainties and any optional reading nodes before submitting a PR.
+{% include 'contribute.txt.j2' %}
 ```
 
-A maintainer reviews the facts and any requested [module confirmations](CONTRIBUTING.md#confirm-technical-modules). Taxonomy membership is optional.
-
 [Suggest a paper with one link]({{ GITHUB }}/issues/new?template=quick.yml) · [Independent review](.agents/skills/review-paper/SKILL.md) · [Contribution guide](CONTRIBUTING.md)
-
-<a id="news-updates"></a>
 
 ## News & updates
 
 [RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [Collection news (JSON)]({{ SITE_URL }}news.json)
 
-{% for n in news[:2] %}
-{{ n.icon }} **[{{ n.date }}] {{ n.title }}** — {{ n.body }}
+{% for n in news %}
+{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
+
 
 {% endfor %}
-<details>
-<summary>Earlier collection updates</summary>
-
-{% for n in news[2:] %}
-{{ n.icon }} **[{{ n.date }}] {{ n.title }}** — {{ n.body }}
-
-{% endfor %}
-</details>
-
-{% from 'entry.md.j2' import entry %}
-<a id="recent-paper-updates"></a>
-
-## Recent papers
-
-{% for p in recent[:6] %}
-{{ entry(p, recent=true) }}
-
-{% endfor %}
-<a id="taxonomy"></a>
-
 ## Taxonomy
 
-Selected research questions and reading choices. A work can belong to several nodes or remain only in Discovery. Node counts include descendants and deduplicate paper or object IDs. Directions for protocols and datasets refer to the specific object; the cross-direction shortcut is their derived intersection.
+Topics overlap. Counts include subtopics and refer to papers, except in Benchmarks and Datasets, where they count individual protocols and datasets.
 
-{% for tab in curation_tabs %}
-<a id="tab-{{ tab.id }}"></a>
+{% for tab in catalog.curation.tabs %}
+{% set url = SITE_URL ~ '?mode=taxonomy&tab=' ~ tab.id %}
+{% set key = 'objects' if tab.id in ['benchmarks', 'datasets'] else 'papers' %}
+### [{{ tab.title }}]({{ url }}) ({{ tab.counts[key] }})
 
-### {{ tab.title }}
+{% if tab.get('content') %}
+{{ tab.content.split('\n\n', 1)[0]|trim }}
 
-[Browse this tab]({{ SITE_URL }}?mode=taxonomy&tab={{ tab.id }})
-
-{% for node in tab.nodes %}
-<a id="node-{{ node.id }}"></a>
-
-{{ node.heading }} {{ node.title }}
-
-{{ node.question }}
-
-{{ node.boundary }}
-
-[Browse node]({{ SITE_URL }}?mode=taxonomy&tab={{ tab.id }}&node={{ node.id }}) · {% if tab.id in ['benchmarks','datasets'] %}{{ node.counts.objects }} {{ 'protocols' if tab.id == 'benchmarks' else 'datasets' }} · {% endif %}{{ node.counts.papers }} unique works{% if node.direction and tab.id in ['benchmarks','datasets'] %} · {{ node.direction|title }}{% endif %}
-
-{% for member in node.entries %}
-- [{{ member.title|md }}]({{ member.link }}) — {{ member.reason|md }}
-{% endfor %}
-
-{% endfor %}
-{% endfor %}
-<a id="discovery"></a>
-
-## Discovery
-
-All {{ PAPERS }} verified papers and projects, ordered by first public date. Paper IDs, dataset IDs and protocol IDs are permanent. Resource symbols indicate indexed public-facing links or resources not found during review; consult the underlying evidence for access, release scope and licensing. Dates reflect the first public version; unconfirmed dates remain `Date TBC`.
-
-{% for p in papers %}
-<a id="paper-{{ p.id }}"></a>
-
-{{ entry(p) }} · [Record]({{ SITE_URL }}papers/{{ p.id }}.json)
-
-{% for dataset in p.get('datasets', []) %}
-<a id="{{ object_anchor('dataset', p.id, dataset.id) }}"></a>
-
-- Dataset: {{ dataset.name|md }} — [Source record]({{ SITE_URL }}papers/{{ p.id }}.json)
-
-{% endfor %}
-{% if p.get('benchmarks', []) %}
-Protocols: {% for b in p.benchmarks %}[{{ b.name|md }}](docs/benchmarks.md#{{ object_anchor('benchmark',p.id,b.id) }}){{ ' · ' if not loop.last else '' }}{% endfor %}{{ '\n' }}
 {% endif %}
+{% for node, depth in curation_nodes(tab.nodes) %}
+{{ '  ' * depth }}- [{{ node.title }}]({{ url }}&node={{ node.id }}) ({{ node.counts[key] }})
 {% endfor %}
-<a id="citation"></a>
 
+{% endfor %}
 ## Citation
 
-If you find this repository useful, please consider citing this list:
-
-```bibtex
-@misc{ {{- citation.key }},
-    title = { {{- citation.title -}} },
-    author = { {{- citation.author -}} },
-    journal = { {{- citation.journal -}} },
-    url = { {{- UPSTREAM_GITHUB -}} },
-    year = { {{- citation.year -}} },
-}
-```
-
-Please cite the original papers. Export selections as BibTeX or CSV from the [interactive website]({{ SITE_URL }}), or copy individual citations.
+[Cite this collection](CITATION.cff) and the original papers you use.
 
 ## Acknowledgements
 
-The format and structure of this repository are inspired by [Awesome-Interactive-World-Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model). Special thanks to the authors for their fantastic work and well-curated list—be sure to check out their repository as well!
-
-## Contributing & maintenance
-
-With uv and Node.js installed, run `uv run cwm query 'scope:core code:yes' --ids` in a trusted checkout to search the current records. Use `uv run cwm --help` for available commands.
-
-[Contributing](CONTRIBUTING.md) covers submission, review, development, discovery and deployment. See the [data guide](docs/data-guide.md) for scope, evidence and queries, [research taxonomy](docs/taxonomy.md) for reading questions, and [llms.txt]({{ SITE_URL }}llms.txt) for agent entry points.
+[Awesome Interactive World Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model) inspired the design of this collection.
 
 ## License
 
-Repository code and original editorial content: [MIT](LICENSE). Papers and external resources belong to their respective authors and providers.
+[MIT](LICENSE) covers the code and original editorial content. Papers and external resources belong to their authors and providers.

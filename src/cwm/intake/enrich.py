@@ -5,41 +5,24 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from cwm.catalog.core import decode_paper_yaml, load_catalog, validate_catalog
-from cwm.catalog.coverage import MODULE_FIELDS, coverage_counts
+from cwm.catalog.core import ValidationError, decode_paper_yaml, load_catalog, paper_file, validate_catalog
+from cwm.catalog.coverage import MODULE_FIELDS, coverage_counts, transition_errors
+from cwm.catalog.facts import affected_evaluations
+from cwm.catalog.fields import source_fields
 from cwm.catalog.format_papers import same_values
-from cwm.catalog.schema import load_schema
 from cwm.catalog.yaml_source import PaperDataError, read_bytes
 from cwm.errors import fail
-from cwm.review.pr_context import transition_errors
 
 
-def field_paths(schema):
-    """Enumerate declared source fields, including array item fields and shared definitions."""
-
-    def visit(fragment, prefix=(), refs=()):
-        if not isinstance(fragment, dict):
-            return
-        ref = fragment.get("$ref")
-        if ref and ref not in refs:
-            target = schema
-            for part in ref.removeprefix("#/").split("/"):
-                target = target[part.replace("~1", "/").replace("~0", "~")]
-            yield from visit(target, prefix, (*refs, ref))
-        for field, child in fragment.get("properties", {}).items():
-            path = (*prefix, field)
-            yield path
-            yield from visit(child, path, refs)
-        if "items" in fragment:
-            yield from visit(fragment["items"], (*prefix, "[]"), refs)
-        for keyword in ("allOf", "anyOf", "oneOf"):
-            for child in fragment.get(keyword, []):
-                yield from visit(child, prefix, refs)
-        for keyword in ("then", "else"):
-            if keyword in fragment:
-                yield from visit(fragment[keyword], prefix, refs)
-
-    return sorted(set(visit(schema)))
+def field_paths():
+    """Source paths from the same field catalog used for search and display."""
+    for field in source_fields().values():
+        path = []
+        for part in field["path"].split("."):
+            path.append(part)
+            if ".".join(p for p in path if p != "[]") in field["collections"]:
+                path.append("[]")
+        yield tuple(path)
 
 
 def has_path(value, path):
@@ -55,12 +38,15 @@ def inventory(papers, modules, *, paper_details=False):
     """Presence counts include explicit null/unknown values; coverage is a separate judgment."""
     counts = coverage_counts(papers)
     result = {"papers": len(papers), "coverage": {module: counts[module] for module in modules}}
-    schema = load_schema()
     fields = set().union(*(set(MODULE_FIELDS[module]) for module in modules))
     result["field_presence"] = {
         ".".join(path): sum(has_path(paper, path) for paper in papers)
-        for path in field_paths(schema)
-        if path[0] in fields
+        for path in field_paths()
+        if any(
+            ".".join(part for part in path if part != "[]") == field
+            or ".".join(part for part in path if part != "[]").startswith(field + ".")
+            for field in fields
+        )
     }
     if paper_details:
         result["records"] = [
@@ -73,8 +59,12 @@ def inventory(papers, modules, *, paper_details=False):
                 "modules": {
                     module: {
                         "coverage": paper.get("module_coverage", {}).get(module),
-                        "recorded_fields": [field for field in MODULE_FIELDS[module] if field in paper],
-                        "unrecorded_fields": [field for field in MODULE_FIELDS[module] if field not in paper],
+                        "recorded_fields": [
+                            field for field in MODULE_FIELDS[module] if has_path(paper, field.split("."))
+                        ],
+                        "unrecorded_fields": [
+                            field for field in MODULE_FIELDS[module] if not has_path(paper, field.split("."))
+                        ],
                     }
                     for module in modules
                 },
@@ -101,7 +91,7 @@ def inspect_proposal(catalog, vocabularies, source):
         return {**catalog, "papers": [record if p["id"] == before["id"] else p for p in catalog["papers"]]}
 
     errors = validate_catalog(candidate(proposed), vocabularies, allow_draft=True)
-    transitions = transition_errors(before, proposed) if not errors else []
+    transitions = transition_errors(before, proposed, allow_draft=True) if not errors else []
     result = {
         "id": before["id"],
         "draft_sha256": hashlib.sha256(content).hexdigest(),
@@ -118,10 +108,21 @@ def inspect_proposal(catalog, vocabularies, source):
         "requires_human_approval": True,
     }
     if not errors and not transitions:
+        result["affected_evaluations"] = affected_evaluations(catalog["papers"], before, proposed)
         # Check the strict publication contract in memory; no approval is granted.
-        result["publication_validation_errors"] = [
-            asdict(error) for error in validate_catalog(candidate(proposed), vocabularies)
-        ]
+        strict = validate_catalog(candidate(proposed), vocabularies)
+        if not strict:
+            strict.extend(
+                ValidationError(
+                    paper_file(proposed["id"]),
+                    "module_coverage",
+                    "transition",
+                    message,
+                    "Supply the required scope and evidence before publication.",
+                )
+                for message in transition_errors(before, proposed)
+            )
+        result["publication_validation_errors"] = [asdict(error) for error in strict]
     return result
 
 

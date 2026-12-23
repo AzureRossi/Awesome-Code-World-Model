@@ -21,46 +21,11 @@ publications:
 published: '2026-10-06'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Agents implement numerical solvers inside frozen scaffolds, with compile checks and limited implementation-error
   corrections during generation. After submission, frozen solver code is executed, rendered and scored
   for executability, visual fidelity and physical plausibility; evaluation metrics are hidden from the
   generation agents.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [solver]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution]
-  interaction: [offline]
-  evaluation: [execution, visual, physical]
-  domain: [physical]
-
-benchmarks:
-  - id: benchmark-worldsolver
-    name: WorldSolver
-    input: 168 tasks from 61 graphics papers across seven physical domains
-    artifact: Solver code completed inside a fixed scaffold
-    checks: Execution checks, visual fidelity and physical plausibility
-    caveat: >-
-      Solver completion assumes a supplied environment; it is not unrestricted world reconstruction.
-    source: https://arxiv.org/abs/2610.08720
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/sirujiang/WorldSolver
-    provenance: https://arxiv.org/abs/2610.08720
-resources_checked: '2026-10-21'
-
-verification:
-  basis: full_text
-  checked: '2026-10-25'
-  source: https://arxiv.org/html/2610.08720v1
-added: '2026-10-21'
 
 abstract: >-
   LLM-based agents are increasingly advancing scientific and engineering problem solving, with physics
@@ -80,3 +45,73 @@ abstract: >-
   than the other evaluated agents, yet achieve overall scores of only 48.7% and 46.7%, respectively. WorldSolver
   is an early step toward agentic solver generation, and we hope it helps drive progress toward agents
   that can faithfully simulate the dynamic physical world. Code is available at https://github.com/sirujiang/WorldSolver.
+
+track:
+  primary: benchmark
+tasks: [simulation_authoring, executable_verification]
+domains: [physical]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      Completing numerical solvers in a fixed scaffold clarifies the solver-implementation layer.
+    order: 2
+
+technical_details:
+  agentic_construction:
+    feedback: [execution]
+    evidence:
+      source: https://arxiv.org/html/2610.08720v1
+      location: Original abstract
+      checked: '2026-10-25'
+
+  benchmarks:
+    - id: benchmark-worldsolver
+      name: WorldSolver
+      input: 168 tasks from 61 graphics papers across seven physical domains
+      artifact: Solver code completed inside a fixed scaffold
+      checks: Execution checks, visual fidelity and physical plausibility
+      caveat: >-
+        Solver completion assumes a supplied environment; it is not unrestricted world reconstruction.
+      source: https://arxiv.org/abs/2610.08720
+
+      taxonomy:
+        - node: benchmark-solver-construction
+          reason: >-
+            A frozen solver scaffold receives generated numerical implementations, then runs hidden evaluation.
+          order: 1
+
+  code_roles: [solver]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution]
+  interaction: [offline]
+  evaluation_targets: [execution, visual, physical]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/sirujiang/WorldSolver
+    provenance: https://arxiv.org/abs/2610.08720
+resources_checked: '2026-10-21'
+
+verification:
+  basis: full_text
+  checked: '2026-10-25'
+  source: https://arxiv.org/html/2610.08720v1
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/html/2610.08720v1
+      location: Original abstract
+      checked: '2026-10-25'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/html/2610.08720v1
+      location: Original abstract
+      checked: '2026-10-25'
+added: '2026-10-21'

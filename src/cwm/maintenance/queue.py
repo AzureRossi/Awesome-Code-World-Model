@@ -1,6 +1,5 @@
 """Local, recoverable work queue. Never a source for publishing."""
 
-import hashlib
 import json
 import os
 import sqlite3
@@ -8,10 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from cwm import ROOT
-
-
-def digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+from cwm.catalog.json_source import digest
 
 
 def runtime():

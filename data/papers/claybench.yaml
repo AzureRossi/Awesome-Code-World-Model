@@ -18,36 +18,65 @@ publications:
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Diagnoses code-then-paint video generation by scoring both the untextured clay video built by a coding
   agent and the final generated video with one three-level checklist, locating whether failures arise
   in layout code or rendering.
 
-scope: core
+abstract: >-
+  Video generation models synthesize photorealistic shots, yet their 4D geometry frequently deviates from
+  complex instructions governing subject staging, occlusion order, camera motion, and event timing. A
+  two-stage code-then-paint pipeline addresses this gap: a coding agent first constructs an untextured
+  3D layout (Text-to-Clay, T2C), which a video generation model then renders into pixels (Clay-to-Video,
+  C2V). When this pipeline fails, however, existing benchmarks cannot trace whether the error arises in
+  T2C or C2V. We introduce ClayBench, an end-to-end diagnostic benchmark that disentangles both stages
+  by scoring the clay videos and the final videos against a unified three-level checklist (Universal,
+  Categorical, and Instance). Derived from real shots across four video types, ClayBench controls complexity
+  via k difficulty knobs and compares Coarse, Detailed, and Depth-Semantic clay representations. Benchmarking
+  three coding agents and three video generation models yields three key insights. First, generative rendering
+  is a major bottleneck: video generation models lose 29 to 45% of the checks satisfied in the clay, shrinking
+  the T2C quality gaps across coding agents after rendering, with Dynamic checks lost mainly in C2V and
+  Temporal checks failing mainly in T2C. Second, clay conditioning outperforms Image-to-Video (I2V) at
+  every difficulty level k. Third, higher clay scores do not guarantee better final videos: video generation
+  models repair many clay errors, Depth-Semantic clay reaches the highest Overall despite the lowest T2C
+  score, and the best representation depends on the video generation model and video type.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video, scene_program]
-  dynamics: [script]
-  feedback: [none]
-  interaction: [offline]
-  evaluation: [visual]
-  domain: [video]
+domains: [video]
+taxonomy:
+  - node: video-planning-previsualization
+    reason: >-
+      Separates planning errors in clay video from errors introduced by the final renderer.
+    order: 4
 
-benchmarks:
-  - id: benchmark-claybench
-    name: ClayBench
-    input: >-
-      Instructions derived from real shots across four video types, with k difficulty knobs and three
-      clay representations
-    artifact: Coding-agent clay video and the video model's final render
-    checks: >-
-      Unified Universal/Categorical/Instance checklist applied to both clay and final videos
-    caveat: >-
-      Benchmark size is not stated in the abstract; video models can repair clay errors, so clay scores
-      do not predict final quality.
-    source: https://arxiv.org/abs/2611.40848
+technical_details:
+  benchmarks:
+    - id: benchmark-claybench
+      name: ClayBench
+      input: >-
+        Instructions derived from real shots across four video types, with k difficulty knobs and three
+        clay representations
+      artifact: Coding-agent clay video and the video model's final render
+      checks: >-
+        Unified Universal/Categorical/Instance checklist applied to both clay and final videos
+      caveat: >-
+        Benchmark size is not stated in the abstract; video models can repair clay errors, so clay scores
+        do not predict final quality.
+      source: https://arxiv.org/abs/2611.40848
+
+      taxonomy:
+        - node: benchmark-rendering
+          reason: The protocol separately tests clay-video planning and final output.
+          order: 4
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video, scene_program]
+    dynamics: [script]
+  refinement_signals: [none]
+  interaction: [offline]
+  evaluation_targets: [visual]
 
 resources:
   - id: project
@@ -69,21 +98,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.40848
 added: '2026-12-08'
-
-abstract: >-
-  Video generation models synthesize photorealistic shots, yet their 4D geometry frequently deviates from
-  complex instructions governing subject staging, occlusion order, camera motion, and event timing. A
-  two-stage code-then-paint pipeline addresses this gap: a coding agent first constructs an untextured
-  3D layout (Text-to-Clay, T2C), which a video generation model then renders into pixels (Clay-to-Video,
-  C2V). When this pipeline fails, however, existing benchmarks cannot trace whether the error arises in
-  T2C or C2V. We introduce ClayBench, an end-to-end diagnostic benchmark that disentangles both stages
-  by scoring the clay videos and the final videos against a unified three-level checklist (Universal,
-  Categorical, and Instance). Derived from real shots across four video types, ClayBench controls complexity
-  via k difficulty knobs and compares Coarse, Detailed, and Depth-Semantic clay representations. Benchmarking
-  three coding agents and three video generation models yields three key insights. First, generative rendering
-  is a major bottleneck: video generation models lose 29 to 45% of the checks satisfied in the clay, shrinking
-  the T2C quality gaps across coding agents after rendering, with Dynamic checks lost mainly in C2V and
-  Temporal checks failing mainly in T2C. Second, clay conditioning outperforms Image-to-Video (I2V) at
-  every difficulty level k. Third, higher clay scores do not guarantee better final videos: video generation
-  models repair many clay errors, Depth-Semantic clay reaches the highest Overall despite the lowest T2C
-  score, and the best representation depends on the video generation model and video type.

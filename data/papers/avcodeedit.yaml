@@ -11,50 +11,9 @@ publications:
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks coding agents that edit existing audio-video through code, with 1,026 tasks scored by objective
   quality and sync metrics plus checklists for edit correctness and preservation of unedited content.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [unknown]
-  feedback: [none]
-  interaction: [editable]
-  evaluation: [execution, visual, functional]
-  domain: [video]
-
-benchmarks:
-  - id: benchmark-avcodeedit
-    name: AVCodeEdit
-    input: >-
-      1,026 editing tasks with 3,024 goals over 11 video categories and 38 edit operations
-    artifact: Code-edited audio-video output
-    checks: >-
-      Objective quality, audio-visual sync and validity metrics plus 35,048 checklist items for edit correctness
-      and fidelity outside edits
-    caveat: >-
-      Edits existing media; no persistent world state or dynamics is constructed.
-    source: https://arxiv.org/abs/2611.41298
-
-resources:
-  - id: project
-    kind: project
-    url: https://avcodeedit.github.io
-    provenance: https://arxiv.org/abs/2611.41298
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page linked in the arXiv abstract; despite the abstract's release claim, the page lists
-  code and dataset as coming soon on 2026-12-08. No code execution or independent reproduction.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.41298
-added: '2026-12-08'
 
 abstract: >-
   Code-based audio-video editing offers precise control over visual and audio content, enabling flexible
@@ -73,3 +32,46 @@ abstract: >-
   five dimensions of audiovisual quality. Evaluations of 13 proprietary and open-weight model configurations
   reveal persistent challenges in edit correctness, reconstruction fidelity, and overall audiovisual quality,
   particularly for audio and cross-modal requirements. Code and dataset are released at https://avcodeedit.github.io.
+
+track:
+  primary: benchmark
+
+domains: [video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-avcodeedit
+      name: AVCodeEdit
+      input: >-
+        1,026 editing tasks with 3,024 goals over 11 video categories and 38 edit operations
+      artifact: Code-edited audio-video output
+      checks: >-
+        Objective quality, audio-visual sync and validity metrics plus 35,048 checklist items for edit
+        correctness and fidelity outside edits
+      caveat: >-
+        Edits existing media; no persistent world state or dynamics is constructed.
+      source: https://arxiv.org/abs/2611.41298
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [unknown]
+  refinement_signals: [none]
+  interaction: [editable]
+  evaluation_targets: [execution, visual, functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://avcodeedit.github.io
+    provenance: https://arxiv.org/abs/2611.41298
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked in the arXiv abstract; despite the abstract's release claim, the page lists
+  code and dataset as coming soon on 2026-12-08. No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.41298
+added: '2026-12-08'

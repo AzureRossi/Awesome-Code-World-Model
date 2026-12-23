@@ -12,19 +12,35 @@ publications:
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Develops reusable decision-support modules through feedback-driven harness improvement, combining procedures,
   state memory and world-model predictions with a fast decision model.
 
-scope: core
-dimensions:
-  code_role: [hypothesis, transition]
-  representation: [program_model]
-  dynamics: [script]
-  feedback: [execution, task, trajectory]
+abstract: >-
+  Fast System-1 models enable responsive actions but struggle with complex or unfamiliar tasks. Large
+  language model (LLM)-based System-2 provides strong reasoning capabilities, yet repeated invocation
+  incurs substantial latency and computational costs. To bridge this gap, we propose JevRSI, a System-1/System-2
+  collaboration framework that transforms LLM reasoning into transferable decision support through recursive
+  harness improvement. A Jev-style System-1 model enables low-latency action selection, while an asynchronous
+  System-2 LLM develops a modular harness. The harness integrates procedures, state memory, and world
+  models to provide decision contexts spanning the past, present, and future. Utility-driven retrieval
+  selects modules based on both contextual relevance and their utility on previous tasks. Environmental
+  feedback guides targeted revisions and enables recursive self-improvement. Experiments across three
+  datasets show that JevRSI consistently improves decision quality, matching or surpassing LLM agents
+  in several settings. It preserves low-latency execution with favorable performance-cost trade-offs.
+  Moreover, System-2 development interventions decrease as the harness evolves, amortizing System-2 costs
+  through continuous improvement. Our project is available at https://github.com/usail-hkust/JevRSI.
+
+domains: [games, general]
+
+technical_details:
+  code_roles: [hypothesis, transition]
+  world_representation:
+    representations: [program_model]
+    dynamics: [script]
+  refinement_signals: [execution, task, trajectory]
   interaction: [action]
-  evaluation: [functional, latency]
-  domain: [games, general]
+  evaluation_targets: [functional, latency]
 
 resources:
   - id: code
@@ -43,18 +59,3 @@ verification:
   reading_scope: >-
     Abstract and selected method/evaluation sections; not a full-paper audit.
 added: '2026-11-24'
-
-abstract: >-
-  Fast System-1 models enable responsive actions but struggle with complex or unfamiliar tasks. Large
-  language model (LLM)-based System-2 provides strong reasoning capabilities, yet repeated invocation
-  incurs substantial latency and computational costs. To bridge this gap, we propose JevRSI, a System-1/System-2
-  collaboration framework that transforms LLM reasoning into transferable decision support through recursive
-  harness improvement. A Jev-style System-1 model enables low-latency action selection, while an asynchronous
-  System-2 LLM develops a modular harness. The harness integrates procedures, state memory, and world
-  models to provide decision contexts spanning the past, present, and future. Utility-driven retrieval
-  selects modules based on both contextual relevance and their utility on previous tasks. Environmental
-  feedback guides targeted revisions and enables recursive self-improvement. Experiments across three
-  datasets show that JevRSI consistently improves decision quality, matching or surpassing LLM agents
-  in several settings. It preserves low-latency execution with favorable performance-cost trade-offs.
-  Moreover, System-2 development interventions decrease as the harness evolves, amortizing System-2 costs
-  through continuous improvement. Our project is available at https://github.com/usail-hkust/JevRSI.

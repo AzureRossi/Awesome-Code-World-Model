@@ -20,44 +20,9 @@ publications:
 published: '2026-11-16'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Builds virtual hardware environments from emulators and synthesized peripheral models; EmbedGym-Bench
   tests firmware with hidden timed interactions rather than compilation alone.
-
-scope: adjacent
-dimensions:
-  code_role: [environment, transition, verifier]
-  representation: [state_program, execution_trace]
-  dynamics: [script]
-  feedback: [execution]
-  interaction: [closed_loop]
-  evaluation: [functional]
-  domain: [software, physical]
-
-benchmarks:
-  - id: benchmark-embedgym-bench
-    name: EmbedGym-Bench
-    input: 598 firmware tasks across six MCU-framework pairs
-    artifact: Firmware executed with virtual hardware/peripheral models
-    checks: Hidden timed test vectors and engine-side interaction checks
-    caveat: Virtual-hardware success is not physical-device certification.
-    source: https://arxiv.org/abs/2611.21845
-
-resources:
-  - id: project
-    kind: project
-    url: https://embedgym.github.io/
-    provenance: https://embedgym.github.io/
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.21845
-added: '2026-11-24'
 
 abstract: >-
   Modern coding agents perform well on general software benchmarks because they can run code and unit
@@ -79,3 +44,42 @@ abstract: >-
   +31% on individual targets). Our results also show that an agent with EmbedGym outperforms prior embedded
   agent frameworks, and lightweight models with EmbedGym match frontier models without it at 30-70x lower
   cost.
+
+domains: [software, physical]
+taxonomy: [agent-environment-construction]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-embedgym-bench
+      name: EmbedGym-Bench
+      input: 598 firmware tasks across six MCU-framework pairs
+      artifact: Firmware executed with virtual hardware/peripheral models
+      checks: Hidden timed test vectors and engine-side interaction checks
+      caveat: Virtual-hardware success is not physical-device certification.
+      source: https://arxiv.org/abs/2611.21845
+
+      taxonomy: [benchmarks-applications]
+
+  code_roles: [environment, transition, verifier]
+  world_representation:
+    representations: [state_program, execution_trace]
+    dynamics: [script]
+  refinement_signals: [execution]
+  interaction: [closed_loop]
+  evaluation_targets: [functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://embedgym.github.io/
+    provenance: https://embedgym.github.io/
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.21845
+added: '2026-11-24'

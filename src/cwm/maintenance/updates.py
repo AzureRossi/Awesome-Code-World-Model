@@ -12,13 +12,13 @@ from cwm.intake.sources import normalized_title
 from cwm.maintenance.queue import enqueue, save, state
 
 
-def reader():
-    return SourceReader(max_calls=16, max_bytes=40 * 1024 * 1024, deadline=time.monotonic() + 120)
+def reader(max_calls=16):
+    return SourceReader(max_calls=max_calls, max_bytes=40 * 1024 * 1024, deadline=time.monotonic() + 120)
 
 
 def publication_leads(paper, tools):
     result = json.loads(tools.search_publications(paper["title"][:295]))
-    if result.get("status") != "ok":
+    if result.get("status") != "ok" or result.get("limited"):
         return None
     leads = []
     for row in json.loads(result["text"]):
@@ -49,18 +49,25 @@ def release_links(text):
     )
 
 
+def resource_key(url):
+    return url.rstrip("/")
+
+
 def inspect_paper(job):
     paper, previous, make_reader = job
     failed = 0
-    tools = make_reader()
-
     current = previous.copy()
     changes = {}
-    urls = [
-        r["url"]
-        for r in paper.get("resources", [])
-        if r["kind"] in {"project", "code", "data", "weights", "docs"}
-    ]
+    urls = list(
+        dict.fromkeys(
+            r["url"]
+            for r in paper.get("resources", [])
+            if r["kind"] in {"project", "code", "data", "weights", "docs"}
+        )
+    )
+    # A GitHub fallback or a Hub access lookup can require a second read.
+    tools = make_reader() if make_reader else reader(max_calls=max(16, 2 * len(urls) + 1))
+    recorded = {resource_key(r["url"]) for r in paper.get("resources", [])}
     try:
         publications = publication_leads(paper, tools)
     except (ValueError, KeyError, TypeError):
@@ -71,7 +78,7 @@ def inspect_paper(job):
         current["publication"] = publications
         if previous.get("publication") != publications:
             changes["publication"] = publications
-    for url in urls[:8]:
+    for url in urls:
         hub = re.fullmatch(r"https://huggingface[.]co/(datasets/)?([\w.-]+/[\w.-]+)/?", url)
         if hub and not hub[2].startswith(("spaces/", "papers/", "collections/")):
             kind = "datasets" if hub[1] else "models"
@@ -94,22 +101,25 @@ def inspect_paper(job):
                 failed += 1
         match = re.fullmatch(r"https://github.com/([\w.-]+/[\w.-]+)/?", url)
         inspect = "https://api.github.com/repos/" + match[1] + "/releases/latest" if match else url
-        response = json.loads(tools.fetch_url(inspect))
-        if response.get("status") != "ok" and match:
-            response = json.loads(tools.fetch_url(url))
-        if response.get("status") != "ok":
+        try:
+            response = json.loads(tools.fetch_url(inspect))
+            if (response.get("status") != "ok" or response.get("limited")) and match:
+                response = json.loads(tools.fetch_url(url))
+        except (ValueError, KeyError, TypeError):
+            response = {}
+        if response.get("status") != "ok" or response.get("limited") or "text" not in response:
             failed += 1
             continue
         links = release_links(response["text"])
-        if url in previous:
-            fresh = sorted(set(links) - set(previous[url]))
-            if fresh:
-                changes[url] = fresh
+        known = recorded | {resource_key(link) for link in previous.get(url, [])}
+        fresh = sorted(link for link in links if resource_key(link) not in known)
+        if fresh:
+            changes[url] = fresh
         current[url] = links
     return paper["id"], current, changes, failed
 
 
-def updates(db, papers, limit, make_reader=reader):
+def updates(db, papers, limit, make_reader=None):
     today = date.today()
     jobs = []
     for paper in papers:

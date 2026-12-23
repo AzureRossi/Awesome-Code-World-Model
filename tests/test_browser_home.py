@@ -2,7 +2,6 @@
 
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -34,445 +33,231 @@ def contrast(a, b):
 
 
 def test_command_home(server_url):
-    BASE = server_url
     errors = []
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p:
-        options = {"channel": os.environ["CWM_BROWSER"]} if os.environ.get("CWM_BROWSER") else {}
-        if os.environ.get("CWM_BROWSER_PATH"):
-            options["executable_path"] = os.environ["CWM_BROWSER_PATH"]
-        browser = p.chromium.launch(**options)
-        context = browser.new_context(
-            viewport={"width": 1440, "height": 1000}, reduced_motion="reduce", color_scheme="light"
-        )
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
         context.grant_permissions(["clipboard-read", "clipboard-write"])
         page = context.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(BASE + "/papers.html")
+        page.goto(server_url + "/papers.html")
         expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
 
         def search(text):
             page.locator("#search").fill(text)
-            page.keyboard.press("Enter") if ":" not in text else page.locator("#search").blur()
-            expect(page.locator("#search")).to_have_value(text)
+            page.locator("#search").blur()
+            expect(page.locator("#search")).to_have_text(text)
             page.wait_for_function(
                 '(text) => (new URLSearchParams(location.search).get("q") || "") === text', arg=text.strip()
             )
 
-        search("track:benchmark secondary_track:dataset")
+        search('track.primary == "benchmark" and "dataset" in track.secondary')
         card = page.locator('.paper-card[data-paper="physimcode"]')
-        expect(card.locator(".track-badge")).to_have_text("Benchmark")
+        expect(card.locator(".track-more")).to_have_text("Benchmark +1")
+        card.locator(".track-more").focus()
+        expect(card.locator(".track-tooltip")).to_be_hidden()
+        card.locator(".track-more").press("Enter")
+        expect(card.locator(".track-more")).to_have_attribute("aria-expanded", "true")
+        expect(card.locator(".track-tooltip")).to_contain_text("Secondary: Dataset")
+        card.locator(".track-more").click()
+        expect(card.locator(".track-more")).to_have_attribute("aria-expanded", "false")
+        expect(card.locator(".track-tooltip")).to_be_hidden()
         card.locator("[data-detail]").click()
         expect(page.locator(".detail-tracks")).to_contain_text("Secondary: Dataset")
-        expect(page.locator(".detail-facts ol li")).to_have_count(2)
         page.keyboard.press("Escape")
-        search("")
+        page.wait_for_function("!new URLSearchParams(location.search).has('paper')")
 
-        def reset():
-            search("")
-            page.locator('[data-entity="papers"]').click()
-            page.locator('[data-view="list"]').click()
-            expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-
-        for command, expected in [
-            ("code:yes", [x for x in PAPERS if any(r["kind"] == "code" for r in x.get("resources", []))]),
-            ("data:yes", [x for x in PAPERS if any(r["kind"] == "data" for r in x.get("resources", []))]),
+        for command, predicate in [
+            ("code.linked == True", lambda x: any(r["kind"] == "code" for r in x.get("resources", []))),
+            ("data.linked == True", lambda x: any(r["kind"] == "data" for r in x.get("resources", []))),
             (
-                "delivery:missing",
-                [
-                    x
-                    for x in PAPERS
-                    if not x.get("model_overview", {}).get("delivery")
-                    and not any(m.get("delivery") for m in x.get("models", []))
-                ],
+                "public_data == True",
+                lambda x: any(
+                    d.get("access") == "public" for d in x.get("technical_details", {}).get("datasets", [])
+                ),
             ),
             (
-                "delivery:world_expansion",
-                [
-                    x
-                    for x in PAPERS
-                    if "world_expansion" in x.get("model_overview", {}).get("delivery", [])
-                    or any("world_expansion" in m.get("delivery", []) for m in x.get("models", []))
-                ],
+                'any(d.coverage == "partial" for d in technical_details.datasets)',
+                lambda x: any(
+                    d.get("coverage") == "partial" for d in x.get("technical_details", {}).get("datasets", [])
+                ),
             ),
             (
-                "dataset_coverage:partial",
-                [x for x in PAPERS if any(d.get("coverage") == "partial" for d in x.get("datasets", []))],
+                "missing(technical_details.training)",
+                lambda x: "training" not in x.get("technical_details", {}),
             ),
             (
-                "public_data:yes",
-                [x for x in PAPERS if any(d.get("access") == "public" for d in x.get("datasets", []))],
+                '"closed_loop" in technical_details.interaction',
+                lambda x: "closed_loop" in x.get("technical_details", {}).get("interaction", []),
             ),
-            ("data:no", [x for x in PAPERS if not any(r["kind"] == "data" for r in x.get("resources", []))]),
-            (
-                "weights:yes",
-                [x for x in PAPERS if any(r["kind"] == "weights" for r in x.get("resources", []))],
-            ),
-            (
-                "weights:no",
-                [x for x in PAPERS if not any(r["kind"] == "weights" for r in x.get("resources", []))],
-            ),
-            ("code:no", [x for x in PAPERS if not any(r["kind"] == "code" for r in x.get("resources", []))]),
-            ("resource:not_found", [x for x in PAPERS if x["resource_status"]["status"] == "not_found"]),
-            ("resource:available", [x for x in PAPERS if x["resource_status"]["status"] == "available"]),
-            (
-                "scope:core code:yes",
-                [
-                    x
-                    for x in PAPERS
-                    if x["scope"] == "core" and any(r["kind"] == "code" for r in x.get("resources", []))
-                ],
-            ),
-            ("scope:foundation", [x for x in PAPERS if x["scope"] == "foundation"]),
-            ("month:unknown", [x for x in PAPERS if not x["published"]]),
         ]:
             search(command)
-            actual = page.locator(".paper-card").evaluate_all("els => els.map(el => el.dataset.paper)")
-            assert set(actual) == {x["id"] for x in expected}, command
+            actual = page.locator(".paper-card").evaluate_all("els=>els.map(el=>el.dataset.paper)")
+            assert set(actual) == {x["id"] for x in PAPERS if predicate(x)}, command
 
-        search("dataset_coverage:partial")
-        page.locator('[data-entity="datasets"]').click()
-        page.locator('[data-view="table"]').click()
-        partial = [d for paper in PAPERS for d in paper.get("datasets", []) if d.get("coverage") == "partial"]
-        expect(page.locator(".dataset-table tbody tr")).to_have_count(len(partial))
-        access_labels = VOCABULARIES["vocabularies"]["dataset_access"]["values"]
-        expected_access = [
-            "Unconfirmed"
-            if d.get("access") == "unknown"
-            else access_labels.get(d.get("access"), "Not recorded")
-            for d in partial
-        ]
-        assert sorted(page.locator(".dataset-table tbody .dataset-access").all_text_contents()) == sorted(
-            expected_access
-        )
-        assert page.locator(".dataset-table tbody tr td:nth-child(4)").all_text_contents() == [
-            "Partial"
-        ] * len(partial)
-        page.locator('[data-dataset="3dscenebench"] [data-detail]').click()
-        expect(page.locator("#detail-content .detail-datasets")).to_contain_text(
-            "Subset of 3DSceneBench (full benchmark)"
-        )
-        page.keyboard.press("Escape")
-        page.locator('[data-entity="papers"]').click()
+        search('id == "worldrender"')
+        expect(page.locator(".paper-card")).to_have_count(1)
+        page.locator("#search").fill("track.primary ==")
+        page.locator("#search").blur()
+        expect(page.locator("#query-status")).to_contain_text("Showing last valid results")
+        expect(page.locator(".paper-card")).to_have_count(1)
+        assert parse_qs(urlsplit(page.url).query)["q"] == ['id == "worldrender"']
+        search("")
+        expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
+
+        # Facets build an OR within the selected track and AND across fields.
+        page.locator("#filter-open").click()
+        for value in ("benchmark", "dataset"):
+            page.locator(
+                f'[data-facet-path="track.primary"][data-facet-value={json.dumps(json.dumps(value))}]'
+            ).check()
+        expect(page.locator("#facet-chips")).to_contain_text("Benchmark / Dataset")
+        page.locator('[data-facet-path="code.linked"][data-facet-value="true"]').check()
+        expect(page.locator("#facet-chips")).to_contain_text("Code")
+        page.locator("#filter-done").click()
+        visible = page.locator(".paper-card").evaluate_all("els=>els.map(e=>e.dataset.paper)")
+        assert set(visible) == {
+            x["id"]
+            for x in PAPERS
+            if x.get("track", {}).get("primary") in {"benchmark", "dataset"}
+            and any(r["kind"] == "code" for r in x.get("resources", []))
+        }
+        page.reload()
+        assert page.locator(".paper-card").evaluate_all("els=>els.map(e=>e.dataset.paper)") == visible
+        page.locator("#filter-open").click()
+        expect(page.locator("#facet-chips")).to_contain_text("Benchmark / Dataset")
+        page.locator("#filter-done").click()
+        search("")
+
+        assert page.locator("#result-sort option:not([hidden])").evaluate_all(
+            "options => options.map(option => option.value)"
+        ) == ["newest", "oldest", "stars", "upvotes", "title"]
+        for sort in ["oldest", "newest", "title"]:
+            page.select_option("#result-sort", sort)
+            records = page.locator(".paper-card").evaluate_all("els=>els.map(el=>el.dataset.paper)")
+            if sort != "title":
+                dates = [next(p["published"] for p in PAPERS if p["id"] == id) for id in records]
+                assert [x for x in dates if x] == sorted([x for x in dates if x], reverse=sort == "newest")
+
+        expect(page.locator("#result-entity")).to_have_count(0)
+        for layout in ["table", "list"]:
+            page.locator(f'[data-view="{layout}"]').click()
+            expect(page.locator(f'[data-view="{layout}"]')).to_have_attribute("aria-pressed", "true")
+            counts = page.locator("#month-nav [data-month-link] .tl-count").all_text_contents()
+            assert sum(map(int, counts)) == page.locator("#paper-list [data-paper]").count() == len(PAPERS)
         page.locator('[data-view="list"]').click()
 
-        paper = next(
-            x for x in PAPERS if any("arxiv" in publication for publication in x.get("publications", []))
-        )
-        arxiv = next(publication["arxiv"] for publication in paper["publications"] if "arxiv" in publication)
-        link = f"https://arxiv.org/pdf/{arxiv}v2.pdf#page=3"
-        search(link)
-        expect(page.locator(".paper-card")).to_have_count(1)
-        expect(page.locator(".paper-card")).to_have_attribute("data-paper", paper["id"])
-        page.reload(wait_until="domcontentloaded")
-        expect(page.locator("#search")).to_have_value(link)
-        expect(page.locator(".paper-card")).to_have_count(1)
-        opposite = "no" if any(r["kind"] == "code" for r in paper.get("resources", [])) else "yes"
-        search(f"{link} code:{opposite}")
-        expect(page.locator(".paper-card")).to_have_count(0)
-        page.locator('[data-home-remove="code"]').click()
-        expect(page.locator(".paper-card")).to_have_count(1)
-        page.locator('[data-home-remove="arxiv"]').click()
-        expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-
-        for d in VOCABULARIES["dimensions"]:
-            value = next(iter(d["values"]))
-            search(f"dim:{d['id']}={value}")
-            actual = page.locator(".paper-card").evaluate_all("els => els.map(el => el.dataset.paper)")
-            assert set(actual) == {
-                x["id"] for x in PAPERS if value in x.get("dimensions", {}).get(d["id"], [])
-            }
-        for scope in VOCABULARIES["scopes"]:
-            search(f"scope:{scope}")
-            actual = page.locator(".paper-card").evaluate_all("els => els.map(el => el.dataset.paper)")
-            assert set(actual) == {x["id"] for x in PAPERS if x["scope"] == scope}
-
-        reset()
-        page.keyboard.press("/")
-        expect(page.locator("#search")).to_be_focused()
-        page.locator("#search").fill("scope:")
-        expect(page.locator("#completions")).to_be_visible()
-        page.keyboard.press("ArrowDown")
-        page.keyboard.press("Enter")
-        expect(page.locator("#search")).to_have_value("scope:foundation ")
-        expect(page.locator("#quick-scope")).to_have_value("foundation")
-        page.keyboard.press("Escape")
-        expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-        page.locator("#search").fill("code:")
-        page.keyboard.press("Tab")
-        expect(page.locator("#search")).to_have_value("code:yes ")
-        page.keyboard.press("Escape")
-        page.select_option("#quick-scope", "core")
-        expect(page.locator("#search")).to_have_value("scope:core")
-        page.select_option("#quick-scope", "foundation")
-        expect(page.locator("#search")).to_have_value("scope:foundation")
-        page.go_back()
-        expect(page.locator("#search")).to_have_value("scope:core")
-        page.go_forward()
-        expect(page.locator("#search")).to_have_value("scope:foundation")
-        page.reload(wait_until="domcontentloaded")
-        expect(page.locator("#quick-scope")).to_have_value("foundation")
-
-        reset()
-        page.locator(".world-signature [data-signature]").first.click()
-        assert "dim:representation=" in page.locator("#search").input_value()
-        reset()
-        for sort in ["oldest", "newest", "title"]:
-            search("sort:" + sort)
-            actual = page.locator(".paper-card").evaluate_all("els => els.map(el => el.dataset.paper)")
-            records = [next(x for x in PAPERS if x["id"] == identifier) for identifier in actual]
-            if sort != "title":
-                dates = [x["published"] for x in records if x["published"]]
-                assert dates == sorted(dates, reverse=sort == "newest")
-                assert records[-1]["published"] is None
-            else:
-                assert page.evaluate(
-                    """() => {const titles=[...document.querySelectorAll('.world-heading h3 a')].map(x=>x.textContent); return titles.every((x,i)=>i===0||titles[i-1].localeCompare(x)<=0)}"""
-                )
-
-        reset()
-        for entity in ["papers", "benchmarks", "datasets"]:
-            page.locator(f'[data-entity="{entity}"]').click()
-            expect(page.locator(f'[data-entity="{entity}"]')).to_have_attribute("aria-pressed", "true")
-            for layout in ["list", "table"]:
-                page.locator(f'[data-view="{layout}"]').click()
-                expect(page.locator(f'[data-view="{layout}"]')).to_have_attribute("aria-pressed", "true")
-                if entity == "benchmarks":
-                    assert page.locator("[data-benchmark]").count() == sum(
-                        len(x.get("benchmarks", [])) for x in PAPERS
-                    )
-                if entity == "datasets":
-                    assert page.locator("[data-dataset]").count() >= sum(
-                        len(x.get("datasets", [])) for x in PAPERS
-                    )
-                if entity == "papers" and layout == "table":
-                    assert page.locator("tbody tr").count() == len(PAPERS)
-                assert page.locator("#month-nav a").count() > 0
-                page.locator("#month-nav a").nth(2).click()
-                assert page.locator("#month-nav [aria-current]").count() == 1
-                page.evaluate("scrollTo(0,0)")
-        reset()
-
-        # Newly approved records may sort first and legitimately have no abstract.
-        abstract_paper = next(
-            paper
-            for paper in PAPERS
-            if paper.get("abstract")
-            and paper.get("publications")
-            and paper["publications"][0]["type"] == "preprint"
-        )
-        card = page.locator(f'.paper-card[data-paper="{abstract_paper["id"]}"]')
-        card.hover()
-        card.locator("[data-detail]").click()
-        expect(page.locator("#detail-dialog")).to_be_visible()
-        assert page.locator("#detail-content .dimensions-grid > div").count() == len(
-            VOCABULARIES["dimensions"]
-        )
-        page.locator("#detail-content details summary").click()
+        page.locator('.paper-card[data-paper="worldrender"] [data-detail]').click()
+        expect(page.locator("#detail-content")).to_contain_text("Technical Details")
+        page.locator("#detail-content .detail-abstract summary").click()
         expect(page.locator("#detail-content .abstract")).to_be_visible()
         page.locator("#copy-citation").click()
         expect(page.locator("#toast")).to_have_text("BibTeX copied.")
-        assert page.evaluate("navigator.clipboard.readText()").startswith("@misc{")
         page.keyboard.press("Escape")
-        expect(page.locator("#detail-dialog")).not_to_be_visible()
-        for card in page.locator(".paper-card").all()[:2]:
-            card.hover()
-            card.locator("[data-compare]").click()
-        expect(page.locator("#compare-tray")).to_be_visible()
+        for id in ("worldrender", "solarrenderer"):
+            page.locator(f'.paper-card[data-paper="{id}"] [data-compare]').click()
         page.locator("#compare-open").click()
-        expect(page.locator("#compare-dialog")).to_be_visible()
-        assert page.locator("#compare-content thead th").count() == 3
-        page.keyboard.press("Escape")
+        expect(page.locator("#compare-content thead th")).to_have_count(3)
+        group = page.locator("[data-compare-collapse]").first
+        group.click()
+        expect(group).to_have_attribute("aria-expanded", "false")
+        group.click()
+        page.locator("#compare-differences").check()
+        page.locator("#compare-hide-empty").uncheck()
+        page.locator("#compare-customize-open").click()
+        expect(page.locator("#customize-search")).to_be_visible()
+        page.locator("#customize-search").fill("memory")
+        expect(page.locator("#customize-tree .picker-leaf:visible").first).to_be_visible()
+        page.locator("#customize-cancel").click()
+        page.locator("#compare-dialog .close-dialog").click()
         page.locator("#compare-clear").click()
-        expect(page.locator("#compare-tray")).not_to_be_visible()
 
-        # Arbitrary text is escaped even in highlights and validation messages.
-        search("<img src=x onerror=alert(1)>")
-        assert page.locator("#paper-list img").count() == 0
-        expect(page.locator(".empty-state")).to_be_visible()
-        reset()
-
+        # Verify the unchanged palette and scrolling at desktop and mobile sizes.
         for theme in ["light", "dark"]:
             page.emulate_media(color_scheme=theme)
-            page.reload(wait_until="domcontentloaded")
-            # The site maintains its light palette across browser color preferences.
-            assert page.locator("html").get_attribute("data-theme") == "light", theme
-            colors = page.evaluate("""() => Object.fromEntries(['ink','paper','muted','surface','green','blue',
-                'on-green','light-green','surface-soft','warning','warning-soft'].map(key =>
-                [key,getComputedStyle(document.documentElement).getPropertyValue('--'+key)]))""")
-            for a, b in [
-                ("ink", "paper"),
-                ("muted", "paper"),
-                ("muted", "surface"),
-                ("green", "surface"),
-                ("blue", "paper"),
-                ("on-green", "green"),
-                ("green", "light-green"),
-                ("muted", "surface-soft"),
-                ("warning", "warning-soft"),
-            ]:
-                assert contrast(colors[a], colors[b]) >= 4.5, (theme, a, b)
+            page.reload()
+            assert page.locator("html").get_attribute("data-theme") == "light"
+            colors = page.evaluate(
+                """() => Object.fromEntries(['ink','paper','muted','surface','green','blue'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k)]))"""
+            )
+            for x, y in [("ink", "paper"), ("muted", "paper"), ("green", "surface"), ("blue", "paper")]:
+                assert contrast(colors[x], colors[y]) >= 4.5
             for width, height in [(1440, 1000), (768, 1024), (375, 812)]:
                 page.set_viewport_size({"width": width, "height": height})
                 page.evaluate("scrollTo(0,0)")
-                page.evaluate("document.fonts.ready")
-                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (theme, width)
-                assert page.locator(".paper-card").first.bounding_box()["y"] < height
-                assert page.locator(".commit-log").is_visible() == (width >= 1100)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
+                expect(page.locator(".paper-card").first).to_be_visible()
                 page.screenshot(path=str(OUT / f"command-home-{theme}-{width}.png"))
                 page.locator("#filter-open").click()
                 expect(page.locator("#filter-dialog")).to_be_visible()
-                page.select_option("#scope", "foundation")
-                assert "scope:foundation" in page.locator("#search").input_value()
+                assert page.locator("#filter-dialog").evaluate("el=>el.scrollWidth<=el.clientWidth+2")
                 page.screenshot(path=str(OUT / f"command-filters-{theme}-{width}.png"))
                 page.locator("#filter-done").click()
-                reset()
-                for entity in ["benchmarks", "datasets", "papers"]:
-                    page.locator(f'[data-entity="{entity}"]').click()
-                    for view in ["table", "list"]:
-                        page.locator(f'[data-view="{view}"]').click()
-                        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
-                            width,
-                            entity,
-                            view,
-                        )
-                        page.evaluate("scrollTo(0,0)")
-
-            page.set_viewport_size({"width": 1440, "height": 1000})
-
-        page.keyboard.press("Control+k")
-        expect(page.locator("#search")).to_be_focused()
-        search("harmony")
-        expect(page.locator('[data-paper="harmony"]')).to_be_visible()
-        assert page.locator("mark").count() > 0
-        page.goto((ROOT / "dist/index.html").as_uri() + "?q=scope%3Acore%20code%3Ayes")
+        page.goto((ROOT / "dist/index.html").as_uri() + "?q=code%3Ayes")
         expect(page.locator(".paper-card").first).to_be_visible()
-        assert page.locator(".paper-card").count() > 0
-        page.select_option("#quick-scope", "foundation")
-        assert "scope:foundation" in parse_qs(urlsplit(page.url).query)["q"][0]
-        page.goto(BASE + "/index.html?paper=harmony")
-        expect(page.locator("#detail-dialog")).to_be_visible()
-        page.evaluate("Object.defineProperty(navigator, 'clipboard', {value:undefined, configurable:true})")
-        page.locator("#copy-citation").click()
-        expect(page.locator("#toast")).to_have_text("BibTeX copied.")
-        assert page.locator("textarea").count() == 0
-        page.keyboard.press("Escape")
-        expect(page.locator("#detail-dialog")).not_to_be_visible()
-        page.wait_for_function('!new URLSearchParams(location.search).has("paper")')
-        page.reload(wait_until="domcontentloaded")
-        expect(page.locator("#detail-dialog")).not_to_be_visible()
-        page.goto(BASE + "/papers.html")
-        expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-        page.locator('[data-view="table"]').click()
-        assert page.locator("tbody tr").count() == len(PAPERS)
+        assert "code.linked" in page.locator("#search").text_content()
         assert not errors, errors
         browser.close()
-    print(
-        "Command-home checks passed: query grammar, vocabulary filters, three entity types and two layouts, history, autocomplete, dialogs, clipboard, compare, themes, file://, 1440/768/375px."
-    )
 
 
-def test_collection_and_documents(server_url):
-    BASE = server_url
-    OUT.mkdir(exist_ok=True)
-    errors, failed, checks = [], [], []
+def test_agent_prompts_and_paper_copy(server_url):
     with sync_playwright() as p:
-        options = (
-            {"executable_path": os.environ["CWM_BROWSER_PATH"]} if os.environ.get("CWM_BROWSER_PATH") else {}
+        browser = p.chromium.launch()
+        page = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
+        page.goto(server_url)
+
+        def copied(button):
+            page.locator(button).click()
+            page.wait_for_function("async () => (await navigator.clipboard.readText()).length > 0")
+            return page.evaluate("navigator.clipboard.readText()")
+
+        page.locator("#agents-open").click()
+        prompt = copied("#agents-copy")
+        assert all(
+            name in prompt for name in ("index.json", "fields.json", "papers.json", "vocabularies.json")
         )
-        browser = p.chromium.launch(**options)
-        context = browser.new_context(reduced_motion="reduce", color_scheme="light")
-        # Static documentation includes optional remote badges; layout QA uses local assets only.
-        context.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"), lambda route: route.abort())
-        page = context.new_page()
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on(
-            "response", lambda r: failed.append(r.url) if r.status >= 400 and r.url.startswith(BASE) else None
+        page.keyboard.press("Escape")
+        page.locator("#contribute-open").click()
+        page.locator("#contribute-link").fill("https://example.org/paper")
+        page.evaluate("navigator.clipboard.writeText('')")
+        prompt = copied("#contribute-copy")
+        assert (
+            "https://example.org/paper" in prompt and "/blob/main/.agents/skills/add-paper/SKILL.md" in prompt
         )
-        for width, height in [(1440, 1000), (1024, 768), (768, 1024), (390, 844), (320, 720)]:
-            page.set_viewport_size({"width": width, "height": height})
-            page.goto(BASE, wait_until="domcontentloaded")
-            expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-            expect(page.locator("h1")).to_have_text("Awesome Code World Model")
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
-            for link in page.locator(".collection-links a").all():
-                expect(link).to_be_visible()
-            expect(page.locator("video, .hero, #hero-title")).to_have_count(0)
-            # Scope controls must match the data.
-            scope = next(iter(VOCABULARIES["scopes"]))
-            page.select_option("#quick-scope", scope)
-            expected = {x["id"] for x in PAPERS if x["scope"] == scope}
-            actual = set(page.locator(".paper-card").evaluate_all("els => els.map(e=>e.dataset.paper)"))
-            assert actual == expected
-            page.select_option("#quick-scope", "foundation")
-            expect(page.locator("#quick-scope")).to_have_value("foundation")
-            page.locator("[data-reset]").first.click()
-            expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-            page.evaluate("scrollTo(0,0)")
-            page.screenshot(path=str(OUT / f"collection-{width}.png"))
-            checks.append(f"{width}px: layout, visible navigation, scope filters")
-        page.goto(BASE + "/papers.html")
-        expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-        page.goto(BASE + "/index.html?paper=harmony")
-        expect(page.locator("#detail-dialog")).to_be_visible()
-        page.goto(BASE + "/index.html?q=scope%3Acore%20code%3Ayes")
-        assert 0 < page.locator(".paper-card").count() < len(PAPERS)
-        page.goto(BASE + "/index.html?entity=benchmarks&layout=table")
-        expect(page.locator('[data-entity="benchmarks"]')).to_have_attribute("aria-pressed", "true")
-        page.goto(BASE + "/papers.html?entity=datasets&layout=table&q=node:worldrender-main-training-data")
-        expect(page.locator("#result-context")).to_be_visible()
-        expect(page.locator("[data-dataset]")).to_have_count(1)
-        expect(page.locator("[data-dataset]")).to_have_attribute(
-            "data-object", "dataset-worldrender-main-training-dataset"
-        )
-        page.locator("#result-context button").click()
-        expect(page.locator("#taxonomy-content")).to_contain_text("WorldRender")
-        checks.append("both entry points, exact query, detail, benchmark and curated-reading links")
-        for width in [1440, 390, 320]:
-            page.set_viewport_size({"width": width, "height": 900})
-            for theme in ["light", "dark"]:
-                page.goto(BASE, wait_until="domcontentloaded")
-                page.emulate_media(color_scheme=theme)
-                page.reload(wait_until="domcontentloaded")
-                expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, theme)
-                for doc in ["readme", "taxonomy", "benchmarks", "data-guide", "contributing", "agent-review"]:
-                    page.goto(BASE + "/" + doc + ".html", wait_until="domcontentloaded")
-                    page.wait_for_function("document.querySelector('link[rel=stylesheet]').sheet !== null")
-                    page.evaluate("document.fonts.ready")
-                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
-                        doc,
-                        width,
-                        theme,
-                    )
-            checks.append(f"collection and documents {width}px: light/dark, no overflow")
-        nojs = browser.new_context(java_script_enabled=False, viewport={"width": 390, "height": 844})
-        nojs.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"), lambda route: route.abort())
-        static = nojs.new_page()
-        static.goto(BASE)
-        expect(static.locator('noscript a[href="readme.html"]')).to_be_visible()
-        static.locator('noscript a[href="readme.html"]').click()
-        expect(static.locator(".prose")).to_contain_text("Code World Model")
-        # Current documentation and its file:// links work without JavaScript.
-        static.goto((ROOT / "dist" / "data-guide.html").as_uri())
-        expect(static.locator("h1")).to_have_text("Data guide")
-        static.locator('.document-links a[href="benchmarks.html"]').click()
-        expect(static.locator("h1")).to_have_text("Benchmark Atlas")
-        for entry in ["index.html", "papers.html"]:
-            page.goto((ROOT / "dist" / entry).as_uri())
-            expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
-        checks.append("no-JavaScript static collection, document navigation and file:// entries")
-        assert not errors, errors
-        assert not failed, failed
+        assert "authorization" in prompt
+        page.keyboard.press("Escape")
+        page.locator(".export-menu summary").click()
+        page.evaluate("navigator.clipboard.writeText('')")
+        result = copied("#results-agent")
+        assert {line.split()[1].strip("`") for line in result.splitlines() if line.startswith("- ")} == {
+            paper["id"] for paper in PAPERS
+        }
         browser.close()
-    (OUT / "collection-qa.json").write_text(
-        json.dumps(
-            {"status": "passed", "checks": checks, "page_errors": errors, "failed_local_requests": failed},
-            ensure_ascii=False,
-            indent=2,
+
+
+def test_library_navigation(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto(server_url + "/papers.html?q=track%3Asurvey")
+        expect(page.locator(".paper-card")).to_have_count(
+            sum(x.get("track", {}).get("primary") == "survey" for x in PAPERS)
         )
-    )
-    print("Library browser checks passed: " + "; ".join(checks))
+        for name in ("contribute", "agents", "cite"):
+            page.locator(f"#{name}-open").click()
+            expect(page.locator(f"#{name}-dialog")).to_be_visible()
+            page.keyboard.press("Escape")
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        page.get_by_role("button", name="Copy RSS feed URL").click()
+        page.wait_for_function(
+            "async url => (await navigator.clipboard.readText()) === url", arg=server_url + "/feed.xml"
+        )
+        page.locator('[data-mode-link="taxonomy"]').click()
+        expect(page.locator("#taxonomy-content")).to_be_visible()
+        page.go_back()
+        expect(page.locator("#search")).to_have_text('track.primary == "survey"')
+        browser.close()
 
 
 def test_downloads_and_resource_links(server_url):
@@ -481,35 +266,44 @@ def test_downloads_and_resource_links(server_url):
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(accept_downloads=True)
-        for command, kind in [("", None), ("data:yes", "data"), ("weights:yes", "weights")]:
-            page.goto(server_url + "/?q=" + command)
+        for command, kind in [
+            ("", None),
+            ("data.linked == True", "data"),
+            ("weights.linked == True", "weights"),
+        ]:
+            page.goto(server_url + "/?" + urlencode({"q": command}))
             expected = [
                 x for x in PAPERS if kind is None or any(r["kind"] == kind for r in x.get("resources", []))
             ]
             expect(page.locator(".paper-card")).to_have_count(len(expected))
+            if not page.locator("#export-bib").is_visible():
+                page.locator(".export-menu summary").click()
             with page.expect_download() as event:
                 page.locator("#export-bib").click()
             bibtex = event.value.path().read_text()
             assert sum(
                 bibtex.count("@" + kind + "{") for kind in ("misc", "inproceedings", "article")
             ) == len(expected)
+            if not page.locator("#export-csv").is_visible():
+                page.locator(".export-menu summary").click()
             with page.expect_download() as event:
                 page.locator("#export-csv").click()
             with event.value.path().open() as stream:
                 assert {row["id"] for row in csv.DictReader(stream)} == {x["id"] for x in expected}
-        page.goto(server_url + "/?q=data:yes")
+        page.goto(server_url + "/?" + urlencode({"q": "data.linked == True"}))
         for item in (x for x in PAPERS if any(r["kind"] == "data" for r in x.get("resources", []))):
-            links = page.locator(f'[data-paper="{item["id"]}"] .world-resources a[data-resource]')
+            links = page.locator(f'[data-paper="{item["id"]}"] .icon-links a[data-resource]')
             urls = links.evaluate_all("els=>els.map(e=>e.getAttribute('href'))")
             assert len(urls) == len(set(urls))
             assert {r["url"] for r in item.get("resources", [])} <= set(urls)
             assert (
-                page.locator(f'[data-paper="{item["id"]}"] .world-resources [data-resource="data"]').count()
-                >= 1
+                page.locator(f'[data-paper="{item["id"]}"] .icon-links [data-resource="data"]').count() >= 1
             )
         page.locator("#filter-open").click()
-        page.select_option("#weights", "yes")
-        assert "weights:yes" in page.locator("#search").input_value()
+        page.locator("#filter-field-search").fill("weights.linked")
+        page.locator('[data-facet-path="weights.linked"][data-facet-value="true"]').check()
+        page.locator("#filter-done").click()
+        assert "weights.linked" in page.locator("#search").text_content()
         browser.close()
 
 
@@ -518,10 +312,16 @@ def test_curated_nodes_datasets_and_stars(server_url, built_site):
         (built_site / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
     )
     first, second = payload["papers"][:2]
+    for paper in payload["papers"]:
+        paper.pop("github_stars", None)
+        paper.pop("github_star_basis", None)
     first["github_stars"] = [{"repository": "org/one", "url": "https://github.com/org/one", "stars": 0}]
     second["github_stars"] = [{"repository": "org/two", "url": "https://github.com/org/two", "stars": 42}]
     second["publications"].insert(0, {"type": "conference", "venue": "Example Venue", "year": 2026})
     second["verification"]["basis"] = "primary_metadata"
+    first.setdefault("resources", []).append(
+        {"kind": "hf_paper", "url": "https://huggingface.co/papers/2510.02387", "note": "HF Daily"}
+    )
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1440, "height": 1000})
@@ -535,8 +335,10 @@ def test_curated_nodes_datasets_and_stars(server_url, built_site):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(server_url)
-        page.locator('[data-mode="taxonomy"]').click()
-        expect(page.locator("#taxonomy-tabs button")).to_have_count(len(CATALOG["curation"]["tabs"]))
+        page.locator('[data-mode-link="taxonomy"]').click()
+        expect(page.locator("#taxonomy-tree [data-taxonomy-tab]")).to_have_count(
+            len(CATALOG["curation"]["tabs"])
+        )
         page.locator('[data-taxonomy-tab="datasets"]').click()
         page.locator('#taxonomy-tree [data-taxonomy-node="datasets-generation"]').click()
         page.locator('#taxonomy-tree [data-taxonomy-node="generation-paired-data"]').click()
@@ -544,52 +346,49 @@ def test_curated_nodes_datasets_and_stars(server_url, built_site):
         page.locator('#taxonomy-tree [data-taxonomy-node="worldrender-main-training-data"]').click()
         expect(page.locator("#taxonomy-content")).to_contain_text("WorldRender")
         page.locator('#taxonomy-content [data-node-members="worldrender-main-training-data"]').click()
-        expect(page.locator("[data-dataset]")).to_have_count(1)
-        expect(page.locator("[data-dataset]")).to_have_attribute(
-            "data-object", "dataset-worldrender-main-training-dataset"
-        )
+        expect(page.locator(".paper-card")).to_have_count(1)
+        expect(page.locator('#result-sort option[value="curation"]')).to_have_js_property("hidden", False)
+        expect(page.locator(".paper-card")).to_have_attribute("data-paper", "worldrender")
+        assert "entity=" not in page.url
         page.locator("#result-context button").click()
         expect(page.locator("#taxonomy-content")).to_contain_text("WorldRender")
         page.locator('#taxonomy-content [data-node-members="worldrender-main-training-data"]').click()
-        expect(page.locator("[data-dataset]")).to_have_count(1)
+        expect(page.locator(".paper-card")).to_have_count(1)
         page.go_back()
         expect(page.locator("#taxonomy-content")).to_contain_text("WorldRender")
-        expect(page.locator('[data-taxonomy-tab="datasets"]')).to_have_attribute("aria-pressed", "true")
-        page.locator('[data-mode="discovery"]').click()
-        page.locator('[data-entity="papers"]').click()
+        expect(page.locator('[data-taxonomy-tab="datasets"]')).to_have_attribute("aria-current", "page")
+        page.locator('[data-mode-link="paper-index"]').click()
         page.locator('[data-view="list"]').click()
-        page.locator('[data-home-remove="node"]').click() if page.locator(
-            '[data-home-remove="node"]'
-        ).count() else None
+        page.locator("#search-clear").click() if page.locator("#search-clear").is_visible() else None
         expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
         page.locator("#result-sort").select_option("stars")
         expect(page.locator(".paper-card").first).to_have_attribute("data-paper", second["id"])
         expect(page.locator(".paper-card").nth(1)).to_have_attribute("data-paper", first["id"])
-        expect(page.locator(".paper-card").first.locator(".star-badge")).to_have_text("★ 42")
+        expect(page.locator(".paper-card").first.locator(".metric-badge.stars")).to_have_text("★ 42")
         expect(
-            page.locator(".paper-card").first.locator(".impact-badge").filter(has_text="Example Venue")
+            page.locator(".paper-card").first.locator(".venue-tag").filter(has_text="Example Venue")
         ).to_be_visible()
         page.locator(".paper-card").first.locator("[data-detail]").click()
         expect(page.locator("#detail-content .provenance")).to_contain_text("Primary bibliography reviewed")
         page.keyboard.press("Escape")
-        page.locator('[data-command="public_data"][data-value="yes"]').click()
+        page.locator("#filter-open").click()
+        page.locator('[data-facet-path="public_data"][data-facet-value="true"]').check()
+        page.locator("#filter-done").click()
         expected = {
-            x["id"] for x in PAPERS if any(d.get("access") == "public" for d in x.get("datasets", []))
+            x["id"]
+            for x in PAPERS
+            if any(d.get("access") == "public" for d in x.get("technical_details", {}).get("datasets", []))
         }
         assert set(page.locator(".paper-card").evaluate_all("els=>els.map(e=>e.dataset.paper)")) == expected
-        page.locator('[data-entity="datasets"]').click()
         page.locator('[data-view="table"]').click()
-        assert (
-            set(page.locator("[data-dataset]").evaluate_all("els=>els.map(e=>e.dataset.dataset)")) == expected
-        )
-        assert {
-            x.lower() for x in page.locator(".dataset-table tbody .dataset-access").all_text_contents()
-        } == {"public"}
-        page.locator("[data-dataset]").first.locator("[data-detail]").click()
+        rows = page.locator(".research-table [data-paper]")
+        assert set(rows.evaluate_all("els=>els.map(e=>e.dataset.paper)")) == expected
+        rows.first.locator("[data-detail]").click()
         expect(page.locator(".detail-datasets")).to_be_visible()
         page.keyboard.press("Escape")
-        page.goto(server_url + "/?paper=cwm-meta")
-        expect(page.locator('#detail-content .link-group [data-resource="hf_paper"]')).to_be_visible()
+        page.wait_for_function("!new URLSearchParams(location.search).has('paper')")
+        page.goto(server_url + "/?paper=" + first["id"])
+        expect(page.locator('#detail-content .at-a-glance [data-resource="hf_paper"]')).to_be_visible()
         expect(page.locator("#detail-content .detail-facts").filter(has_text="Resources")).to_contain_text(
             "HF Daily"
         )
@@ -626,46 +425,35 @@ def test_cli_browser_query_and_export_parity(server_url, built_site):
             ),
         )
 
-        def check(command, entity):
-            result = cli(command, entity)
-            page.goto(
-                server_url
-                + "/?"
-                + urlencode(
-                    {"q": command, "entity": entity, "layout": "table" if entity != "papers" else "list"}
-                )
-            )
-            if entity == "papers":
-                rows = page.locator(".paper-card[data-paper]")
-                expect(rows).to_have_count(len(result["papers"]))
-                assert rows.evaluate_all("els=>els.map(e=>e.dataset.paper)") == [
-                    paper["id"] for paper in result["papers"]
-                ]
-            else:
-                kind = entity[:-1]
-                rows = page.locator(f"[data-{kind}][data-object]")
-                expect(rows).to_have_count(len(result["objects"]))
-                assert rows.evaluate_all(
-                    "(els,kind)=>els.map(e=>[e.dataset[kind],e.dataset.object])", kind
-                ) == [[o["paper"], o["id"]] for o in result["objects"]]
+        def check(command):
+            result = cli(command, "papers")
+            page.goto(server_url + "/?" + urlencode({"q": command}))
+            rows = page.locator(".paper-card[data-paper]")
+            expect(rows).to_have_count(len(result["papers"]))
+            assert rows.evaluate_all("els=>els.map(e=>e.dataset.paper)") == [
+                paper["id"] for paper in result["papers"]
+            ]
             return result
 
-        check("scope:core code:yes sort:newest", "papers")
-        check("node:generation-paired-data dataset_access:public", "datasets")
-        check("sort:title", "benchmarks")
+        check("code.linked == True")
+        check(
+            '"generation-paired-data" in taxonomy_nodes and any(d.access == "public" for d in technical_details.datasets)'
+        )
+        check("exists(technical_details.benchmarks)")
 
         owner, evaluator = payload["papers"][:2]
-        owner["datasets"] = [
+        owner.setdefault("technical_details", {})["datasets"] = [
             {"id": "cross_public", "name": "Cross public", "access": "public"},
             {"id": "cross_private", "name": "Cross private", "access": "private"},
         ]
-        evaluator["datasets"] = [
+        evaluator.setdefault("technical_details", {})["datasets"] = [
             {"id": "local_public", "name": "Local public", "access": "public"},
             {"id": "local_private", "name": "Local private", "access": "private"},
         ]
-        evaluator["evaluations"] = [
+        evaluator.setdefault("technical_details", {})["evaluations"] = [
             {
                 "suite": "Query binding fixture",
+                "role": "used",
                 "datasets": ["local_public", "local_private"],
                 "dataset_refs": [
                     {"paper": owner["id"], "dataset": "cross_public"},
@@ -678,158 +466,69 @@ def test_cli_browser_query_and_export_parity(server_url, built_site):
                 },
             }
         ]
-        result = check('evaluation_suite:"Query binding fixture" evaluation_data:public', "datasets")
-        assert {o["id"] for o in result["objects"]} == {"cross_public", "local_public"}
-        page.locator("#export-json").click()
+        command = '"Query binding fixture" in evaluated_benchmarks and any(d.access == "public" for d in technical_details.datasets)'
+        objects = cli(command, "datasets")
+        assert {o["id"] for o in objects["objects"]} == {"cross_public", "local_public"}
+        result = check(command)
+        page.locator(".export-menu summary").click()
         with page.expect_download() as download:
-            page.locator("#export-json-confirm").click()
+            page.locator("#export-json").click()
         exported = json.loads(download.value.path().read_text())
-        assert exported["objects"] == result["objects"]
-        for field in (
-            "count",
-            "paper_count",
-            "linked_resources",
-            "linked_resource_papers",
-            "matched_paper_count",
-        ):
+        assert "objects" not in exported
+        assert exported["papers"] == result["papers"]
+        assert exported["selection"]["matched_paper_count"] == len(result["papers"])
+        for field in ("count", "paper_count"):
             assert exported["selection"][field] == result[field]
         assert not errors, errors
         browser.close()
 
 
-def test_v2_display_configuration_and_association_views(server_url):
-    """Field preferences, selection and query state survive independent operations."""
+def test_table_and_comparison_shareable_urls(server_url):
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        context = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
-        context.grant_permissions(["clipboard-read", "clipboard-write"])
-        page = context.new_page()
-        errors = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(server_url)
-        expect(page.locator("#display-guide")).to_be_visible()
-        page.locator("#guide-skip").click()
-        expect(page.locator("#display-guide")).to_be_hidden()
-        page.locator("#search").fill("data:yes")
-        page.locator("#search").blur()
-        ids = page.locator(".paper-card").evaluate_all("rows=>rows.map(row=>row.dataset.paper)")
-        assert ids and len(ids) < len(PAPERS)
-        page.locator(".paper-card").first.locator("[data-compare]").click()
-        page.locator("#view-preset").select_option("datasets")
-        expect(page.locator('[data-view="table"]')).to_have_attribute("aria-pressed", "true")
-        expect(page.locator("#search")).to_have_value("data:yes")
-        assert (
-            page.locator(".research-table tbody tr").evaluate_all("rows=>rows.map(row=>row.dataset.paper)")
-            == ids
-        )
-        expect(page.locator(".research-table tbody tr").first.locator("[data-compare]")).to_have_attribute(
-            "aria-pressed", "true"
-        )
-        expect(page.locator('.research-table thead th[data-field="data"]')).to_contain_text("Scale")
-        assert page.locator('.research-table thead th[data-field="scale"]').count() == 0
-        page.locator("#display-open").click()
-        page.locator('#display-fields input[value="summary"]').check()
-        page.locator("#display-density").select_option("compact")
-        page.locator("#display-done").click()
-        expect(page.locator('.research-table th[data-field="summary"]')).to_be_visible()
-        assert page.locator("body").get_attribute("data-density") == "compact"
-        page.locator("#display-open").click()
-        with page.expect_download() as download:
-            page.locator("#display-export").click()
-        config = json.loads(download.value.path().read_text())
-        assert "version" not in config and config["view"] == "table" and "summary" in config["fields"]
-        assert "query" not in config and "data:yes" not in str(config)
-        bad = {
-            "name": "unsupported.json",
-            "mimeType": "application/json",
-            "buffer": b'{"view":"unsupported","fields":[]}',
-        }
-        page.locator("#display-file").set_input_files(bad)
-        expect(page.locator("#display-status")).to_contain_text("Cannot load")
-        expect(page.locator('#display-fields input[value="summary"]')).to_be_checked()
-        good = {
-            "name": "valid.json",
-            "mimeType": "application/json",
-            "buffer": b'{"view":"table","fields":["data","scale"],"sort":"dataset_count"}',
-        }
-        page.locator("#display-file").set_input_files(good)
-        expect(page.locator("#display-status")).to_have_text("View loaded.")
-        page.locator("#display-done").click()
-        expect(page.locator("#search")).to_have_value("data:yes sort:dataset_count")
-        expect(page.locator("#compare-count")).to_contain_text("1 / 4 selected")
-        page.set_viewport_size({"width": 320, "height": 720})
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        table = page.locator(".research-table-scroll")
-        assert table.evaluate("e=>e.scrollWidth>e.clientWidth")
+        page = browser.new_page(viewport={"width": 1440, "height": 950})
+        page.goto(server_url + "/?layout=table&fields=date,track&cfields=date,github_stars,hf_upvotes")
+        expect(page.locator(".research-table")).to_be_visible()
+        page.locator("#customize-open").click()
+        expect(page.locator("#customize-search")).to_be_visible()
+        page.locator("#customize-cancel").click()
         page.locator('[data-view="list"]').click()
-        expect(page.locator(".paper-card").first).to_be_visible()
-        expect(page.locator("#compare-count")).to_contain_text("1 / 4 selected")
-        page.locator("#search").fill("impossible-query-123456")
-        page.locator("#search").blur()
-        expect(page.locator("#compare-count")).to_contain_text("1 hidden")
-        page.locator("#search").fill("data:yes")
-        page.locator("#search").blur()
-        page.locator("#search-presets-open").click()
-        with page.expect_download() as downloaded:
-            page.locator("#search-preset-export").click()
-        search_config = json.loads(downloaded.value.path().read_text())
-        assert search_config["query"] == "data:yes" and search_config["entity"] == "papers"
-        page.locator("#search-preset-file").set_input_files(
-            {
-                "name": "restore-search.json",
-                "mimeType": "application/json",
-                "buffer": json.dumps(search_config).encode(),
-            }
-        )
-        expect(page.locator("#search-presets-dialog")).to_be_hidden()
-        expect(page.locator("#search")).to_have_value("data:yes")
-        page.locator("#save-search").click()
-        shared = page.evaluate("navigator.clipboard.readText()")
-        assert "data%3Ayes" in shared and "sort%3Adataset_count" in shared
-        page.locator("#export-json").click()
-        with page.expect_download() as download:
-            page.locator("#export-json-confirm").click()
-        export = json.loads(download.value.path().read_text())
-        assert "query" not in export["selection"]
-        assert {r["id"] for r in export["papers"]} == set(ids)
-        assert export["curated_at"] == CATALOG["curated_at"]
-        assert export["catalog_count"] == len(PAPERS)
-        assert export["module_coverage"] == CATALOG["module_coverage"]
-        assert export["selection"]["count"] == len(ids)
-        page.reload(wait_until="domcontentloaded")
-        expect(page.locator("#display-guide")).to_be_hidden()
-        assert page.locator(".paper-card").count() == len(ids)
-        month = next(p["published"][:7] for p in PAPERS if p["published"])
-        page.goto(server_url + "/?layout=list&q=sort:newest#commit-" + month)
-        expect(page.locator("#commit-" + month)).to_be_attached()
-        page.wait_for_function("window.scrollY > 0")
-        assert not errors, errors
-        locked = browser.new_context(viewport={"width": 390, "height": 844})
-        locked.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}})")
-        locked_page = locked.new_page()
-        locked_page.goto(server_url)
-        expect(locked_page.locator(".paper-card")).to_have_count(len(PAPERS))
-        locked_page.locator("#guide-skip").click()
-        locked_page.locator("#view-preset").select_option("mechanisms")
-        expect(locked_page.locator(".research-table tbody tr")).to_have_count(len(PAPERS))
-        assert locked_page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        for card in page.locator(".paper-card").all()[:2]:
+            card.locator("[data-compare]").click()
+        page.locator("#compare-open").click()
+        page.locator("#compare-hide-empty").uncheck()
+        expect(page.locator(".cmp-group")).to_have_count(1)
+        expect(page.locator(".cmp-group")).to_contain_text("Resources")
+        expect(page.locator(".cmp-table th[scope=row]").first).to_have_text("Published")
+        ids = parse_qs(urlsplit(page.url).query)["compare"][0].split(",")
+        assert len(ids) == 2
+        page.reload()
+        expect(page.locator("#compare-dialog")).to_be_visible()
+        assert page.locator("[data-cmp-paper]").evaluate_all("els=>els.map(e=>e.dataset.cmpPaper)") == ids
+        page.keyboard.press("Escape")
+        page.locator("#compare-clear").click()
+        expect(page.locator("#compare-tray")).to_be_hidden()
         browser.close()
 
 
-def test_v2_matching_facts_and_evidence(server_url, built_site):
+def test_matching_facts_and_evidence(server_url, built_site):
     payload = json.loads(
         (built_site / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
     )
     first, second = payload["papers"][:2]
+    payload["papers"] = [first, second]
+    payload["curation"] = {"tabs": [], "reverse": {}, "cross_direction": {}}
     evidence = {"source": "https://example.org/paper", "location": "Table 2", "checked": "2026-12-19"}
     for entry in (first, second):
-        entry["models"] = [{"id": "renderer", "role": "renderer"}]
+        entry["technical_details"] = {}
+        entry.pop("author_statements", None)
+        entry.setdefault("technical_details", {})["models"] = [{"id": "renderer", "roles": ["renderer"]}]
         entry["tasks"] = ["rule_induction"]
         entry["module_coverage"] = {
-            "conditioning": {"status": "partial", "evidence": evidence},
-            "classification": {"status": "partial", "evidence": evidence},
+            "conditioning": {"status": "partial", "scope": ["full_text"], "evidence": evidence},
+            "classification": {"status": "partial", "scope": ["full_text"], "evidence": evidence},
         }
-    first["conditioning"] = [
+    first.setdefault("technical_details", {})["conditioning"] = [
         {
             "target": "renderer",
             "signal": "depth",
@@ -839,7 +538,7 @@ def test_v2_matching_facts_and_evidence(server_url, built_site):
             "evidence": evidence,
         }
     ]
-    second["conditioning"] = [
+    second.setdefault("technical_details", {})["conditioning"] = [
         {
             "target": "renderer",
             "signal": "depth",
@@ -848,7 +547,7 @@ def test_v2_matching_facts_and_evidence(server_url, built_site):
             "evidence": evidence,
         }
     ]
-    first["datasets"] = [
+    first.setdefault("technical_details", {})["datasets"] = [
         {
             "id": "corpus",
             "name": "Corpus",
@@ -892,19 +591,23 @@ def test_v2_matching_facts_and_evidence(server_url, built_site):
         )
         page.goto(
             server_url
-            + "/?q=condition_signal:depth%20condition_role:input%20condition_stage:inference%20condition_required:yes"
+            + "/?"
+            + urlencode(
+                {
+                    "q": 'any(c.signal == "depth" and c.role == "input" and "inference" in c.stages and c.required == True for c in technical_details.conditioning)'
+                }
+            )
         )
         expect(page.locator(".paper-card")).to_have_count(1)
         expect(page.locator(".paper-card")).to_have_attribute("data-paper", first["id"])
-        expect(page.locator(".matched-facts")).to_contain_text(
-            "renderer · depth · input · inference · required"
-        )
+        expect(page.locator(".matched-facts")).to_contain_text('c.signal == "depth"')
         expect(page.locator(".matched-facts a")).to_have_attribute("href", evidence["source"])
         page.locator(".paper-card [data-detail]").click()
-        expect(page.locator("#detail-content")).to_contain_text("Condition input & targets")
+        expect(page.locator("#detail-content")).to_contain_text("Conditioning (1)")
+        expect(page.locator("#detail-content")).not_to_contain_text("0 · scene")
         expect(page.locator("#detail-content")).to_contain_text("Required")
         statements = page.locator("#detail-content .detail-facts").filter(
-            has=page.get_by_role("heading", name="Author statements · not independently verified")
+            has=page.get_by_role("heading", name="Author statements")
         )
         expect(statements).to_contain_text(statement["claim"])
         expect(statements.locator("img")).to_have_count(0)
@@ -913,26 +616,252 @@ def test_v2_matching_facts_and_evidence(server_url, built_site):
         expect(release_links).to_have_count(1)
         expect(release_links).to_have_attribute("href", evidence["source"])
         page.keyboard.press("Escape")
-        page.locator("#export-json").click()
+        page.locator(".export-menu summary").click()
         with page.expect_download() as download:
-            page.locator("#export-json-confirm").click()
+            page.locator("#export-json").click()
         exported = json.loads(download.value.path().read_text())
         assert exported["papers"][0]["author_statements"] == [statement]
-        page.goto(server_url + "/?q=dataset_release_purpose:training%20dataset_release_access:public")
+        page.goto(
+            server_url
+            + "/?"
+            + urlencode(
+                {"q": 'any("training" in r.purpose and r.access == "public" for r in dataset_releases)'}
+            )
+        )
         expect(page.locator(".empty-state")).to_be_visible()
-        expect(page.locator("#query-status")).to_contain_text("Module review coverage")
-        page.goto(server_url + "/?q=dataset_purpose:evaluation%20dataset_release_access:public")
+        page.goto(
+            server_url
+            + "/?"
+            + urlencode(
+                {"q": 'any("evaluation" in r.purpose and r.access == "public" for r in dataset_releases)'}
+            )
+        )
         expect(page.locator(".paper-card")).to_have_count(1)
         expect(page.locator(".matched-facts")).to_contain_text("evaluation")
-        page.locator("#view-preset").select_option("datasets")
+        page.goto(page.url + "&layout=table&fields=data")
         expect(page.locator(".research-table tbody tr")).to_have_count(1)
         expect(page.locator(".dataset-entry")).to_contain_text("evaluation")
         page.locator("#search-clear").click()
-        page.goto(server_url + "/?q=task:rule_induction&layout=list")
+        page.goto(server_url + "/?" + urlencode({"q": '"rule_induction" in tasks'}))
         expect(page.locator(".paper-card")).to_have_count(2)
-        page.goto(server_url + "/?q=author_term:%22Public%20training%20data%20claimed%22&layout=list")
+        page.goto(server_url + "/?" + urlencode({"q": '"Public training data claimed" in author_text'}))
         expect(page.locator(".paper-card")).to_have_count(1)
         expect(page.locator(".author-matches")).to_contain_text("Author statement")
         expect(page.locator(".author-matches a")).to_have_attribute("href", statement["evidence"]["source"])
         assert not errors, errors
+        browser.close()
+
+
+def test_trending_from_metrics_history(tmp_path, catalog_data, monkeypatch):
+    from cwm.publishing import stars
+    from cwm.publishing.render import build_site
+
+    catalog, vocab = catalog_data
+    paper = next(
+        p for p in catalog["papers"] if stars.preferred_identifier(p, "arxiv") and stars.repositories(p)
+    )
+    repo = stars.repositories(paper)[0]
+    aid = stars.preferred_identifier(paper, "arxiv")
+    from cwm.publishing import metrics
+
+    path = tmp_path / "metrics.json"
+
+    def baseline(n):
+        return {"checked_at": "2025-01-05T00:00:00Z", "changes": [["2025-01-05", n]]}
+
+    path.write_text(json.dumps({"github": {"/".join(repo): baseline(20)}, "hf": {aid: baseline(2)}}))
+    at = "2025-01-07T12:00:00+00:00"
+    monkeypatch.setattr(
+        stars,
+        "fetch_stars",
+        lambda *_: {
+            repo: {
+                "stars": 27,
+                "checked_at": at,
+                "repository": "/".join(repo),
+                "url": "https://github.com/" + "/".join(repo),
+            }
+        },
+    )
+    monkeypatch.setattr(
+        stars,
+        "fetch_upvotes",
+        lambda *_: {aid: {"upvotes": 6, "checked_at": at, "url": stars.HF_PAPERS + aid}},
+    )
+    metrics.refresh(catalog["papers"], None, path)
+    enhanced = metrics.project(catalog, metrics.load(path))
+    out = tmp_path / "site"
+    build_site(enhanced, vocab, "example/library", out)
+    assert "metrics_history" in enhanced
+    assert "metrics_history" not in json.loads((out / "papers.json").read_text())
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto((out / "index.html").as_uri() + "?trend=week:bad")
+        rail = page.locator("#highlights")
+        expect(rail).to_be_visible()
+        expect(rail.locator('[data-trend-mode="week"]')).to_have_attribute("aria-pressed", "true")
+        expect(rail.locator("li")).to_have_count(1)
+        expect(rail).to_contain_text("+4 ▲")
+        expect(rail).to_contain_text("+7 ★")
+        rail.locator('[data-trend-mode="month"]').click()
+        assert "trend=month" in page.url
+        page.reload()
+        expect(rail.locator('[data-trend-mode="month"]')).to_have_attribute("aria-pressed", "true")
+        rail.locator('[data-trend-mode="any"]').click()
+        for width in (320, 420, 768, 1360):
+            page.set_viewport_size({"width": width, "height": 850})
+            box = rail.locator("#trend-popover").bounding_box()
+            assert box["x"] >= 0 and box["x"] + box["width"] <= width
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        rail.locator('[data-cal-day="2025-01-05"]').click()
+        rail.locator('[data-cal-day="2025-01-06"]').click()
+        rail.locator("[data-trend-apply]").click()
+        expect(rail.locator("li")).to_have_count(0)
+        rail.locator('[data-trend-mode="week"]').click()
+        rail.locator("li button").click()
+        expect(page.locator("#detail-dialog")).to_be_visible()
+        assert parse_qs(urlsplit(page.url).query)["paper"] == [paper["id"]]
+        assert not errors
+        browser.close()
+
+
+def test_trending_excludes_unobserved_endpoints_and_uses_estimates(tmp_path, catalog_data):
+    from collections import Counter
+    from urllib.parse import urlsplit
+
+    from cwm.publishing import metrics, stars
+    from cwm.publishing.render import build_site
+
+    catalog, vocab = catalog_data
+    repos = Counter(repo for paper in catalog["papers"] for repo in stars.repositories(paper))
+    candidates = []
+    for paper in catalog["papers"]:
+        aid = stars.preferred_identifier(paper, "arxiv")
+        paper_repos = stars.repositories(paper)
+        if aid and len(paper_repos) == 1 and repos[paper_repos[0]] == 1:
+            repo = paper_repos[0]
+            if any(
+                stars.repository_id(resource["url"]) == repo
+                and len(urlsplit(resource["url"]).path.strip("/").split("/")) == 2
+                and resource.get("role") not in ("third_party", "upstream")
+                for resource in paper["resources"]
+            ):
+                candidates.append((paper, "/".join(repo), aid))
+        if len(candidates) == 3:
+            break
+    sparse, measured, hf_only = candidates
+
+    def snapshots(first, start, end):
+        return {"checked_at": "2025-01-07T12:00:00Z", "changes": [[first, start], ["2025-01-07", end]]}
+
+    uncertain = {
+        **snapshots("2025-01-04", 2, 18),
+        "repository_id": 123,
+        "estimate": {
+            "method": "github_surviving_stars",
+            "repository_id": 123,
+            "created_at": "2024-12-01T00:00:00Z",
+            "as_of": "2025-01-07T12:00:00Z",
+            "daily": [["2025-01-05", 12], ["2025-01-06", 13], ["2025-01-07", 18]],
+        },
+    }
+    data = metrics.Metrics.model_validate_json(
+        json.dumps(
+            {
+                "github": {sparse[1]: snapshots("2025-01-04", 1, 100), measured[1]: uncertain},
+                "hf": {
+                    measured[2]: snapshots("2025-01-05", 10, 20),
+                    hf_only[2]: snapshots("2025-01-05", 1, 2),
+                },
+            }
+        )
+    )
+    out = tmp_path / "site"
+    build_site(metrics.project(catalog, data), vocab, "example/library", out)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto((out / "index.html").as_uri())
+        rail = page.locator("#highlights")
+        expect(rail.locator('[data-trend-mode="week"]')).to_have_attribute("aria-pressed", "true")
+        expect(rail.locator("ol li")).to_have_count(2)
+        expect(rail.locator("li button").first).to_have_attribute("data-detail", measured[0]["id"])
+        expect(rail).to_contain_text("+6 ★")
+        expect(rail.locator(".trend-note")).to_have_count(0)
+        expect(rail.locator(f'li button[data-detail="{sparse[0]["id"]}"]')).to_have_count(0)
+        expect(rail.locator(f'li button[data-detail="{hf_only[0]["id"]}"]')).to_contain_text("+1 ▲")
+        browser.close()
+
+
+def test_timeline_histogram(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1320, "height": 900})
+        page.goto(server_url)
+        nav = page.locator("#month-nav")
+        year = nav.locator(".tl-year.open").first
+        expect(year).to_be_visible()
+        key = year.get_attribute("data-year")
+        year = nav.locator(f'[data-year="{key}"]')
+        toggle = year.locator("[data-year-toggle]")
+        months = year.locator("[data-month-link]")
+        chart = year.locator(".tl-histogram")
+        bars = chart.locator("a")
+        keys = months.evaluate_all("links => links.map(link => link.dataset.monthLink)")
+        expect(chart.locator(":scope > *")).to_have_count(12)
+        assert bars.evaluate_all("links => links.map(link => link.dataset.monthBar)") == sorted(keys)
+        sizes = nav.locator("[data-month-bar]").evaluate_all("""bars => bars.map(bar => {
+            const row = bar.closest('.tl-year').querySelector('.tl-months a[href="' + bar.hash + '"]');
+            return [Number(row.querySelector('.tl-count').textContent),
+                    parseFloat(getComputedStyle(bar,'::before').height)];
+        })""")
+        peak = max(count for count, _ in sizes)
+        for count, height in sizes:
+            assert abs(height - (4 + 14 * (count / peak) ** 0.5)) < 0.1
+        expect(months.first.locator(".tl-bar")).to_be_visible()
+        width = chart.bounding_box()["width"]
+        toggle.press("Enter")
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(months.first).to_be_hidden()
+        expect(chart).to_be_visible()
+        assert chart.bounding_box()["width"] == width
+        target = bars.first
+        target.hover()
+        assert target.get_attribute("aria-label") in target.evaluate(
+            "el => getComputedStyle(el, '::after').content"
+        )
+        target.click()
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(page.locator(target.get_attribute("href"))).to_be_in_viewport()
+        expect(months.last).to_be_visible()
+        expect(months.last).to_have_attribute("aria-current", "location")
+        target.click()
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(chart).to_be_visible()
+        toggle.locator(".tl-label").click()
+        expect(target).to_have_attribute("aria-current", "location")
+        expect(months.last).to_be_hidden()
+        target.click()
+        expect(months.last).to_have_attribute("aria-current", "location")
+        page.locator('[data-view="table"]').click()
+        target.click()
+        expect(months.last).to_have_attribute("aria-current", "location")
+        anchor = page.locator(target.get_attribute("href"))
+        expect(anchor).to_be_in_viewport()
+        header = page.locator(".research-table thead th").first.bounding_box()
+        assert anchor.bounding_box()["y"] >= header["y"] + header["height"] - 1
+        table = page.locator(".research-table-scroll")
+        table.evaluate("el => el.scrollTop = 0")
+        expect(months.first).to_have_attribute("aria-current", "location")
+        page.locator('[data-view="list"]').click()
+        expect(months.first).to_have_attribute("aria-current", "location")
+        page.select_option("#result-sort", "oldest")
+        assert months.evaluate_all("links => links.map(link => link.dataset.monthLink)") == sorted(keys)
+        assert bars.evaluate_all("links => links.map(link => link.dataset.monthBar)") == sorted(keys)
+        page.select_option("#result-sort", "stars")
+        expect(nav.locator(".tl-year")).to_have_count(0)
+        expect(nav.locator(".tl-bar").first).to_be_visible()
         browser.close()

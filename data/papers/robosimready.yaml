@@ -26,36 +26,56 @@ publications:
 published: '2026-12-01'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks coding agents that turn a room video, object references or a robot demonstration into native
   simulator assets in two engines, testing loading, contact stability and robot use with executable checks;
   reconstruction fidelity is scored separately.
 
-scope: core
+abstract: >-
+  Simulation is a proving ground for robot learning and evaluation, yet building high-fidelity simulated
+  worlds still demands costly manual effort. Despite rapid gains in coding agents, it remains unclear
+  whether they can turn real observations into physically valid environments where robots can reliably
+  act. To address this gap, we introduce RoboSimReady, a benchmark for Simulation-Ready Real2Sim, spanning
+  three tracks in two simulation engines: Scene Real2Sim, Object Real2Sim and Demonstration Real2Sim.
+  Given a room video, object references or a robot demonstration, an agent builds native simulator assets,
+  which we evaluate for loading, stability under contact and robot interaction. We develop a reusable
+  test protocol that turns simulation readiness into explicit, executable requirements and identifies
+  defects that prevent robot use. It combines deterministic physical checks with robot tests of articulation,
+  grasping and demonstration replay, while measuring reconstruction fidelity separately. Known-good assets
+  and deliberately broken counterparts test whether the evaluator accepts functioning simulations and
+  detects specific defects. Across six coding agents evaluated on all items, the highest composite score
+  is 43 out of 100. Our analysis shows that agents fail at different readiness checks, from loading and
+  physics failures to inconsistent object manifests, and that robots can rarely operate the rooms agents
+  build. By making readiness requirements explicit and identifying where assets fail, RoboSimReady provides
+  a testbed for developing coding agents that construct simulations robots can use.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene, verifier]
-  representation: [scene_program, physics_program]
-  dynamics: [physics]
-  feedback: [none]
-  interaction: [closed_loop]
-  evaluation: [execution, physical, functional, visual]
-  domain: [embodied]
 
-benchmarks:
-  - id: benchmark-robosimready
-    name: RoboSimReady
-    input: >-
-      Room videos, object references or robot demonstrations across Scene, Object and Demonstration Real2Sim
-      tracks in two simulation engines
-    artifact: Native simulator assets
-    checks: >-
-      Loading, stability under contact, articulation, grasping and demonstration replay by robots; reconstruction
-      fidelity scored separately
-    caveat: >-
-      Visual reconstruction fidelity does not imply that robots can use the built simulation.
-    source: https://arxiv.org/abs/2612.00957
+domains: [embodied]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-robosimready
+      name: RoboSimReady
+      input: >-
+        Room videos, object references or robot demonstrations across Scene, Object and Demonstration
+        Real2Sim tracks in two simulation engines
+      artifact: Native simulator assets
+      checks: >-
+        Loading, stability under contact, articulation, grasping and demonstration replay by robots; reconstruction
+        fidelity scored separately
+      caveat: >-
+        Visual reconstruction fidelity does not imply that robots can use the built simulation.
+      source: https://arxiv.org/abs/2612.00957
+
+  code_roles: [scene, verifier]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [physics]
+  refinement_signals: [none]
+  interaction: [closed_loop]
+  evaluation_targets: [execution, physical, functional, visual]
 
 resources:
   - id: project
@@ -77,21 +97,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.00957
 added: '2026-12-08'
-
-abstract: >-
-  Simulation is a proving ground for robot learning and evaluation, yet building high-fidelity simulated
-  worlds still demands costly manual effort. Despite rapid gains in coding agents, it remains unclear
-  whether they can turn real observations into physically valid environments where robots can reliably
-  act. To address this gap, we introduce RoboSimReady, a benchmark for Simulation-Ready Real2Sim, spanning
-  three tracks in two simulation engines: Scene Real2Sim, Object Real2Sim and Demonstration Real2Sim.
-  Given a room video, object references or a robot demonstration, an agent builds native simulator assets,
-  which we evaluate for loading, stability under contact and robot interaction. We develop a reusable
-  test protocol that turns simulation readiness into explicit, executable requirements and identifies
-  defects that prevent robot use. It combines deterministic physical checks with robot tests of articulation,
-  grasping and demonstration replay, while measuring reconstruction fidelity separately. Known-good assets
-  and deliberately broken counterparts test whether the evaluator accepts functioning simulations and
-  detects specific defects. Across six coding agents evaluated on all items, the highest composite score
-  is 43 out of 100. Our analysis shows that agents fail at different readiness checks, from loading and
-  physics failures to inconsistent object manifests, and that robots can rarely operate the rooms agents
-  build. By making readiness requirements explicit and identifying where assets fail, RoboSimReady provides
-  a testbed for developing coding agents that construct simulations robots can use.

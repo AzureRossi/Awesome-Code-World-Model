@@ -22,42 +22,9 @@ publications:
 published: '2026-10-28'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks 2,592 instruction-guided edits over 108 Blender programs, including parameter changes, structural
   edits, style redesign and scene composition.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene, verifier]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [execution, visual]
-  interaction: [editable]
-  evaluation: [visual, functional]
-  domain: [general]
-
-benchmarks:
-  - id: benchmark-3dcodeedit
-    name: 3DCodeEdit
-    input: 2,592 editing instructions over 108 Blender programs
-    artifact: Revised executable Blender programs
-    checks: Parameter, structural, style and composition edits
-    caveat: >-
-      Object-editing tasks do not establish open-ended interactive-world quality.
-    source: https://arxiv.org/abs/2610.38231
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.38231
-added: '2026-11-24'
 
 abstract: >-
   Language models increasingly create 3D content through code, with practical workflows often relying
@@ -73,3 +40,38 @@ abstract: >-
   foresight. Feedback from a separate reviewer model that describes how the renders differ from the request
   helps most, more than maximum reasoning effort or an agent harness, and can let a 27B model surpass
   the single-shot rate of a 2.8T-parameter model.
+
+track:
+  primary: benchmark
+
+domains: [general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-3dcodeedit
+      name: 3DCodeEdit
+      input: 2,592 editing instructions over 108 Blender programs
+      artifact: Revised executable Blender programs
+      checks: Parameter, structural, style and composition edits
+      caveat: >-
+        Object-editing tasks do not establish open-ended interactive-world quality.
+      source: https://arxiv.org/abs/2610.38231
+
+  code_roles: [scene, verifier]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [execution, visual]
+  interaction: [editable]
+  evaluation_targets: [visual, functional]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.38231
+added: '2026-11-24'

@@ -12,46 +12,10 @@ publications:
 published: '2026-12-03'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Authors each test case in a physics simulator before turning it into a prompt, then scores generated
   videos by registering tracked object trajectories to simulated references for path, law-constant, kinematic
   and timing errors; this version validates the metric only.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [solver, verifier]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [none]
-  interaction: [offline]
-  evaluation: [physical]
-  domain: [physical, video]
-
-benchmarks:
-  - id: benchmark-trajphysbench
-    name: TrajPhysBench
-    input: >-
-      133 simulator-authored scenarios in 8 families with 399 prompts and 20 counterfactual scenarios
-    artifact: Generated video, with object trajectory recovered by point tracking
-    checks: >-
-      TPA sub-scores for path geometry, law constants, kinematics and event timing against simulated reference
-      trajectories
-    caveat: >-
-      Instrument-validation version without video-generator results; tracking errors currently limit detection.
-    source: https://arxiv.org/abs/2612.06538
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
-  search API skipped due to rate limits); absence here is not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.06538
-added: '2026-12-08'
 
 abstract: >-
   Video generators render scenes that look real, but whether their motion obeys physics is hard to measure:
@@ -72,3 +36,42 @@ abstract: >-
   the current limit, and we report where it fails. The benchmark has 133 scenarios in 8 families with
   399 prompts and 20 counterfactual scenarios. Results for video generators are in progress and are not
   part of this version.
+
+track:
+  primary: benchmark
+
+domains: [physical, video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-trajphysbench
+      name: TrajPhysBench
+      input: >-
+        133 simulator-authored scenarios in 8 families with 399 prompts and 20 counterfactual scenarios
+      artifact: Generated video, with object trajectory recovered by point tracking
+      checks: >-
+        TPA sub-scores for path geometry, law constants, kinematics and event timing against simulated
+        reference trajectories
+      caveat: >-
+        Instrument-validation version without video-generator results; tracking errors currently limit
+        detection.
+      source: https://arxiv.org/abs/2612.06538
+
+  code_roles: [solver, verifier]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [none]
+  interaction: [offline]
+  evaluation_targets: [physical]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
+  search API skipped due to rate limits); absence here is not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.06538
+added: '2026-12-08'

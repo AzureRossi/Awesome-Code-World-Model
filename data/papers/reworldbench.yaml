@@ -23,50 +23,10 @@ publications:
 published: '2026-11-26'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks coding agents writing Blender Python for image-conditioned scene reconstruction, asset-constrained
   layout and instruction-guided editing of realistic 3D scenes, scoring execution, task fulfillment, visual
   quality and physical plausibility of object relations.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [none]
-  interaction: [editable]
-  evaluation: [execution, functional, visual, physical]
-  domain: [general]
-
-benchmarks:
-  - id: benchmark-reworldbench
-    name: ReWorldBench
-    input: >-
-      200 task instances over 50 scenes (20 categories, 2,350 assets): reconstruction, layout and editing
-    artifact: Blender Python scene program
-    checks: >-
-      Execution validity, task fulfillment, visual quality and physical plausibility
-    caveat: >-
-      Executable code does not imply faithful layout; reference scenes were themselves built by an agent
-      pipeline.
-    source: https://arxiv.org/abs/2611.36206
-
-resources:
-  - id: project
-    kind: project
-    url: https://wwxs123w.github.io/reworldbench/
-    provenance: https://github.com/wwxs123W/reworldbench
-resources_checked: '2026-12-08'
-resources_note: >-
-  Project page found via GitHub search; it links the arXiv paper. No code execution or independent reproduction.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.36206
-added: '2026-12-08'
 
 abstract: >-
   Reliable 3D scenes provide a foundation for interactive experiences and embodied simulation. Coding
@@ -84,3 +44,45 @@ abstract: >-
   on eight frontier coding agents show that, while leading agents reliably produce executable code, no
   single agent excels across all three tasks. These results highlight the gap between executable code
   and visually faithful, physically plausible, and controllable 3D scenes.
+
+track:
+  primary: benchmark
+
+domains: [general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-reworldbench
+      name: ReWorldBench
+      input: >-
+        200 task instances over 50 scenes (20 categories, 2,350 assets): reconstruction, layout and editing
+      artifact: Blender Python scene program
+      checks: >-
+        Execution validity, task fulfillment, visual quality and physical plausibility
+      caveat: >-
+        Executable code does not imply faithful layout; reference scenes were themselves built by an agent
+        pipeline.
+      source: https://arxiv.org/abs/2611.36206
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [none]
+  interaction: [editable]
+  evaluation_targets: [execution, functional, visual, physical]
+
+resources:
+  - id: project
+    kind: project
+    url: https://wwxs123w.github.io/reworldbench/
+    provenance: https://github.com/wwxs123W/reworldbench
+resources_checked: '2026-12-08'
+resources_note: >-
+  Project page found via GitHub search; it links the arXiv paper. No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.36206
+added: '2026-12-08'

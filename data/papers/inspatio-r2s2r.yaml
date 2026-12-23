@@ -33,29 +33,50 @@ publications:
 published: '2026-12-14'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Calibrates robot workcell twins and builds simulation-ready assets from photos, then uses parallel demonstrations
   and simulator-checked code policies for zero-shot physical manipulation. A separate coding-agent asset
   pipeline extends the library.
 
-scope: core
-dimensions:
-  code_role: [scene, environment]
-  representation: [scene_program, physics_program]
-  dynamics: [physics]
-  feedback: [physical, trajectory, task]
+abstract: >-
+  Simulation scales robot manipulation data with compute rather than human labor. Given a task scene and
+  a privileged-state planning expert, demonstrations can be generated in parallel without per-trajectory
+  teleoperation. We introduce InSpatio-R2S2R, an open-source real-to-sim-to-real system for developing
+  manipulation policies in simulation and deploying them zero-shot on physical robots. The system automatically
+  estimates arm base poses and camera extrinsics to build calibrated workcell twins, and converts real
+  objects into physics-checked simulation assets from a few photos. It also offers a photo-based alternative
+  for workcell reconstruction. Simulated demonstrations are used to train vision-language-action and world
+  action models, while coding agents write and verify training-free control policies in simulation. We
+  evaluate all three policy paradigms on a real dual-arm robot in tabletop pick-and-place tasks across
+  a range of objects, placements, and lighting conditions. All three paradigms are deployed on the real
+  robot without any real-world demonstrations and generalize to objects excluded from training, highlighting
+  the potential of real-to-sim-to-real as a scalable path to robot manipulation. To support the embodied
+  AI community, we release the system codebase, a simulation evaluation suite, and a library of over 1,000
+  simulation assets for supermarket products. We generated the entire library with Topos, our proprietary
+  engine, and validated each asset for collision fidelity, drop stability, and grasp hold. A separate
+  coding-agent pipeline enables users to create new assets from photographs. Together, these open tools
+  and assets advance simulation as a scalable paradigm for training the next generation of embodied AI
+  systems.
+
+domains: [embodied]
+
+technical_details:
+  datasets:
+    - id: dataset-inspatio-r2s2r-assets-and-demonstrations
+      name: InSpatio-R2S2R assets and demonstrations
+      origin: new
+      access: public
+      scale_note: 1,218 object packages; 4,400 simulated demonstrations
+      resource: data
+
+
+  code_roles: [scene, environment]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [physics]
+  refinement_signals: [physical, trajectory, task]
   interaction: [closed_loop]
-  evaluation: [physical, functional]
-  domain: [embodied]
-
-datasets:
-  - id: dataset-inspatio-r2s2r-assets-and-demonstrations
-    name: InSpatio-R2S2R assets and demonstrations
-    origin: new
-    access: public
-    scale_note: 1,218 object packages; 4,400 simulated demonstrations
-    resource: data
-
+  evaluation_targets: [physical, functional]
 
 resources:
   - id: project
@@ -84,23 +105,3 @@ verification:
     Abstract and selected passages on the asset library, controller evaluation and hardware deployment;
     the official repository documents release counts.
 added: '2026-12-19'
-
-abstract: >-
-  Simulation scales robot manipulation data with compute rather than human labor. Given a task scene and
-  a privileged-state planning expert, demonstrations can be generated in parallel without per-trajectory
-  teleoperation. We introduce InSpatio-R2S2R, an open-source real-to-sim-to-real system for developing
-  manipulation policies in simulation and deploying them zero-shot on physical robots. The system automatically
-  estimates arm base poses and camera extrinsics to build calibrated workcell twins, and converts real
-  objects into physics-checked simulation assets from a few photos. It also offers a photo-based alternative
-  for workcell reconstruction. Simulated demonstrations are used to train vision-language-action and world
-  action models, while coding agents write and verify training-free control policies in simulation. We
-  evaluate all three policy paradigms on a real dual-arm robot in tabletop pick-and-place tasks across
-  a range of objects, placements, and lighting conditions. All three paradigms are deployed on the real
-  robot without any real-world demonstrations and generalize to objects excluded from training, highlighting
-  the potential of real-to-sim-to-real as a scalable path to robot manipulation. To support the embodied
-  AI community, we release the system codebase, a simulation evaluation suite, and a library of over 1,000
-  simulation assets for supermarket products. We generated the entire library with Topos, our proprietary
-  engine, and validated each asset for collision fidelity, drop stability, and grasp hold. A separate
-  coding-agent pipeline enables users to create new assets from photographs. Together, these open tools
-  and assets advance simulation as a scalable paradigm for training the next generation of embodied AI
-  systems.

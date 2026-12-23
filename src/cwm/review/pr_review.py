@@ -1,51 +1,52 @@
 """One independent research result per revision. Only trusted jobs can publish it."""
 
-import json
 import os
 import re
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
 from cwm import ROOT, automation
 from cwm.agents.llm import get_model, research
 from cwm.agents.source_tools import SourceReader
-from cwm.catalog.curation import parse_curation
+from cwm.catalog.curation import parse_curation, taxonomy_navigation
 from cwm.catalog.identifiers import identifier_key, paper_keys, publication_links
-from cwm.github import GitHub, ReviewError
-from cwm.review.pr_context import authorize, snapshot
+from cwm.catalog.json_source import decode_json
+from cwm.github import GitHub, GitHubError
+from cwm.review.pr_context import ReviewRevision, authorize, snapshot
+from cwm.schema.common import HttpsUrl, LocalId, PaperId, SourceModel, Text
 
 MARKER = "<!-- cwm-review -->"
 
 
-class Nomination(BaseModel):
-    node: str
+class Nomination(SourceModel):
+    node: LocalId
+    paper_id: PaperId | None = None
+    object: str | None = None
     decision: Literal["agree", "disagree", "suggest"]
-    reason: str = Field(min_length=1, max_length=400)
+    reason: Text = Field(max_length=400)
 
 
-class Evidence(BaseModel):
-    paper_id: str
-    url: str = Field(pattern=r"^https://\S+$", max_length=2048)
-    location: str = Field(pattern=r"\S", max_length=400)
+class ReviewCitation(SourceModel):
+    paper_id: PaperId
+    url: HttpsUrl = Field(max_length=2048)
+    location: Text = Field(max_length=400)
 
 
-class Report(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class Report(SourceModel):
     blockers: list[str] = Field(default_factory=list, max_length=12)
     questions: list[str] = Field(default_factory=list, max_length=12)
     corrections: list[str] = Field(default_factory=list, max_length=12)
-    evidence: list[Evidence] = Field(default_factory=list, max_length=24)
+    evidence: list[ReviewCitation] = Field(default_factory=list, max_length=24)
     limitations: list[str] = Field(default_factory=list, max_length=12)
     taxonomy: list[Nomination] = Field(default_factory=list, max_length=12)
 
 
-def topics(nodes):
-    for node in nodes:
-        yield node["id"], [node[k] for k in ("title", "question", "boundary")]
-        yield from topics(node["children"])
+class ReviewArtifact(SourceModel):
+    revision: ReviewRevision
+    report: Report
 
 
 def check_coverage(snap, report):
@@ -81,11 +82,11 @@ def assess(snap):
         return Report(blockers=["Split this proposal into smaller reviews."])
     tree, errors = parse_curation(ROOT)
     if errors:
-        raise ReviewError("Invalid trusted taxonomy")
-    nodes = dict(pair for tab in tree["tabs"] for pair in topics(tab["nodes"]))
+        raise GitHubError("Invalid trusted taxonomy")
+    nodes = taxonomy_navigation(tree)
     context = dict(
         changes=[{k: p[k] for k in ("before", "after")} for p in snap.proposals],
-        nodes=nodes,
+        taxonomy=nodes,
         nominations=snap.nominations,
         suggestions=snap.suggestions,
     )
@@ -96,7 +97,7 @@ def assess(snap):
     )
     model = get_model("review")
     if not model:
-        raise ReviewError("Missing independent research credentials")
+        raise GitHubError("Missing independent research credentials")
 
     def validate(report):
         inspected = {o[k] for o in reader.observations for k in ("url", "requested_url")}
@@ -104,10 +105,10 @@ def assess(snap):
             raise ValueError("Cite only exact URLs inspected with fetch_url.")
         check_coverage(snap, report)
 
-    report = research(model, "review", context, Report, reader=reader, validate=validate)
+    report = research(model, "review", context, Report, reader=reader, validate=validate, taxonomy=tree)
     proposed = set(re.findall("[a-z0-9-]+", snap.suggestions))
     for ids in snap.nominations.values():
-        proposed.update(ids)
+        proposed.update(row["node"] for row in ids)
     report.taxonomy = [
         n for n in report.taxonomy if n.node in nodes and (n.node in proposed) == (n.decision != "suggest")
     ]
@@ -139,10 +140,13 @@ def summary(snap, report):
     if report.taxonomy:
         icons = {"agree": "✅", "disagree": "❌", "suggest": "💡"}
         lines.append("### Taxonomy (optional)")
-        lines.extend(f"- {icons[n.decision]} {safe(n.node)} — {safe(n.reason)}" for n in report.taxonomy)
+        lines.extend(
+            f"- {icons[n.decision]} {safe(n.node)} {safe(n.paper_id or '')} {safe(n.object or '')} — {safe(n.reason)}"
+            for n in report.taxonomy
+        )
     text = "\n\n".join(lines)
     if len(text.encode()) > 60000:
-        raise ReviewError("Split the PR to keep all confirmation requests visible")
+        raise GitHubError("Split the PR to keep all confirmation requests visible")
     return text
 
 
@@ -155,46 +159,46 @@ def check_hourly_limit(client, since):
         key="workflow_runs",
     )
     if sum(r["conclusion"] != "skipped" and r["display_title"].startswith("PR ") for r in runs) > limit:
-        raise ReviewError("Hourly review limit exceeded")
+        raise GitHubError("Hourly review limit exceeded")
 
 
-def run(command, repository, pr, file, check_id, actor):
+def run(command, repository, pr, file, head, actor):
     client = GitHub(repository, os.environ["GITHUB_TOKEN"])
     snap = snapshot(client, pr, inspect=command != "start")
     if not snap.paper_paths or snap.draft:
         return
     if actor and not authorize(client, actor):
-        raise ReviewError("Maintainer required")
-    if command == "start":
-        client.post(client.repo("/statuses/" + snap.head_sha), dict(context="cwm/review", state="pending"))
-        check = client.post(
-            client.repo("/check-runs"),
-            dict(
-                name="cwm/research",
-                head_sha=snap.head_sha,
-                external_id=f"{pr}:{snap.base_sha}",
-                status="in_progress",
-            ),
+        raise GitHubError("Maintainer required")
+
+    def status(state):
+        client.post(
+            client.repo("/statuses/" + snap.head_sha),
+            dict(context=f"cwm/research #{pr}", state=state, description=f"Base {snap.base_sha}"),
         )
+
+    if command == "start":
+        status("pending")
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-            print("check_id=" + str(int(check["id"])), file=out)
+            print("head=" + snap.head_sha, file=out)
         return
+    if snap.head_sha != head:
+        raise GitHubError("PR changed during review")
     if command == "review":
         if automation.settings()["review"]["enabled"] and not (
             snap.invalid or snap.mixed or snap.publication_errors
         ):
             since = (datetime.now(UTC) - timedelta(hours=1)).isoformat(timespec="seconds")
             check_hourly_limit(client, since)
-        file.write_text(json.dumps(dict(revision=snap.context, report=assess(snap).model_dump())))
+        file.write_text(ReviewArtifact(revision=snap.context, report=assess(snap)).model_dump_json())
         return
-    check = client.research_check(snap)
-    if not check or check["id"] != check_id or check["status"] != "in_progress":
-        raise ReviewError("Stale review")
     if file.is_file():
-        payload = json.loads(file.read_bytes())
-        if payload["revision"] != snap.context:
-            raise ReviewError("Review result no longer matches the current PR")
-        report = Report.model_validate(payload["report"])
+        try:
+            payload = ReviewArtifact.model_validate(decode_json(file.read_bytes()))
+        except ValueError as exc:
+            raise GitHubError("Invalid review artifact") from exc
+        if payload.revision != snap.context:
+            raise GitHubError("Review result no longer matches the current PR")
+        report = payload.report
         if not report.blockers:
             check_coverage(snap, report)
     else:
@@ -204,7 +208,7 @@ def run(command, repository, pr, file, check_id, actor):
         (
             c
             for c in client.comments(pr)
-            if str(c["user"]["id"]) == os.environ["CWM_APP_BOT_ID"] and c["body"].startswith(MARKER)
+            if c["user"]["login"] == "github-actions[bot]" and c["body"].startswith(MARKER)
         ),
         None,
     )
@@ -212,13 +216,8 @@ def run(command, repository, pr, file, check_id, actor):
         client.patch(client.repo(f"/issues/comments/{comment['id']}"), {"body": text})
     else:
         client.post(client.repo(f"/issues/{pr}/comments"), {"body": text})
-    client.patch(
-        client.repo(f"/check-runs/{check_id}"),
-        dict(
-            status="completed",
-            conclusion="success"
-            if report.evidence and not report.blockers and automation.settings()["review"]["enabled"]
-            else "failure",
-            output=dict(title="Paper review", summary=text),
-        ),
+    status(
+        "success"
+        if report.evidence and not report.blockers and automation.settings()["review"]["enabled"]
+        else "failure"
     )

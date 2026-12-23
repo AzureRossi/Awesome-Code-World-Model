@@ -20,48 +20,9 @@ publications:
 published: '2026-10-01'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Evaluates whether generated video follows program-specified events using synchronized proxies and replayable
   world records for 170 episodes and 600 proxy videos.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [proxy, verifier]
-  representation: [scene_program, proxy_video]
-  dynamics: [script]
-  feedback: [none]
-  interaction: [offline]
-  evaluation: [visual]
-  domain: [games, video]
-
-benchmarks:
-  - id: benchmark-prowbench
-    name: PROWBench
-    input: 170 episodes and 600 proxies with replayable entity/event records
-    artifact: Generated videos conditioned on synchronized proxies
-    checks: >-
-      Entity control, memory, Logic-Render Alignment and Interaction Success Rate
-    caveat: >-
-      Some events are outside the view; VLM scores concern visible realization and are not perfect physical
-      validators.
-    source: https://arxiv.org/abs/2610.02205
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/AlayaLab/PROWBench
-    provenance: https://github.com/AlayaLab/PROWBench
-resources_checked: '2026-11-24'
-resources_note: >-
-  Evaluation/data utilities are released; world-generation pipeline is still pending.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.02205
-added: '2026-11-24'
 
 abstract: >-
   Programmable world models separate executable dynamics from visual generation, offering a promising
@@ -78,3 +39,44 @@ abstract: >-
   for a subset of episodes. Grounded in these records, PROWBench evaluates entity control, long-horizon
   memory, and, with two VLM-based metrics, Logic-Render Alignment and Interaction Success Rate, adherence
   to the prescribed timeline and the visual realization of timestamped engine-recorded events.
+
+track:
+  primary: benchmark
+
+domains: [games, video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-prowbench
+      name: PROWBench
+      input: 170 episodes and 600 proxies with replayable entity/event records
+      artifact: Generated videos conditioned on synchronized proxies
+      checks: >-
+        Entity control, memory, Logic-Render Alignment and Interaction Success Rate
+      caveat: >-
+        Some events are outside the view; VLM scores concern visible realization and are not perfect physical
+        validators.
+      source: https://arxiv.org/abs/2610.02205
+
+  code_roles: [proxy, verifier]
+  world_representation:
+    representations: [scene_program, proxy_video]
+    dynamics: [script]
+  refinement_signals: [none]
+  interaction: [offline]
+  evaluation_targets: [visual]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/PROWBench
+    provenance: https://github.com/AlayaLab/PROWBench
+resources_checked: '2026-11-24'
+resources_note: >-
+  Evaluation/data utilities are released; world-generation pipeline is still pending.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.02205
+added: '2026-11-24'

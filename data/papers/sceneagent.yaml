@@ -11,44 +11,9 @@ publications:
 published: '2026-11-13'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Separates persistent scene context and reusable construction skills from engine adapters, enabling portable
   game-scene generation; GameSceneBench contains 69 indoor and outdoor prompts.
-
-scope: core
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [execution, visual]
-  interaction: [editable]
-  evaluation: [visual, execution]
-  domain: [games, general]
-
-benchmarks:
-  - id: benchmark-gamescenebench
-    name: GameSceneBench
-    input: 69 indoor and outdoor scene prompts
-    artifact: Engine-specific game scenes
-    checks: Scene generation quality and portability experiments
-    caveat: Portability depends on the implemented engine adapters.
-    source: https://arxiv.org/abs/2611.17821
-
-resources:
-  - id: project
-    kind: project
-    url: https://xingyi-li.github.io/sceneagent/
-    provenance: https://arxiv.org/abs/2611.17821
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.17821
-added: '2026-11-24'
 
 abstract: >-
   Moving a scene generator to a new game engine requires more than exporting its final output: planning,
@@ -65,3 +30,39 @@ abstract: >-
   construction protocol and skill library while replacing backend integration components. Together, these
   results support separating persistent scene state, task-local reasoning, and reusable experience for
   portable scene construction.
+
+domains: [games, general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-gamescenebench
+      name: GameSceneBench
+      input: 69 indoor and outdoor scene prompts
+      artifact: Engine-specific game scenes
+      checks: Scene generation quality and portability experiments
+      caveat: Portability depends on the implemented engine adapters.
+      source: https://arxiv.org/abs/2611.17821
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [execution, visual]
+  interaction: [editable]
+  evaluation_targets: [visual, execution]
+
+resources:
+  - id: project
+    kind: project
+    url: https://xingyi-li.github.io/sceneagent/
+    provenance: https://arxiv.org/abs/2611.17821
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.17821
+added: '2026-11-24'

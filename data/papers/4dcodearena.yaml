@@ -23,48 +23,10 @@ publications:
 published: '2026-12-14'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Coding agents reconstruct a scene from an image or video prefix and continue that same editable world
   toward a goal. Separate construction and transition checks expose errors in geometry, object identity,
   timing and contact that can survive a single-view replay.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene, hypothesis, verifier]
-  representation: [scene_program]
-  dynamics: [script, physics]
-  feedback: [execution, visual]
-  interaction: [editable, offline]
-  evaluation: [execution, visual, physical, functional]
-  domain: [video, physical]
-
-benchmarks:
-  - id: benchmark-4dcodearena
-    name: 4DCodeArena
-    input: 79 images and 79 video prefixes, each paired with a goal specification
-    artifact: An editable Blender scene and a rendered continuation
-    checks: >-
-      Combine deterministic program checks with a multi-view visual judge, scoring construction and transition
-      separately.
-    caveat: >-
-      Video inputs require reconstruction of the observed prefix. Goal-directed continuation does not
-      test arbitrary interventions.
-    source: https://arxiv.org/abs/2612.22564
-
-resources_checked: '2026-12-16'
-resources_note: >-
-  The paper links a dataset page, but public access could not be confirmed during review. The paper remains
-  the protocol source.
-
-verification:
-  basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.22564
-  reading_scope: >-
-    Abstract and selected passages in v1, the task specification and verification protocol on pp. 3–6.
-added: '2026-12-16'
 
 abstract: >-
   Coding agents can now write executable programs that synthesize three-dimensional scenes and animations.
@@ -85,3 +47,43 @@ abstract: >-
   animations that run but rest on collapsed 3D layouts, while contact-rich physical causality remains
   the hardest dimension for every system. Even the strongest agents rarely deliver fully defect-free worlds,
   leaving substantial headroom for future work.
+
+track:
+  primary: benchmark
+
+domains: [video, physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-4dcodearena
+      name: 4DCodeArena
+      input: 79 images and 79 video prefixes, each paired with a goal specification
+      artifact: An editable Blender scene and a rendered continuation
+      checks: >-
+        Combine deterministic program checks with a multi-view visual judge, scoring construction and
+        transition separately.
+      caveat: >-
+        Video inputs require reconstruction of the observed prefix. Goal-directed continuation does not
+        test arbitrary interventions.
+      source: https://arxiv.org/abs/2612.22564
+
+  code_roles: [scene, hypothesis, verifier]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script, physics]
+  refinement_signals: [execution, visual]
+  interaction: [editable, offline]
+  evaluation_targets: [execution, visual, physical, functional]
+
+resources_checked: '2026-12-16'
+resources_note: >-
+  The paper links a dataset page, but public access could not be confirmed during review. The paper remains
+  the protocol source.
+
+verification:
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.22564
+  reading_scope: >-
+    Abstract and selected passages in v1, the task specification and verification protocol on pp. 3–6.
+added: '2026-12-16'

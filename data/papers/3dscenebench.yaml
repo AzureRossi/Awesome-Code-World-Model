@@ -23,54 +23,88 @@ publications:
 published: '2026-12-16'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Tests whether coding agents can construct a single executable MuJoCo room world from multi-view observations
   that supports diverse physical activities without rebuilding. Hidden tests act on the submitted world
   across 49 rooms and 36,871 object checks, using MuJoCo for rigid behavior and Genesis for non-rigid
   behavior.
 
-scope: core
+abstract: >-
+  Can coding agents build one simulated world that supports a scene's many activities? Existing benchmarks
+  often assess appearance or how well a scene reproduces one event. We introduce 3DSceneBench, whose hidden
+  tests act on one submitted world, from single physical interactions to multistage tasks, and compare
+  each outcome with the one in a human-verified reference world. The benchmark covers 49 whole-room scenes
+  in seven categories, with 14219 objects, 471 public tasks, and 36871 object tests. Across ten models,
+  the top performers reach 79.3 on appearance and 62.1 on geometry, but only 42.1 on functionality, and
+  the leading agents complete about a quarter of their tasks in full. About half of what they lose comes
+  from tests that find no object to act on, mostly because the object was never built, and the objects
+  they do build often work in one way and fail in another. Progress should be measured by how reliably
+  one world supports its activities without rebuilding, a prerequisite for training and evaluating policies
+  in it.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene, solver, verifier]
-  representation: [physics_program, scene_program]
-  dynamics: [physics]
-  feedback: [execution, visual, physical]
+
+tasks: [scene_construction, executable_verification]
+domains: [physical, embodied]
+
+technical_details:
+  datasets:
+    - id: dataset-3dscenebench-full-benchmark
+      name: 3DSceneBench (full benchmark)
+      origin: new
+      coverage: partial
+      scale_note: 49 rooms; 7 released
+      resource: null
+      taxonomy:
+        - node: understanding-scene-observation-data
+          reason: >-
+            The complete benchmark documents multi-view room reconstruction and hidden object checks.
+          order: 1
+    - id: dataset-3dscenebench-mini
+      name: 3DSceneBench-mini
+      parent: dataset-3dscenebench-full-benchmark
+      origin: new
+      access: public
+      scale_note: 7 rooms
+      resource: data
+
+      taxonomy:
+        - node: understanding-scene-observation-data
+          reason: The documented seven-scene public subset retains its own identity.
+          order: 2
+
+  benchmarks:
+    - id: benchmark-3dscenebench
+      name: 3DSceneBench
+      input: >-
+        49 whole-room scenes in seven categories (14,219 objects, 471 public tasks) provided as 8 main
+        views plus up to 16 detail views with camera poses and intrinsics (L0), or with added specifications
+        (L1)
+      artifact: One submitted MuJoCo scene file with assets per room
+      checks: >-
+        One-to-one object matching against a human-verified reference world, held-out appearance and geometry
+        scoring, 36,871 hidden object tests and separate multistage task checks using MuJoCo (rigid) and
+        Genesis (non-rigid).
+      caveat: >-
+        The paper evaluates 49 rooms; the official repository documents the seven-scene 3DSceneBench-mini
+        release on Harbor Hub and marks the other 42 as coming soon.
+      source: https://arxiv.org/abs/2612.25847
+
+      taxonomy:
+        - node: benchmark-physical-identification
+          reason: >-
+            Multi-view observations are reconstructed into one room scene; hidden tests evaluate objects
+            and tasks.
+          order: 3
+
+  code_roles: [scene, solver, verifier]
+  world_representation:
+    representations: [physics_program, scene_program]
+    dynamics: [physics]
+  refinement_signals: [execution, visual, physical]
   interaction: [editable, action]
-  evaluation: [execution, visual, physical, functional]
-  domain: [physical, embodied]
-
-datasets:
-  - id: dataset-3dscenebench-full-benchmark
-    name: 3DSceneBench (full benchmark)
-    origin: new
-    coverage: partial
-    scale_note: 49 rooms; 7 released
-    resource: null
-  - id: dataset-3dscenebench-mini
-    name: 3DSceneBench-mini
-    parent: dataset-3dscenebench-full-benchmark
-    origin: new
-    access: public
-    scale_note: 7 rooms
-    resource: data
-
-benchmarks:
-  - id: benchmark-3dscenebench
-    name: 3DSceneBench
-    input: >-
-      49 whole-room scenes in seven categories (14,219 objects, 471 public tasks) provided as 8 main views
-      plus up to 16 detail views with camera poses and intrinsics (L0), or with added specifications (L1)
-    artifact: One submitted MuJoCo scene file with assets per room
-    checks: >-
-      One-to-one object matching against a human-verified reference world, held-out appearance and geometry
-      scoring, 36,871 hidden object tests and separate multistage task checks using MuJoCo (rigid) and
-      Genesis (non-rigid).
-    caveat: >-
-      The paper evaluates 49 rooms; the official repository documents the seven-scene 3DSceneBench-mini
-      release on Harbor Hub and marks the other 42 as coming soon.
-    source: https://arxiv.org/abs/2612.25847
+  evaluation_targets: [execution, visual, physical, functional]
 
 resources:
   - id: project
@@ -103,17 +137,12 @@ verification:
   reading_scope: >-
     Abstract and selected passages in v1, §§3.1–3.3 on reference worlds, L0/L1 settings and MuJoCo/Genesis
     grading.
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.25847
+      location: Original abstract
+      checked: '2026-12-18'
 added: '2026-12-18'
-
-abstract: >-
-  Can coding agents build one simulated world that supports a scene's many activities? Existing benchmarks
-  often assess appearance or how well a scene reproduces one event. We introduce 3DSceneBench, whose hidden
-  tests act on one submitted world, from single physical interactions to multistage tasks, and compare
-  each outcome with the one in a human-verified reference world. The benchmark covers 49 whole-room scenes
-  in seven categories, with 14219 objects, 471 public tasks, and 36871 object tests. Across ten models,
-  the top performers reach 79.3 on appearance and 62.1 on geometry, but only 42.1 on functionality, and
-  the leading agents complete about a quarter of their tasks in full. About half of what they lose comes
-  from tests that find no object to act on, mostly because the object was never built, and the objects
-  they do build often work in one way and fail in another. Progress should be measured by how reliably
-  one world supports its activities without rebuilding, a prerequisite for training and evaluating policies
-  in it.

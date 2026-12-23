@@ -25,20 +25,37 @@ publications:
 published: '2026-11-26'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Treats 4D world creation as a multi-role engineering loop: a manager keeps a testable specification,
   an engineer builds candidate executable worlds, and a researcher probes them with observations and interventions
   to expose hidden failures before delivery.
 
-scope: core
-dimensions:
-  code_role: [scene, verifier]
-  representation: [scene_program, physics_program]
-  dynamics: [unknown]
-  feedback: [execution, physical]
+abstract: >-
+  Interactive 4D worlds provide controllable environments for Physical AI, but visual realism and successful
+  demonstration replay do not ensure reliable behavior under sustained interaction or external intervention.
+  Creating executable worlds from heterogeneous inputs requires clarifying requirements, coordinating
+  geometry and dynamics, and obtaining diagnostic feedback. We introduce EnRealWorld, which formalizes
+  4D world creation as agentic engineering. It is a sequential decision process that couples specification
+  refinement, world construction, proactive investigation, and cross-task experience accumulation. The
+  Manager maintains a testable, implementation-independent specification, and the Engineer builds and
+  revises candidate worlds. The Researcher independently selects observations and interventions to uncover
+  hidden failures. Cross-verification and deliberation guide revision and delivery, while construction
+  tools, probe cases, and decision rules support subsequent tasks. We evaluate EnRealWorld on benchmark
+  and open-ended world creation tasks and examine how experience transfers across tasks. Across models
+  and tasks, EnRealWorld improves task completion, input fidelity, and physical responses to interventions,
+  while accumulated experience transfers across tasks and agents, indicating its potential for scalable
+  4D world creation. The project page is available at https://zihanguo1024.github.io/EnRealWorld/.
+
+domains: [physical, embodied]
+
+technical_details:
+  code_roles: [scene, verifier]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [unknown]
+  refinement_signals: [execution, physical]
   interaction: [action]
-  evaluation: [functional, physical, visual]
-  domain: [physical, embodied]
+  evaluation_targets: [functional, physical, visual]
 
 resources:
   - id: project
@@ -59,19 +76,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.36327
 added: '2026-12-08'
-
-abstract: >-
-  Interactive 4D worlds provide controllable environments for Physical AI, but visual realism and successful
-  demonstration replay do not ensure reliable behavior under sustained interaction or external intervention.
-  Creating executable worlds from heterogeneous inputs requires clarifying requirements, coordinating
-  geometry and dynamics, and obtaining diagnostic feedback. We introduce EnRealWorld, which formalizes
-  4D world creation as agentic engineering. It is a sequential decision process that couples specification
-  refinement, world construction, proactive investigation, and cross-task experience accumulation. The
-  Manager maintains a testable, implementation-independent specification, and the Engineer builds and
-  revises candidate worlds. The Researcher independently selects observations and interventions to uncover
-  hidden failures. Cross-verification and deliberation guide revision and delivery, while construction
-  tools, probe cases, and decision rules support subsequent tasks. We evaluate EnRealWorld on benchmark
-  and open-ended world creation tasks and examine how experience transfers across tasks. Across models
-  and tasks, EnRealWorld improves task completion, input fidelity, and physical responses to interventions,
-  while accumulated experience transfers across tasks and agents, indicating its potential for scalable
-  4D world creation. The project page is available at https://zihanguo1024.github.io/EnRealWorld/.

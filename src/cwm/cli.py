@@ -50,7 +50,7 @@ def maintain(
 Output = Literal["text", "json"]
 
 
-def report(operation, format, repository, *, allow_draft=False):
+def report(operation, format, repository=None, *, allow_draft=False):
     """Emit the diagnostic array once, after validation and all requested I/O."""
     from jinja2 import TemplateError
 
@@ -78,25 +78,13 @@ def report(operation, format, repository, *, allow_draft=False):
 
 
 @app.command
-def check(
-    *,
-    docs: bool = False,
-    allow_draft: bool = False,
-    format: Output = "text",
-    repository: str | None = None,
-    defer_data_only_from: str | None = None,
-):
-    """Validate data without writing. Add --docs to check generated documents."""
-    from cwm.build import check_documents
+def check(*, allow_draft: bool = False, format: Output = "text"):
+    """Validate records and the generated README. Draft checks skip the README."""
+    from cwm.build import sync_readme
 
-    if docs and allow_draft:
-        fail("--allow-draft cannot check documents")
-    if defer_data_only_from is not None and not docs:
-        fail("--defer-data-only-from requires --docs")
     return report(
-        lambda source: check_documents(source, defer_data_only_from) if docs else None,
+        lambda source: None if allow_draft else sync_readme(source, check=True),
         format,
-        repository,
         allow_draft=allow_draft,
     )
 
@@ -106,35 +94,34 @@ def build(
     *,
     out: Path | None = None,
     repository: str | None = None,
-    github_stars: bool = False,
-    community_signals: bool = False,
-    signal_cache: Path | None = None,
     format: Output = "text",
 ):
-    """Build the static site (default dist) without updating tracked documents."""
-    from functools import partial
-
+    """Build the static site offline using data/metrics.json."""
     from cwm.build import publish
 
-    return report(
-        partial(
-            publish,
-            out=out,
-            github_stars=github_stars,
-            community_signals=community_signals,
-            signal_cache=signal_cache,
-        ),
-        format,
-        repository,
-    )
+    return report(lambda source: publish(source, out), format, repository)
 
 
 @app.command
-def sync_docs(*, repository: str | None = None, format: Output = "text"):
-    """Synchronize the tracked README and benchmark atlas."""
-    from cwm.build import sync_documents
+def metrics():
+    """Refresh GitHub and Hugging Face observations in data/metrics.json."""
+    import os
 
-    return report(sync_documents, format, repository)
+    from cwm.build import load
+    from cwm.publishing.metrics import refresh
+
+    token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN")
+    if not token:
+        print("No GitHub token. Refreshing Hugging Face only.", file=sys.stderr)
+    refresh(load().public_catalog["papers"], token)
+
+
+@app.command
+def sync_readme(*, format: Output = "text"):
+    """Regenerate README.md from the validated catalog."""
+    from cwm.build import sync_readme
+
+    return report(sync_readme, format)
 
 
 @app.command
@@ -153,37 +140,65 @@ def query(
     ids: bool = False,
     node: str | None = None,
     direct: bool = False,
+    sort: Literal["newest", "oldest", "title", "stars", "upvotes", "curation"] | None = None,
     stdin: bool = False,
     catalog: Path | None = None,
     vocabularies: Path | None = None,
     curation: Path | None = None,
 ):
-    """Search validated sources by default, or use --stdin or a built --catalog."""
+    """Search validated records or use --stdin or --catalog.
+
+    Examples: cwm query 'code.released == True' --ids
+    and cwm query --entity benchmarks --format csv.
+    Use missing(path) for unrecorded facts. Bind conditions to one object with
+    any(e.role == "used" and e.suite == "SIMPLER" for e in technical_details.evaluations)."""
     if stdin and catalog:
         fail("Choose --stdin or --catalog")
     if (vocabularies or curation) and not catalog:
         fail("--vocabularies and --curation require --catalog")
     if direct and not node:
         fail("--direct requires --node")
+    from cwm.catalog.json_source import decode_json
+
     if stdin:
-        payload = json.load(sys.stdin)
+        payload = decode_json(sys.stdin.read())
         if not isinstance(payload, dict) or not {"catalog", "vocabularies"} <= payload.keys():
             fail("Expected a catalog and vocabularies on stdin")
     elif catalog:
         payload = {
-            "catalog": json.loads(catalog.read_bytes()),
-            "vocabularies": json.loads((vocabularies or catalog.with_name("vocabularies.json")).read_bytes()),
+            "catalog": decode_json(catalog.read_bytes()),
+            "vocabularies": decode_json(
+                (vocabularies or catalog.with_name("vocabularies.json")).read_bytes()
+            ),
         }
         if curation:
-            payload["curation"] = json.loads(curation.read_bytes())
+            payload["curation"] = decode_json(curation.read_bytes())
     else:
         from cwm.build import query_data
 
         payload = query_data()
+    if "fields" in payload["catalog"] and "schema" in payload["catalog"]:
+        fail("Use the full papers.json records, or a full-record export, for queries.")
+    if "fields" not in payload["vocabularies"]:
+        if catalog:
+            directory = (vocabularies or catalog).parent
+            fields = directory / "fields.json"
+            if not fields.is_file():
+                fail("Use fields.json from the same build as the selected catalog and vocabularies.")
+            payload["vocabularies"]["fields"] = decode_json(fields.read_bytes())
+        else:
+            fail("Query input must include the field catalog produced by cwm query-input.")
     text = " ".join(terms)
-    if node:
-        text += (" node_direct:" if direct else " node:") + node
-    request = {"data": payload, "text": text.strip(), "entity": entity, "format": format, "ids": ids}
+    request = {
+        "data": payload,
+        "text": text.strip(),
+        "entity": entity,
+        "format": format,
+        "ids": ids,
+        "node": node,
+        "direct": direct,
+        "sort": sort,
+    }
     return subprocess.run(
         ["node", str(ROOT / "site/query.cjs")],
         input=json.dumps(request, ensure_ascii=False, allow_nan=False).encode(),
@@ -211,12 +226,28 @@ def identify(source: str, /, *, title: str | None = None, short_title: str | Non
 
 
 @app.command
+def preview(*, mock: bool = False, port: int = 8000):
+    """Build and serve a temporary local site. --mock uses sample metrics only."""
+    from tempfile import TemporaryDirectory
+
+    from cwm.build import load, publish
+
+    with TemporaryDirectory() as tmp:
+        directory = Path(tmp) / "site"
+        publish(load(), directory, mock=mock)
+        _serve(directory, port)
+
+
+@app.command
 def serve(*, port: int = 8000):
-    """Preview the existing dist directory on localhost."""
+    """Serve an existing dist directory on localhost."""
+    _serve(ROOT / "dist", port)
+
+
+def _serve(directory, port):
     from functools import partial
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-    directory = ROOT / "dist"
     if not (directory / "index.html").is_file():
         fail("Run cwm build first")
     with ThreadingHTTPServer(

@@ -68,19 +68,36 @@ publications:
 published: '2026-11-02'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Reconstructs real website interfaces and workflows into 153 deterministic, executable environments with
   human audits, supporting GUI-agent training and evaluation.
 
-scope: adjacent
-dimensions:
-  code_role: [environment]
-  representation: [state_program]
-  dynamics: [script]
-  feedback: [execution, task]
+abstract: >-
+  GUI web agents require realistic and interactive environments that remain stable during both evaluation
+  and training. Live website evaluation suffers from changing content, access restrictions, and limited
+  coverage of authenticated workflows, while existing synthetic environments for training often lack functional
+  depth and visual fidelity. We propose WebHarbor, a suite of 153 executable and dockerized website environments
+  that faithfully reconstruct the visual interfaces, content, and functional workflows of real-world web
+  services under deterministic control. We build WebHarbor through task-driven human-agent collaboration,
+  where environments evolve as new tasks expand their functional scope, coding agents implement the required
+  changes, and human contributors audit visual fidelity, functional correctness, and task validity. The
+  resulting suite comprises 3,518 tasks spanning multi-step and post-authentication workflows, where existing
+  works often fail to cover. Beyond reliable evaluation, WebHarbor provides high-fidelity synthetic web
+  environments for cost-efficient reinforcement learning (RL). We demonstrate that a Qwen 4B-level GUI
+  agent trained with RL in WebHarbor generalizes to unseen tasks and performs competitively with leading
+  open-source GUI web agents across four benchmarks. The code and data are publicly available at https://github.com/aiming-lab/WebHarbor.
+
+domains: [software]
+taxonomy: [computational-environment-recovery]
+
+technical_details:
+  code_roles: [environment]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [execution, task]
   interaction: [closed_loop]
-  evaluation: [functional, execution]
-  domain: [software]
+  evaluation_targets: [functional, execution]
 
 resources:
   - id: code
@@ -101,18 +118,3 @@ verification:
   checked: '2026-11-24'
   source: https://arxiv.org/abs/2611.03634
 added: '2026-11-24'
-
-abstract: >-
-  GUI web agents require realistic and interactive environments that remain stable during both evaluation
-  and training. Live website evaluation suffers from changing content, access restrictions, and limited
-  coverage of authenticated workflows, while existing synthetic environments for training often lack functional
-  depth and visual fidelity. We propose WebHarbor, a suite of 153 executable and dockerized website environments
-  that faithfully reconstruct the visual interfaces, content, and functional workflows of real-world web
-  services under deterministic control. We build WebHarbor through task-driven human-agent collaboration,
-  where environments evolve as new tasks expand their functional scope, coding agents implement the required
-  changes, and human contributors audit visual fidelity, functional correctness, and task validity. The
-  resulting suite comprises 3,518 tasks spanning multi-step and post-authentication workflows, where existing
-  works often fail to cover. Beyond reliable evaluation, WebHarbor provides high-fidelity synthetic web
-  environments for cost-efficient reinforcement learning (RL). We demonstrate that a Qwen 4B-level GUI
-  agent trained with RL in WebHarbor generalizes to unseen tasks and performs competitively with leading
-  open-source GUI web agents across four benchmarks. The code and data are publicly available at https://github.com/aiming-lab/WebHarbor.

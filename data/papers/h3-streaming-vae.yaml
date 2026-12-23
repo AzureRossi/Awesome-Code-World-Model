@@ -17,28 +17,37 @@ publications:
 published: null
 date_basis: unknown
 
-summary: >-
+tldr: >-
   A training-free causal decoding adaptation emits frames without future latents, using cache reuse and
   brightness correction. The repository also supports NVIDIA’s distilled StreamRender-H3 decoder. This
   is a decoder component, with no world state or action dynamics of its own.
 
-scope: adjacent
-dimensions:
-  code_role: [none]
-  representation: [video_latents]
-  dynamics: [none]
-  feedback: [none]
+abstract: ''
+
+domains: [video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    The blog reports decoder quality and latency after latent arrival, not action-to-display latency.
+    It identifies October 2026 but no first-release day; the date remains unconfirmed at day precision.
+    Original H3 weights and NVIDIA’s student checkpoint remain separate resources.
+
+  code_roles: [none]
+  world_representation:
+    representations: [video_latents]
+    dynamics: [none]
+  refinement_signals: [none]
   interaction: [none]
-  evaluation: [visual, latency]
-  domain: [video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
+  evaluation_targets: [visual, latency]
 
 resources:
   - id: code
@@ -51,15 +60,8 @@ resources:
     provenance: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
 resources_checked: '2026-10-21'
 
-performance_note: >-
-  The blog reports decoder quality and latency after latent arrival, not action-to-display latency. It
-  identifies October 2026 but no first-release day; the date remains unconfirmed at day precision. Original
-  H3 weights and NVIDIA’s student checkpoint remain separate resources.
-
 verification:
   basis: official_project
   checked: '2026-10-21'
   source: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
 added: '2026-10-21'
-
-abstract: ''

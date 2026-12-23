@@ -24,45 +24,10 @@ publications:
 published: '2026-11-26'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Generates low-polygon meshes at a requested face count from a single image and wraps them in an agent
   stack that inspects, repairs and assembles assets through code into reusable scene programs; evaluated
   on geometry fidelity and agent token and time cost.
-
-scope: core
-dimensions:
-  code_role: [scene]
-  representation: [scene_program]
-  dynamics: [unknown]
-  feedback: [training, task]
-  interaction: [editable]
-  evaluation: [visual, latency]
-  domain: [general]
-
-resources:
-  - id: project
-    kind: project
-    url: https://alaya-lab.github.io/MeshAxiom/
-    provenance: https://arxiv.org/html/2611.36484v1
-  - id: code
-    kind: code
-    url: https://github.com/AlayaLab/MeshAxiom
-    provenance: https://arxiv.org/html/2611.36484v1
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page and repository linked from the arXiv HTML; repository README lists inference code
-  and model weights as released. No code execution or independent reproduction.
-
-performance_note: >-
-  Abstract: "At a budget of 4K faces, generation takes a median of 6.7 s on one NVIDIA H200 GPU"; in export,
-  rigging and assembly tests the agent took 7% to 76% less time with low-polygon inputs than with dense
-  inputs.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.36484
-added: '2026-12-08'
 
 abstract: >-
   Agents that build 3D worlds need assets they can inspect, edit and reuse through code, yet dense generators
@@ -82,3 +47,39 @@ abstract: >-
   and took less time per successful asset than the original workflow under the same quality checks. We
   use the stack to build 123 assets, 19 assemblies and 12 animated scenes. The asset library, inference
   code and model weights are publicly available.
+
+domains: [general]
+
+technical_details:
+  performance_note: >-
+    Abstract: "At a budget of 4K faces, generation takes a median of 6.7 s on one NVIDIA H200 GPU"; in
+    export, rigging and assembly tests the agent took 7% to 76% less time with low-polygon inputs than
+    with dense inputs.
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [unknown]
+  refinement_signals: [training, task]
+  interaction: [editable]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/MeshAxiom/
+    provenance: https://arxiv.org/html/2611.36484v1
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/MeshAxiom
+    provenance: https://arxiv.org/html/2611.36484v1
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page and repository linked from the arXiv HTML; repository README lists inference code
+  and model weights as released. No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.36484
+added: '2026-12-08'

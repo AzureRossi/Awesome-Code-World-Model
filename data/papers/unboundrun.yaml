@@ -12,62 +12,10 @@ publications:
 published: '2026-12-02'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A procedural parkour engine extends courses on demand and supplies whitebox observations to a causal
   renderer whose visibility-guided memory retrieves cached tokens by exact engine geometry, targeting
   appearance persistence on revisits.
-
-scope: core
-dimensions:
-  code_role: [scene, proxy]
-  representation: [scene_program, proxy_video, video_latents]
-  dynamics: [hybrid]
-  feedback: [training]
-  interaction: [action]
-  evaluation: [visual, latency]
-  domain: [games, video]
-
-model_overview:
-  delivery: [streaming, world_expansion]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-benchmarks:
-  - id: benchmark-parkour-revisit
-    name: Parkour-Revisit
-    input: >-
-      Replayable procedural parkour routes with exact geometry and long-interval revisits
-    artifact: Real-time rendered RGB video conditioned on whitebox observations
-    checks: >-
-      Geometry-aligned appearance persistence on revisits (e.g., revisit LPIPS)
-    caveat: >-
-      Single procedural parkour domain; measures appearance persistence, not game-rule correctness.
-    source: https://arxiv.org/abs/2612.02942
-
-resources:
-  - id: project
-    kind: project
-    url: https://yeyinglab.github.io/UnboundRun/
-    provenance: https://arxiv.org/abs/2612.02942
-  - id: code
-    kind: code
-    url: https://github.com/YeyingLab/UnboundRun
-    provenance: https://arxiv.org/abs/2612.02942
-resources_checked: '2026-12-08'
-resources_note: >-
-  Project page and code repository linked from the arXiv comments; README states inference, training and
-  data-preparation code are released and links Hugging Face weights and data, which could not be reached
-  from this environment. No code execution or independent reproduction.
-
-performance_note: Abstract reports the full pipeline at 40 FPS at 832x480 on three GPUs.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.02942
-added: '2026-12-08'
 
 abstract: >-
   Playable generative worlds must preserve the appearance of previously rendered surfaces across long-horizon
@@ -84,3 +32,57 @@ abstract: >-
   attention within those entries to tokens corresponding to currently visible surfaces. On Parkour-Revisit,
   UnboundRun reduces revisit LPIPS from 0.380 with FIFO-19 to 0.314 with the renderer and active-history
   budget held fixed. The full pipeline achieves 40 FPS at 832x480 on three GPUs.
+
+domains: [games, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+  video_generation:
+    configurations:
+      - delivery: [streaming, world_expansion]
+  benchmarks:
+    - id: benchmark-parkour-revisit
+      name: Parkour-Revisit
+      input: >-
+        Replayable procedural parkour routes with exact geometry and long-interval revisits
+      artifact: Real-time rendered RGB video conditioned on whitebox observations
+      checks: >-
+        Geometry-aligned appearance persistence on revisits (e.g., revisit LPIPS)
+      caveat: >-
+        Single procedural parkour domain; measures appearance persistence, not game-rule correctness.
+      source: https://arxiv.org/abs/2612.02942
+
+  performance_note: Abstract reports the full pipeline at 40 FPS at 832x480 on three GPUs.
+
+  code_roles: [scene, proxy]
+  world_representation:
+    representations: [scene_program, proxy_video, video_latents]
+    dynamics: [hybrid]
+  refinement_signals: [training]
+  interaction: [action]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://yeyinglab.github.io/UnboundRun/
+    provenance: https://arxiv.org/abs/2612.02942
+  - id: code
+    kind: code
+    url: https://github.com/YeyingLab/UnboundRun
+    provenance: https://arxiv.org/abs/2612.02942
+resources_checked: '2026-12-08'
+resources_note: >-
+  Project page and code repository linked from the arXiv comments; README states inference, training and
+  data-preparation code are released and links Hugging Face weights and data, which could not be reached
+  from this environment. No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.02942
+added: '2026-12-08'

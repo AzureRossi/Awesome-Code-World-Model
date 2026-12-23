@@ -6,9 +6,28 @@ from datetime import UTC, datetime, timedelta
 from itertools import batched
 from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from cwm import automation
 from cwm.agents.llm import api_key, collection_scope, endpoint
 from cwm.maintenance.queue import move
+from cwm.schema.common import SourceModel
+
+
+class Decision(SourceModel):
+    id: str
+    decision: Literal["relevant", "uncertain", "unrelated"]
+
+
+class ScreeningResult(SourceModel):
+    items: list[Decision]
+
+
+# The Responses API includes additional token breakdowns; the ledger needs these two totals.
+class TokenUsage(BaseModel):
+    model_config = ConfigDict(strict=True)
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
 
 
 def cycle(today=None):
@@ -87,10 +106,8 @@ def reserve(db, config, stage, body, rows):
 
 
 def settle(db, call, response):
-    u = response["usage"]
-    tokens = [u["input_tokens"], u["output_tokens"]]
-    if not all(type(v) is int and v >= 0 for v in tokens):
-        raise ValueError("Missing token accounting")
+    usage = TokenUsage.model_validate(response["usage"])
+    tokens = [usage.input_tokens, usage.output_tokens]
     cost = price(json.loads(call["prices"]), *tokens)
     db.execute(
         "UPDATE calls SET cost=?,tokens=?,cycle=? WHERE id=?", (cost, json.dumps(tokens), cycle(), call["id"])
@@ -143,15 +160,6 @@ def finish(db, call, response):
 
 
 def screen(db, api, config, limit):
-    from pydantic import BaseModel
-
-    class Decision(BaseModel):
-        id: str
-        decision: Literal["relevant", "uncertain", "unrelated"]
-
-    class Screening(BaseModel):
-        items: list[Decision]
-
     rows = list(db.execute("SELECT * FROM work WHERE stage='initial' ORDER BY received,id LIMIT ?", (limit,)))
     for group in batched(rows, config["batch_size"]):
         body = request(config, "initial", group)
@@ -159,4 +167,4 @@ def screen(db, api, config, limit):
         if cid is None:
             break
         call = db.execute("SELECT * FROM calls WHERE id=?", (cid,)).fetchone()
-        finish(db, call, api.responses.parse(**body, text_format=Screening))
+        finish(db, call, api.responses.parse(**body, text_format=ScreeningResult))

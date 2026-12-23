@@ -21,47 +21,10 @@ publications:
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A causal video renderer for code- or scan-built 3D worlds stores generated features on mesh surfaces
   and retrieves them by rasterization, so appearance persists across revisits and agents; it renders proxies,
   not world dynamics.
-
-scope: core
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video, video_latents]
-  dynamics: [unknown]
-  feedback: [training]
-  interaction: [unknown]
-  evaluation: [visual, latency]
-  domain: [video, general]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://research.nvidia.com/labs/sil/projects/m2r/
-    provenance: https://arxiv.org/abs/2611.32445
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page linked from the arXiv page; no code, weights or data link found on it. No code
-  execution or independent reproduction.
-
-performance_note: >-
-  Abstract reports real-time rendering of 720p video at 40 FPS (hardware not stated in the abstract).
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.32445
-added: '2026-12-08'
 
 abstract: >-
   Video world models synthesize photorealistic observations in response to user actions but struggle to
@@ -80,3 +43,42 @@ abstract: >-
   and to worlds authored by coding agents. It outperforms state-of-the-art methods in consistency across
   static, dynamic, and multi-agent benchmarks, more than doubling object permanence and nearly doubling
   cross-agent consistency, while rendering 720p video in real time (40 FPS).
+
+domains: [video, general]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    Abstract reports real-time rendering of 720p video at 40 FPS (hardware not stated in the abstract).
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video, video_latents]
+    dynamics: [unknown]
+  refinement_signals: [training]
+  interaction: [unknown]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://research.nvidia.com/labs/sil/projects/m2r/
+    provenance: https://arxiv.org/abs/2611.32445
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; no code, weights or data link found on it. No code
+  execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.32445
+added: '2026-12-08'

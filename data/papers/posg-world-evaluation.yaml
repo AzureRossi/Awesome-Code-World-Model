@@ -16,47 +16,9 @@ publications:
 published: '2026-11-10'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Evaluates generated partially observable stochastic-game models on mechanical validity, agreement with
   authored structure and semantic criteria across 44 scenarios.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [transition, hypothesis, verifier]
-  representation: [program_model]
-  dynamics: [script]
-  feedback: [execution]
-  interaction: [offline]
-  evaluation: [execution, reasoning]
-  domain: [games, general]
-
-benchmarks:
-  - id: benchmark-posg-world-model-evaluation
-    name: POSG world-model evaluation
-    input: 44 game, situational and cultural scenarios
-    artifact: Generated partially observable stochastic-game models
-    checks: >-
-      Mechanical validity, authored-reference structural agreement and semantic criteria
-    caveat: Reference agreement is not proof of a unique or complete model.
-    source: https://arxiv.org/abs/2611.14419
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/GaganaMD/world-model-suite/
-    provenance: https://github.com/GaganaMD/world-model-suite/
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.14419
-added: '2026-11-24'
 
 abstract: >-
   Formal world models can support planning, verification, and safety reasoning, but constructing them
@@ -74,3 +36,43 @@ abstract: >-
   executability is a necessary but insufficient criterion for LLM-generated world models: models that
   are mechanically valid can still differ substantially in the structure used by downstream neuro-symbolic
   reasoning and planning.
+
+track:
+  primary: benchmark
+
+domains: [games, general]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-posg-world-model-evaluation
+      name: POSG world-model evaluation
+      input: 44 game, situational and cultural scenarios
+      artifact: Generated partially observable stochastic-game models
+      checks: >-
+        Mechanical validity, authored-reference structural agreement and semantic criteria
+      caveat: Reference agreement is not proof of a unique or complete model.
+      source: https://arxiv.org/abs/2611.14419
+
+  code_roles: [transition, hypothesis, verifier]
+  world_representation:
+    representations: [program_model]
+    dynamics: [script]
+  refinement_signals: [execution]
+  interaction: [offline]
+  evaluation_targets: [execution, reasoning]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/GaganaMD/world-model-suite/
+    provenance: https://github.com/GaganaMD/world-model-suite/
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.14419
+added: '2026-11-24'

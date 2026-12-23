@@ -12,32 +12,47 @@ publications:
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Agents write 4D hand-object interactions as programs: objects are built with matter-specific physics,
   hands are specified by contacts and simulated with established solvers, and an evaluator agent checks
   results against physical laws across four kinds of matter.
 
-scope: core
-dimensions:
-  code_role: [solver, scene, verifier]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [physical]
-  interaction: [offline]
-  evaluation: [physical]
-  domain: [physical, embodied]
+abstract: >-
+  Modeling 4D hand-object interaction (HOI) is fundamental to understanding manipulation. This requires
+  physics, since hands move objects only by touch and each material responds differently. Yet existing
+  methods ignore this physics or simulate only a narrow range of matter. Programs can instead describe
+  any matter with its physics, but coding agents omit the hand that drives the interaction. We close this
+  gap with CodeHOI, to our knowledge the first agentic framework that writes physically plausible 4D HOI
+  as programs. To write one, an Object Agent first builds each object with the physics of its matter.
+  An HOI Agent then specifies the hands by their contacts and simulates each kind of matter with an established
+  physics solver. Finally, an Evaluator Agent checks each result against physical laws. We also introduce
+  CodeHOI-Bench with 100 reconstruction and generation tasks across four kinds of matter. With off-the-shelf
+  frontier models, CodeHOI writes interactions that are plausible for every kind of matter and remain
+  so when transferred to an independent physics engine. It thereby enables coding agents to write physically
+  plausible HOI across diverse matter.
 
-benchmarks:
-  - id: benchmark-codehoi-bench
-    name: CodeHOI-Bench
-    input: 100 reconstruction and generation tasks across four kinds of matter
-    artifact: >-
-      Program that simulates hand-driven 4D object interaction with an established physics solver
-    checks: >-
-      Physical plausibility per matter type, including transfer to an independent physics engine
-    caveat: >-
-      Physical plausibility does not establish fidelity to a specific observed hand motion.
-    source: https://arxiv.org/abs/2611.31976
+domains: [physical, embodied]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-codehoi-bench
+      name: CodeHOI-Bench
+      input: 100 reconstruction and generation tasks across four kinds of matter
+      artifact: >-
+        Program that simulates hand-driven 4D object interaction with an established physics solver
+      checks: >-
+        Physical plausibility per matter type, including transfer to an independent physics engine
+      caveat: >-
+        Physical plausibility does not establish fidelity to a specific observed hand motion.
+      source: https://arxiv.org/abs/2611.31976
+
+  code_roles: [solver, scene, verifier]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [physical]
+  interaction: [offline]
+  evaluation_targets: [physical]
 
 resources:
   - id: project
@@ -54,17 +69,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2611.31976
 added: '2026-12-08'
-
-abstract: >-
-  Modeling 4D hand-object interaction (HOI) is fundamental to understanding manipulation. This requires
-  physics, since hands move objects only by touch and each material responds differently. Yet existing
-  methods ignore this physics or simulate only a narrow range of matter. Programs can instead describe
-  any matter with its physics, but coding agents omit the hand that drives the interaction. We close this
-  gap with CodeHOI, to our knowledge the first agentic framework that writes physically plausible 4D HOI
-  as programs. To write one, an Object Agent first builds each object with the physics of its matter.
-  An HOI Agent then specifies the hands by their contacts and simulates each kind of matter with an established
-  physics solver. Finally, an Evaluator Agent checks each result against physical laws. We also introduce
-  CodeHOI-Bench with 100 reconstruction and generation tasks across four kinds of matter. With off-the-shelf
-  frontier models, CodeHOI writes interactions that are plausible for every kind of matter and remain
-  so when transferred to an independent physics engine. It thereby enables coding agents to write physically
-  plausible HOI across diverse matter.

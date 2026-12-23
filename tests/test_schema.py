@@ -1,92 +1,391 @@
-"""Source modules must assemble a deterministic, self-contained JSON Schema."""
+"""The generated JSON Schema and runtime models share the source contract."""
 
 import json
-import shutil
 
 import pytest
+from jsonschema import Draft202012Validator, FormatChecker
+from pydantic import ValidationError
 from ruamel.yaml import YAML
 
-from cwm.catalog.schema import SCHEMA_DIR, load_schema, read_yaml, schema_json
+from cwm.catalog.core import decode_paper_yaml
+from cwm.catalog.format_papers import format_paper, same_values
+from cwm.catalog.schema import load_schema, schema_json, taxonomy_schema
+from cwm.schema import DraftPaper, Paper, PaperFacts, PaperPatch
+from cwm.schema.taxonomy import TaxonomyTab, TaxonomyTopic
+
+
+def test_schema_export_is_self_contained_and_deterministic():
+    schema = load_schema()
+    Draft202012Validator.check_schema(schema)
+    assert schema_json(schema) == schema_json(load_schema())
+    assert schema == json.loads(schema_json(schema))
+    schema["properties"]["title"].clear()
+    assert load_schema()["properties"]["title"]
+
+
+def test_all_source_records_match_runtime_and_external_schema():
+    from cwm.catalog.core import load_catalog
+
+    catalog, _ = load_catalog()
+    validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
+    for paper in catalog["papers"]:
+        validator.validate(paper)
+        assert same_values(Paper.model_validate(paper).model_dump(), paper)
+
+
+def test_recursive_taxonomy_source_contract():
+    from cwm import ROOT
+    from cwm.catalog.yaml_source import decode_yaml, read_bytes
+
+    schema = taxonomy_schema()
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    for path in sorted((ROOT / "data/taxonomy").rglob("*.yaml")):
+        _, tab = decode_yaml(read_bytes(path))
+        validator.validate(tab)
+        assert same_values(
+            (TaxonomyTab if path.name == "index.yaml" else TaxonomyTopic).model_validate(tab).model_dump(),
+            tab,
+        )
 
 
 @pytest.fixture
-def schema_files(tmp_path):
-    directory = tmp_path / "schema"
-    shutil.copytree(SCHEMA_DIR, directory)
-    return directory
-
-
-def test_schema_export_is_self_contained_and_deterministic(schema_files):
-    schema = load_schema(schema_files)
-    assert not (schema_files / "paper.schema.json").exists()
-    assert schema_json(schema) == schema_json(load_schema(schema_files))
-    assert schema == json.loads(schema_json(schema))
-    schema["properties"]["title"].clear()
-    assert load_schema(schema_files)["properties"]["title"]
-
-
-@pytest.mark.parametrize(
-    "source, diagnostic",
-    [
-        ("properties:\n  title: {}\n  title: {}\n", r'(?s)duplicate key "title".*line 3'),
-        ("properties:\n  true: {}\n", "mapping keys must be strings"),
-        ("description: 2026-12-19\n", "quote date-like strings"),
-        ("description: yes\n", "Use true/false"),
-        ("minimum: .inf\n", "finite JSON value"),
-        ("minimum: 012\n", "JSON numeric syntax"),
-        ("value: &cycle [*cycle]\n", "anchors or aliases"),
-        ("value: !!set {apple: null}\n", "Explicit YAML tags"),
-    ],
-)
-def test_invalid_yaml_has_file_and_key_diagnostics(tmp_path, source, diagnostic):
-    path = tmp_path / "broken.yaml"
-    path.write_text(source)
-    with pytest.raises(ValueError, match=diagnostic) as exc:
-        read_yaml(path)
-    assert "broken.yaml:" in str(exc.value)
-
-
-def test_quoted_strings_and_special_characters_are_preserved(tmp_path):
-    path = tmp_path / "strings.yaml"
-    path.write_text("""pattern: '^\\d+[.#]$'
-ref: '#/$defs/text'
-values: ['yes', 'null', '2026-12-19', '001', true, 1, null]
-""")
-    result = read_yaml(path)
-    assert result["pattern"] == r"^\d+[.#]$"
-    assert result["ref"] == "#/$defs/text"
-    assert [type(value) for value in result["values"]] == [str, str, str, str, bool, int, type(None)]
+def sparse_paper():
+    return {
+        "id": "draft",
+        "title": "Example",
+        "short_title": "Example",
+        "authors": [],
+        "published": None,
+        "date_basis": "unknown",
+        "tldr": "A summary",
+        "verification": {
+            "basis": "primary_metadata",
+            "checked": "2026-12-20",
+            "source": "https://example.org",
+        },
+        "added": "2026-12-20",
+    }
 
 
 @pytest.mark.parametrize(
-    "fragment, diagnostic",
+    "patch, valid",
     [
-        ("properties:\n  title: {}\n", r"properties.title: duplicate"),
-        ("required: []\n", r"required: expected properties or \$defs mapping"),
-        ("{}\n", "nonempty schema fragment"),
-        ("properties:\n  extension: {$ref: '#/$defs/absent'}\n", "invalid reference"),
-        ("properties:\n  extension: {$ref: 'https://example.com/remote'}\n", "invalid reference"),
-        ("properties:\n  extension: {type: typo}\n", "properties.extension.type"),
-        ("properties:\n  extension: {$dynamicRef: https://example.com/remote}\n", r"use a local \$ref"),
-        ("properties:\n  extension: {$id: https://example.com/nested}\n", "nested schema IDs"),
+        ({"authors": []}, True),
+        ({"authors": [1]}, False),
+        ({"tldr": None}, False),
+        ({"tldr": " "}, False),
+        ({"published": "2026-02-30"}, False),
+        ({"technical_details": {}}, True),
+        ({"domains": ["video", "video"]}, False),
+        ({"domains": ["video", "games"]}, True),
+        ({"domains": ["other"]}, False),
+        (
+            {
+                "technical_details": {
+                    "base_model_names": ["Example model"],
+                    "acceleration": [{"supported": None, "note": "Not reported."}],
+                }
+            },
+            True,
+        ),
+        ({"module_coverage": {}}, False),
+        ({"module_coverage": {"models": {"status": "partial"}}}, False),
+        ({"module_coverage": {"models": {"status": "not_checked"}}}, True),
+        ({"publications": [{"type": "report", "year": 2026.0, "updated": None}]}, True),
+        ({"publications": [{"type": "report", "year": "2026"}]}, False),
+        ({"publications": [{"type": "report", "source": "https://example.org", "resource": "code"}]}, False),
+        ({"publications": [{"type": "report", "provenance": "https://example.org"}]}, False),
+        ({"components": [{"id": "code", "kind": "inference", "release": {"released": None}}]}, True),
+        ({"components": [{"id": "code", "kind": "code", "release": {"released": None}}]}, False),
+        ({"components": [{"id": "code", "kind": "inference", "release": {"released": True}}]}, False),
+        (
+            {
+                "components": [
+                    {"id": "code", "kind": "inference", "release": {"applicable": False, "released": None}}
+                ]
+            },
+            False,
+        ),
+        (
+            {
+                "components": [
+                    {"id": "code", "kind": "inference", "release": {"released": False, "plan": "announced"}}
+                ]
+            },
+            False,
+        ),
+        (
+            {
+                "components": [
+                    {
+                        "id": "code",
+                        "kind": "inference",
+                        "release": {
+                            "released": True,
+                            "coverage": "full",
+                            "access": "public",
+                            "plan": "undisclosed",
+                        },
+                    }
+                ]
+            },
+            False,
+        ),
+        (
+            {
+                "technical_details": {
+                    "datasets": [{"id": "data", "name": "Data", "resource": None, "scale_note": None}]
+                }
+            },
+            True,
+        ),
+        (
+            {
+                "technical_details": {
+                    "datasets": [{"id": "data", "name": "Data", "releases": [{"subset": "Test"}]}]
+                }
+            },
+            True,
+        ),
+        (
+            {
+                "technical_details": {
+                    "datasets": [
+                        {
+                            "id": "data",
+                            "name": "Data",
+                            "scale": [{"unit": "hours", "qualifier": "exact", "value": -1}],
+                        }
+                    ]
+                }
+            },
+            False,
+        ),
+        (
+            {
+                "technical_details": {
+                    "datasets": [
+                        {
+                            "id": "data",
+                            "name": "Data",
+                            "scale": [{"unit": "hours", "qualifier": "range", "minimum": 1}],
+                        }
+                    ]
+                }
+            },
+            False,
+        ),
+        (
+            {
+                "technical_details": {
+                    "datasets": [
+                        {
+                            "id": "data",
+                            "name": "Data",
+                            "scale": [{"unit": "hours", "qualifier": "range", "minimum": 1, "maximum": 2.5}],
+                        }
+                    ]
+                }
+            },
+            True,
+        ),
+        (
+            {
+                "technical_details": {
+                    "training": {"stages": [{"id": "stage", "models": ["model"], "sampling_complete": True}]}
+                }
+            },
+            False,
+        ),
+        (
+            {
+                "technical_details": {
+                    "training": {
+                        "stages": [
+                            {
+                                "id": "stage",
+                                "models": ["model"],
+                                "data": [
+                                    {"dataset": "data", "ratio_basis": "samples", "sampling_ratio": 1.1}
+                                ],
+                            }
+                        ]
+                    }
+                }
+            },
+            False,
+        ),
+        (
+            {
+                "technical_details": {
+                    "training": {
+                        "stages": [
+                            {
+                                "id": "stage",
+                                "models": ["model"],
+                                "data": [{"dataset": "data", "sampling_ratio": 0.3}],
+                            }
+                        ]
+                    }
+                }
+            },
+            False,
+        ),
+        (
+            {
+                "technical_details": {
+                    "training": {
+                        "stages": [{"id": "stage", "models": ["model"], "data_disclosure": "complete"}]
+                    }
+                }
+            },
+            False,
+        ),
+        ({"unknown_field": True}, False),
     ],
 )
-def test_module_errors_are_rejected(schema_files, fragment, diagnostic):
-    (schema_files / "technical.yaml").write_text(fragment)
-    with pytest.raises(ValueError, match=diagnostic) as exc:
-        load_schema(schema_files)
-    assert "technical.yaml" in str(exc.value)
+def test_structural_contract_parity(sparse_paper, patch, valid):
+    record = {**sparse_paper, **patch}
+    validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
+    assert validator.is_valid(record) is valid
+    if valid:
+        assert same_values(Paper.model_validate(record).model_dump(), record)
+        assert same_values(decode_paper_yaml(format_paper(record).encode()), record)
+    else:
+        with pytest.raises(ValidationError):
+            Paper.model_validate(record)
 
 
-def test_missing_module_and_fresh_schema(schema_files):
-    module = schema_files / "technical.yaml"
-    module.unlink()
-    with pytest.raises(ValueError, match="technical.yaml: cannot read schema file"):
-        load_schema(schema_files)
-    shutil.copy2(SCHEMA_DIR / module.name, module)
-    root = schema_files / "paper.schema.yaml"
-    root.write_text(root.read_text().replace("title: Paper record", "title: Updated paper record"))
-    assert load_schema(schema_files)["title"] == "Updated paper record"
+def test_local_resource_and_interoperable_scale_constraints(sparse_paper):
+    from cwm.schema.datasets import MAX_QUANTITY
+
+    resource = {
+        "id": "code",
+        "kind": "code",
+        "url": "https://example.org/code",
+        "provenance": "https://example.org",
+        "reachability": "reachable",
+    }
+    valid = {
+        **sparse_paper,
+        "resources": [{**resource, "checked": "2026-12-20"}],
+        "technical_details": {
+            "datasets": [
+                {
+                    "id": "data",
+                    "name": "Data",
+                    "scale": [{"unit": "hours", "qualifier": "exact", "value": MAX_QUANTITY}],
+                }
+            ]
+        },
+    }
+    validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
+    assert validator.is_valid(valid)
+    assert same_values(Paper.model_validate(valid).model_dump(), valid)
+    for invalid in (
+        {**valid, "resources": [resource]},
+        {
+            **valid,
+            "technical_details": {
+                "datasets": [
+                    {
+                        "id": "data",
+                        "name": "Data",
+                        "scale": [{"unit": "hours", "qualifier": "exact", "value": MAX_QUANTITY + 1}],
+                    }
+                ]
+            },
+        },
+    ):
+        assert not validator.is_valid(invalid)
+        with pytest.raises(ValidationError):
+            Paper.model_validate(invalid)
+
+
+def test_draft_and_patch_omission_and_protected_fields(sparse_paper):
+    draft = {k: v for k, v in sparse_paper.items() if k not in ("tldr",)}
+    assert same_values(DraftPaper.model_validate(draft).model_dump(), draft)
+    with pytest.raises(ValidationError):
+        Paper.model_validate(draft)
+    assert PaperPatch.model_validate({}).model_dump() == {}
+    assert PaperPatch.model_validate({"published": None}).model_dump() == {"published": None}
+    assert PaperFacts.model_validate(
+        {"technical_details": {"simulation": [{"engines": ["Example engine"]}]}}
+    ).model_dump() == {"technical_details": {"simulation": [{"engines": ["Example engine"]}]}}
+    for field in ("id", "added", "verification", "short_title", "author_statements"):
+        with pytest.raises(ValidationError):
+            PaperPatch.model_validate({field: None})
+    with pytest.raises(ValidationError):
+        PaperFacts.model_validate({"title": "Protected title"})
+
+
+def test_source_aliases_are_independently_reusable():
+    from pydantic import TypeAdapter
+
+    from cwm.schema.common import HttpsUrl, LocalId, PaperId, secure_url
+
+    for alias, value in (
+        (LocalId, "object_1"),
+        (PaperId, "paper-1"),
+        (HttpsUrl, "https://EXAMPLE.org:443/path?q=@value"),
+    ):
+        adapter = TypeAdapter(alias)
+        assert adapter.validate_python(value, strict=True) == value
+        with pytest.raises(ValidationError):
+            adapter.validate_python(value + "\n", strict=True)
+
+    assert not secure_url("HTTPS://example.org")
+    assert not secure_url("https://example.org:65536")
+    assert not secure_url("https://user@example.org")
+    assert secure_url("https://example.org/path?q=@value")
+
+
+def test_explicit_missing_cannot_satisfy_conditional_presence():
+    from pydantic import MISSING
+
+    from cwm.schema.common import ModuleCoverage, ModuleReview
+    from cwm.schema.evaluation import Evaluation
+    from cwm.schema.identity import IdentifierSet, PublicationRecord, Reference
+    from cwm.schema.resources import Release
+    from cwm.schema.taxonomy import TaxonomyPlacement
+    from cwm.schema.technical import Model
+    from cwm.schema.training import TrainingDataUse
+
+    evidence = {"source": "https://example.org", "location": "Section 1", "checked": "2026-12-20"}
+    for model, payload in (
+        (IdentifierSet, {"arxiv": MISSING}),
+        (Reference, {"doi": MISSING}),
+        (ModuleCoverage, {"models": MISSING}),
+        (ModuleReview, {"status": "reviewed", "scope": MISSING, "evidence": MISSING}),
+        (Model, {"id": MISSING}),
+        (Evaluation, {"suite": MISSING, "evidence": evidence}),
+        (TrainingDataUse, {"dataset": "dataset", "sampling_ratio": 0.5, "ratio_basis": MISSING}),
+        (Release, {"applicable": MISSING}),
+        (Release, {"released": True, "coverage": MISSING, "access": MISSING}),
+    ):
+        with pytest.raises(ValidationError):
+            model.model_validate(payload)
+    assert Release(released=None).model_dump() == {"released": None}
+    assert Release(applicable=False, released=MISSING).model_dump() == {"applicable": False}
+    assert PublicationRecord(type="report", resource="resource", source=MISSING).model_dump() == {
+        "type": "report",
+        "resource": "resource",
+    }
+    assert TaxonomyPlacement(node="node", reason="Reason", order=MISSING).model_dump() == {
+        "node": "node",
+        "reason": "Reason",
+    }
+
+
+@pytest.mark.parametrize(
+    "source", ["https://user@example.org", "https://example.org/a b", "https://example.org/path\\file"]
+)
+def test_unsafe_urls_fail_source_and_exported_schema(sparse_paper, source):
+    record = {**sparse_paper, "verification": {**sparse_paper["verification"], "source": source}}
+    assert not Draft202012Validator(load_schema(), format_checker=FormatChecker()).is_valid(record)
+    with pytest.raises(ValidationError):
+        Paper.model_validate(record)
 
 
 def test_draft_schema_allows_uncollected_classification_and_rejects_removed_fields():
@@ -109,7 +408,7 @@ def test_draft_schema_allows_uncollected_classification_and_rejects_removed_fiel
         },
     }
     assert not validator.is_valid(draft)
-    draft.update(summary="Summary", scope="core")
+    draft.update(tldr="Summary")
     for field, value in [
         ("arxiv", "2612.12345"),
         ("type", "preprint"),
@@ -140,7 +439,7 @@ abstract: |-
 id: example
 authors: [Alice, Bob]
 published: null
-summary: Example summary
+tldr: Example summary
 resources:
   - kind: code
     id: source
@@ -200,7 +499,7 @@ resources:
     # Resource ID comment
     id: repository
 authors: [y, n, 'yes', 'no']
-summary: An example paper
+tldr: An example paper
 other:
   values: [1, 1.0, true, false, null, '1', '1e3', 012]
 """
@@ -297,3 +596,90 @@ def test_bounded_yaml_reader(raw):
 
     with pytest.raises(PaperDataError):
         decode_yaml(raw)
+
+
+def test_generated_field_metadata_reuses_source_and_preserves_constraints():
+    from cwm.catalog.fields import DERIVED, field_catalog, source_fields
+
+    source = source_fields()
+    fields = field_catalog()
+    assert not set(DERIVED) & source.keys()
+    assert fields["technical_details.models.roles"]["vocabulary"] == "model_role"
+    assert (
+        fields["training_data_uses.methods"]["vocabulary"]
+        == source["technical_details.training.stages.methods"]["vocabulary"]
+    )
+    assert fields["training_data_uses.sampling_ratio"]["minimum"] == 0
+    assert fields["training_data_uses.sampling_ratio"]["maximum"] == 1
+    assert set(fields["dataset_scales.qualifier"]["options"]) == {
+        "exact",
+        "approximate",
+        "range",
+        "at_most",
+        "at_least",
+    }
+    assert fields["dataset_scales.value"]["collections"] == ["dataset_scales"]
+    assert fields["evaluation_comparisons.result_source"]["vocabulary"] == "comparison_source"
+    assert fields["technical_details.training.stages.data.sampling_ratio"]["queryable"] is False
+    assert fields["training_data_uses.sampling_ratio"]["queryable"] is True
+
+
+@pytest.mark.parametrize("value", [24, 24.0, 12.5, 0, -1, True])
+def test_video_measurements_preserve_numeric_source_type(sparse_paper, value):
+    record = {
+        **sparse_paper,
+        "technical_details": {
+            "video_generation": {
+                "configurations": [
+                    {
+                        "frame_rate": value,
+                        "generation_throughput": value,
+                        "duration_seconds": value,
+                    }
+                ]
+            }
+        },
+    }
+    valid = type(value) is not bool and value > 0
+    validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
+    assert validator.is_valid(record) == valid
+    if valid:
+        assert same_values(Paper.model_validate(record).model_dump(), record)
+        assert same_values(decode_paper_yaml(format_paper(record).encode()), record)
+    else:
+        with pytest.raises(ValidationError):
+            Paper.model_validate(record)
+
+
+def test_training_updates_require_explicit_model_binding(sparse_paper):
+    stage = {"id": "adapt", "models": ["renderer", "planner"], "parameter_updates": ["lora"]}
+    record = {**sparse_paper, "technical_details": {"training": {"stages": [stage]}}}
+    validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
+    assert not validator.is_valid(record)
+    with pytest.raises(ValidationError):
+        Paper.model_validate(record)
+    del stage["parameter_updates"]
+    stage["parameter_updates_by_model"] = [{"model": "renderer", "methods": ["lora"]}]
+    assert validator.is_valid(record)
+    assert same_values(Paper.model_validate(record).model_dump(), record)
+
+
+@pytest.mark.parametrize(
+    "value, valid", [(24, True), (24.0, True), (12.5, False), (0, False), (-1, False), (True, False)]
+)
+def test_video_frame_and_sampling_counts_are_integral(sparse_paper, value, valid):
+    record = {
+        **sparse_paper,
+        "technical_details": {
+            "video_generation": {"configurations": [{"context_frames": value, "chunk_frames": value}]},
+            "acceleration": [{"sampling_steps": value}],
+        },
+    }
+    validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
+    assert validator.is_valid(record) == valid
+    if valid:
+        assert same_values(Paper.model_validate(record).model_dump(), record)
+        assert same_values(decode_paper_yaml(format_paper(record).encode()), record)
+    else:
+        with pytest.raises(ValidationError):
+            Paper.model_validate(record)

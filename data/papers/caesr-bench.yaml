@@ -22,52 +22,9 @@ publications:
 published: '2026-12-12'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Tests executable scene replication through four separate tasks. Agents reconstruct scenes, simulate
   responses to new controls, plan in provided simulators or diagnose changes to an existing model.
-
-scope: core
-track:
-  primary: benchmark
-dimensions:
-  code_role: [scene, solver, hypothesis]
-  representation: [physics_program, scene_program]
-  dynamics: [physics]
-  feedback: [execution, visual, physical]
-  interaction: [editable, action]
-  evaluation: [execution, physical, visual, functional]
-  domain: [physical, embodied]
-
-benchmarks:
-  - id: benchmark-caesr-bench
-    name: CAESR-Bench
-    input: >-
-      60 tasks in 12 families with observations, demonstrations or supplied simulator code
-    artifact: >-
-      A replica, simulator module, controller or repaired model, depending on the task
-    checks: >-
-      Run task-specific checks on geometry, physical response to controls, goal attainment and diagnosis.
-    caveat: >-
-      The four capabilities are evaluated independently. Control tasks provide the simulator.
-    source: https://arxiv.org/abs/2612.19738
-
-resources:
-  - id: project
-    kind: project
-    url: https://caesr-bench.github.io/
-    provenance: https://arxiv.org/abs/2612.19738
-resources_checked: '2026-12-16'
-resources_note: >-
-  The authors provide an interactive benchmark page. The linked implementation could not be independently
-  accessed during review.
-
-verification:
-  basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.19738
-  reading_scope: >-
-    Abstract and selected passages in v1, §§3.1–3.5 on the four task families and evaluation.
-added: '2026-12-16'
 
 abstract: >-
   Executable digital scene replicas for a target scene provide scalable environments for data generation,
@@ -87,3 +44,48 @@ abstract: >-
   We further provide trace analysis to characterize tool use and development bottlenecks across capability
   categories. Our benchmark provides a comprehensive and systematic framework for assessing executable
   scene replication and inspiring future directions. Project webpage: https://caesr-bench.github.io/
+
+track:
+  primary: benchmark
+
+domains: [physical, embodied]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-caesr-bench
+      name: CAESR-Bench
+      input: >-
+        60 tasks in 12 families with observations, demonstrations or supplied simulator code
+      artifact: >-
+        A replica, simulator module, controller or repaired model, depending on the task
+      checks: >-
+        Run task-specific checks on geometry, physical response to controls, goal attainment and diagnosis.
+      caveat: >-
+        The four capabilities are evaluated independently. Control tasks provide the simulator.
+      source: https://arxiv.org/abs/2612.19738
+
+  code_roles: [scene, solver, hypothesis]
+  world_representation:
+    representations: [physics_program, scene_program]
+    dynamics: [physics]
+  refinement_signals: [execution, visual, physical]
+  interaction: [editable, action]
+  evaluation_targets: [execution, physical, visual, functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://caesr-bench.github.io/
+    provenance: https://arxiv.org/abs/2612.19738
+resources_checked: '2026-12-16'
+resources_note: >-
+  The authors provide an interactive benchmark page. The linked implementation could not be independently
+  accessed during review.
+
+verification:
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2612.19738
+  reading_scope: >-
+    Abstract and selected passages in v1, §§3.1–3.5 on the four task families and evaluation.
+added: '2026-12-16'

@@ -12,39 +12,10 @@ publications:
 published: '2026-02-27'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   An agent writes and revises Julia configurations for the JutulDarcy reservoir simulator. Solver diagnostics
   check physical consistency, while unresolved modeling choices are tracked because several valid configurations
   can fit an underspecified request.
-
-scope: core
-dimensions:
-  code_role: [solver, verifier]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical]
-  interaction: [editable]
-  evaluation: [execution, physical]
-  domain: [physical]
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/SINTEF-agentlab/JutulGPT
-    provenance: https://arxiv.org/pdf/2603.00214v1
-resources_checked: '2026-12-16'
-resources_note: >-
-  The authors link their JutulGPT implementation in the paper. The repository contains examples, documentation
-  and tests.
-
-verification:
-  basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2603.00214
-  reading_scope: >-
-    Abstract and selected passages in v1, the JutulGPT implementation and model construction examples
-    on pp. 5–12.
-added: '2026-12-16'
 
 abstract: >-
   LLM agents are increasingly used for code generation, but physics-based simulation poses a deeper challenge:
@@ -65,3 +36,33 @@ abstract: >-
   textual descriptions shows that reconstruction variability exposes latent degrees of freedom in simulation
   descriptions and provides a practical methodology for auditing reproducibility. All code, prompts, and
   agent logs are publicly available.
+
+domains: [physical]
+
+technical_details:
+  code_roles: [solver, verifier]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical]
+  interaction: [editable]
+  evaluation_targets: [execution, physical]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/SINTEF-agentlab/JutulGPT
+    provenance: https://arxiv.org/pdf/2603.00214v1
+resources_checked: '2026-12-16'
+resources_note: >-
+  The authors link their JutulGPT implementation in the paper. The repository contains examples, documentation
+  and tests.
+
+verification:
+  basis: full_text
+  checked: '2026-12-16'
+  source: https://arxiv.org/abs/2603.00214
+  reading_scope: >-
+    Abstract and selected passages in v1, the JutulGPT implementation and model construction examples
+    on pp. 5–12.
+added: '2026-12-16'

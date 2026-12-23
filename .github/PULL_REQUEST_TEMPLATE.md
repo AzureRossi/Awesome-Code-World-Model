@@ -8,7 +8,7 @@ Summarize the scope, factual changes, precise source locations and unresolved qu
 
 ## Taxonomy (optional)
 
-<!-- List existing node IDs, paper or object IDs and a short reason. Leave empty to skip. -->
+<!-- Optional context for the taxonomy placements already proposed in the paper or exact object record. Leave empty to skip. -->
 
 ## Checks
 

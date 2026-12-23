@@ -12,35 +12,10 @@ publications:
 published: '2026-11-26'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   An agent harness builds a stateful code predictor of game dynamics from visual gameplay, separating
   action-driven from autonomous motion, and plans with it instead of querying a VLM each step; evaluated
   on eight 2D browser games.
-
-scope: core
-dimensions:
-  code_role: [transition, hypothesis]
-  representation: [program_model]
-  dynamics: [script]
-  feedback: [trajectory]
-  interaction: [action]
-  evaluation: [functional, latency]
-  domain: [games]
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/HTML and GitHub search on 2026-12-08;
-  absence here is not proof that none exists.
-
-performance_note: >-
-  Mean per-step decision latency reported as 0.293 s versus 4.526 s for direct VLM play with the same
-  backbone, across eight 2D browser games, with no VLM tokens used during evaluation episodes.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.35702
-added: '2026-12-08'
 
 abstract: >-
   Vision-language model (VLM) agents can play video games by selecting actions from successive screenshots,
@@ -56,3 +31,29 @@ abstract: >-
   gameplay using the same backbone, while consuming no VLM tokens during evaluation episodes per game
   and reducing mean per-step latency from 4.526 to 0.293 seconds. These results demonstrate that a self-constructed
   code world model can be more practical than direct VLM play in settings requiring repeated deployment.
+
+domains: [games]
+
+technical_details:
+  performance_note: >-
+    Mean per-step decision latency reported as 0.293 s versus 4.526 s for direct VLM play with the same
+    backbone, across eight 2D browser games, with no VLM tokens used during evaluation episodes.
+
+  code_roles: [transition, hypothesis]
+  world_representation:
+    representations: [program_model]
+    dynamics: [script]
+  refinement_signals: [trajectory]
+  interaction: [action]
+  evaluation_targets: [functional, latency]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/HTML and GitHub search on 2026-12-08;
+  absence here is not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.35702
+added: '2026-12-08'

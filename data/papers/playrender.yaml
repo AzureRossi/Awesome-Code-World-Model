@@ -11,43 +11,10 @@ publications:
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A game engine rasterizes untextured 3D proxies that fix motion and contacts, and a distilled block-causal
   video diffusion student renders them chunk by chunk from reference images; evaluated on fidelity to
   engine renders, control response and drift. World logic stays in the engine.
-
-scope: core
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video]
-  dynamics: [hybrid]
-  feedback: [training]
-  interaction: [action]
-  evaluation: [visual, latency]
-  domain: [games, video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
-  due to API rate limit); absence here is not proof that none exists.
-
-performance_note: >-
-  Abstract: the student "renders 4.5 frames per second on one A100 and 17, above real time, with one denoising
-  step on three"; it stays within 1.0 dB PSNR of its teacher at 11.7x less time (held-out engine renders).
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.38025
-added: '2026-12-08'
 
 abstract: >-
   Rendering a game simulation into game-quality video with a generative model offers a path toward neural
@@ -69,3 +36,39 @@ abstract: >-
   a weapon, ten volunteers, blind to the method, find it missing in 16% of their answers for our student
   and in 51 and 65% for a released model driven by our proxies or by skeletons, although our student shows
   it fully in only 31% (ground truth: 95%).
+
+domains: [games, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    Abstract: the student "renders 4.5 frames per second on one A100 and 17, above real time, with one
+    denoising step on three"; it stays within 1.0 dB PSNR of its teacher at 11.7x less time (held-out
+    engine renders).
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [training]
+  interaction: [action]
+  evaluation_targets: [visual, latency]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
+  due to API rate limit); absence here is not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.38025
+added: '2026-12-08'

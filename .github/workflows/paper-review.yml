@@ -18,48 +18,41 @@ concurrency:
   cancel-in-progress: false
 env:
   PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
-  CWM_APP_ID: ${{ vars.CWM_APP_ID }}
-  CWM_APP_BOT_ID: ${{ vars.CWM_APP_BOT_ID }}
   ACTOR: ${{ github.actor }}
 jobs:
   pending:
     if: >-
-      github.ref == 'refs/heads/main' && vars.CWM_APP_ID != '' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 &&
       !github.event.pull_request.draft &&
+      !(github.event.action == 'opened' && github.actor == 'github-actions[bot]') &&
       (github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/review' &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
+      issues: read
+      statuses: write
     outputs:
-      check: ${{ steps.start.outputs.check_id }}
+      head: ${{ steps.start.outputs.head }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup-cwm
-      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
-        id: app
-        with:
-          app-id: ${{ vars.CWM_APP_ID }}
-          private-key: ${{ secrets.CWM_APP_PRIVATE_KEY }}
-          permission-contents: read
-          permission-pull-requests: write
-          permission-issues: read
-          permission-statuses: write
-          permission-checks: write
       - id: start
         env:
-          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
         run: |
           args=()
-          if [[ "$EVENT" != pull_request_target ]]; then args+=(--actor "$ACTOR"); fi
+          if [[ "$EVENT" == issue_comment || ( "$EVENT" == workflow_dispatch && "$ACTOR" != "github-actions[bot]" ) ]]; then args+=(--actor "$ACTOR"); fi
           cwm internal pr start --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" "${args[@]}"
   research:
     needs: pending
-    if: github.run_attempt == 1 && needs.pending.outputs.check != ''
+    if: github.run_attempt == 1 && needs.pending.outputs.head != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -79,8 +72,9 @@ jobs:
           profile: agent
       - env:
           GITHUB_TOKEN: ${{ github.token }}
-          REVIEW_LLM_API_KEY: ${{ secrets.REVIEW_LLM_API_KEY }}
-        run: cwm internal pr review --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --file "$RUNNER_TEMP/review.json"
+          REVIEW_HEAD: ${{ needs.pending.outputs.head }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: cwm internal pr review --head "$REVIEW_HEAD" --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --file "$RUNNER_TEMP/review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         id: output
         with:
@@ -89,26 +83,19 @@ jobs:
           retention-days: 1
   publish:
     needs: [pending, research]
-    if: always() && !cancelled() && needs.pending.outputs.check != ''
+    if: always() && !cancelled() && needs.pending.outputs.head != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: write
+      issues: read
+      statuses: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup-cwm
-      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
-        id: app
-        with:
-          app-id: ${{ vars.CWM_APP_ID }}
-          private-key: ${{ secrets.CWM_APP_PRIVATE_KEY }}
-          permission-contents: read
-          permission-pull-requests: write
-          permission-issues: read
-          permission-statuses: write
-          permission-checks: write
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: needs.research.outputs.artifact != ''
         with:
@@ -116,6 +103,6 @@ jobs:
           path: ${{ runner.temp }}
           merge-multiple: true
       - env:
-          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
-          CHECK_ID: ${{ needs.pending.outputs.check }}
-        run: cwm internal pr publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --check-id "$CHECK_ID" --file "$RUNNER_TEMP/review.json"
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_HEAD: ${{ needs.pending.outputs.head }}
+        run: cwm internal pr publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --head "$REVIEW_HEAD" --file "$RUNNER_TEMP/review.json"

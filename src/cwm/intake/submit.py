@@ -1,17 +1,16 @@
 """Publish a single validated paper from trusted main, without checking out a PR."""
 
-import json
 import os
 import subprocess
 
 from cwm import ROOT
 from cwm.catalog.core import decode_paper_yaml, validate_catalog
+from cwm.catalog.coverage import transition_errors
 from cwm.catalog.format_papers import format_paper
 from cwm.catalog.identifiers import paper_keys
-from cwm.github import GitHub
+from cwm.catalog.json_source import digest
+from cwm.github import PAPER_PATH, GitHub, head_paper_tree, paper_blob
 from cwm.intake.proposals import InvalidProposal, validate_draft
-from cwm.maintenance.queue import digest, move
-from cwm.review.pr_context import PAPER_PATH, paper_blob, paper_tree
 
 
 def pending_pr(client, paper):
@@ -24,10 +23,10 @@ def pending_pr(client, paper):
             return pr
         added = [f for f in files if f.get("status") == "added" and PAPER_PATH.fullmatch(f["filename"])]
         if added and keys:
-            entries = paper_tree(client, client.repository, pr["head"]["sha"])
+            entries, repository, anonymous = head_paper_tree(client, pr["head"])
             for f in added:
                 entry = entries[f["filename"].split("/")[-1]]
-                raw = paper_blob(client, client.repository, entry, f["sha"])
+                raw = paper_blob(client, repository, entry, f["sha"], anonymous)
                 if keys.intersection(paper_keys(decode_paper_yaml(raw))):
                     return pr
     return None
@@ -38,7 +37,13 @@ def submit_paper(repo, paper, catalog, vocab, notes, *, issue=None, before=None)
     path = f"data/papers/{pid}.yaml"
     if issue is not None and (type(issue) is not int or issue <= 0 or before):
         raise ValueError("Quick Issues can propose only new papers")
-    draft = bool(issue and validate_catalog({**catalog, "papers": [*catalog["papers"], paper]}, vocab))
+    draft = bool(
+        issue
+        and (
+            validate_catalog({**catalog, "papers": [*catalog["papers"], paper]}, vocab)
+            or transition_errors(before, paper)
+        )
+    )
     try:
         validate_draft(catalog, vocab, paper, before, allow_draft=draft)
     except ValueError as exc:
@@ -70,44 +75,7 @@ def submit_paper(repo, paper, catalog, vocab, notes, *, issue=None, before=None)
     commit = client.post(api("/git/commits"), dict(message=title, parents=[main], tree=tree))
     client.post(api("/git/refs"), dict(ref="refs/heads/" + branch, sha=commit["sha"]))
     pr = client.post(api("/pulls"), dict(head=branch, base="main", draft=draft, title=title, body=notes))
+    if not draft and os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            print(f"pr={int(pr['number'])}", file=output)
     return pr["html_url"], True
-
-
-def open_pr(db, row, catalog, vocab, repo):
-    result = json.loads(row["result"])
-    draft = result["draft"]
-    before = next((p for p in catalog["papers"] if p["id"] == draft["id"]), None)
-    if (digest(before) if before else None) != result["source_digest"]:
-        with db:
-            move(db, row["id"], "manual", "Formal record changed; reconcile before submission", result)
-        return False
-    notes = json.dumps({k: result[k] for k in ("evidence", "uncertainties")}, ensure_ascii=True)
-    try:
-        url, created = submit_paper(
-            repo,
-            draft,
-            catalog,
-            vocab,
-            "Automated proposal. Inspect evidence and scope.\n\n    " + notes[:12000],
-            before=before,
-        )
-    except InvalidProposal as exc:
-        with db:
-            move(db, row["id"], "manual", f"Catalog conflict: {exc}", result)
-        return False
-    with db:
-        if created:
-            db.execute("UPDATE work SET pr=? WHERE id=?", (url, row["id"]))
-        move(db, row["id"], "submitted" if created else "manual", url, result)
-    return created
-
-
-def submit_ready(db, catalog, vocab, repo, limit):
-    """Count actual PRs. A conflicting proposal must not strand later work."""
-    created = 0
-    for row in db.execute("SELECT * FROM work WHERE stage='ready' ORDER BY received,id").fetchall():
-        if open_pr(db, row, catalog, vocab, repo):
-            created += 1
-            if created >= limit:
-                break
-    return created

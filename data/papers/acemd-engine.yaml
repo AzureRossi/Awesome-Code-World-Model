@@ -11,41 +11,10 @@ publications:
 published: '2026-12-09'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Coding agents optimize a molecular-dynamics GPU engine under independent numerical and physics verification.
   Force, energy and dynamical checks constrain solver changes; tighter tests address failures exposed
   by initially weak acceptance criteria.
-
-scope: core
-dimensions:
-  code_role: [solver]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution, physical]
-  interaction: [offline]
-  evaluation: [physical, latency]
-  domain: [physical]
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/acellera/acemd-engine
-    provenance: https://arxiv.org/html/2612.15283
-resources_checked: '2026-12-19'
-resources_note: >-
-  The arXiv paper links the public MIT-licensed engine repo, which contains solver source, build files
-  and tests. Performance claims remain author-reported.
-
-performance_note: >-
-  For tested solvated proteins at constant volume, authors report 3.8–4.4× speed relative to default OpenMM
-  and 1.22–1.32× relative to its cuPotential-accelerated variant on the same GPU, under the specified
-  accuracy thresholds.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2612.15283
-added: '2026-12-19'
 
 abstract: >-
   AI coding agents can write a molecular dynamics (MD) engine that is faster than the fastest GPU code
@@ -63,3 +32,35 @@ abstract: >-
   acemd-engine is open source under the MIT license, and anyone can direct their own agents at the GitHub
   repository to make it faster while still respecting the physics; the time of hand-written computational
   chemistry codes may be over.
+
+domains: [physical]
+
+technical_details:
+  performance_note: >-
+    For tested solvated proteins at constant volume, authors report 3.8–4.4× speed relative to default
+    OpenMM and 1.22–1.32× relative to its cuPotential-accelerated variant on the same GPU, under the specified
+    accuracy thresholds.
+
+  code_roles: [solver]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution, physical]
+  interaction: [offline]
+  evaluation_targets: [physical, latency]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/acellera/acemd-engine
+    provenance: https://arxiv.org/html/2612.15283
+resources_checked: '2026-12-19'
+resources_note: >-
+  The arXiv paper links the public MIT-licensed engine repo, which contains solver source, build files
+  and tests. Performance claims remain author-reported.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.15283
+added: '2026-12-19'

@@ -20,24 +20,25 @@ from ruamel.yaml.scalarstring import (
 from cwm import ROOT
 from cwm.catalog.yaml_source import PaperDataError, decode_yaml, read_bytes
 from cwm.errors import fail
+from cwm.schema.details import REPORTED_FIELDS, TECHNICAL_GROUPS
 
 WIDTH = 100
 GROUPS = (
     ("id", "title", "short_title", "authors", "institutions"),
-    ("publications", "published", "date_basis", "identifiers"),
-    ("summary", "contributions"),
-    ("scope", "track", "tasks", "dimensions"),
-    ("code_usage", "worlds", "proxies", "conditioning", "components"),
-    ("models", "model_overview", "training"),
-    ("datasets",),
-    ("benchmarks", "evaluations", "relations"),
-    ("resources", "resources_checked", "resources_note"),
-    ("performance_note",),
+    ("publications", "published", "date_basis", "identifiers", "relations"),
+    ("tldr", "abstract", "contributions"),
+    ("track", "tasks", "domains", "taxonomy"),
+    ("technical_details",),
+    ("resources", "components", "resources_checked", "resources_note"),
     ("author_statements", "verification", "module_coverage", "added"),
-    ("abstract",),
 )
 FIELD_ORDER = tuple(key for group in GROUPS for key in group)
 NESTED_ORDER = {
+    "technical_details": (
+        *(module for modules in TECHNICAL_GROUPS.values() for module in modules),
+        *REPORTED_FIELDS,
+        "note",
+    ),
     "track": ("primary", "secondary"),
     "publications": (
         "type",
@@ -78,9 +79,7 @@ NESTED_ORDER = {
         "paired_with",
         "exclusions",
         "evidence",
-        "other_terms",
     ),
-    "model_overview": ("base_models", "training_methods", "engines", "delivery", "inference_acceleration"),
     "benchmarks": ("id", "name", "input", "artifact", "checks", "caveat", "source"),
 }
 
@@ -274,9 +273,15 @@ def format_paper(record):
     # the emitter's stable presentation.
     if isinstance(record, CommentedMap):
         content = render_paper(yaml_engine().load(content))
-    if not same_values(plain_value(record), decode_yaml(content.encode())[1]):
-        raise ValueError("Formatting would change YAML values or types")
-    return content
+    value = plain_value(record)
+    # Moving top-level blocks can leave separator newlines at EOF. Keep them
+    # only when they are part of a scalar's value (such as a |+ block).
+    trimmed = content.rstrip("\n") + "\n"
+    if same_values(value, decode_yaml(trimmed.encode())[1]):
+        return trimmed
+    if content != trimmed and same_values(value, decode_yaml(content.encode())[1]):
+        return content
+    raise ValueError("Formatting would change YAML values or types")
 
 
 def read_paper(path):

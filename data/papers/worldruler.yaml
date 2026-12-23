@@ -20,45 +20,9 @@ publications:
 published: '2026-11-18'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Supports configurable interactive rules with jointly saved world state and rule definitions, linking
   their outcomes to video generation; RuleVerse supplies annotated rule-driven interactions.
-
-scope: core
-dimensions:
-  code_role: [transition, proxy]
-  representation: [state_program, proxy_video]
-  dynamics: [hybrid]
-  feedback: [training]
-  interaction: [closed_loop, editable]
-  evaluation: [functional, visual]
-  domain: [games, video]
-
-datasets:
-  - id: dataset-ruleverse
-    name: RuleVerse
-    origin: new
-    access: unknown
-    scale_note: 3,200 paired interactions; 6,400 videos
-    resource: null
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://alaya-lab.github.io/WorldRuler/
-    provenance: https://alaya-lab.github.io/WorldRuler/
-resources_checked: '2026-12-19'
-resources_note: >-
-  Official release checklist leaves inference code, dataset and model weights pending. 2026-12-19 recheck:
-  The author project page remains reachable and describes RuleVerse. The previously listed GitHub repository
-  returns 404; the linked data and model APIs return 401, so access remains unconfirmed.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.24869
-added: '2026-11-24'
 
 abstract: >-
   Rules govern how player actions change interactive worlds. Different rules create distinct gameplay
@@ -79,3 +43,40 @@ abstract: >-
   annotations, including cases where rules take effect before affected objects become visible. Extensive
   experiments demonstrate the effectiveness of WorldRuler in preserving rule-state consistency across
   saving and loading and accurately realizing rule outcomes on designated objects and attributes.
+
+domains: [games, video]
+
+technical_details:
+  datasets:
+    - id: dataset-ruleverse
+      name: RuleVerse
+      origin: new
+      access: unknown
+      scale_note: 3,200 paired interactions; 6,400 videos
+      resource: null
+
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [training]
+  interaction: [closed_loop, editable]
+  evaluation_targets: [functional, visual]
+
+resources:
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/WorldRuler/
+    provenance: https://alaya-lab.github.io/WorldRuler/
+resources_checked: '2026-12-19'
+resources_note: >-
+  Official release checklist leaves inference code, dataset and model weights pending. 2026-12-19 recheck:
+  The author project page remains reachable and describes RuleVerse. The previously listed GitHub repository
+  returns 404; the linked data and model APIs return 401, so access remains unconfirmed.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.24869
+added: '2026-11-24'

@@ -160,8 +160,9 @@ def test_correction_and_pr(db, config, monkeypatch, conflict):
 
     def check(*args, reader, validate, **kwargs):
         reader.observations.append(dict(url=url, requested_url=url))
-        result = proposals.PaperFactCheckResult(
-            facts={"summary": "Synthetic change."}, evidence=[url + " abstract"]
+        result = proposals.FactCheckResult[proposals.PaperFacts](
+            facts={"institutions": [*paper.get("institutions", []), "Example University"]},
+            evidence=[url + " abstract"],
         )
 
         validate(result)
@@ -169,16 +170,17 @@ def test_correction_and_pr(db, config, monkeypatch, conflict):
 
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     with pytest.raises(ValueError, match="LLM_API_KEY"):
-        proposals.prepare(db, config, catalog, vocab, 1)
+        maintain.prepare(db, config, catalog, vocab, 1)
     assert not db.execute("SELECT 1 FROM calls").fetchone()
     monkeypatch.setenv("LLM_API_KEY", "offline")
     monkeypatch.setattr("cwm.agents.llm.get_model", object)
     monkeypatch.setattr("cwm.agents.llm.research", check)
-    proposals.prepare(db, config, catalog, vocab, 1)
+    maintain.prepare(db, config, catalog, vocab, 1)
     row = db.execute("SELECT * FROM work").fetchone()
     assert row["stage"] == "ready", row["reason"]
     draft = json.loads(row["result"])["draft"]
     assert "status" not in draft["verification"]
+    assert draft["institutions"] == [*paper.get("institutions", []), "Example University"]
     with pytest.raises(ValueError):
         proposals.validate_draft(catalog, vocab, dict(paper, added="2000-01-01"), paper)
     client = Mock(repository="test/example")
@@ -206,7 +208,7 @@ def test_correction_and_pr(db, config, monkeypatch, conflict):
     monkeypatch.setenv("GH_TOKEN", "offline")
     monkeypatch.setattr(submit, "GitHub", Mock(return_value=client))
     monkeypatch.setattr(submit.subprocess, "check_output", Mock(side_effect=["abc", b""]))
-    submit.open_pr(db, row, catalog, vocab, "test/example")
+    maintain.open_pr(db, row, catalog, vocab, "test/example")
     if conflict:
         client.post.assert_not_called()
         assert db.execute("SELECT stage FROM work").fetchone()[0] == "manual"
@@ -221,12 +223,15 @@ def test_dry_run_no_io(tmp_path, monkeypatch, capsys):
     dest = tmp_path / "state"
     monkeypatch.setenv("CWM_RUNTIME", str(dest))
     maintain.run("daily", paid=True, limit=500, dry_run=True)
-    assert json.loads(capsys.readouterr().out)["estimated_initial_usd"] == 0.0225
+    report = json.loads(capsys.readouterr().out)
+    assert report["initial_papers"] == 500
+    # The per-paper estimate alone excludes the repeated instructions and schema.
+    assert report["estimated_initial_usd"] > 0.0225
     assert not dest.exists()
 
 
 def test_event_parity_and_rebuild(catalog_data):
-    p = dict(catalog_data[0]["papers"][0], summary="A <b> & source.")
+    p = dict(catalog_data[0]["papers"][0], tldr="A <b> & source.")
     event = {
         "event": {"type": "code_released", "id": "repo-release", "paper": p["id"]},
         "date": p["added"],
@@ -362,7 +367,7 @@ def test_stale_identifier_does_not_block_the_next_ready_proposal(db, config, mon
         "cwm.agents.llm.get_model", lambda: pytest.fail("Full queue should not start research")
     )
     enqueue(db, "pending", {"paper": "worldrender"}, "research")
-    proposals.prepare(db, config, catalog, vocab, 1)
+    maintain.prepare(db, config, catalog, vocab, 1)
     real_submit = submit.submit_paper
 
     def send(repo, draft, *args, **kw):
@@ -371,7 +376,7 @@ def test_stale_identifier_does_not_block_the_next_ready_proposal(db, config, mon
         return "https://example.org/pr", True
 
     monkeypatch.setattr(submit, "submit_paper", send)
-    assert submit.submit_ready(db, catalog, vocab, "offline/test", 1) == 1
+    assert maintain.submit_ready(db, catalog, vocab, "offline/test", 1) == 1
     stages = dict(db.execute("SELECT id,stage FROM work"))
     assert stages == {"a": "manual", "b": "submitted", "c": "ready", "pending": "research"}
     assert "duplicate" in db.execute("SELECT reason FROM work WHERE id='a'").fetchone()[0]
@@ -396,3 +401,77 @@ def test_weekly_hub_access_changes_are_only_leads():
     _, _, changes, failed = inspect(baseline, "org/research", False)
     assert changes == {"access:" + url: dict(private=False, gated=False)} and not failed
     assert paper["resources"] == [dict(kind="data", url=url)]
+
+
+def test_weekly_checks_all_resources_and_compares_initial_links():
+    urls = [f"https://example.org/project/{i}" for i in range(9)]
+    known = "https://github.com/org/known"
+    new = "https://huggingface.co/org/new"
+    paper = dict(
+        id="work",
+        title="Work",
+        resources=[
+            *(dict(kind="project", url=url) for url in urls),
+            dict(kind="code", url=known),
+        ],
+    )
+    tools = Mock()
+    tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]"))
+
+    def fetch(url):
+        text = f"{known} {new}" if url == urls[-1] else ""
+        return json.dumps(dict(status="ok", text=text))
+
+    tools.fetch_url.side_effect = fetch
+    _, baseline, changes, failed = updates.inspect_paper((paper, {}, lambda: tools))
+    assert not failed
+    assert changes == {urls[-1]: [new]}
+    assert set(baseline) == set(urls) | {known}
+    _, _, changes, failed = updates.inspect_paper((paper, baseline, lambda: tools))
+    assert not changes and not failed
+
+
+def test_weekly_incomplete_reads_remain_due_and_preserve_baseline(db):
+    url = "https://example.org/project"
+    paper = dict(id="work", title="Work", resources=[dict(kind="project", url=url)])
+    tools = Mock()
+    tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]"))
+    tools.fetch_url.return_value = json.dumps(
+        dict(status="ok", text="https://github.com/org/new", limited=True)
+    )
+    with db:
+        sync.save(db, "links:work", {url: ["https://github.com/org/old"]})
+    report = updates.updates(db, [paper], 1, lambda: tools)
+    assert report["inconclusive_sources"] == 1 and report["queued"] == 0
+    assert state(db, "checked:work") is None
+    assert state(db, "links:work") == {url: ["https://github.com/org/old"]}
+    tools.fetch_url.return_value = json.dumps(dict(status="ok", text=""))
+    tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]", limited=True))
+    assert updates.updates(db, [paper], 1, lambda: tools)["inconclusive_sources"] == 1
+    assert state(db, "checked:work") is None
+
+
+def test_news_source_validates_dates_events_and_all_badge_kinds():
+    from typing import get_args
+
+    from cwm.publishing.news import LinkKind, validate_news
+    from cwm.publishing.render import NEWS_LINK_LABELS, news_links
+
+    assert set(get_args(LinkKind)) == NEWS_LINK_LABELS.keys()
+    entry = {
+        "date": "2026-12-20",
+        "body": "New code",
+        "links": [{"kind": "paper", "url": "https://example.org"}],
+        "event": {"id": "code-release", "paper": "example", "type": "code_released"},
+    }
+    assert validate_news({"news": [entry]}, {"example"}) == [entry]
+    assert news_links(entry, "https://example.org/") == "[Paper](https://example.org)"
+    for invalid in (
+        {"news": [{**entry, "date": "2026-02-30"}]},
+        {"news": [{**entry, "body": ""}]},
+        {"news": [{**entry, "body": "We released [Example](paper:missing)."}]},
+        {"news": [entry, entry]},
+        {"news": [{**entry, "event": {**entry["event"], "paper": "missing"}}]},
+    ):
+        with pytest.raises(ValueError):
+            validate_news(invalid, {"example"})

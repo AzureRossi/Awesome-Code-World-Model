@@ -23,20 +23,40 @@ publications:
 published: '2026-12-01'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Trains a planner to compose code tools into executable physical plans that a harness runs and verifies
   against event specifications before routing numerical and structural controls to frozen video generators;
   adds a multistage causal-chain benchmark.
 
-scope: core
-dimensions:
-  code_role: [proxy, solver, verifier]
-  representation: [physics_program, proxy_video]
-  dynamics: [physics]
-  feedback: [execution, physical, training]
+abstract: >-
+  Physically grounded video generation aims to synthesize visually realistic videos that faithfully obey
+  physical laws. While existing approaches offer effective control over appearance and coarse motion,
+  they struggle to model complex physical interactions and their underlying causal dependencies. To address
+  this deficiency, we propose DominoPlanner, a framework that learns to compose code tools into physically
+  grounded, executable plans, explicitly computing interactions and coordinating dependent events prior
+  to video synthesis. To turn these symbolic plans into reliable generator inputs, we introduce PhyHarness
+  to execute each plan and verify it against event specifications. It then routes the resulting numerical,
+  structural, and appearance controls into frozen video generators across diverse conditioning modes.
+  Training a planner to produce the verifiable plans requires supervision over tool execution. Therefore,
+  we curate DominoPlanner-100K, a dataset of verified code tool trajectories and routing decisions. With
+  it, we employ supervised finetuning to bootstrap tool composition and reinforcement learning to further
+  refine decisions via solver feedback and selective video rollouts. Extensive experiments on PhyGenBench,
+  VideoPhy-2, and the VBench-2.0 physics suite demonstrate consistent improvements across diverse general
+  video generation backbones. To further evaluate cascading causal interactions beyond single events,
+  we propose DominoChainBench, a benchmark of multistage event chains on which our method achieves substantial
+  gains in causal consistency. In essence, physical reasoning becomes a policy over executable controls,
+  shifting causal dynamics from implicit pixel prediction to verifiable code execution.
+
+domains: [video, physical]
+
+technical_details:
+  code_roles: [proxy, solver, verifier]
+  world_representation:
+    representations: [physics_program, proxy_video]
+    dynamics: [physics]
+  refinement_signals: [execution, physical, training]
   interaction: [offline]
-  evaluation: [physical, visual]
-  domain: [video, physical]
+  evaluation_targets: [physical, visual]
 
 resources:
   - id: project
@@ -58,22 +78,3 @@ verification:
   checked: '2026-12-08'
   source: https://arxiv.org/abs/2612.02403
 added: '2026-12-08'
-
-abstract: >-
-  Physically grounded video generation aims to synthesize visually realistic videos that faithfully obey
-  physical laws. While existing approaches offer effective control over appearance and coarse motion,
-  they struggle to model complex physical interactions and their underlying causal dependencies. To address
-  this deficiency, we propose DominoPlanner, a framework that learns to compose code tools into physically
-  grounded, executable plans, explicitly computing interactions and coordinating dependent events prior
-  to video synthesis. To turn these symbolic plans into reliable generator inputs, we introduce PhyHarness
-  to execute each plan and verify it against event specifications. It then routes the resulting numerical,
-  structural, and appearance controls into frozen video generators across diverse conditioning modes.
-  Training a planner to produce the verifiable plans requires supervision over tool execution. Therefore,
-  we curate DominoPlanner-100K, a dataset of verified code tool trajectories and routing decisions. With
-  it, we employ supervised finetuning to bootstrap tool composition and reinforcement learning to further
-  refine decisions via solver feedback and selective video rollouts. Extensive experiments on PhyGenBench,
-  VideoPhy-2, and the VBench-2.0 physics suite demonstrate consistent improvements across diverse general
-  video generation backbones. To further evaluate cascading causal interactions beyond single events,
-  we propose DominoChainBench, a benchmark of multistage event chains on which our method achieves substantial
-  gains in causal consistency. In essence, physical reasoning becomes a policy over executable controls,
-  shifting causal dynamics from implicit pixel prediction to verifiable code execution.

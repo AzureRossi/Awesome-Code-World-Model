@@ -53,14 +53,14 @@ def read_bytes(path):
         return stream.read(MAX_FILE_BYTES + 1)
 
 
-def decode_yaml(content, *, constructor=CatalogConstructor):
+def decode_yaml(content):
     if not isinstance(content, bytes) or len(content) > MAX_FILE_BYTES:
         raise PaperDataError("YAML exceeds the size limit")
     try:
         text = content.decode("utf-8")
         engine = YAML(typ="safe", pure=True)
         engine.Parser = BoundedParser
-        engine.Constructor = constructor
+        engine.Constructor = CatalogConstructor
         return text, engine.load(text)
     except PaperDataError:
         raise

@@ -4,55 +4,52 @@
 
 {{ PAPERS }} papers and projects, {{ BENCHMARKS }} benchmark protocols and {{ DATASETS }} datasets. Updated {{ UPDATED }}.
 
-Original project: [{{ UPSTREAM }}]({{ UPSTREAM_GITHUB }}).
-{% if IS_FORK %}
-This catalog is maintained and published by [{{ REPOSITORY }}]({{ GITHUB }}), a fork of the original project. Submission links and local repository instructions target this fork.
-{% endif %}
+Original project: [{{ UPSTREAM }}]({{ UPSTREAM_GITHUB }}) · [Citation]({{ SITE_URL }}CITATION.cff)
 
 ## Start here
-- Search primary output with `track:benchmark`, additional outputs with `secondary_track:dataset` or either with `any_track:dataset`. An absent track means unclassified. The optional `contributions` array contains prose highlights.
-- [Discovery]({{ SITE_URL }}) — all verified research records. Default for search, comparison and export.
-- [Taxonomy]({{ SITE_URL }}?mode=taxonomy) — selected nodes. Restrict a query to these only on request.
-- [Data guide]({{ SITE_URL }}data-guide.html) — scope, verification, field semantics, release states, interfaces and runnable queries.
-- [Research taxonomy guide]({{ SITE_URL }}taxonomy.html) — reading questions and technical distinctions.
-- [Benchmark Atlas]({{ SITE_URL }}benchmarks.html) — input, artifact, evidence and evaluation boundaries.
-- [Contributing]({{ SITE_URL }}contributing.html) — workflows and local skills.
+- Search primary output with `track.primary == "benchmark"`, additional outputs with `"dataset" in track.secondary` or either with `"dataset" in track.any`. An absent track means unclassified. The optional `contributions` array contains prose highlights.
+- [Paper Index]({{ SITE_URL }}) — all indexed research records. Default for search, comparison and export.
+- [Taxonomy]({{ SITE_URL }}?mode=taxonomy) — topics by research question. Restrict a query to these only on request.
+- [Research scope]({{ SITE_URL }}scope.md) — inclusion criteria and distinctions.
+- [Contributing]({{ GITHUB }}/blob/main/CONTRIBUTING.md) — workflows and local skills.
 
 ## Machine interfaces
-- [JSON Feed]({{ SITE_URL }}feed.json) · [RSS]({{ SITE_URL }}feed.xml) — latest 100 approved paper events. Deduplicate by event ID. Follow _cwm.detail_url for evidence. Recover gaps from papers.json and news.json.
+- [JSON Feed]({{ SITE_URL }}feed.json) · [RSS]({{ SITE_URL }}feed.xml) — latest 100 approved paper events. Deduplicate by event ID. Follow _cwm.detail_url for evidence. For complete synchronization compare papers.json by ID. Routine corrections may have no feed event.
 - [Compact index]({{ SITE_URL }}index.json) — stable work and object IDs, identifier lookup, metadata, resource indicators and exact detail URLs.
 - [Example detail]({{ SITE_URL }}papers/worldrender.json) — complete facts and evidence.
 - [Bulk records]({{ SITE_URL }}papers.json) — complete records including searchable titles, abstracts and author statements; source full texts are external.
-- [Vocabularies]({{ SITE_URL }}vocabularies.json) — controlled facts, aliases and strict parent relations.
-- [Curation index]({{ SITE_URL }}curation.json) — tabs, nodes, direct and descendant membership, reverse references and derived protocol/dataset intersections.
+- [Vocabularies]({{ SITE_URL }}vocabularies.json) — controlled IDs, definitions, exclusions, aliases and strict parent relations.
+- [Field catalog]({{ SITE_URL }}fields.json) — searchable source and derived paths.
+- [Topic index]({{ SITE_URL }}curation.json) — tabs, nodes, direct and descendant membership, reverse references, original editorial Markdown and derived protocol/dataset intersections. The Markdown links use `paper:ID` and `topic:ID`; linked papers do not gain membership.
 - [Source-record JSON Schema]({{ SITE_URL }}schema.json) — structural constraints.
+- [Taxonomy JSON Schema]({{ SITE_URL }}taxonomy.schema.json) — editorial source structure.
 - [Collection updates]({{ SITE_URL }}news.json) — public news.
 - Optional comparisons — follow the `comparison_index` pointer in `index.json`.
 
 ## Essential semantics
 - Count papers by permanent ID; count protocols or datasets by the pair of paper ID and local object ID. Direction intersections use the same object key.
 - Cite the preferred publication. Match arXiv, DOI and OpenReview identities across publication history. `published` is the first public date; null means unconfirmed.
-- `code:yes`, `data:yes` and `weights:yes` describe indexed links. Public evaluation data alone cannot establish public training data.
-- Bound associated facts to their actual model, world, training stage, dataset/release or experimental group. Distinguish external comparisons from ablations, citations and dependencies.
-- Technical modules are optional. Unrecorded, unknown, not reported and not applicable are distinct states. Report module coverage and the full catalog denominator, even for empty results. Paper verification, explicit module review and curated membership are separate.
+- `code.linked == True`, `data.linked == True` and `weights.linked == True` describe indexed links. Public evaluation data alone cannot establish public training data.
+- Bind associated facts under `technical_details` to their actual model, world state, training stage, dataset/release or experimental group. Distinguish external comparisons from ablations, citations and dependencies. Only `role: used` counts as actual evaluation; `training_datasets` derives from recorded stage uses.
+- `domains` belongs to Classification. Technical Details is flat in storage and grouped in the field catalog. Previously collected reported descriptors do not establish object-level facts.
+- Technical modules are optional. Unrecorded, unknown, not reported and not applicable are distinct states. Report module coverage and the full catalog denominator, even for empty results. Paper verification, explicit module review and topic membership are separate.
 - Titles, abstracts and attributed author statements support author-terminology discovery. Cite the actual textual source. Confirm independently established facts separately.
 - Check evidence URLs, source locations and review dates before asserting technical claims.
 
 ## Query
-From a trusted clone, run `uv run cwm query 'data:yes weights:yes' --ids` without writing generated files. Check exit status before parsing stdout. Supply `--catalog FILE` to query a snapshot explicitly.
+From a trusted clone, run `uv run cwm query 'data.linked == True and weights.linked == True' --ids` without writing generated files. Check exit status before parsing stdout. Supply `--catalog FILE` to query a snapshot explicitly.
 
-- [Papers with indexed code]({{ SITE_URL }}?q=code%3Ayes)
-- [Documented public training datasets]({{ SITE_URL }}?entity=datasets&q=dataset_access%3Apublic%20dataset_purpose%3Atraining)
-- [Public training subsets]({{ SITE_URL }}?entity=datasets&q=dataset_release_access%3Apublic%20dataset_release_purpose%3Atraining)
-- [Data and weights]({{ SITE_URL }}?q=data%3Ayes%20weights%3Ayes)
-- [Repository-star sorting]({{ SITE_URL }}?q=sort%3Astars)
+- [Papers with indexed code]({{ SITE_URL }}?q=code.linked%20%3D%3D%20True)
+- [Papers using public training datasets]({{ SITE_URL }}?q=any%28d.access%20%3D%3D%20%22public%22%20and%20%22training%22%20in%20d.purpose%20for%20d%20in%20technical_details.datasets%29)
+- [Data and weights]({{ SITE_URL }}?q=data.linked%20%3D%3D%20True%20and%20weights.linked%20%3D%3D%20True)
+- [Repository-star sorting]({{ SITE_URL }}?sort=stars)
 
-For object binding and exact matching, see the [data guide]({{ SITE_URL }}data-guide.html#query-examples).
+For object binding and exact matching, see the [query examples]({{ GITHUB }}/blob/main/.agents/skills/query-papers/SKILL.md).
 
 ## Skills and submission
 - [Query papers]({{ GITHUB }}/blob/main/.agents/skills/query-papers/SKILL.md).
 - [Add a paper]({{ GITHUB }}/blob/main/.agents/skills/add-paper/SKILL.md) from the contributor's agent, then submit a PR.
 - [Quick suggestion]({{ GITHUB }}/issues/new?template=quick.yml).
 - [Review independently]({{ GITHUB }}/blob/main/.agents/skills/review-paper/SKILL.md) in a separate session.
-- New facts need a current authorized human approval before a protected merge. Reading suggestions are optional and can accompany the PR.
-- [Incremental technical enrichment]({{ SITE_URL }}contributing.html#incremental-technical-facts) — inspect recorded fields and prepare evidence-backed external drafts.
+- New facts need a current authorized human approval before a manual merge. Reading suggestions are optional and can accompany the PR.
+- [Incremental technical enrichment]({{ GITHUB }}/blob/main/CONTRIBUTING.md#incremental-technical-facts) — inspect recorded fields and prepare evidence-backed external drafts.

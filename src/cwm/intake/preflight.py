@@ -10,15 +10,6 @@ def positive_id(value):
     return value
 
 
-def unique_mapping(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("Duplicate JSON key in draft data")
-        result[key] = value
-    return result
-
-
 def same_login(left, right):
     return isinstance(left, str) and isinstance(right, str) and left.casefold() == right.casefold()
 
@@ -39,7 +30,7 @@ def issue_preflight(github, issue, actor, base_sha):
     if (
         live.get("state") != "open"
         or "pull_request" in live
-        or not any(label["name"] == "to-pr" for label in live["labels"])
+        or not {"paper", "to-pr"}.issubset(label["name"] for label in live["labels"])
     ):
         return {"create": "false"}
     branch = f"paper/issue-{issue}"

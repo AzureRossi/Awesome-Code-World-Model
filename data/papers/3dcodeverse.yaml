@@ -30,37 +30,62 @@ publications:
 published: '2026-10-15'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A 3D coding corpus and verification harness connect editable assets to spatial inspection. The project
   reports 269,597 executable programs expanded into roughly 2.03M code–condition pairs, with 3DCodeBench
   evaluation splits held out; those are distinct counting units.
 
-scope: core
+abstract: >-
+  We introduce 3DCodeVerse, a research ecosystem that enables coding agents to create editable and verifiable
+  3D content at scale. 3DCodeVerse comprises large-scale, high-quality datasets of executable 3D code,
+  a coding harness for spatial reasoning and automated verification, and practical guidance for 3D coding.
+  First, we construct 3DCodeVerse-2M, a large-scale curated dataset of standalone 3D executable code.
+  We build this corpus by collecting open-source data, converting specialized representations, and generating
+  new programs with coding agents. Each program is packaged with the source files and associated assets
+  required for execution in its declared environment, along with available descriptions and verification
+  records. Second, we develop the 3DCodeVerse Harness, a multi-agent directed acyclic graph framework
+  for generating and refining 3D content. It uses execution checks, spatial measurements, and visual feedback
+  to automatically evaluate and revise generated programs without human feedback during generation. Third,
+  we conduct systematic empirical studies of 3D coding, establishing baselines with fine-tuned open models
+  and deriving practical guidance through component-level analyses of our harness. Extensive experiments
+  demonstrate that fine-tuning on our dataset significantly improves the 3D coding capabilities of open-source
+  models. Notably, our 3DCodeVerse harness achieves a 90% win rate against Claude Design (3D Object) in
+  pairwise human evaluations, when both are utilized by Claude Opus 5.5.
+
 track:
   primary: dataset
-dimensions:
-  code_role: [scene, verifier]
-  representation: [scene_program]
-  dynamics: [none]
-  feedback: [execution, visual]
+
+domains: [general]
+
+technical_details:
+  datasets:
+    - id: dataset-3dcodeverse-2m
+      name: 3DCodeVerse-2M
+      origin: new
+      access: public
+      scale_note: 269,597 executable programs; about 2.03M code–condition pairs
+      resource: data
+      taxonomy:
+        - node: generation-executable-corpora
+          reason: >-
+            The corpus contains executable programs and corresponding conditions, distinct from held-out
+            evaluation splits.
+          order: 0
+    - id: dataset-3dcodeverse-awesome-showcase
+      name: 3DCodeVerse Awesome Showcase
+      origin: new
+      access: public
+      scale_note: null
+      resource: data-2
+
+
+  code_roles: [scene, verifier]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [none]
+  refinement_signals: [execution, visual]
   interaction: [editable]
-  evaluation: [execution, visual]
-  domain: [general]
-
-datasets:
-  - id: dataset-3dcodeverse-2m
-    name: 3DCodeVerse-2M
-    origin: new
-    access: public
-    scale_note: 269,597 executable programs; about 2.03M code–condition pairs
-    resource: data
-  - id: dataset-3dcodeverse-awesome-showcase
-    name: 3DCodeVerse Awesome Showcase
-    origin: new
-    access: public
-    scale_note: null
-    resource: data-2
-
+  evaluation_targets: [execution, visual]
 
 resources:
   - id: project
@@ -90,20 +115,3 @@ verification:
   checked: '2026-11-24'
   source: https://github.com/gaoypeng/3dcodeverse
 added: '2026-10-21'
-
-abstract: >-
-  We introduce 3DCodeVerse, a research ecosystem that enables coding agents to create editable and verifiable
-  3D content at scale. 3DCodeVerse comprises large-scale, high-quality datasets of executable 3D code,
-  a coding harness for spatial reasoning and automated verification, and practical guidance for 3D coding.
-  First, we construct 3DCodeVerse-2M, a large-scale curated dataset of standalone 3D executable code.
-  We build this corpus by collecting open-source data, converting specialized representations, and generating
-  new programs with coding agents. Each program is packaged with the source files and associated assets
-  required for execution in its declared environment, along with available descriptions and verification
-  records. Second, we develop the 3DCodeVerse Harness, a multi-agent directed acyclic graph framework
-  for generating and refining 3D content. It uses execution checks, spatial measurements, and visual feedback
-  to automatically evaluate and revise generated programs without human feedback during generation. Third,
-  we conduct systematic empirical studies of 3D coding, establishing baselines with fine-tuned open models
-  and deriving practical guidance through component-level analyses of our harness. Extensive experiments
-  demonstrate that fine-tuning on our dataset significantly improves the 3D coding capabilities of open-source
-  models. Notably, our 3DCodeVerse harness achieves a 90% win rate against Claude Design (3D Object) in
-  pairwise human evaluations, when both are utilized by Claude Opus 5.5.

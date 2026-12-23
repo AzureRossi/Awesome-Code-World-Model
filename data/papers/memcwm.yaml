@@ -11,52 +11,10 @@ publications:
 published: '2026-12-03'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Adds training-free revisit memory to a code world model's renderer: pixels are lifted with the code
   proxy's depth, matched to earlier generated keyframes, and fed through the existing reference channel;
   evaluated on CARLA revisits with ground truth.
-
-scope: core
-dimensions:
-  code_role: [proxy]
-  representation: [proxy_video, scene_program]
-  dynamics: [unknown]
-  feedback: [none]
-  interaction: [unknown]
-  evaluation: [visual, latency]
-  domain: [video]
-
-model_overview:
-  delivery: [streaming]
-  inference_acceleration:
-    supported: null
-    note: >-
-      Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-resources:
-  - id: project
-    kind: project
-    url: https://leduy99.github.io/MemCWM
-    provenance: https://arxiv.org/abs/2612.06486
-  - id: project-2
-    kind: project
-    url: https://github.com/leduy99/MemCWM
-    provenance: https://arxiv.org/abs/2612.06486
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page and repository linked from the arXiv page; repository README states training and
-  inference code will be released. No code execution or independent reproduction.
-
-performance_note: >-
-  Abstract (CARLA-Revisit): memory lowers LPIPS from .542 to .474 "at 8% extra cost" and beats doubling
-  the renderer's history "at about a seventh of the extra time"; no absolute FPS reported.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.06486
-added: '2026-12-08'
 
 abstract: >-
   A code world model keeps its world as code and renders it with a video model through a proxy of depth
@@ -75,3 +33,47 @@ abstract: >-
   better than doubling the renderer's history at about a seventh of the extra time. Back at the start
   of a walk round a block, memory restores the close view the renderer drew two minutes earlier, which
   its recent, distant views of the place could not keep.
+
+domains: [video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    Abstract (CARLA-Revisit): memory lowers LPIPS from .542 to .474 "at 8% extra cost" and beats doubling
+    the renderer's history "at about a seventh of the extra time"; no absolute FPS reported.
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video, scene_program]
+    dynamics: [unknown]
+  refinement_signals: [none]
+  interaction: [unknown]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://leduy99.github.io/MemCWM
+    provenance: https://arxiv.org/abs/2612.06486
+  - id: project-2
+    kind: project
+    url: https://github.com/leduy99/MemCWM
+    provenance: https://arxiv.org/abs/2612.06486
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page and repository linked from the arXiv page; repository README states training and
+  inference code will be released. No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.06486
+added: '2026-12-08'

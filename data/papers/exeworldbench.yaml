@@ -22,33 +22,52 @@ publications:
 published: '2026-10-10'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   Benchmarks Blender-code worlds through mechanism executability, compositional executability and intent-driven
   synthesis. Reports execution success, visual structure, motion/causal mechanisms and goal satisfaction,
   including a constrained execution-error repair stage for API outputs.
 
-scope: core
+abstract: >-
+  Coding agents are increasingly evolving beyond reproducing what a world looks like toward constructing
+  executable worlds that capture how a world works. This shift calls for executable world modeling, which
+  integrates two core capabilities: world understanding, reasoning about the underlying structural, mechanical,
+  and causal principles of a world, and executable realization, translating that understanding into a
+  code-based system whose behavior emerges from physical interactions. However, existing benchmarks provide
+  only fragmented evaluations centered on physical reasoning, visual fidelity, or behavioral correctness,
+  leaving the integration of these capabilities insufficiently assessed. To bridge this gap, we introduce
+  ExeWorldBench, to our knowledge the first benchmark to comprehensively evaluate world understanding
+  and executable realization through code-based 3D world construction. ExeWorldBench comprises three progressively
+  challenging tasks: Mechanism Executability, which evaluates the realization of individual mechanisms
+  from visual observations; Compositional Executability, which extends to multi-stage systems with spatial,
+  mechanical, and causal dependencies; and Intent-Driven Executable World Synthesis, which requires constructing
+  executable worlds from high-level goals and physical requirements. Extensive experiments on frontier
+  models reveal substantial limitations in executable world modeling, offering insights into the development
+  of more physically grounded and causally coherent world construction systems.
+
 track:
   primary: benchmark
-dimensions:
-  code_role: [scene, solver, hypothesis]
-  representation: [physics_program]
-  dynamics: [physics]
-  feedback: [execution]
-  interaction: [editable, closed_loop]
-  evaluation: [execution, visual, physical, functional]
-  domain: [physical]
 
-benchmarks:
-  - id: benchmark-exeworldbench
-    name: ExeWorldBench
-    input: Visual mechanisms, composed systems and high-level physical goals
-    artifact: Code-based executable 3D world
-    checks: Mechanism, compositional and intent-driven executability
-    caveat: >-
-      These three task levels assess more than render similarity; detailed scoring must follow the source
-      protocol.
-    source: https://arxiv.org/abs/2610.15166
+domains: [physical]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-exeworldbench
+      name: ExeWorldBench
+      input: Visual mechanisms, composed systems and high-level physical goals
+      artifact: Code-based executable 3D world
+      checks: Mechanism, compositional and intent-driven executability
+      caveat: >-
+        These three task levels assess more than render similarity; detailed scoring must follow the source
+        protocol.
+      source: https://arxiv.org/abs/2610.15166
+
+  code_roles: [scene, solver, hypothesis]
+  world_representation:
+    representations: [physics_program]
+    dynamics: [physics]
+  refinement_signals: [execution]
+  interaction: [editable, closed_loop]
+  evaluation_targets: [execution, visual, physical, functional]
 
 resources:
   - id: project
@@ -70,20 +89,3 @@ verification:
   checked: '2026-10-25'
   source: https://arxiv.org/html/2610.15166v1
 added: '2026-10-21'
-
-abstract: >-
-  Coding agents are increasingly evolving beyond reproducing what a world looks like toward constructing
-  executable worlds that capture how a world works. This shift calls for executable world modeling, which
-  integrates two core capabilities: world understanding, reasoning about the underlying structural, mechanical,
-  and causal principles of a world, and executable realization, translating that understanding into a
-  code-based system whose behavior emerges from physical interactions. However, existing benchmarks provide
-  only fragmented evaluations centered on physical reasoning, visual fidelity, or behavioral correctness,
-  leaving the integration of these capabilities insufficiently assessed. To bridge this gap, we introduce
-  ExeWorldBench, to our knowledge the first benchmark to comprehensively evaluate world understanding
-  and executable realization through code-based 3D world construction. ExeWorldBench comprises three progressively
-  challenging tasks: Mechanism Executability, which evaluates the realization of individual mechanisms
-  from visual observations; Compositional Executability, which extends to multi-stage systems with spatial,
-  mechanical, and causal dependencies; and Intent-Driven Executable World Synthesis, which requires constructing
-  executable worlds from high-level goals and physical requirements. Extensive experiments on frontier
-  models reveal substantial limitations in executable world modeling, offering insights into the development
-  of more physically grounded and causally coherent world construction systems.

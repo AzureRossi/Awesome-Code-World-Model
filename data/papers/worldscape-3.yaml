@@ -31,47 +31,10 @@ publications:
 published: '2026-12-09'
 date_basis: arxiv_first_submission
 
-summary: >-
+tldr: >-
   A versioned white-box scene IR combines scene authoring, authoritative physics, live edits and per-view
   neural rendering. Agentic construction and state reconciliation keep structural changes and appearance
   coherent as users navigate and manipulate a shared world.
-
-scope: core
-dimensions:
-  code_role: [scene, transition, proxy]
-  representation: [scene_program, state_program, proxy_video]
-  dynamics: [hybrid]
-  feedback: [physical, visual, execution]
-  interaction: [editable, action, closed_loop]
-  evaluation: [visual, physical, functional, latency]
-  domain: [general, embodied, video]
-
-model_overview:
-  delivery: [streaming, world_expansion]
-  inference_acceleration:
-    supported: true
-    techniques: [few-step distillation, adaptive KV cache]
-    note: >-
-      The paper reports a distilled causal renderer with adaptive cache management and ongoing world expansion.
-
-
-resources_checked: '2026-12-19'
-resources_note: >-
-  Primary abstract and selected full-text passages establish the executable scene representation and streaming
-  architecture. No separate official public code, data or weights were confirmed in the inspected paper.
-
-performance_note: >-
-  The source reports more than 30 FPS for its render world model; this is not an independent measurement
-  of end-to-end action-to-display latency.
-
-verification:
-  basis: full_text
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2612.15307
-  reading_scope: >-
-    Abstract and selected text on the versioned Scene IR and in-process world construction/editing (Section
-    4.1).
-added: '2026-12-19'
 
 abstract: >-
   Turning a real-world observation or user instruction into a persistent interactive world requires unifying
@@ -92,3 +55,92 @@ abstract: >-
   memory preserves cross-view coherence. Validated in an end-to-end streaming runtime across unbounded-horizon
   rollouts and single-photo reconstructions, WorldScape 3.0 lays a practical foundation for interactive
   entertainment, content creation, and embodied AI.
+
+track:
+  primary: system
+tasks:
+  - world_construction
+  - scene_construction
+  - controlled_rendering
+  - visual_reconstruction
+
+domains: [general, embodied, video]
+
+technical_details:
+  models:
+    - id: render-world-model
+      roles: [renderer]
+      name: Render World Model
+      causal: true
+      evidence:
+        source: https://arxiv.org/abs/2612.15307
+        location: Original abstract
+        checked: '2026-12-19'
+
+  acceleration:
+    - supported: true
+      techniques: [few-step distillation, adaptive KV cache]
+      note: >-
+        The paper reports a distilled causal renderer with adaptive cache management and ongoing world
+        expansion.
+
+
+  video_generation:
+    evidence:
+      source: https://arxiv.org/abs/2612.15307
+      location: Original abstract
+      checked: '2026-12-19'
+
+    configurations:
+      - delivery: [streaming, world_expansion]
+        streaming: true
+        real_time: true
+        models: [render-world-model]
+    models: [render-world-model]
+  performance_note: >-
+    The source reports more than 30 FPS for its render world model; this is not an independent measurement
+    of end-to-end action-to-display latency.
+
+  code_roles: [scene, transition, proxy]
+  world_representation:
+    representations: [scene_program, state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [physical, visual, execution]
+  interaction: [editable, action, closed_loop]
+  evaluation_targets: [visual, physical, functional, latency]
+
+resources_checked: '2026-12-19'
+resources_note: >-
+  Primary abstract and selected full-text passages establish the executable scene representation and streaming
+  architecture. No separate official public code, data or weights were confirmed in the inspected paper.
+
+verification:
+  basis: full_text
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.15307
+  reading_scope: >-
+    Abstract and selected text on the versioned Scene IR and in-process world construction/editing (Section
+    4.1).
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.15307
+      location: Original abstract
+      checked: '2026-12-19'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.15307
+      location: Original abstract
+      checked: '2026-12-19'
+  models:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.15307
+      location: Original abstract
+      checked: '2026-12-19'
+added: '2026-12-19'

@@ -1,5 +1,6 @@
 name: Validate collection
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -22,6 +23,12 @@ jobs:
           profile: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'dev' || 'all' }}
       - run: python -m playwright install --with-deps chromium
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+      - name: Check reproducible frontend bundles
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+          git diff --exit-code -- site/*.bundle.js site/*.bundle.css site/query-editor.licenses.txt
       - run: cwm format --check
       - name: Validate proposed records without publishing
         if: github.event_name == 'pull_request' && github.event.pull_request.draft
@@ -37,6 +44,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then BASE_SHA=$(git rev-parse HEAD^); fi
           cwm internal validate --base "$BASE_SHA"
       - run: ruff check
       - run: ruff format --check
@@ -48,4 +56,12 @@ jobs:
           for file in site/*.js site/query.cjs; do
             node --check "$file" || exit 1
           done
-          node --test tests/home.test.cjs
+          node --test --test-concurrency=1 tests/home.test.cjs tests/query-editor.test.mjs
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish.yml
