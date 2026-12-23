@@ -5,7 +5,7 @@
 <p><b>Code builds worlds. Code explains worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Browse Interactive Webpage"></a></p>
 <p>Search papers · Filter mechanisms · Compare work · Explore benchmarks</p>
-<p><b>303 papers &amp; projects</b> · <b>94 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-18</p>
+<p><b>304 papers &amp; projects</b> · <b>94 benchmark suites</b> · <b>8 comparison dimensions</b><br>Collection updated 2026-12-18</p>
 <p><a href="#overview">Research map</a> · <a href="#benchmarks">Benchmark atlas</a> · <a href="docs/TAXONOMY.md">Taxonomy</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 </div>
 
@@ -262,6 +262,8 @@ Does a neural renderer realize program-specified structure while completing the 
 
 [2026-12] ✅ [Object Anchor: Scaling Instance-Centric Generative Video Rendering](https://arxiv.org/abs/2612.14777) · [Project](https://genuxtech.com/research/object-anchor/) · [Code](https://github.com/GenuX-Tech/ObjectAnchor)
 
+[2026-12] ✅ [WorldBind: Explicit Correspondence Makes 4D Composition Easy](https://arxiv.org/abs/2612.11686) · [Project](https://worldbind.github.io/)
+
 [2026-12] ✅ [CodeV: Taming Video Generation via Agentic Coding](https://arxiv.org/abs/2612.07890) · [Project](https://codev-project.github.io/) · [Code](https://github.com/robingg1/CodeV)
 
 [2026-12] ✅ [DriveBlox: Driving Video Generation from Code-Defined Blocks World with Instance-Level Memory](https://arxiv.org/abs/2612.04169) · [Project](https://minseop-kwak.github.io/DriveBlox/) · [Project](https://github.com/minseop-kwak/DriveBlox)
@@ -326,6 +328,8 @@ Can an agent plan layout, motion, physics and camera as an executable program be
 [2026-12] ✅ [Design2Real: Programmable Indoor Walkthrough Video Generation from Floor Plans](https://arxiv.org/abs/2612.24569) · [Project](https://chenxi-song.github.io/design2real/) · [Code](https://github.com/Westlake-AGI-Lab/Design2Real) · [Weights](https://huggingface.co/Chenxis27/Design2Real)
 
 [2026-12] ✅ [Program2Video: Visual Programs as a Unified Vocabulary for Controllable Video Generation](https://arxiv.org/abs/2612.13678) · [Project](https://program2video.github.io/)
+
+[2026-12] ✅ [WorldBind: Explicit Correspondence Makes 4D Composition Easy](https://arxiv.org/abs/2612.11686) · [Project](https://worldbind.github.io/)
 
 [2026-12] ✅ [ProxyEditor: Learning Task-Agnostic Video Editing via Edit-Local Executable 3D Proxies](https://arxiv.org/abs/2612.10888) · [Project](https://yuanhong-zheng.github.io/proxyeditor/) · [Project](https://github.com/Yuanhong-Zheng/proxyeditor)
 

@@ -28745,6 +28745,99 @@
       "benchmarks": [],
       "benchmark_paper": false,
       "dataset_paper": false
+    },
+    {
+      "arxiv": "2612.11686",
+      "title": "WorldBind: Explicit Correspondence Makes 4D Composition Easy",
+      "authors": [
+        "Jiahan Zhang",
+        "Shaoteng Liu",
+        "Tianyu Wang",
+        "Chongjian Ge",
+        "Soo Ye Kim",
+        "Yijun Li",
+        "Yuqian Zhou",
+        "Zhifei Zhang",
+        "Haodong Li",
+        "Zhe Lin",
+        "Anand Bhattad"
+      ],
+      "published": "2026-12-07",
+      "updated": "2026-12-07",
+      "abstract": "4D composition places subjects from image and video references in a shared scene and controls their motion and the camera. Existing methods address these tasks with separate models. We observe that a pretrained video model renders reference appearance well but often struggles to match each region of a guidance video to the correct reference. Building on this observation, we introduce WorldBind, a single model for 4D composition that makes this correspondence explicit. Paired RGB and XYZ inputs make this correspondence explicit: RGB provides appearance, while shared world coordinates encoded as colors link guidance videos to reference images. We train the model on monocular videos alone with cross-time reprojection, which renders each guidance frame from content observed at other frames. This removes the copying shortcut and needs no authored controls or paired editing data. At inference, an LLM agent helps users author the 4D scene in Blender. One model performs six tasks, surpasses specialized methods on camera retargeting and motion editing, and outperforms standard fine-tuning with fewer training iterations. Our project website is https://worldbind.github.io/.",
+      "id": "worldbind",
+      "short_title": "WorldBind",
+      "track": "generation",
+      "category": "g_rendering",
+      "scope": "core",
+      "dimensions": {
+        "code_role": [
+          "scene",
+          "proxy"
+        ],
+        "representation": [
+          "scene_program",
+          "proxy_video"
+        ],
+        "dynamics": [
+          "script"
+        ],
+        "feedback": [
+          "training"
+        ],
+        "interaction": [
+          "editable",
+          "offline"
+        ],
+        "evaluation": [
+          "visual"
+        ],
+        "delivery": [
+          "unknown"
+        ],
+        "domain": [
+          "video"
+        ]
+      },
+      "summary": "Renders an authored 4D scene (static points, cameras and motion handles) into RGB and XYZ guidance videos, where shared world coordinates encoded as colors bind each guided surface to the image or video reference that shows it. LoRA adapters on a pretrained video model are trained on monocular videos alone with cross-time reprojection. An LLM agent helps users author the scene in Blender, and one model covers multi-reference composition, camera retargeting, motion editing and motion transfer; the scene, not the renderer, determines layout, motion and camera.",
+      "type": "preprint",
+      "date_basis": "arxiv_first_submission",
+      "resources": [
+        {
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2612.11686",
+          "provenance": "https://arxiv.org/abs/2612.11686"
+        },
+        {
+          "kind": "project",
+          "url": "https://worldbind.github.io/",
+          "provenance": "https://arxiv.org/abs/2612.11686"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "basis": "official_project",
+        "checked": "2026-12-23",
+        "source": "https://arxiv.org/abs/2612.11686"
+      },
+      "cross_categories": [
+        "g_previs"
+      ],
+      "added": "2026-12-23",
+      "classic": false,
+      "classic_note": "",
+      "collections": [],
+      "benchmarks": [],
+      "resource_status": {
+        "status": "available",
+        "checked": "2026-12-23",
+        "evidence": [
+          "https://worldbind.github.io/"
+        ],
+        "basis": "Official project page linked from arXiv. Its code button is a release-notification placeholder; no public code or weights were found. No execution or reproduction was performed."
+      },
+      "benchmark_paper": false,
+      "dataset_paper": false
     }
   ]
 }
