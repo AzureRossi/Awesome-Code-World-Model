@@ -5,6 +5,8 @@ permissions: {}
 concurrency: pages
 jobs:
   build:
+    outputs:
+      current: ${{ steps.tip.outputs.current }}
     permissions:
       contents: read
       pages: read
@@ -14,17 +16,24 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Confirm the validated revision is still current
+      - name: Check whether this revision is still current
+        id: tip
         env:
           GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          if [[ "$tip" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
       - uses: ./.github/actions/setup-cwm
+        if: steps.tip.outputs.current
       - name: Build offline from the validated snapshot
+        if: steps.tip.outputs.current
         env:
           CWM_PUBLISHED_SHA: ${{ github.sha }}
         run: cwm build --out dist --repository "$GITHUB_REPOSITORY"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+        if: steps.tip.outputs.current
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: steps.tip.outputs.current
         with:
           path: dist
   deploy:
@@ -32,6 +41,7 @@ jobs:
       pages: write
       id-token: write
     needs: build
+    if: needs.build.outputs.current == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

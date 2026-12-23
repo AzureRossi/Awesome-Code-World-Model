@@ -84,6 +84,8 @@ jobs:
         run: |
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then BASE_SHA=$(git rev-parse HEAD^); fi
           cwm internal validate --base "$BASE_SHA"
+          # Data-only changes may defer README updates. Exercise the CLI on a current copy.
+          cwm sync-readme
       - run: ruff check
       - run: ruff format --check
       - run: pytest -v --reuse-site
