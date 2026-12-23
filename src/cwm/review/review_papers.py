@@ -163,7 +163,7 @@ def curation_checklist(paths, rows):
             yield f"- {literal(path)}"
 
 
-def run(*, base: str, head: str | None = None, check_transitions: bool = False):
+def run(*, base: str, head: str | None = None, check_transitions: bool = False, allow_draft: bool = False):
 
     paths = changed_paths(base)
     rows = list(changes(base, paths))
@@ -172,7 +172,10 @@ def run(*, base: str, head: str | None = None, check_transitions: bool = False):
 
         failures = []
         for slug, before, after in rows:
-            failures.extend(f"{slug}: {error}" for error in transition_errors(before or None, after or None))
+            failures.extend(
+                f"{slug}: {error}"
+                for error in transition_errors(before or None, after or None, allow_draft=allow_draft)
+            )
         if failures:
             for line in failures:
                 # Field paths are drawn from the schema and transition validator.

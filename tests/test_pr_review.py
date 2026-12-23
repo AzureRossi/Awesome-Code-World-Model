@@ -486,7 +486,7 @@ def test_each_changed_paper_requires_its_own_inspected_source(catalog_data, monk
     assert len(review.assess(snap).evidence) == 2
 
 
-@pytest.mark.parametrize("case", ["issue", "maintenance", "draft", "duplicate"])
+@pytest.mark.parametrize("case", ["issue", "maintenance", "update", "draft", "duplicate"])
 def test_only_new_ready_proposals_dispatch_review(case, catalog_data, tmp_path, monkeypatch):
     from cwm.intake import submit
 
@@ -513,21 +513,29 @@ def test_only_new_ready_proposals_dispatch_review(case, catalog_data, tmp_path, 
     client.get.side_effect = [
         {"object": {"sha": BASE}},
         [pr] if case == "duplicate" else [],
-        *([None] if case == "maintenance" else []),
+        *([None] if case in {"maintenance", "update"} else []),
         {"tree": {"sha": BASE}},
     ]
     client.post.side_effect = [{"sha": HEAD}, {"sha": HEAD}, {}, pr]
     monkeypatch.setattr(submit, "GitHub", lambda *_: client)
     url, created = submit.submit_paper(
-        REPOSITORY, paper, catalog, vocab, "notes", issue=None if case == "maintenance" else 3
+        REPOSITORY,
+        paper,
+        catalog,
+        vocab,
+        "notes",
+        issue=None if case in {"maintenance", "update"} else 3,
+        before=paper if case == "update" else None,
     )
     assert url == pr["html_url"]
     assert created == (case != "duplicate")
     if created:
+        action = "Update" if case == "update" else "Add"
+        assert client.post.call_args.args[1]["title"] == f"{action} {paper['title']}"
         assert client.post.call_args.args[1]["draft"] == (case == "draft")
     else:
         client.post.assert_not_called()
-    if case in {"issue", "maintenance"}:
+    if case in {"issue", "maintenance", "update"}:
         assert output.read_text() == "pr=17\n"
     else:
         assert not output.exists()

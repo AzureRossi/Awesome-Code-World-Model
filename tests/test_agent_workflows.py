@@ -156,6 +156,9 @@ def test_draft_and_strict_checks_are_separated():
         runs["cwm check --allow-draft"]
         == "github.event_name == 'pull_request' && github.event.pull_request.draft"
     )
+    review = next(step for step in steps if "HEAD_SHA" in step.get("env", {}))
+    assert review["env"]["DRAFT"] == "${{ github.event.pull_request.draft }}"
+    assert 'if [[ "$DRAFT" == true ]]; then args+=(--allow-draft); fi' in review["run"]
     strict = [condition for command, condition in runs.items() if "cwm internal validate " in command]
     assert len(strict) == 1 and "!github.event.pull_request.draft" in strict[0]
     assert "pytest -v --reuse-site" in runs

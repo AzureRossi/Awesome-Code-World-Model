@@ -66,7 +66,8 @@ def submit_paper(repo, paper, catalog, vocab, notes, *, issue=None, before=None)
         return f"https://github.com/{repo}/tree/{branch}", False
 
     # Build an immutable one-file tree, then create a new ref atomically. Never update a ref.
-    title = f"Paper for issue #{issue}" if issue else f"Catalog proposal for {pid}"
+    action = "Update" if before else "Add"
+    title = f"{action} {' '.join(paper['title'].split())}"
     base = client.get(api("/git/commits/" + main))["tree"]["sha"]
     tree = client.post(
         api("/git/trees"),

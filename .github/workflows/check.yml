@@ -56,9 +56,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         shell: bash
         run: |
           args=(--check-transitions)
+          if [[ "$DRAFT" == true ]]; then args+=(--allow-draft); fi
           sources=$(git ls-tree --name-only "$BASE_SHA" -- data/papers data/papers.json)
           if [[ "$sources" == data/papers.json && ! -e data/papers.json && -d data/papers ]]; then
             # The first YAML import has no prior cards to compare. Surface every ID change for review.
