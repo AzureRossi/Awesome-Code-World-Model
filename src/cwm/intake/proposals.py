@@ -38,7 +38,7 @@ def patch_model(metadata):
 def fact_check(
     metadata, form, vocabularies, model, catalog, *, usage=None, reader=None, before=None, allow_draft=False
 ):
-    from pydantic_ai import ToolOutput
+    from pydantic_ai import PromptedOutput
     from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
 
     from cwm.agents.llm import research
@@ -46,22 +46,20 @@ def fact_check(
     curation = catalog.get("curation", {})
     taxonomy = taxonomy_navigation(curation)
     output = FactCheckResult[patch_model(metadata)]
-    objects = []
-    for paper in catalog["papers"]:
-        definitions = {
-            kind: [{field: obj[field] for field in ("id", "name")} for obj in technical(paper)[kind]]
+
+    def lookup_objects(name: str) -> list[dict]:
+        """Find catalog benchmark and dataset IDs by a nonempty name fragment for cross-paper references."""
+        needle = name.strip().casefold()
+        if not needle:
+            return []
+        return [
+            {"paper": paper["id"], "kind": kind, "id": obj["id"], "name": obj["name"]}
+            for paper in catalog["papers"]
             for kind in ("benchmarks", "datasets")
-            if technical(paper).get(kind)
-        }
-        if definitions:
-            objects.append(
-                {
-                    "paper": paper["id"],
-                    "title": paper["title"],
-                    "identifiers": paper_keys(paper),
-                    **definitions,
-                }
-            )
+            for obj in technical(paper).get(kind, [])
+            if needle in obj["name"].casefold() or needle == obj["id"].casefold()
+        ][:20]
+
     reader = reader or SourceReader(max_calls=12, max_bytes=30 * 1024 * 1024, deadline=time.monotonic() + 180)
 
     def validate(result):
@@ -84,8 +82,9 @@ def fact_check(
         return research(
             model,
             "classify",
-            dict(source=metadata, context=form, objects=objects, taxonomy=taxonomy),
-            ToolOutput(output, strict=False),
+            dict(source=metadata, context=form, taxonomy=taxonomy),
+            PromptedOutput(output),
+            tools=(lookup_objects,),
             usage=usage,
             reader=reader,
             validate=validate,

@@ -1,4 +1,5 @@
 import copy
+import json
 from unittest.mock import Mock
 
 import pytest
@@ -109,12 +110,11 @@ def test_fact_check_testmodel(submission, catalog_data, monkeypatch):
         monkeypatch.setattr(
             issue.SourceReader, name, function if name == "fetch_url" else staticmethod(function)
         )
-    model = TestModel(call_tools="all", custom_output_args=result)
+    model = TestModel(call_tools="all", custom_output_text=json.dumps(result))
     paper, notes = issue.make_draft(submission, model=model)
-    output = model.last_model_request_parameters.output_tools[0].parameters_json_schema
+    output = proposals.FactCheckResult[proposals.PaperFacts].model_json_schema()
     facts = output["$defs"][output["properties"]["facts"]["$ref"].split("/")[-1]]
-    assert "verification" not in facts["properties"]
-    assert "title" not in facts["properties"]
+    assert {"id", "verification", "title", "author_statements"}.isdisjoint(facts["properties"])
     assert "Release" in output["$defs"]
     assert sorted(calls) == ["github", "hf", "publications", "url"]
     assert paper["title"] != "A paper" and paper_keys(paper) == ["arxiv:2610.99999"]
@@ -221,7 +221,7 @@ def test_model_failure_routes_to_manual_without_exposing_error(submission, monke
 def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corrects):
     import time
 
-    from pydantic_ai.messages import ModelResponse, RetryPromptPart, ToolCallPart
+    from pydantic_ai.messages import ModelResponse, RetryPromptPart, TextPart
     from pydantic_ai.models.function import FunctionModel
 
     from cwm.agents.source_tools import SourceReader
@@ -259,7 +259,7 @@ def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corr
                 ],
             ),
         )
-        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, args)])
+        return ModelResponse(parts=[TextPart(json.dumps(args))])
 
     def run():
         return proposals.fact_check(base, {}, vocab, FunctionModel(respond), catalog, reader=reader)
@@ -548,12 +548,11 @@ def test_shared_openai_configuration(monkeypatch):
         assert get_model().model_name == automation.settings()["screening"]["models"]["intake"]["name"]
 
 
-def test_openai_compatible_tool_output_corrects_invalid_structure(submission, catalog_data):
-    import json
+def test_responses_corrects_invalid_structure(submission, catalog_data):
 
     import httpx
     from openai import AsyncOpenAI
-    from pydantic_ai.models.openai import OpenAIChatModel
+    from pydantic_ai.models.openai import OpenAIResponsesModel
     from pydantic_ai.providers.openai import OpenAIProvider
 
     catalog, vocab = catalog_data
@@ -563,47 +562,31 @@ def test_openai_compatible_tool_output_corrects_invalid_structure(submission, ca
     def respond(request):
         body = json.loads(request.content)
         requests.append(body)
-        assert request.url.path == "/v1/chat/completions"
-        output = next(
-            tool["function"]
-            for tool in body["tools"]
-            if "facts" in tool["function"]["parameters"].get("properties", {})
-        )
-        assert output.get("strict", False) is False
-        schema = output["parameters"]
-        facts = schema["$defs"][schema["properties"]["facts"]["$ref"].split("/")[-1]]
-        assert {"id", "verification", "title", "author_statements"}.isdisjoint(facts["properties"])
+        assert request.url.path == "/v1/responses"
+        assert "technical_details" in str(body.get("instructions") or body["input"])
+        assert any(tool["name"] == "lookup_objects" for tool in body["tools"])
         # The provider returns a protected field; native validation must request a replacement.
         patch = {"title": "Untrusted title"} if len(requests) == 1 else {}
         return httpx.Response(
             200,
             json={
-                "id": "completion-offline",
-                "object": "chat.completion",
-                "created": 1,
+                "id": "resp_offline",
+                "object": "response",
+                "created_at": 1,
+                "status": "completed",
                 "model": "test-model",
-                "choices": [
+                "output": [
                     {
-                        "index": 0,
-                        "finish_reason": "tool_calls",
-                        "message": {
-                            "role": "assistant",
-                            "tool_calls": [
-                                {
-                                    "id": f"call-{len(requests)}",
-                                    "type": "function",
-                                    "function": {
-                                        "name": output["name"],
-                                        "arguments": json.dumps(
-                                            {"facts": patch, "uncertainties": ["Manual follow-up"]}
-                                        ),
-                                    },
-                                }
-                            ],
-                        },
+                        "id": f"msg_{len(requests)}",
+                        "type": "message",
+                        "role": "assistant",
+                        "status": "completed",
+                        "content": [
+                            {"type": "output_text", "annotations": [], "text": json.dumps({"facts": patch})}
+                        ],
                     }
                 ],
-                "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20},
+                "usage": {"input_tokens": 10, "output_tokens": 10, "total_tokens": 20},
             },
         )
 
@@ -613,15 +596,15 @@ def test_openai_compatible_tool_output_corrects_invalid_structure(submission, ca
         http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)),
         max_retries=0,
     )
-    model = OpenAIChatModel("test-model", provider=OpenAIProvider(openai_client=client))
+    model = OpenAIResponsesModel("test-model", provider=OpenAIProvider(openai_client=client))
     result = proposals.fact_check(base, {}, vocab, model, catalog)
     assert len(requests) == 2
     from cwm.agents.llm import OUTPUT_LIMIT
 
-    limits = [r.get("max_completion_tokens", r.get("max_tokens")) for r in requests]
+    limits = [r["max_output_tokens"] for r in requests]
     assert limits == [OUTPUT_LIMIT, OUTPUT_LIMIT - 10]
     assert result.facts.model_dump() == {} and result._draft is None
-    assert any(m.get("role") == "tool" and "title" in str(m.get("content")) for m in requests[1]["messages"])
+    assert "title" in str(requests[1]["input"][-1])
 
 
 def test_pydantic_ai_budget_stops_before_model_request(submission, catalog_data):

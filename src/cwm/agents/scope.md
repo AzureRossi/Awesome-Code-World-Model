@@ -3,6 +3,7 @@
 The collection covers executable world construction, inference of world mechanisms and code-derived conditions for generative world models.
 
 - Include code as an inspectable world representation, executable explanation, simulator, controllable rendering proxy or source of verified supervision and evaluation.
+- Include video synthesis controlled by explicit scene geometry, rendered guidance or shared spatial coordinates when the method uses these proxies to determine appearance or motion. A reference image or text prompt alone does not qualify.
 - Include inverse graphics, system identification and executable verification when reconstructing or explaining worlds is the research objective.
 - Include nonvisual software and hardware environments when the work constructs or recovers executable behavior, such as persistent application state, tool effects or peripheral responses. Require evidence of operative state, action effects and environment behavior or their independent verification. Neural transitions qualify when inspectable or intervenable explicit state or executable constraints and behavior are established. Task counts, tool calls and test harnesses alone do not qualify.
 - Exclude work limited to predicting program execution, test outcomes or coding-agent feedback. Ordinary programming, policy generation, video or 3D generation and adjacent foundations need an explicit contribution to the scope above. A citation in a survey alone is insufficient.

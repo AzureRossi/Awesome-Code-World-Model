@@ -132,7 +132,8 @@ def request(config, stage, rows):
         "store": False,
         "instructions": instructions,
         "input": json.dumps(items, ensure_ascii=False),
-        "max_output_tokens": max(256, len(rows) * 48),
+        "reasoning": {"effort": "low"},
+        "max_output_tokens": 1024 + len(rows) * 64,
     }
 
 
