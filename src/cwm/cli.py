@@ -39,7 +39,7 @@ def maintain(
     paid: bool = False,
     candidate: str | None = None,
 ):
-    """Inspect the queue or run local discovery and preparation. Never submit."""
+    """Inspect the queue or collect sources locally. Use --paid for model calls. Never submit."""
     from cwm.maintenance.maintain import run
 
     if candidate and action != "status":

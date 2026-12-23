@@ -52,26 +52,12 @@ class Agents(Config):
         return self
 
 
-class Budget(Config):
-    target: PositiveFloat
-    soft: PositiveFloat
-    hard: PositiveFloat
-    remote_reserve: PositiveFloat
-
-    @model_validator(mode="after")
-    def limits(self):
-        if not self.target <= self.soft <= self.hard or self.remote_reserve >= self.soft:
-            raise ValueError("Invalid budget limits")
-        return self
-
-
-class Screening(Config):
-    billing_day: int = Field(ge=1, le=31)
+class Maintenance(Config):
+    enabled: bool
+    monthly_budget_usd: PositiveFloat
+    daily_limit: int = Field(ge=1, le=10000)
     batch_size: int = Field(ge=1, le=40)
-    budget: Budget
-
-
-class Harvest(Config):
+    billing_day: int = Field(ge=1, le=31)
     categories: list[Annotated[str, Field(pattern=r"^[a-zA-Z.-]+$")]] = Field(min_length=1)
     lookback_days: int = Field(ge=1, le=365)
 
@@ -86,8 +72,7 @@ class Review(Config):
 
 
 class Policy(Config):
-    harvest: Harvest
-    screening: Screening
+    maintenance: Maintenance
     review: Review
 
 
@@ -99,7 +84,7 @@ def read(name):
 def settings():
     policy = Policy.model_validate(read("automation")).model_dump()
     agents = Agents.model_validate(read("agents"))
-    policy["screening"]["models"] = {
+    policy["maintenance"]["models"] = {
         k: agents.models[v].model_dump() for k, v in agents.tasks.model_dump().items()
     }
     return {**policy, "base_url": str(agents.base_url)}

@@ -5,6 +5,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from urllib.parse import urldefrag, urlsplit
 
 from cwm.agents.source_tools import SourceReader
 from cwm.catalog.identifiers import paper_keys
@@ -34,23 +35,35 @@ def publication_leads(paper, tools):
     return sorted(set(leads))
 
 
-def release_links(text):
-    return sorted(
-        {
-            url.rstrip(".,;")
-            for url in re.findall(r"https://[^\s<>\[\]()\"']+", text)
-            if re.search(
-                r"openreview\.net/forum|doi\.org/|github\.com/|huggingface\.co/|zenodo\.org/|modelscope\.cn/|dataset|weights|checkpoint|/releases/",
-                url,
-                re.I,
-            )
-            and not re.search(r"/(?:commit|issues|pull|stargazers|forks|actions)", url)
-        }
-    )
-
-
 def resource_key(url):
-    return url.rstrip("/")
+    return urldefrag(url).url.rstrip("/")
+
+
+def release_links(text):
+    links = set()
+    for raw in re.findall(r'https://[^\s<>\[\]()"]+', text):
+        try:
+            url = resource_key(raw.rstrip(".,;'"))
+            parsed = urlsplit(url)
+        except ValueError:
+            continue
+        host, path = parsed.hostname, parsed.path
+        if host == "github.com":
+            if not re.fullmatch(r"/[\w.-]+/[\w.-]+(?:/releases(?:/.*)?)?", path):
+                continue
+        elif host == "huggingface.co":
+            if not re.fullmatch(r"/(?:(?:datasets|spaces)/)?[\w.-]+/[\w.-]+", path):
+                continue
+            if path.split("/")[1] in {"papers", "docs", "blog", "collections", "settings", "orgs", "join"}:
+                continue
+        elif not (
+            host in {"doi.org", "zenodo.org", "modelscope.cn"}
+            or (host == "openreview.net" and path == "/forum")
+            or re.search(r"dataset|weights|checkpoint|/releases/", path, re.I)
+        ):
+            continue
+        links.add(url)
+    return sorted(links)
 
 
 def inspect_paper(job):

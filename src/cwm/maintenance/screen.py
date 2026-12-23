@@ -32,7 +32,7 @@ class TokenUsage(BaseModel):
 
 def cycle(today=None):
     today = today or datetime.now(UTC).date()
-    day = automation.settings()["screening"]["billing_day"]
+    day = automation.settings()["maintenance"]["billing_day"]
     if today.day < min(day, monthrange(today.year, today.month)[1]):
         today = today.replace(day=1) - timedelta(days=1)
     return today.strftime("%Y-%m")
@@ -71,16 +71,13 @@ def reserve(db, config, stage, body, rows):
     """Reserve before sending. Ambiguous network failures retain their full reservation."""
     model = config["models"]["intake" if stage == "research" else stage]
     rates = [model[k] for k in ("input", "output")]
-    budget = config["budget"]
     # UTF-8 bytes bound text tokens conservatively, including schema and protocol overhead.
     amount = price(
         rates,
         body.get("input_limit") or len(json.dumps(body, ensure_ascii=False).encode()) + 1024,
         body["max_output_tokens"],
     )
-    cap = budget["hard"] - budget["remote_reserve"]
-    if stage == "research":
-        cap = min(cap, budget["soft"] - budget["remote_reserve"])
+    cap = config["monthly_budget_usd"]
     targets = {r["id"]: r["fingerprint"] for r in rows}
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -161,7 +158,12 @@ def finish(db, call, response):
 
 
 def screen(db, api, config, limit):
-    rows = list(db.execute("SELECT * FROM work WHERE stage='initial' ORDER BY received,id LIMIT ?", (limit,)))
+    rows = list(
+        db.execute(
+            "SELECT * FROM work WHERE stage='initial' ORDER BY json_extract(source,'$.published') DESC, received DESC, id DESC LIMIT ?",
+            (limit,),
+        )
+    )
     for group in batched(rows, config["batch_size"]):
         body = request(config, "initial", group)
         cid = reserve(db, config, "initial", body, group)

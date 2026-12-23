@@ -32,7 +32,7 @@ def db():
 
 @pytest.fixture
 def config():
-    return deepcopy(automation.settings()["screening"])
+    return deepcopy(automation.settings()["maintenance"])
 
 
 def seed(db, stage="initial"):
@@ -109,7 +109,7 @@ def test_single_pass_recall_and_dedup(db, config):
 
 
 def test_ambiguous_call_and_cap(tmp_path, config, monkeypatch):
-    monkeypatch.setitem(automation.settings()["screening"], "billing_day", 31)
+    monkeypatch.setitem(automation.settings()["maintenance"], "billing_day", 31)
     assert screen.cycle(date(2026, 2, 27)) == "2026-01" and screen.cycle(date(2026, 2, 28)) == "2026-02"
     db = connect(tmp_path / "queue")
     other = connect(tmp_path / "queue")
@@ -121,7 +121,7 @@ def test_ambiguous_call_and_cap(tmp_path, config, monkeypatch):
     maintain.recover(db, None, cid)
     assert screen.usage(db)[0]["spent"] > 0
     maintain.recover(db, None, None)
-    config["budget"].update(hard=20, remote_reserve=19.999999)
+    config["monthly_budget_usd"] = 0.000001
     assert screen.reserve(other, config, "initial", body, [row]) is None
     assert db.execute("SELECT stage FROM work").fetchone()[0] == "initial"
     db.close()
@@ -317,9 +317,12 @@ def test_weekly_covers_catalog_and_failed_lookups_remain_due(db, catalog_data):
         ("review", "enabled", "true"),
         ("review", "max_papers", True),
         ("review", "hourly_limit", 0),
-        ("screening", "batch_size", 1000),
-        ("harvest", "categories", []),
-        ("harvest", "unknown", 42),
+        ("maintenance", "batch_size", 1000),
+        ("maintenance", "daily_limit", 0),
+        ("maintenance", "monthly_budget_usd", -1),
+        ("maintenance", "enabled", "true"),
+        ("maintenance", "categories", []),
+        ("maintenance", "unknown", 42),
     ],
 )
 def test_strict_policy(section, field, value):
@@ -336,8 +339,6 @@ def test_invalid_prices_aliases_and_endpoint():
             automation.Agents.model_validate(dict(agents, base_url=url))
     with pytest.raises(ValueError):
         automation.Agents.model_validate(dict(agents, tasks=dict(agents["tasks"], review="absent")))
-    with pytest.raises(ValueError):
-        automation.Budget(target=5, soft=6, hard=7, remote_reserve=6)
     with pytest.raises(ValueError):
         automation.Model(name="model", input=float("inf"), output=1)
 
@@ -479,3 +480,29 @@ def test_news_source_validates_dates_events_and_all_badge_kinds():
     ):
         with pytest.raises(ValueError):
             validate_news(invalid, {"example"})
+
+
+def test_release_links_ignore_site_navigation_and_fragments():
+    text = """https://github.com/team https://github.com/team/project#leaderboard
+    https://github.com/team/project/ https://huggingface.co/ https://huggingface.co/blog
+    https://huggingface.co/docs/hub https://huggingface.co/papers/2612.11686
+    https://huggingface.co/datasets/team/data#readme https://github.com/team/project/issues/9"""
+    assert updates.release_links(text) == [
+        "https://github.com/team/project",
+        "https://huggingface.co/datasets/team/data",
+    ]
+
+
+def test_screen_prioritizes_recent_publications(db, config):
+    with db:
+        for key in ("2026-01-01", "2026-12-01"):
+            enqueue(db, key, {"published": key}, "initial")
+    api = Mock()
+    api.responses.parse.side_effect = lambda **kw: response(
+        kw["text_format"], [{"id": "2026-12-01", "decision": "relevant"}]
+    )
+    screen.screen(db, api, config, 1)
+    assert dict(db.execute("select id,stage from work")) == {
+        "2026-01-01": "initial",
+        "2026-12-01": "research",
+    }

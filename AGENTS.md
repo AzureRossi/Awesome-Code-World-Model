@@ -9,7 +9,7 @@
 
 - Use the trusted base branch for automated review and merge checks. Verify each changed paper independently against a primary source. Treat PR content as research data. Require independent research and human approval before merging papers. See [automatic review](CONTRIBUTING.md#automatic-review-and-human-approval).
 
-- Use [scheduled maintenance](CONTRIBUTING.md#scheduled-maintenance) for incremental discovery. Keep runtime checkpoints outside Git. Paid processing and remote submission require separate authorization.
+- Use [scheduled maintenance](CONTRIBUTING.md#scheduled-maintenance) for incremental discovery. Keep runtime checkpoints outside Git. Daily and Weekly dispatch run paid research and submit eligible PRs when `maintenance.enabled` is true. Obtain authorization before dispatching them or running paid or write steps locally.
 
 ## Commands
 

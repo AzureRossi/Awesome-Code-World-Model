@@ -18,7 +18,7 @@ from cwm.maintenance import queue, screen
 from cwm.review.pr_review import assess
 
 pytestmark = [pytest.mark.live, pytest.mark.skipif(os.getenv("CWM_LIVE") != "1", reason="Set CWM_LIVE=1")]
-paid = pytest.mark.skipif(os.getenv("CWM_PAID") != "1", reason="Set CWM_PAID=1 for model calls")
+paid = pytest.mark.skipif(os.getenv("CWM_LIVE_PAID") != "1", reason="Set CWM_LIVE_PAID=1 for model calls")
 
 
 @pytest.fixture(scope="module")
@@ -50,7 +50,7 @@ def test_screen(worldbind):
     with closing(queue.connect(":memory:")) as db, screen.client() as api:
         queue.enqueue(db, worldbind["id"], worldbind, "initial")
         db.commit()
-        screen.screen(db, api, automation.settings()["screening"], 1)
+        screen.screen(db, api, automation.settings()["maintenance"], 1)
         print(screen.usage(db))
         assert db.execute("SELECT stage FROM work").fetchone()[0] == "research"
 

@@ -24,11 +24,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   maintain:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CWM_MAINTENANCE == 'true')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     outputs:
-      task: ${{ env.TASK }}
+      submit: ${{ steps.prepare.outcome == 'success' }}
     env:
       TASK: ${{ inputs.task || (github.event.schedule == '23 14 * * 6' && 'weekly' || 'daily') }}
     steps:
@@ -38,8 +38,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-cwm
         with:
-          profile: ${{ (env.TASK == 'weekly' || (env.TASK == 'daily' && vars.CWM_PAID == 'true')) && 'agent' || 'core' }}
+          profile: ${{ (env.TASK == 'weekly' || env.TASK == 'daily') && 'agent' || 'core' }}
+      - name: Read trusted maintenance policy
+        id: policy
+        run: |
+          python -c 'from cwm.automation import settings; print("enabled=" + str(settings()["maintenance"]["enabled"]).lower())' >> "$GITHUB_OUTPUT"
       - name: Find prior checkpoint from this workflow on main
+        if: steps.policy.outputs.enabled == 'true' || (env.TASK != 'daily' && env.TASK != 'weekly')
         id: prior
         env:
           GH_TOKEN: ${{ github.token }}
@@ -92,6 +97,7 @@ jobs:
           path: ${{ env.CWM_RUNTIME }}
       - name: Verify or initialize checkpoint
         id: ready
+        if: steps.prior.outcome == 'success'
         env:
           CHECKPOINT: ${{ inputs.checkpoint }}
         run: |
@@ -102,7 +108,7 @@ jobs:
           cwm internal maintenance status --limit 1
       - name: Collect public sources
         timeout-minutes: 145
-        if: env.TASK != 'status'
+        if: steps.ready.outcome == 'success' && env.TASK != 'status'
         env:
           CALL: ${{ inputs.call }}
         run: |
@@ -113,12 +119,13 @@ jobs:
             reconcile) cwm internal maintenance reconcile --call "$CALL" ;;
           esac
       - name: Screen and prepare bounded proposals
-        if: vars.CWM_PAID == 'true' && (env.TASK == 'daily' || env.TASK == 'weekly')
+        id: prepare
+        if: steps.ready.outcome == 'success' && (env.TASK == 'daily' || env.TASK == 'weekly')
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: |
-          if [[ "$TASK" = daily ]]; then cwm internal maintenance screen --paid --limit 500; fi
-          cwm internal maintenance prepare --paid --limit 1
+          if [[ "$TASK" = daily ]]; then cwm internal maintenance screen --paid; fi
+          cwm internal maintenance prepare --paid --task "$TASK"
       - name: Save cursors, outstanding reservations and results even on partial failure
         if: always() && steps.ready.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -129,7 +136,7 @@ jobs:
           retention-days: 30
   submit:
     needs: maintain
-    if: vars.CWM_SUBMIT == 'true' && (needs.maintain.outputs.task == 'daily' || needs.maintain.outputs.task == 'weekly')
+    if: needs.maintain.outputs.submit == 'true'
     permissions:
       contents: write
       pull-requests: write
@@ -150,7 +157,7 @@ jobs:
         env:
           CWM_RUNTIME: ${{ runner.temp }}/maintenance
           GH_TOKEN: ${{ github.token }}
-        run: cwm internal maintenance submit --open-pr "$GITHUB_REPOSITORY" --limit 1
+        run: cwm internal maintenance submit --open-pr "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: submitted-state

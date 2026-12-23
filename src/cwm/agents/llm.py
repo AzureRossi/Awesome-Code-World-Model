@@ -58,7 +58,7 @@ def get_model(task="intake"):
 
     client = AsyncOpenAI(api_key=key, base_url=endpoint(), max_retries=0, timeout=40)
     return OpenAIResponsesModel(
-        automation.settings()["screening"]["models"][task]["name"],
+        automation.settings()["maintenance"]["models"][task]["name"],
         provider=OpenAIProvider(openai_client=client),
         settings={"openai_store": False},
     )

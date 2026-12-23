@@ -545,7 +545,7 @@ def test_shared_openai_configuration(monkeypatch):
     with client() as api:
         assert api.api_key == "intake"
         assert get_model("review").client.api_key == "intake"
-        assert get_model().model_name == automation.settings()["screening"]["models"]["intake"]["name"]
+        assert get_model().model_name == automation.settings()["maintenance"]["models"]["intake"]["name"]
 
 
 def test_responses_corrects_invalid_structure(submission, catalog_data):
