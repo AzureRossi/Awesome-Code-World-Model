@@ -186,6 +186,8 @@ def run(command, repository, pr, file, head, actor):
         )
 
     if command == "start":
+        if head is not None and head != snap.head_sha:
+            raise GitHubError("PR changed after CI")
         status("pending")
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             print("head=" + snap.head_sha, file=out)

@@ -405,6 +405,9 @@ def test_research_and_publication(github, monkeypatch, tmp_path, enabled):
             ),
         )
     file = tmp_path / "review.json"
+    with pytest.raises(api.GitHubError, match="PR changed after CI"):
+        review.run("start", REPOSITORY, 7, file, BASE, None)
+    assert not github.writes
     for step in ["start", "review", "publish"]:
         review.run(step, REPOSITORY, 7, file, HEAD, None)
     assert (tmp_path / "out").read_text().strip() == f"head={HEAD}"

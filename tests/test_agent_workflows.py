@@ -202,10 +202,10 @@ def test_review_research_permissions_and_trusted_comment_publication():
     workflow = read_workflow("paper-review.yml")
     assert "github.run_attempt == 1" in workflow["jobs"]["research"]["if"]
     assert workflow["permissions"] == {} and workflow["concurrency"]["cancel-in-progress"] == "false"
-    assert set(workflow["on"]) == {"pull_request_target", "issue_comment", "workflow_dispatch"}
-    assert {"opened", "synchronize", "reopened", "ready_for_review"} <= set(
-        workflow["on"]["pull_request_target"]["types"]
-    )
+    assert set(workflow["on"]) == {"workflow_run", "issue_comment", "workflow_dispatch"}
+    assert workflow["on"]["workflow_run"] == {"workflows": ["Validate collection"], "types": ["completed"]}
+    guard = workflow["jobs"]["pending"]["if"]
+    assert "workflow_run.event == 'pull_request'" in guard and "workflow_run.conclusion == 'success'" in guard
     jobs = workflow["jobs"]
     assert all(value == "read" for value in jobs["research"]["permissions"].values())
     assert any("LLM_API_KEY" in step.get("env", {}) for step in jobs["research"]["steps"])
