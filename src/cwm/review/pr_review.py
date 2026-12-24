@@ -15,11 +15,13 @@ from cwm.catalog.curation import parse_curation, taxonomy_navigation
 from cwm.catalog.identifiers import identifier_key, paper_keys, publication_links
 from cwm.catalog.json_source import decode_json
 from cwm.github import GitHub, GitHubError
+from cwm.review.approval import validated_run
 from cwm.review.pr_context import (
     ReviewRevision,
     authorize,
     current_review,
     review_status_context,
+    revision_status,
     same_revision,
     snapshot,
 )
@@ -206,12 +208,38 @@ def check_hourly_limit(client, since):
         raise GitHubError("Hourly review limit exceeded")
 
 
+def approved_bot_ci(client, snap, run_id):
+    """GitHub records approval of a bot PR as attempt 2 of an action_required run."""
+    if snap.author != "github-actions[bot]" or snap.head_repo != snap.repository or snap.mixed:
+        return False
+    run = validated_run(client, snap)
+    return bool(
+        run
+        and str(run["id"]) == run_id
+        and run["run_attempt"] == 2
+        and run["actor"]["login"] == snap.author
+        and run["head_repository"]["full_name"] == snap.head_repo
+        and run["head_sha"] == snap.head_sha
+        and run["conclusion"] in (None, "success")
+        and authorize(client, run["triggering_actor"]["login"])
+        and client.get(client.repo(f"/actions/runs/{run['id']}/attempts/1"))["conclusion"]
+        == "action_required"
+    )
+
+
 def run(command, repository, pr, file, head, actor):
     client = GitHub(repository, os.environ["GITHUB_TOKEN"])
     snap = snapshot(client, pr, inspect=command != "start")
     if not snap.paper_paths or snap.draft:
         return
-    if actor and not authorize(client, actor):
+    approved_ci = os.getenv("APPROVED_CI") if command == "start" else None
+    if approved_ci:
+        if actor != "github-actions[bot]" or not approved_bot_ci(client, snap, approved_ci):
+            raise GitHubError("Expected approved CI for this bot PR revision")
+        if revision_status(client, snap):
+            print("This revision already received a review request.")
+            return
+    elif actor and not authorize(client, actor):
         raise GitHubError("Maintainer required")
 
     def status(state):
