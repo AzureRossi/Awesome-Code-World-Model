@@ -3,19 +3,25 @@ title: >-
   D-World: An Explicit World-Language-Action Model with Recursive Self-Improvement under Dual Control
 short_title: D-World
 authors: [Xuan Wen, Baichao Wang]
+institutions: [Geek+]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-12'
-    updated: '2026-10-12'
     arxiv: '2610.17114'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.17114
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-12'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Constructs executable robot-scene twins and plans in simulation, revising object states and physical
-  parameters against measured outcomes in a real-to-sim-to-real loop.
-
+  A pair of coding agents builds and updates an executable robot-scene twin from observations and real
+  action feedback, using replay-checked parameter revisions and simulation-gated action chunks for manipulation.
 abstract: >-
   Frontier large language models (LLMs) now reason about space well enough to program robots, yet the
   world models behind robot policies are implicit, held in network weights or predicted video, and cannot
@@ -36,25 +42,194 @@ abstract: >-
   inference dominates the loop, the loop speeds up with faster models. On a dual-arm robot, towel and
   toaster tasks show local revisions, such as one reducing the bread's rendered-depth residual from 22.4
   to 1.5 mm, that let execution continue without reconstruction.
+contributions:
+  - >-
+    Constructs an executable twin from robot observations using generated measurement and scene code,
+    then plans robot actions through simulation.
+  - >-
+    Updates object states and named physical parameters from measured discrepancies; checks replayable
+    revisions on the latest record and gates committed action chunks in the current twin.
+  - >-
+    Analyzes informative actions and probing under explicit assumptions and reports dual-arm towel and
+    toaster episodes.
 
+track:
+  primary: method
+  secondary: [system]
+tasks:
+  - world_construction
+  - simulation_authoring
+  - visual_reconstruction
+  - physical_parameter_identification
+  - planning
 domains: [embodied, physical]
+taxonomy:
+  - real-to-sim-identification
+  - physical-scene-simulation
+  - planning-world-models
 
 technical_details:
-  code_roles: [hypothesis, solver]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [trajectory, task]
-  interaction: [closed_loop]
-  evaluation_targets: [physical, functional]
+  world_states:
+    - id: robot-twin
+      scope: Online robot-scene twin in the Sense–Plan–Act loop
+      representation: [geometry, physical_parameters, explicit_state]
+      dynamics: [physics]
+      observations: [rgb, depth, state]
+      interaction: [editable, action, closed_loop]
+      note: >-
+        The twin contains body geometry and connectivity, physical parameters, movable poses and velocities,
+        and joint states. The harness selects revisions and advances the point estimate after executed
+        chunks using controls and measurements; simulator rollouts predict candidate motion.
+      evidence:
+        source: https://arxiv.org/html/2610.17114v1
+        location: Sections 3, 4.1–4.4; Appendix A
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [robot-twin]
+      engines: [MuJoCo]
+      mechanism: >-
+        Simulates candidate trajectories and contacts; recorded twins can be exported as standalone MuJoCo
+        scenes.
+      parameters: >-
+        Dimensions, mass, friction, contact parameters and fixed-body poses; candidate parameter values
+        can be replayed.
+      evidence:
+        source: https://arxiv.org/html/2610.17114v1
+        location: Sections 3, 4.2–4.3; Appendix A
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [robot-twin]
+      observations: [rgb, depth, state]
+      target: >-
+        Executable robot-scene twin for reachable or collidable objects and support surfaces.
+      geometry: >-
+        A multimodal agent writes classical vision and geometry code and compares camera renderings and
+        wrist depth.
+      parameter_estimation: >-
+        Ranges from perception and replay-based parameter search; structure is rebuilt when supported
+        parameter and state edits cannot explain a mismatch.
+      evidence:
+        source: https://arxiv.org/html/2610.17114v1
+        location: Sections 3, 4.1, 4.3
+        checked: '2026-12-24'
+  models:
+    - id: agent-llm
+      name: Unspecified frontier LLM
+      frozen: true
+      note: >-
+        Sense and Plan are separate coding-agent contexts using a frozen frontier LLM. Sense is described
+        as multimodal; the paper does not name the model.
+      evidence:
+        source: https://arxiv.org/html/2610.17114v1
+        location: Sections 3, 4 and 5.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: robot-twin
+      note: >-
+        Sense creates the executable simulation scene and rebuilds its structure on request.
+      evidence:
+        source: https://arxiv.org/html/2610.17114v1
+        location: Sections 4.1, 4.3; Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [agent-llm]
+    strategy: [multi_agent]
+    feedback: [visual, physical, trajectory]
+    planning: >-
+      Plan writes and simulates candidate trajectories and selects an action chunk; each committed chunk
+      is gated.
+    tools:
+      - physics check
+      - trajectory simulation
+      - recorded-control replay
+      - residual comparison
+    execution_environment: >-
+      Separate long-running sandboxed conversations without network or direct robot access; the harness
+      brokers tools.
+    refinement: >-
+      Sense reconstructs structural mismatch; Plan proposes named state and parameter changes. The harness
+      checks replayable changes for non-regression on the latest record within tolerance; state corrections
+      for moved bodies and articulated joints synchronize state without replay.
+    evidence:
+      source: https://arxiv.org/html/2610.17114v1
+      location: Sections 4.1–4.4; Appendix A
+      checked: '2026-12-24'
+  evaluations:
+    - task: Dual-arm towel handling and toaster manipulation
+      role: used
+      verification_scope: >-
+        Rendered-depth, gripper-closure and end-effector residuals, revision and reconstruction behavior,
+        and episode timing; ground-truth geometry and physical parameters were unavailable.
+      note: >-
+        In a slot-support revision the reported bread depth residual fell from 22.4 to 1.5 mm; the next
+        chunk executed without reconstruction. No systematic reconstruction-only or learned baseline comparisons
+        were reported.
+      evidence:
+        source: https://arxiv.org/html/2610.17114v1
+        location: Sections 5.1–5.3, Table 1 and Section 7
+        checked: '2026-12-24'
+  performance_note: >-
+    In the illustrated towel episode, the authors report about 60 minutes total and 72 seconds of robot
+    action; this is one episode, not a throughput benchmark.
 
-resources_checked: '2026-11-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  No direct project, code, model-weight or dataset artifact URL found in the paper or arXiv abstract page;
+  release status remains unestablished.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.17114
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.17114v1
+  reading_scope: >-
+    Version 1, sections 1–8 and appendices A–F; arXiv abstract and submission history also checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.17114
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.17114v1
+      location: Sections 1, 3–5 and 7
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.17114v1
+      location: Full text and appendices A–F
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.17114v1
+        location: Sections 3–7 and appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.17114v1
+        location: Sections 3, 4.1–4.4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.17114v1
+        location: Sections 3, 4 and 5.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.17114v1
+        location: Sections 4.1–4.4 and Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.17114v1
+      location: Sections 5.1–5.3, Table 1 and Section 7
+      checked: '2026-12-24'
 added: '2026-11-24'

@@ -17,8 +17,8 @@ publications:
   - type: preprint
     date: '2026-10-27'
     updated: '2026-10-27'
-    version: v1
     arxiv: '2610.37648'
+    version: v1
 published: '2026-10-27'
 date_basis: arxiv_first_submission
 
@@ -758,8 +758,6 @@ technical_details:
     - id: generated-tasks
       name: SynthAPI generated environment tasks
       origin: new
-      purpose: [training]
-      modalities: [code, text, state, action]
       access: unknown
       scale:
         - unit: tasks
@@ -769,18 +767,22 @@ technical_details:
           value: 64
           qualifier: exact
           scope: generated apps
-      scale_note: >-
-        10,472 APIs: 6,266 write and 4,206 read. Counts of APIs are not tasks. A,T,S vary task count;
-        D controls distractor batches.
+      purpose: [training]
+      modalities: [code, text, state, action]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.1; Appendix A.4
         checked: '2026-12-23'
-    - id: sft-corpus
+      scale_note: >-
+        10,472 APIs: 6,266 write and 4,206 read. Counts of APIs are not tasks. A,T,S vary task count;
+        D controls distractor batches.
+    - taxonomy:
+        - node: datasets-applications
+          reason: >-
+            Expert trajectories from executable environments supervise tool-use agents.
+      id: sft-corpus
       name: SynthAPI retained GLM-5.2 expert trajectory corpus
       origin: new
-      purpose: [training, validation]
-      modalities: [trajectory, code, text, action]
       access: unknown
       scale:
         - unit: tokens
@@ -795,6 +797,8 @@ technical_details:
           value: 4000
           qualifier: approximate
           scope: random held-out validation trajectories, not training input
+      purpose: [training, validation]
+      modalities: [trajectory, code, text, action]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.1; Appendix B
@@ -804,19 +808,15 @@ technical_details:
         discarded. Random holdout of 4k trajectories for validation; no released file extent confirmed.
         Big is described as using the full generated dataset; the treatment of the separate validation
         holdout for Big is not specified.
-      taxonomy:
-        - node: datasets-applications
-          reason: >-
-            Expert trajectories from executable environments supervise tool-use agents.
     - id: subopt
       name: SynthAPI-SubOpt recipe
-      parent: sft-corpus
       origin: new
-      purpose: [training]
       scale:
         - unit: tasks
           value: 32768
           qualifier: exact
+      parent: sft-corpus
+      purpose: [training]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.4
@@ -825,13 +825,13 @@ technical_details:
         Subset recipe A=32 apps, T=1024 instructions/app, S=1 DB per instruction, D=2 data batches.
     - id: opt
       name: SynthAPI-Opt recipe
-      parent: sft-corpus
       origin: new
-      purpose: [training]
       scale:
         - unit: tasks
           value: 32768
           qualifier: exact
+      parent: sft-corpus
+      purpose: [training]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.4
@@ -857,8 +857,6 @@ technical_details:
     - id: holdout
       name: SynthAPI-Holdout
       origin: new
-      purpose: [evaluation]
-      modalities: [state, text, action, code]
       access: unknown
       scale:
         - unit: environments
@@ -869,6 +867,8 @@ technical_details:
           value: 100
           qualifier: exact
           scope: 25 maximum-complexity tasks per app
+      purpose: [evaluation]
+      modalities: [state, text, action, code]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.1; Appendix D
@@ -876,7 +876,6 @@ technical_details:
     - id: appworld-eval
       name: AppWorld evaluation splits
       origin: existing
-      purpose: [evaluation]
       scale:
         - unit: environments
           value: 9
@@ -890,6 +889,7 @@ technical_details:
           value: 417
           qualifier: exact
           scope: Test-C
+      purpose: [evaluation]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.1; Appendix D/E
@@ -897,11 +897,11 @@ technical_details:
     - id: bfcl-eval
       name: BFCLv3 multi-turn split
       origin: existing
-      purpose: [evaluation]
       scale:
         - unit: tasks
           value: 800
           qualifier: exact
+      purpose: [evaluation]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.1; Appendix D
@@ -909,12 +909,12 @@ technical_details:
     - id: astra-eval
       name: ASTRA-Bench High
       origin: existing
-      purpose: [evaluation]
       scale:
         - unit: tasks
           value: 939
           qualifier: exact
           scope: High complexity setting
+      purpose: [evaluation]
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: §4.1; Appendix D
@@ -922,17 +922,21 @@ technical_details:
     - id: simsat-auxiliary
       name: SimSAT sampled task populations
       origin: existing
+      access: unknown
       purpose: [training]
       modalities: [trajectory, text, action]
-      access: unknown
-      scale_note: >-
-        50 apps upstream; independently sample 8, 16 or 32 apps at task budgets 128, 256, 512 or 1024.
       evidence:
         source: https://arxiv.org/html/2610.37648v1
         location: Appendix E.3; Fig. 10
         checked: '2026-12-23'
+      scale_note: >-
+        50 apps upstream; independently sample 8, 16 or 32 apps at task budgets 128, 256, 512 or 1024.
   benchmarks:
-    - id: synthapi-holdout
+    - taxonomy:
+        - node: benchmarks-applications
+          reason: >-
+            Measures external policy generalization across held-out executable apps.
+      id: synthapi-holdout
       name: SynthAPI-Holdout
       input: Four new apps, 25 maximum-complexity instructions/instances per app
       artifact: Agent Python action sequence and answer if required
@@ -942,6 +946,7 @@ technical_details:
       caveat: >-
         Within-distribution cross-app generalization, not transfer to arbitrary real apps.
       source: https://arxiv.org/html/2610.37648v1
+      stages: [downstream]
       scale:
         - unit: tasks
           value: 100
@@ -949,11 +954,6 @@ technical_details:
         - unit: environments
           value: 4
           qualifier: exact
-      stages: [downstream]
-      taxonomy:
-        - node: benchmarks-applications
-          reason: >-
-            Measures external policy generalization across held-out executable apps.
   evaluations:
     - suite: AppWorld
       task: Tool-use generalization
@@ -1152,17 +1152,17 @@ resources:
   - id: nemotron-data
     kind: data
     url: https://huggingface.co/datasets/nvidia/Nemotron-Agentic-v1
-    role: upstream
     provenance: https://arxiv.org/html/2610.37648v1
-    note: >-
-      Paper-cited upstream comparator dataset, not SynthAPI data. The dataset page was accessible; access
-      to complete files and exact training revision were not tested.
+    role: upstream
     reachability: reachable
     checked: '2026-12-23'
     evidence:
       source: https://huggingface.co/datasets/nvidia/Nemotron-Agentic-v1
       location: NVIDIA dataset card opened without login
       checked: '2026-12-23'
+    note: >-
+      Paper-cited upstream comparator dataset, not SynthAPI data. The dataset page was accessible; access
+      to complete files and exact training revision were not tested.
 resources_checked: '2026-12-23'
 resources_note: >-
   The inspected paper does not identify a verified SynthAPI code, dataset or weights release; absence
@@ -1199,46 +1199,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [full_text, official_resources]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.37648v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.37648v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.37648v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.37648v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2610.37648v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text]
   evaluations:
     status: partial
     scope: [full_text]
@@ -1251,8 +1211,34 @@ module_coverage:
     status: partial
     scope: [full_text]
     evidence:
-      source: https://arxiv.org/html/2610.37648v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.37648v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2610.37648v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2610.37648v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2610.37648v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2610.37648v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2610.37648v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-11-24'

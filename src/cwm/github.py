@@ -1,9 +1,8 @@
 """Bounded GitHub API access for intake, review and approval checks."""
 
 import base64
-import binascii
-import hashlib
 import json
+import os
 import re
 from contextlib import closing
 from itertools import count
@@ -12,12 +11,12 @@ from urllib.parse import quote, urlencode
 import urllib3
 
 from cwm.catalog.yaml_source import MAX_FILE_BYTES
+from cwm.errors import CwmError
 from cwm.schema.common import REPOSITORY_NAME_PATTERN
 
 REPO = re.compile(REPOSITORY_NAME_PATTERN)
 LOGIN = re.compile(r"[A-Za-z0-9-]{1,39}\Z")
-SHA = re.compile(r"^[a-f0-9]{40}(?![\s\S])")
-PAPER_PATH = re.compile(r"data/papers/([a-z0-9]+(?:-[a-z0-9]+)*)\.yaml\Z")
+SHA = re.compile(r"^[a-f0-9]{40}\Z")
 MAX_API_BYTES = 8 * 1024 * 1024
 
 
@@ -25,7 +24,7 @@ def automated_title(scope: str, subject: str) -> str:
     return f"bot({scope}): {' '.join(subject.split())}"
 
 
-class GitHubError(ValueError):
+class GitHubError(CwmError):
     """A safe operational or validation error from GitHub access."""
 
 
@@ -35,11 +34,17 @@ class GitHubRequestError(GitHubError):
         super().__init__(f"GitHub {method} failed (HTTP {status})")
 
 
+def github_token():
+    return os.getenv("GITHUB_TOKEN", "").strip()
+
+
 class GitHub:
     """Small REST client; credentials are sent exclusively to api.github.com."""
 
-    def __init__(self, repository, token):
-        if not isinstance(repository, str) or not REPO.fullmatch(repository):
+    def __init__(self, repository=None, token=None):
+        if token is None:
+            token = github_token()
+        if repository is not None and not REPO.fullmatch(repository):
             raise GitHubError("Invalid repository name")
         if not token:
             raise GitHubError("GitHub token is unavailable")
@@ -49,7 +54,7 @@ class GitHub:
 
     def repo(self, suffix="", repository=None):
         name = repository or self.repository
-        if not REPO.fullmatch(name):
+        if not name or not REPO.fullmatch(name):
             raise GitHubError("Invalid repository name")
         return "/repos/" + name + suffix
 
@@ -81,7 +86,7 @@ class GitHub:
                     raise GitHubError("GitHub response exceeds the size limit")
                 return json.loads(raw) if raw else None
         except (urllib3.exceptions.HTTPError, OSError, UnicodeError, json.JSONDecodeError) as exc:
-            raise GitHubError(f"GitHub {method} failed ({type(exc).__name__})") from None
+            raise GitHubError(f"GitHub {method} failed ({type(exc).__name__})") from exc
 
     def get(self, path, params=None, allow_404=False):
         return self.request("GET", path, params=params, allow_404=allow_404)
@@ -118,7 +123,7 @@ class GitHub:
         return self.iter_items(self.repo("/pulls"), {"state": "open", "base": "main"})
 
     def pull(self, number):
-        if type(number) is not int or not 0 < number < 2**31:
+        if type(number) is not int or number <= 0:
             raise GitHubError("Invalid pull request number")
         return self.get(self.repo(f"/pulls/{number}"))
 
@@ -181,7 +186,11 @@ def head_paper_tree(client, head):
     try:
         return paper_tree(client, repository, sha), repository, False
     except GitHubRequestError as exc:
-        if exc.status not in (403, 404) or repository.casefold() == client.repository.casefold():
+        if (
+            exc.status not in (403, 404)
+            or not client.repository
+            or repository.casefold() == client.repository.casefold()
+        ):
             raise
     try:
         return paper_tree(client, client.repository, sha), client.repository, False
@@ -203,19 +212,16 @@ def paper_blob(client, repository, entry, expected_sha, anonymous=False):
         raise GitHubError("Paper file is not a bounded ordinary Git blob")
     read = client.get_public if anonymous else client.get
     blob = read(client.repo("/git/blobs/" + expected_sha, repository))
-    if (
-        blob.get("encoding") != "base64"
-        or blob.get("sha") != expected_sha
-        or blob.get("size") != entry["size"]
-    ):
-        raise GitHubError("Inconsistent Git blob response")
+    if blob.get("encoding") != "base64" or not isinstance(blob.get("content"), str):
+        raise GitHubError("Expected base64 Git blob content")
     try:
         content = base64.b64decode("".join(blob["content"].split()), validate=True)
-    except (binascii.Error, KeyError, TypeError, AttributeError, ValueError):
-        raise GitHubError("Invalid Git blob encoding") from None
-    digest = hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
-    if len(content) != entry["size"] or digest != expected_sha:
-        raise GitHubError("Git blob content SHA or size mismatch")
+    except ValueError as exc:
+        raise GitHubError("Invalid Git blob encoding") from exc
+    if blob.get("sha") != expected_sha:
+        raise GitHubError("Git blob content does not match the requested revision")
+    if len(content) != entry["size"]:
+        raise GitHubError("Git blob content size mismatch")
     return content
 
 

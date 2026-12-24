@@ -5,8 +5,8 @@ from copy import deepcopy
 import pytest
 from ruamel.yaml import YAML
 
-from cwm.catalog.core import validate_catalog
-from cwm.catalog.curation import derive_memberships, parse_curation
+from cwm.catalog.taxonomy import derive_memberships, parse_taxonomy
+from cwm.catalog.validate import validate_catalog
 
 
 def source(tmp_path, tab, nodes):
@@ -45,7 +45,7 @@ def test_same_object_cross_direction_and_ancestor_deduplication(tmp_path):
         "benchmarks",
         [node("gen", [node("gen-child")], "generation"), node("understand", direction="understanding")],
     )
-    tree, issues = parse_curation(tmp_path, [paper])
+    tree, issues = parse_taxonomy(tmp_path, [paper])
     assert not issues
     assert tree["cross_direction"]["benchmarks"] == []
     assert tree["tabs"][0]["nodes"][0]["counts"] == {"objects": 1, "papers": 1}
@@ -69,12 +69,12 @@ def test_dataset_subset_direction_independence_and_paper_only_links(tmp_path):
         "datasets",
         [node("gen", direction="generation"), node("understand", direction="understanding")],
     )
-    tree, errors = parse_curation(tmp_path, [paper])
+    tree, errors = parse_taxonomy(tmp_path, [paper])
     assert not errors and not tree["cross_direction"]["datasets"]
     assert tree["tabs"][0]["counts"] == {"objects": 2, "papers": 1}
     paper["taxonomy"] = ["gen"]
     _, errors = derive_memberships(tree, [paper])
-    assert any("type" in err[-1] for err in errors)
+    assert any("type" in err.message for err in errors)
 
 
 @pytest.mark.parametrize(
@@ -83,28 +83,28 @@ def test_dataset_subset_direction_independence_and_paper_only_links(tmp_path):
 )
 def test_rejects_structurally_invalid_nodes(tmp_path, nodes):
     source(tmp_path, "generation", nodes)
-    _, errors = parse_curation(tmp_path)
+    _, errors = parse_taxonomy(tmp_path)
     assert errors
 
 
 def test_rejects_duplicate_and_dangling_placements(tmp_path):
     source(tmp_path, "generation", [node("one")])
-    tree, errors = parse_curation(
+    tree, errors = parse_taxonomy(
         tmp_path, [{"id": "paper", "taxonomy": ["one", {"node": "one"}, "unknown"]}]
     )
     assert len(errors) == 2
-    assert "Duplicate" in errors[0][-1] and "Unknown" in errors[1][-1]
+    assert "Duplicate" in errors[0].message and "Unknown" in errors[1].message
     assert tree["tabs"][0]["counts"]["papers"] == 1
 
 
 def test_alias_cycle_rejected_without_traversal(tmp_path):
     source(tmp_path, "generation", [node("one")])
     (tmp_path / "data/taxonomy/generation/theme.yaml").write_text("nodes: &cycle [*cycle]")
-    _, errors = parse_curation(tmp_path)
-    assert any("anchors or aliases" in error[-1] for error in errors)
+    _, errors = parse_taxonomy(tmp_path)
+    assert any("anchors or aliases" in error.message for error in errors)
 
 
-def test_curation_symlink_and_deep_source_fail_closed(tmp_path):
+def test_taxonomy_symlink_and_deep_source_fail_closed(tmp_path):
     source(tmp_path, "generation", [node("one")])
     path = tmp_path / "data/taxonomy/generation/theme.yaml"
     external = tmp_path / "external.yaml"
@@ -113,14 +113,14 @@ def test_curation_symlink_and_deep_source_fail_closed(tmp_path):
     path.symlink_to(external)
     source(tmp_path, "understanding", [node("two")])
     (tmp_path / "data/taxonomy/understanding/theme.yaml").write_bytes(b"x: " + b"[" * 40 + b"0" + b"]" * 40)
-    tree, errors = parse_curation(tmp_path)
+    tree, errors = parse_taxonomy(tmp_path)
     assert not tree["tabs"] and len(errors) == 2
 
 
 def test_rejects_nonstring_resource_direction(tmp_path):
     source(tmp_path, "datasets", [node("invalid", direction=["generation"])])
-    _, errors = parse_curation(tmp_path)
-    assert any(path.endswith(".direction") and "generation" in reason for _, path, _, reason in errors)
+    _, errors = parse_taxonomy(tmp_path)
+    assert any(e.field.endswith(".direction") and "generation" in e.message for e in errors)
 
 
 def test_membership_is_rederived_after_paper_overlay(catalog_data):
@@ -129,7 +129,7 @@ def test_membership_is_rederived_after_paper_overlay(catalog_data):
     assert not validate_catalog(catalog, vocab)
     paper["taxonomy"] = ["missing-node"]
     assert any(
-        e.code == "curation" and e.file.endswith("worldrender.yaml") for e in validate_catalog(catalog, vocab)
+        e.code == "taxonomy" and e.file.endswith("worldrender.yaml") for e in validate_catalog(catalog, vocab)
     )
 
 
@@ -137,12 +137,12 @@ def test_renaming_and_moving_nodes_preserves_paper_facts(tmp_path):
     paper = {"id": "work", "taxonomy": [{"node": "stable", "reason": "A reason"}]}
     baseline = deepcopy(paper)
     source(tmp_path, "generation", [node("stable")])
-    first, errors = parse_curation(tmp_path, [paper])
+    first, errors = parse_taxonomy(tmp_path, [paper])
     assert not errors
     new = node("stable")
     new["title"] = "New display name"
     source(tmp_path, "generation", [node("parent", [new])])
-    second, errors = parse_curation(tmp_path, [paper])
+    second, errors = parse_taxonomy(tmp_path, [paper])
     assert not errors and first != second
     assert paper == baseline
     assert second["tabs"][0]["nodes"][0]["all_members"] == [{"paper": "work"}]
@@ -157,8 +157,10 @@ def test_exact_protocol_and_cross_paper_dataset_references(catalog_data):
         "location": "Synthetic test only",
         "checked": source_paper["verification"]["checked"],
     }
-    source_paper["module_coverage"] = {
-        "evaluations": {"status": "partial", "scope": ["full_text"], "evidence": evidence}
+    source_paper.setdefault("module_coverage", {})["evaluations"] = {
+        "status": "partial",
+        "scope": ["full_text"],
+        "evidence": evidence,
     }
     source_paper.setdefault("technical_details", {}).setdefault("datasets", []).append(
         {"id": "local-corpus", "name": "Local test corpus"}
@@ -223,7 +225,7 @@ def test_application_overlap_requires_the_same_object(tmp_path, other):
     source(tmp_path, "datasets", [node("usage", direction="applications"), node("origin", direction=other)])
     datasets = [{"id": "one", "taxonomy": ["usage"]}, {"id": "two", "taxonomy": ["origin"]}]
     papers = [{"id": "work", "technical_details": {"datasets": datasets}}]
-    tree, issues = parse_curation(tmp_path, papers)
+    tree, issues = parse_taxonomy(tmp_path, papers)
     assert not issues and not tree["cross_direction"]["datasets"]
     datasets[0]["taxonomy"].append("origin")
     tree, issues = derive_memberships(tree, papers)
@@ -232,7 +234,7 @@ def test_application_overlap_requires_the_same_object(tmp_path, other):
 
 
 def test_markdown_references_and_compact_agent_context(tmp_path):
-    from cwm.catalog.curation import taxonomy_context, taxonomy_navigation
+    from cwm.catalog.taxonomy import taxonomy_context, taxonomy_navigation
     from cwm.catalog.taxonomy_markdown import rendered_content
 
     image = tmp_path / "site" / "diagram.svg"
@@ -260,12 +262,12 @@ def test_markdown_references_and_compact_agent_context(tmp_path):
     )
     source(tmp_path, "understanding", [{"id": "later", "title": "Later"}])
     # Review can inspect trusted definitions without a complete catalog.
-    tree, errors = parse_curation(tmp_path)
+    tree, errors = parse_taxonomy(tmp_path)
     assert not errors
-    _, errors = parse_curation(tmp_path, [])
-    assert any("paper:work" in message and "child" in field for _, field, _, message in errors)
+    _, errors = parse_taxonomy(tmp_path, [])
+    assert any("paper:work" in e.message and "child" in e.field for e in errors)
     papers = [{"id": "work"}]
-    tree, errors = parse_curation(tmp_path, papers)
+    tree, errors = parse_taxonomy(tmp_path, papers)
     assert not errors and not tree["reverse"]
     assert tree["tabs"][0]["nodes"][0]["counts"]["papers"] == 0
     nav = taxonomy_navigation(tree)
@@ -306,8 +308,8 @@ def test_markdown_references_and_compact_agent_context(tmp_path):
 )
 def test_taxonomy_unsafe_or_broken_links(content, tmp_path):
     source(tmp_path, "generation", [{"id": "root", "title": "Root", "content": content}])
-    _, errors = parse_curation(tmp_path)
-    assert errors and all("root.content" in field for _, field, _, _ in errors)
+    _, errors = parse_taxonomy(tmp_path)
+    assert errors and all("root.content" in e.field for e in errors)
 
 
 def test_markup_escapes_html_and_code(tmp_path):

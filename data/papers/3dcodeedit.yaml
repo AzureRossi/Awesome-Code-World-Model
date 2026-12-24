@@ -20,8 +20,8 @@ publications:
     year: 2026
     date: '2026-10-28'
     updated: '2026-12-03'
-    version: v2
     arxiv: '2610.38231'
+    version: v2
     evidence:
       source: https://arxiv.org/abs/2610.38231
       location: Submission history and abstract
@@ -72,19 +72,18 @@ technical_details:
         location: Sections 3.1–3.3
         checked: '2026-12-23'
   datasets:
-    - id: edit-data
+    - taxonomy: [generation-executable-corpora]
+      id: edit-data
       name: 3DCodeEdit
-      version: Hugging Face dataset revision ce20f6182d5605708cf719e9e48bb3d7da35c577
       origin: new
-      purpose: [evaluation]
       access: public
-      scale_note: >-
-        2,592 edit tasks on 108 source programs; 312 tasks from 13 programs form the analysis subset.
-      resource: data
+      version: Hugging Face dataset revision ce20f6182d5605708cf719e9e48bb3d7da35c577
+      purpose: [evaluation]
+      annotations: [English edit instructions and human-reviewed visual checklists]
       license: >-
         Prompts and checklists: CC BY 4.0; source programs retain their upstream licenses, including non-commercial
         restrictions for some.
-      annotations: [English edit instructions and human-reviewed visual checklists]
+      resource: data
       evidence:
         - source: https://arxiv.org/html/2610.38231v2
           location: Sections 3.2–3.4 and Appendix A.1–A.3
@@ -107,13 +106,15 @@ technical_details:
             https://huggingface.co/datasets/BinjieW/3DCodeEdit/resolve/ce20f6182d5605708cf719e9e48bb3d7da35c577/sources/3dcodebench_AgaveMonocot_seed0.py
           location: Anonymous HEAD 200 on a source Python file; code not executed
           checked: '2026-12-23'
-      taxonomy: [generation-executable-corpora]
+      scale_note: >-
+        2,592 edit tasks on 108 source programs; 312 tasks from 13 programs form the analysis subset.
       note: >-
         55 source programs from 3DCodeBench and 53 reconstructions of OpenSCAD designs. The dataset card
         exposes tasks and sources as test configurations. Exact pinned task and source files responded
         without authentication; complete contents and all source licenses were not independently audited.
   benchmarks:
-    - id: benchmark-3dcodeedit
+    - taxonomy: [benchmarks-generation]
+      id: benchmark-3dcodeedit
       name: 3DCodeEdit
       input: Complete Blender Python program and an instruction to edit its object.
       artifact: A complete edited Blender Python program.
@@ -126,7 +127,6 @@ technical_details:
         building single objects. The verifier is imperfect, and 51 ambiguous items are excluded. Checks
         do not establish physical or interactive behavior.
       source: https://arxiv.org/html/2610.38231v2
-      taxonomy: [benchmarks-generation]
       note: >-
         Six types range from one parameter to structural, style and composition edits; 2,592 tasks on
         108 programs.
@@ -164,8 +164,8 @@ resources:
   - id: project
     kind: project
     url: https://binjiew.github.io/3DCodeEdit/
-    role: official
     provenance: https://arxiv.org/html/2610.38231v2
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -175,8 +175,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/BinjieW/3DCodeEdit
-    role: official
     provenance: https://binjiew.github.io/3DCodeEdit/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -186,8 +186,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/BinjieW/3DCodeEdit
-    role: official
     provenance: https://binjiew.github.io/3DCodeEdit/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -222,29 +222,13 @@ module_coverage:
       checked: '2026-12-23'
     note: Benchmark and dataset scope.
   resources:
-    note: Official project, repository and dataset card inspected.
     evidence:
       source: https://binjiew.github.io/3DCodeEdit/
       location: Paper, Code and Data links
       checked: '2026-12-23'
+    note: Official project, repository and dataset card inspected.
     status: partial
     scope: [official_resources, data_card]
-  datasets:
-    evidence:
-      source: https://huggingface.co/datasets/BinjieW/3DCodeEdit
-      location: Dataset card and viewer
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-    note: Task and program scope and licenses.
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.38231v2
-      location: Sections 3.1–3.3
-      checked: '2026-12-23'
-    note: Blender programs as editable artifacts.
   evaluations:
     status: partial
     scope: [full_text]
@@ -254,4 +238,19 @@ module_coverage:
       checked: '2026-12-23'
     note: >-
       Protocol, main comparison, feedback experiment and verifier limitations.
+  technical_details:
+    note: |-
+      datasets: Task and program scope and licenses.
+      code: Blender programs as editable artifacts.
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://huggingface.co/datasets/BinjieW/3DCodeEdit
+        location: Dataset card and viewer
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2610.38231v2
+        location: Sections 3.1–3.3
+        checked: '2026-12-23'
+        note: code (full_text)
 added: '2026-11-24'

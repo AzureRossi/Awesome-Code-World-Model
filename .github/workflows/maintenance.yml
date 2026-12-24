@@ -8,9 +8,9 @@ on:
       task:
         type: choice
         default: status
-        options: [daily, weekly, status, retry]
+        options: [daily, weekly, status, retry, initialize]
       checkpoint:
-        description: Prior trusted maintenance run ID for recovery, or initialize for first use
+        description: Prior trusted maintenance run ID for recovery
         type: string
 permissions:
   contents: read
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   maintain:
     # Only read-only inspections may omit a checkpoint.
-    name: ${{ inputs.task == 'status' && inputs.checkpoint != 'initialize' && 'inspect' || 'maintain' }}
+    name: ${{ inputs.task == 'status' && 'inspect' || 'maintain' }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -30,110 +30,67 @@ jobs:
     env:
       TASK: ${{ inputs.task || (github.event.schedule == '23 14 * * 6' && 'weekly') || (github.event.schedule == '37 5 * * *' && 'daily') || 'unknown' }}
     steps:
-      - run: |
+      - env:
+          CHECKPOINT: ${{ inputs.checkpoint }}
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "Use a new dispatch for recovery"; exit 1; }
+          if [[ "$TASK" = initialize ]]; then test -z "$CHECKPOINT"; fi
           case "$TASK" in
-            daily|weekly|status|retry) ;;
+            daily|weekly|status|retry|initialize) ;;
             *) echo "::error::Unknown maintenance schedule or task"; exit 1 ;;
           esac
-          echo "CWM_RUNTIME=$RUNNER_TEMP/maintenance" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-cwm
         with:
           profile: ${{ (env.TASK == 'weekly' || env.TASK == 'daily') && 'agent' || 'core' }}
-      - name: Load configuration
-        id: policy
-        run: |
-          python -c 'from cwm.automation import settings; print("enabled=" + str(settings()["maintenance"]["enabled"]).lower())' >> "$GITHUB_OUTPUT"
       - name: Find checkpoint
-        if: steps.policy.outputs.enabled == 'true' || (env.TASK != 'daily' && env.TASK != 'weekly')
         id: prior
+        if: env.TASK != 'initialize'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CHECKPOINT: ${{ inputs.checkpoint }}
         run: |
-          set -euo pipefail
-          test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "Use a new dispatch for recovery"; exit 1; }
-          if [[ "$CHECKPOINT" = initialize ]]; then
-            test "$TASK" = status
-            exit 0
-          fi
-          api="repos/$GITHUB_REPOSITORY/actions"
-          checkpoint_name() {
-            gh api "$api/runs/$1/artifacts" | jq -r '
-              [.artifacts[] | select(.expired==false) | .name] |
-              if index("submitted-state") then "submitted-state"
-              elif index("catalog-state") then "catalog-state" else empty end'
-          }
-          if [[ -z "$CHECKPOINT" ]]; then
-            runs=$(gh api "$api/workflows/maintenance.yml/runs?branch=main&per_page=100" |
-              jq -r --argjson id "$GITHUB_RUN_ID" '.workflow_runs[] | select(.id < $id and .status=="completed" and .conclusion!="skipped") | .id')
-            for run in $runs; do
-              name=$(checkpoint_name "$run")
-              if [[ -n "$name" ]]; then
-                CHECKPOINT=$run
-                break
-              fi
-              # Only skip inspections or older runs that provably skipped research.
-              gh api "$api/runs/$run/jobs" | jq -e '
-                ([.jobs[] | select(.conclusion != "skipped") | .name] == ["inspect"]) or
-                ([.jobs[].steps[]? | select(.name | startswith("[cwm-paid] ")) | .conclusion] == ["skipped"])' ||
-                { echo "::error::Missing state for run $run. Inspect previous progress before selecting a prior checkpoint."; exit 1; }
-            done
-            test -n "$CHECKPOINT" || { echo "Initialize or specify checkpoint"; exit 1; }
-          fi
-          [[ "$CHECKPOINT" =~ ^[1-9][0-9]*$ ]]
-          gh api "$api/runs/$CHECKPOINT" | jq -e --arg repo "$GITHUB_REPOSITORY" '
-            .path==".github/workflows/maintenance.yml" and .status=="completed" and
-            .head_repository.full_name==$repo and .head_branch=="main" and
-            (.event=="schedule" or .event=="workflow_dispatch")'
-          name=${name:-$(checkpoint_name "$CHECKPOINT")}
-          test -n "$name"
-          echo "run=$CHECKPOINT" >> "$GITHUB_OUTPUT"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          args=()
+          if [[ -n "$CHECKPOINT" ]]; then args+=(--checkpoint "$CHECKPOINT"); fi
+          cwm internal checkpoint --repository "$GITHUB_REPOSITORY" --current "$GITHUB_RUN_ID" "${args[@]}"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: steps.prior.outputs.run != ''
         with:
           github-token: ${{ github.token }}
           run-id: ${{ steps.prior.outputs.run }}
           name: ${{ steps.prior.outputs.name }}
-          path: ${{ env.CWM_RUNTIME }}
+          path: ${{ runner.temp }}/maintenance
       - name: Verify or initialize checkpoint
         id: ready
-        if: steps.prior.outcome == 'success'
-        env:
-          CHECKPOINT: ${{ inputs.checkpoint }}
         run: |
-          if [[ "$CHECKPOINT" = initialize ]]; then
-            cwm internal maintenance initialize
+          if [[ "$TASK" = initialize ]]; then
+            cwm internal maintain initialize --state-dir "$RUNNER_TEMP/maintenance"
           fi
-          test -s "$CWM_RUNTIME/maintenance.sqlite3"
-          cwm internal maintenance status --limit 1
-      - name: Collect public sources
-        timeout-minutes: 145
+          test -s "$RUNNER_TEMP/maintenance/maintenance.sqlite3"
+          cwm internal maintain status --limit 1 --state-dir "$RUNNER_TEMP/maintenance"
+      - if: env.TASK == 'daily'
+        run: cwm internal maintain sync --state-dir "$RUNNER_TEMP/maintenance"
+      - if: env.TASK == 'retry'
+        run: cwm internal maintain retry --state-dir "$RUNNER_TEMP/maintenance"
+      - if: env.TASK == 'weekly'
         env:
-          GITHUB_TOKEN: ${{ env.TASK == 'weekly' && github.token || '' }}
-        if: steps.ready.outcome == 'success' && env.TASK != 'status'
-        run: |
-          case "$TASK" in
-            daily) cwm internal maintenance sync ;;
-            weekly) cwm internal maintenance updates ;;
-            retry) cwm internal maintenance retry ;;
-          esac
-      - name: Screen and research papers
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cwm internal maintain updates --state-dir "$RUNNER_TEMP/maintenance"
+      - name: Prepare proposals
         id: prepare
         timeout-minutes: 180
-        if: steps.ready.outcome == 'success' && (env.TASK == 'daily' || env.TASK == 'weekly')
+        if: env.TASK == 'daily' || env.TASK == 'weekly'
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        run: cwm internal maintenance process --task "$TASK"
+        run: cwm internal maintain process --task "$TASK" --state-dir "$RUNNER_TEMP/maintenance"
       - name: Save checkpoint
-        if: always() && steps.ready.outcome == 'success' && (env.TASK != 'status' || inputs.checkpoint == 'initialize')
+        if: always() && steps.ready.outcome == 'success' && env.TASK != 'status'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: catalog-state
-          path: ${{ env.CWM_RUNTIME }}/maintenance.sqlite3
+          path: ${{ runner.temp }}/maintenance/maintenance.sqlite3
           if-no-files-found: error
   submit:
     needs: maintain
@@ -155,10 +112,9 @@ jobs:
         id: submit
         timeout-minutes: 15
         env:
-          CWM_RUNTIME: ${{ runner.temp }}/maintenance
           GITHUB_TOKEN: ${{ github.token }}
           TASK: ${{ needs.maintain.outputs.task }}
-        run: cwm internal maintenance submit --task "$TASK" --open-pr "$GITHUB_REPOSITORY"
+        run: cwm internal maintain submit --task "$TASK" --repository "$GITHUB_REPOSITORY" --state-dir "$RUNNER_TEMP/maintenance"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && steps.submit.outcome != 'skipped'
         with:

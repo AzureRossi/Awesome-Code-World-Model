@@ -9,19 +9,29 @@ authors:
   - Yu-Lun Liu
   - Kaipeng Zhang
   - Zhixiang Wang
+institutions:
+  - Alaya Lab
+  - National Yang Ming Chiao Tung University
+  - National Taiwan University
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-19'
     updated: '2026-10-20'
     arxiv: '2610.26853'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.26853
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-19'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Combines VLM-guided procedural asset programs with scene planning and deterministic placement to create
-  editable, diverse 3D worlds and animations.
-
+  A VLM edits Infinigen procedural asset factories under symbolic constraints, then combines scene planning,
+  deterministic camera-frustum placement, procedural population, and predefined animation to build editable
+  3D scenes.
 abstract: >-
   Procedural generation plays a key role in synthetic data creation and game development, offering greater
   controllability, editability, and diversity than static mesh representations. However, VLM-based code
@@ -35,31 +45,200 @@ abstract: >-
   Frustum-Guided Grid Placement to construct large-scale 3D worlds with precise object placement, procedural
   population, and animation. Extensive evaluations on 100 object and 20 scene generation tasks demonstrate
   improvements across four perceptual metrics. Diversity analysis, ablation studies, and human preference
-  evaluations further validate the effectiveness of our framework. Project page: https://yichuanh.github.io/infinidream-page/
+  evaluations further validate the effectiveness of our framework.
+contributions:
+  - >-
+    Symbolically constrained editing extends existing procedural asset factories while preserving their
+    interfaces and seed-based variation.
+  - >-
+    A text-to-world pipeline combines semantic planning, deterministic frustum-guided placement, asset
+    pooling and animation.
 
-domains: [general]
+track:
+  primary: method
+tasks: [world_construction, scene_construction]
+taxonomy: [scene-asset-programs]
 
 technical_details:
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [visual, execution]
+  models:
+    - id: claude
+      name: Claude Opus 4.8
+      roles: [planner, generator]
+      note: >-
+        Underlying VLM in the reported InfiniDream experiment, also used for VLM-based baselines. Retrieves
+        factories, plans and edits; revises from rendered results.
+      evidence:
+        source: https://arxiv.org/html/2610.26853v2
+        location: Sections 3.1–3.2, 4.1; Appendix 12
+        checked: '2026-12-24'
+    - id: gemini
+      name: Gemini 3 Pro Image
+      roles: [generator]
+      note: >-
+        Synthesizes isolated object reference images; a separate scene image is generated for scene-level
+        DINOv3 evaluation and withheld from generation methods.
+      evidence:
+        source: https://arxiv.org/html/2610.26853v2
+        location: Section 4.1; Appendices 12 and 14
+        checked: '2026-12-24'
+  code_usage:
+    - id: factory-edits
+      role: scene
+      stages: [construction]
+      origin: edited
+      model: claude
+      engines: [Blender, Infinigen]
+      note: >-
+        Existing procedural factory code is edited or extended; resulting generators preserve entry points
+        and seeded variation and are executed to populate scenes.
+      evidence:
+        source: https://arxiv.org/html/2610.26853v2
+        location: Sections 3.1–3.4; Appendix 12
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [claude]
+    feedback: [visual, execution]
+    planning: >-
+      A planner produces structured edit plans; a director specifies scene operations, placement constraints
+      and motion.
+    refinement: >-
+      A vision-based reviser iteratively edits after rendering; traceback-based repair handles execution
+      failures. Up to six rounds with early stopping; selector chooses a successful candidate.
+    evidence:
+      source: https://arxiv.org/html/2610.26853v2
+      location: Sections 3.1–3.2 and Appendix 12
+      checked: '2026-12-24'
+  evaluations:
+    - task: Object-level procedural asset generation
+      role: used
+      verification_scope: >-
+        100 tasks across six categories, four perceptual metrics and executability; four fixed views;
+        failed runs kept as blank renders.
+      note: >-
+        Authors report 98% executability for InfiniDream and 99% for the VLM harness. Reference images
+        ref_01–04 are held out from generation.
+      evidence:
+        source: https://arxiv.org/html/2610.26853v2
+        location: Section 4.1–4.2, Table 1; Appendix 14
+        checked: '2026-12-24'
+    - task: Scene-level generation and placement
+      role: used
+      verification_scope: >-
+        20 scenes, primary camera perceptual metrics, plus placement ablations for unreadability, ground-contact
+        error and contact spread.
+      note: >-
+        Authors report highest four perceptual metric scores among tested methods. InfiniDream selects
+        from 70 pre-generated base scenes; other baselines do not use this library. No separate scene-level
+        executability metric reported.
+      evidence:
+        source: https://arxiv.org/html/2610.26853v2
+        location: Sections 4.1–4.4, Tables 2 and 5; Appendix 14
+        checked: '2026-12-24'
+    - task: Diversity and human preference
+      role: used
+      verification_scope: >-
+        15 prompts, five seeded InfiniDream variations versus TRELLIS.2 from five independently generated
+        reference images; 30 participants on 10 object and 10 scene tasks.
+      evidence:
+        source: https://arxiv.org/html/2610.26853v2
+        location: Sections 4.1–4.3, Tables 3–4; Appendix 17
+        checked: '2026-12-24'
+  performance_note: >-
+    Authors report measured perceptual and placement results; these are not evidence of an interactive
+    state or physical dynamics.
 
 resources:
   - id: project
     kind: project
     url: https://yichuanh.github.io/infinidream-page/
     provenance: https://arxiv.org/abs/2610.26853
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2610.26853
+      location: Project page link
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/yichuanH/InfiniDream
+    provenance: https://arxiv.org/html/2610.26853v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.26853v2
+      location: Title block, Code link
+      checked: '2026-12-24'
+components:
+  - id: pipeline-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/yichuanH/InfiniDream
+        location: README, Release status and repository files
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/yichuanH/InfiniDream
+      location: README, Release status and repository files
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Repository README describes the published API-key implementation and experimental open-weight adapters;
+  completeness relative to paper experiments is not independently established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.26853
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.26853v2
+  reading_scope: >-
+    arXiv v2 main text and Appendices 6–17, including tables and captions; v1 abstract and submission
+    history; project and repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.26853
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.26853v2
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/yichuanH/InfiniDream
+      location: README, Release status and setup
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.26853v2
+        location: Sections 3–4 and Appendices 12–17
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.26853v2
+        location: Section 4.1 and Appendix 12
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.26853v2
+        location: Sections 3.1–3.4 and Appendix 12
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.26853v2
+      location: Sections 4.1–4.4 and Appendices 14–17
+      checked: '2026-12-24'
 added: '2026-11-24'

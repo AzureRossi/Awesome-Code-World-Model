@@ -57,7 +57,13 @@ taxonomy:
 
 technical_details:
   benchmarks:
-    - id: benchmark-video2world
+    - taxonomy:
+        - node: benchmark-physical-identification
+          reason: >-
+            Video inputs yield simulation scenes, physical settings and robot behavior.
+          order: 2
+
+      id: benchmark-video2world
       name: Video2World
       input: 222 reconstruction instances from 189 embodied videos
       artifact: Simulation scene + physical settings + robot behavior
@@ -65,12 +71,6 @@ technical_details:
       caveat: >-
         A visually accurate reconstruction can still fail the manipulation task.
       source: https://aetherlabsai.github.io/Video2World
-
-      taxonomy:
-        - node: benchmark-physical-identification
-          reason: >-
-            Video inputs yield simulation scenes, physical settings and robot behavior.
-          order: 2
 
   code_roles: [scene, hypothesis]
   world_representation:

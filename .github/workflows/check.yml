@@ -27,7 +27,9 @@ jobs:
       - run: pytest --live -v tests/test_live.py
   validate:
     # GitHub's jobs API exposes this name to the approval check.
-    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'draft' || 'strict' }}
+    env:
+      DRAFT: ${{ github.event.pull_request.draft || false }}
+    name: ${{ github.event.pull_request.draft && 'draft' || 'strict' }}
     if: ${{ !inputs.live }}
     runs-on: ubuntu-latest
     steps:
@@ -40,32 +42,32 @@ jobs:
           node-version: '22'
       - uses: ./.github/actions/setup-cwm
         with:
-          profile: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'dev' || 'all' }}
+          profile: ${{ env.DRAFT == 'true' && 'dev' || 'all' }}
       - run: python -m playwright install --with-deps chromium
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: env.DRAFT != 'true'
       - name: Check reproducible frontend bundles
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: env.DRAFT != 'true'
         run: |
           npm --prefix frontend ci
           npm --prefix frontend run build
           git diff --exit-code -- site/*.bundle.js site/*.bundle.css site/query-editor.licenses.txt
-      - run: cwm format --check
+      - run: cwm format
       - name: Validate proposed records without publishing
-        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        if: env.DRAFT == 'true'
         run: cwm check --allow-draft
       - name: Prepare independent review checklist
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          DRAFT: ${{ github.event.pull_request.draft }}
         shell: bash
         run: |
-          args=(--check-transitions)
+          args=(--base "$BASE_SHA")
           if [[ "$DRAFT" == true ]]; then args+=(--allow-draft); fi
-          cwm review --base "$BASE_SHA" --head "$HEAD_SHA" "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
+          cwm internal check-transitions "${args[@]}"
+          cwm review --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Validate catalog and build site
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: env.DRAFT != 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -76,11 +78,11 @@ jobs:
       - run: ruff check
       - run: ruff format --check
       - run: pytest -v --reuse-site
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: env.DRAFT != 'true'
       - name: Validate JavaScript
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: env.DRAFT != 'true'
         run: |
-          for file in site/*.js site/query.cjs; do
+          for file in site/*.js; do
             node --check "$file" || exit 1
           done
           node --test --test-concurrency=1 tests/home.test.cjs tests/query-editor.test.mjs

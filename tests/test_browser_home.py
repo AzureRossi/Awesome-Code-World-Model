@@ -1,14 +1,12 @@
 """Browser acceptance tests for the library and generated documents."""
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-from cwm.catalog.core import derive_catalog, load_catalog
+from cwm.catalog.loader import derive_catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,11 +34,68 @@ def test_paper_types_fit_toolbar(server_url):
         page.goto(server_url + "/papers.html")
         segments = page.locator("#type-segments")
         expect(segments.locator("button").first).to_be_visible()
+        counts = segments.locator("strong").all_text_contents()
+        segments.locator('[data-segment="method"]').click()
+        expect(page.locator(".paper-card")).to_have_count(
+            int(segments.locator('[data-segment="method"] strong').inner_text())
+        )
+        assert segments.locator("strong").all_text_contents() == counts
+        segments.locator('[data-segment="all"]').click()
+        expect(page.locator(".paper-card")).to_have_count(int(counts[0]))
         page.evaluate("document.fonts.ready")
         for width in (1272, 1024, 768, 390, 320):
             page.set_viewport_size({"width": width, "height": 900})
             assert segments.evaluate("el => el.scrollWidth <= el.clientWidth"), width
             assert page.locator(".type-row").evaluate("el => el.scrollWidth <= el.clientWidth"), width
+        browser.close()
+
+
+def test_paper_action_alignment(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(reduced_motion="reduce")
+        for route, container in (("/?mode=taxonomy", ".member-meta"), ("/papers.html", ".paper-card-bottom")):
+            page.goto(server_url + route)
+            rows = page.locator(container + " .card-links")
+            expect(rows.first).to_be_visible()
+            page.evaluate("document.fonts.ready")
+            for width in (1280, 390, 320):
+                page.set_viewport_size({"width": width, "height": 900})
+                assert rows.evaluate_all("""rows => rows.every(row => {
+                    const center = el => {
+                        const rect = el.getBoundingClientRect();
+                        return rect.top + rect.height / 2;
+                    };
+                    const links = row.querySelector('.icon-links');
+                    return row.scrollWidth <= row.clientWidth + 1 &&
+                        [...row.querySelectorAll('.paper-actions svg')]
+                            .filter(svg => svg.getClientRects().length)
+                            .every(svg => Math.abs(center(svg) - center(links)) <= 1);
+                })"""), (route, width)
+        browser.close()
+
+
+def test_detail_reading_and_section_navigation(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(reduced_motion="reduce")
+        page.goto(server_url + "/papers.html?paper=cevr")
+        dialog = page.locator("#detail-dialog")
+        models = dialog.locator(".model-list")
+        expect(models).to_be_visible()
+        expect(models.locator(".model-row").first).to_contain_text("Generator")
+        paper = next(paper for paper in PAPERS if paper["id"] == "cevr")
+        checked = paper["technical_details"]["models"][0]["evidence"]["checked"]
+        expect(models.locator(".fact-evidence").first).to_have_attribute("title", "Checked " + checked)
+        assert "Checked " not in dialog.inner_text()
+        jump = dialog.locator(".detail-jump")
+        for width in (1280, 320):
+            page.set_viewport_size({"width": width, "height": 800})
+            jump.select_option(label="Technical Details")
+            expect(dialog.get_by_role("heading", name="Technical Details")).to_be_in_viewport()
+            assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
+            jump.select_option(label="Overview")
+            expect(dialog.locator("#dialog-title")).to_be_in_viewport()
         browser.close()
 
 
@@ -168,6 +223,7 @@ def test_command_home(server_url, tmp_path):
         page.keyboard.press("Escape")
         for id in ("worldrender", "solarrenderer"):
             page.locator(f'.paper-card[data-paper="{id}"] [data-compare]').click()
+        expect(page.locator("#back-to-top")).to_have_css("bottom", "84px")
         page.locator("#compare-open").click()
         expect(page.locator("#compare-content thead th")).to_have_count(3)
         group = page.locator("[data-compare-collapse]").first
@@ -190,9 +246,9 @@ def test_command_home(server_url, tmp_path):
             page.reload()
             assert page.locator("html").get_attribute("data-theme") == "light"
             colors = page.evaluate(
-                """() => Object.fromEntries(['ink','paper','muted','surface','green','blue'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k)]))"""
+                """() => Object.fromEntries(['ink','paper','muted','surface','brand','blue'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k)]))"""
             )
-            for x, y in [("ink", "paper"), ("muted", "paper"), ("green", "surface"), ("blue", "paper")]:
+            for x, y in [("ink", "paper"), ("muted", "paper"), ("brand", "surface"), ("blue", "paper")]:
                 assert contrast(colors[x], colors[y]) >= 4.5
             for width, height in [(1440, 1000), (768, 1024), (375, 812)]:
                 page.set_viewport_size({"width": width, "height": height})
@@ -348,7 +404,7 @@ def test_curated_nodes_datasets_and_stars(server_url, built_site):
         page.goto(server_url)
         page.locator('[data-mode-link="taxonomy"]').click()
         expect(page.locator("#taxonomy-tree [data-taxonomy-tab]")).to_have_count(
-            len(CATALOG["curation"]["tabs"])
+            len(CATALOG["taxonomy"]["tabs"])
         )
         page.locator('[data-taxonomy-tab="datasets"]').click()
         page.locator('#taxonomy-tree [data-taxonomy-node="datasets-generation"]').click()
@@ -358,7 +414,7 @@ def test_curated_nodes_datasets_and_stars(server_url, built_site):
         expect(page.locator("#taxonomy-content")).to_contain_text("WorldRender")
         page.locator('#taxonomy-content [data-node-members="worldrender-main-training-data"]').click()
         expect(page.locator(".paper-card")).to_have_count(1)
-        expect(page.locator('#result-sort option[value="curation"]')).to_have_js_property("hidden", False)
+        expect(page.locator('#result-sort option[value="topic"]')).to_have_js_property("hidden", False)
         expect(page.locator(".paper-card")).to_have_attribute("data-paper", "worldrender")
         assert "entity=" not in page.url
         page.locator("#result-context button").click()
@@ -400,28 +456,20 @@ def test_curated_nodes_datasets_and_stars(server_url, built_site):
         page.wait_for_function("!new URLSearchParams(location.search).has('paper')")
         page.goto(server_url + "/?paper=" + first["id"])
         expect(page.locator('#detail-content .at-a-glance [data-resource="hf_paper"]')).to_be_visible()
-        expect(page.locator("#detail-content .detail-facts").filter(has_text="Resources")).to_contain_text(
-            "HF Daily"
-        )
+        expect(
+            page.locator("#detail-content .detail-facts").filter(
+                has=page.get_by_role("heading", name="Resources", exact=True)
+            )
+        ).to_contain_text("HF Daily")
         assert not errors, errors
         browser.close()
 
 
-def test_cli_browser_query_and_export_parity(server_url, built_site):
+def test_browser_query_and_export_parity(server_url, built_site):
     """Real queries and exact local/cross-paper bindings use one selection contract."""
     payload = json.loads(
         (built_site / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
     )
-
-    def cli(command, entity):
-        result = subprocess.run(
-            [sys.executable, "-m", "cwm", "query", "--stdin", "--entity", entity, command],
-            input=json.dumps({"catalog": payload, "vocabularies": payload["vocabularies"]}),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        return json.loads(result.stdout)
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -435,22 +483,6 @@ def test_cli_browser_query_and_export_parity(server_url, built_site):
                 body="window.CWM_CATALOG = " + json.dumps(payload) + ";",
             ),
         )
-
-        def check(command):
-            result = cli(command, "papers")
-            page.goto(server_url + "/?" + urlencode({"q": command}))
-            rows = page.locator(".paper-card[data-paper]")
-            expect(rows).to_have_count(len(result["papers"]))
-            assert rows.evaluate_all("els=>els.map(e=>e.dataset.paper)") == [
-                paper["id"] for paper in result["papers"]
-            ]
-            return result
-
-        check("code.linked == True")
-        check(
-            '"generation-paired-data" in taxonomy_nodes and any(d.access == "public" for d in technical_details.datasets)'
-        )
-        check("exists(technical_details.benchmarks)")
 
         owner, evaluator = payload["papers"][:2]
         owner.setdefault("technical_details", {})["datasets"] = [
@@ -478,18 +510,19 @@ def test_cli_browser_query_and_export_parity(server_url, built_site):
             }
         ]
         command = '"Query binding fixture" in evaluated_benchmarks and any(d.access == "public" for d in technical_details.datasets)'
-        objects = cli(command, "datasets")
-        assert {o["id"] for o in objects["objects"]} == {"cross_public", "local_public"}
-        result = check(command)
+        page.goto(server_url + "/?" + urlencode({"q": command}))
+        expect(page.locator(".paper-card")).to_have_count(1)
         page.locator(".export-menu summary").click()
         with page.expect_download() as download:
             page.locator("#export-json").click()
         exported = json.loads(download.value.path().read_text())
         assert "objects" not in exported
-        assert exported["papers"] == result["papers"]
-        assert exported["selection"]["matched_paper_count"] == len(result["papers"])
-        for field in ("count", "paper_count"):
-            assert exported["selection"][field] == result[field]
+        assert [p["id"] for p in exported["papers"]] == [evaluator["id"]]
+        assert (
+            exported["papers"][0]["technical_details"]["evaluations"]
+            == evaluator["technical_details"]["evaluations"]
+        )
+        assert exported["selection"]["matched_paper_count"] == 1
         assert not errors, errors
         browser.close()
 
@@ -528,7 +561,7 @@ def test_matching_facts_and_evidence(server_url, built_site):
     )
     first, second = payload["papers"][:2]
     payload["papers"] = [first, second]
-    payload["curation"] = {"tabs": [], "reverse": {}, "cross_direction": {}}
+    payload["taxonomy"] = {"tabs": [], "reverse": {}, "cross_direction": {}}
     evidence = {"source": "https://example.org/paper", "location": "Table 2", "checked": "2026-12-19"}
     for entry in (first, second):
         entry["technical_details"] = {}
@@ -536,7 +569,7 @@ def test_matching_facts_and_evidence(server_url, built_site):
         entry.setdefault("technical_details", {})["models"] = [{"id": "renderer", "roles": ["renderer"]}]
         entry["tasks"] = ["rule_induction"]
         entry["module_coverage"] = {
-            "conditioning": {"status": "partial", "scope": ["full_text"], "evidence": evidence},
+            "technical_details": {"status": "partial", "scope": ["full_text"], "evidence": evidence},
             "classification": {"status": "partial", "scope": ["full_text"], "evidence": evidence},
         }
     first.setdefault("technical_details", {})["conditioning"] = [
@@ -727,7 +760,10 @@ def test_trending_from_metrics_history(tmp_path, catalog_data, monkeypatch):
             box = rail.locator("#trend-popover").bounding_box()
             assert box["x"] >= 0 and box["x"] + box["width"] <= width
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        rail.locator('[data-cal-day="2025-01-05"]').click()
+        first = rail.locator('[data-cal-day="2025-01-05"]')
+        first.focus()
+        first.press("Enter")
+        expect(first).to_be_focused()
         rail.locator('[data-cal-day="2025-01-06"]').click()
         rail.locator("[data-trend-apply]").click()
         expect(rail.locator("li")).to_have_count(0)

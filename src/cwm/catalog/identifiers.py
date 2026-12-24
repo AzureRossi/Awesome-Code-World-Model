@@ -5,6 +5,8 @@ import re
 import unicodedata
 from urllib.parse import parse_qs, quote, unquote
 
+from cwm.catalog import CatalogIssue, paper_file
+
 KINDS = ("arxiv", "doi", "openreview")
 ARXIV = re.compile(
     r"([0-9]{4}\.[0-9]{4,5}|[a-z][a-z0-9.-]*/[0-9]{7})(?:v[1-9][0-9]*)?", re.IGNORECASE | re.ASCII
@@ -128,25 +130,31 @@ def reference_keys(reference):
 
 def collect_identifiers(papers):
     """Collect maps and diagnostics together; ambiguous keys never resolve."""
+
+    def issue(identifier, field, code, message):
+        return CatalogIssue(
+            paper_file(identifier), field, code, message, "Review the stable work identifiers."
+        )
+
     owners, by_id, citation_keys, issues = {}, {}, {}, []
     for paper in sorted(papers, key=lambda p: p["id"]):
         identifier = paper["id"]
         if identifier in by_id:
-            issues.append((identifier, "id", "duplicate", f"Duplicate paper ID: {identifier}"))
+            issues.append(issue(identifier, "id", "duplicate", f"Duplicate paper ID: {identifier}"))
         citation = identifier.replace("-", "")
         previous = citation_keys.setdefault(citation, identifier)
         if previous != identifier:
             issues.append(
-                (identifier, "id", "citation_key", f"BibTeX key collides with {previous}: {citation}")
+                issue(identifier, "id", "citation_key", f"BibTeX key collides with {previous}: {citation}")
             )
         keys = set()
         for kind, value, field in paper_identifier_fields(paper):
             key = identifier_key(value, kind)
             if not key:
-                issues.append((identifier, field, "identifier", f"Invalid {kind} identifier: {value}"))
+                issues.append(issue(identifier, field, "identifier", f"Invalid {kind} identifier: {value}"))
                 continue
             if key in keys:
-                issues.append((identifier, field, "duplicate", f"Repeated work identifier: {key}"))
+                issues.append(issue(identifier, field, "duplicate", f"Repeated work identifier: {key}"))
             keys.add(key)
             records = owners.setdefault(key, {})
             records.setdefault(identifier, field)
@@ -158,7 +166,7 @@ def collect_identifiers(papers):
         else:
             for identifier, field in records.items():
                 issues.append(
-                    (
+                    issue(
                         identifier,
                         field,
                         "duplicate",
@@ -171,7 +179,7 @@ def collect_identifiers(papers):
 def identifier_index(papers):
     index, issues = collect_identifiers(papers)
     if issues:
-        raise ValueError(issues[0][3])
+        raise ValueError(issues[0].message)
     return index
 
 

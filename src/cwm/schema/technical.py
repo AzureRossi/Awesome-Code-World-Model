@@ -2,7 +2,7 @@
 
 from pydantic import MISSING, Field
 
-from cwm.schema.common import Annotatable, EvidenceRef, LocalId, SourceModel, Text, Unique
+from cwm.schema.common import EvidenceRef, FactWithNote, LocalId, SourceModel, Text, Unique
 from cwm.schema.resources import Release
 from cwm.schema.terms.architecture import ModelRole, VideoParadigm
 from cwm.schema.terms.program import CodeOrigin, CodeRole, CodeStage
@@ -32,7 +32,7 @@ from cwm.schema.terms.world_modeling import (
 )
 
 
-class Component(Annotatable):
+class Component(FactWithNote):
     id: LocalId
     kind: ComponentKind
     resource: LocalId | MISSING = MISSING
@@ -41,7 +41,7 @@ class Component(Annotatable):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Model(Annotatable):
+class Model(FactWithNote):
     id: LocalId
     roles: Unique[ModelRole] | MISSING = Field(
         default=MISSING,
@@ -74,7 +74,7 @@ class Model(Annotatable):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Conditioning(Annotatable):
+class Conditioning(FactWithNote):
     target: LocalId = Field(description="Local ID of the model consuming the signal.")
     signal: ConditionSignal
     role: ConditionRole | MISSING = MISSING
@@ -106,7 +106,7 @@ class Conditioning(Annotatable):
     )
 
 
-class CodeUsage(Annotatable):
+class CodeUsage(FactWithNote):
     """A specific functional use of executable code and its stage and object scope."""
 
     id: LocalId | MISSING = MISSING
@@ -128,7 +128,7 @@ class Feedback(SourceModel):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Memory(Annotatable):
+class Memory(FactWithNote):
     """Memory mechanism, including what is retained and how it is accessed; separate from authoritative state and compute reuse."""
 
     models: Unique[LocalId] | MISSING = MISSING
@@ -146,7 +146,7 @@ class Memory(Annotatable):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Observability(Annotatable):
+class Observability(FactWithNote):
     observer: Observer
     access: ObservationAccess = Field(
         description="Access to the complete operative state of the named configuration. Privileged but incomplete access is partial."
@@ -161,7 +161,7 @@ class Observability(Annotatable):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Persistence(Annotatable):
+class Persistence(FactWithNote):
     scope: PersistenceScope = Field(
         description="Boundary outside which retention and evolution are evaluated."
     )
@@ -177,7 +177,7 @@ class Persistence(Annotatable):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class WorldState(Annotatable):
+class WorldState(FactWithNote):
     """One operative state configuration maintained by the same mechanism and scope."""
 
     id: LocalId
@@ -215,7 +215,7 @@ class WorldState(Annotatable):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Proxy(Annotatable):
+class Proxy(FactWithNote):
     """An intermediate signal-producing artifact. Consumers are bound through Conditioning."""
 
     id: LocalId

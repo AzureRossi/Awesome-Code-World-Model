@@ -6,16 +6,21 @@ authors: [Siqi Lai, Haitao Li, Hao Liu]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-17'
     updated: '2026-11-19'
     arxiv: '2611.22432'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2611.22432
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Develops reusable decision-support modules through feedback-driven harness improvement, combining procedures,
-  state memory and world-model predictions with a fast decision model.
-
+  JevRSI uses an asynchronous LLM to create and revise executable one-step action-effect predictors, state-memory
+  programs, and text procedures, supplying a fast decision model with context from past environment interaction.
 abstract: >-
   Fast System-1 models enable responsive actions but struggle with complex or unfamiliar tasks. Large
   language model (LLM)-based System-2 provides strong reasoning capabilities, yet repeated invocation
@@ -31,31 +36,254 @@ abstract: >-
   Moreover, System-2 development interventions decrease as the harness evolves, amortizing System-2 costs
   through continuous improvement. Our project is available at https://github.com/usail-hkust/JevRSI.
 
-domains: [games, general]
+track:
+  primary: method
+domains: [software, games]
+taxonomy: [rule-induction, computational-environment-recovery, planning-world-models]
 
 technical_details:
-  code_roles: [hypothesis, transition]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script]
-  refinement_signals: [execution, task, trajectory]
-  interaction: [action]
-  evaluation_targets: [functional, latency]
+  models:
+    - id: jev
+      name: Jev-1.14
+      roles: [policy]
+      frozen: true
+      note: One of three alternative System-1 decision-model backbones.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1; Appendix B.1 and C.5
+        checked: '2026-12-24'
+    - id: startlux9
+      name: StartLux-9B
+      roles: [policy]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1; Appendix B.1 and C.5
+        checked: '2026-12-24'
+    - id: startlux27
+      name: StartLux-27B
+      roles: [policy]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1; Appendix B.1 and C.5
+        checked: '2026-12-24'
+    - id: gpt
+      name: GPT-6.1 Sol
+      roles: [generator]
+      frozen: true
+      note: >-
+        Alternative System-2 harness developer; also tested as a separate direct-action LLM agent.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1; Appendix B.2 and C.5
+        checked: '2026-12-24'
+    - id: deepseek
+      name: DeepSeek-V4.1-Flash
+      roles: [generator]
+      frozen: true
+      note: >-
+        Alternative System-2 harness developer; also tested as a separate direct-action LLM agent.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1; Appendix B.2 and C.5
+        checked: '2026-12-24'
+    - id: qwen
+      name: Qwen3.8-27B
+      roles: [generator]
+      frozen: true
+      note: >-
+        Alternative System-2 harness developer; also tested as a separate direct-action LLM agent.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1; Appendix B.2 and C.5
+        checked: '2026-12-24'
+  memory:
+    - representation: >-
+        Directed graph of abstracted state nodes and action-labelled observed transitions
+      content: >-
+        Exploration history, visited states, transitions, counts and recent visit time
+      mechanism: >-
+        System-2 authors an observation-to-state extractor; runtime owns and updates graph after environment
+        interactions.
+      retrieval: >-
+        A task-relevant state-memory program is selected at the beginning of the episode; compact graph
+        summaries inform decisions.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §3.2.1 State memory; §3.2.2; Appendices C.3 and D.4
+        checked: '2026-12-24'
+  code_usage:
+    - id: predictor
+      role: transition
+      stages: [construction, inference, interaction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        System-2 authors one-step action-effect programs; runtime executes predictions for candidate actions.
+        This predicts, rather than commits, the environment state.
+      evidence:
+        source: https://arxiv.org/pdf/2611.22432v3
+        location: §3.2.1 World model; §3.2.3; Appendices C.4 and D.5
+        checked: '2026-12-24'
+    - id: extractor
+      role: hypothesis
+      stages: [construction, inference, interaction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        System-2 writes the task-dependent observation-to-state extractor; framework separately stores
+        the observed-transition graph.
+      evidence:
+        source: https://arxiv.org/pdf/2611.22432v3
+        location: §3.2.1 State memory; Appendices C.3 and D.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gpt, deepseek, qwen]
+    feedback: [execution, trajectory, task]
+    refinement: >-
+      The alternative System-2 LLMs diagnose low-confidence traces and write or revise procedures and
+      state extractors. World-model development is separately triggered by absent models or mismatches.
+      Admission compiles and replays state programs, and checks world-model predictions against historical
+      transitions; rejected proposals receive error feedback and bounded repair attempts.
+    evidence:
+      source: https://arxiv.org/html/2611.22432v3
+      location: §3.1.2–3.2.3; Appendices C.1, C.3–C.4 and D.2–D.6
+      checked: '2026-12-24'
+  training:
+    note: >-
+      All model weights remain fixed in all experiments. The paper calls the first interaction split training
+      because its trajectories support initial harness development; this does not imply gradient training
+      of the named model weights.
+    evidence:
+      source: https://arxiv.org/html/2611.22432v3
+      location: §4.1 and Appendix C.5
+      checked: '2026-12-24'
+  evaluations:
+    - suite: ALFWorld
+      role: used
+      task: >-
+        Text household tasks; success rate on in-distribution and unseen-room out-of-distribution episodes
+      split: 200 development episodes; 140 ID and 134 OOD evaluation episodes
+      verification_scope: >-
+        Task success and comparisons with decision models, LLM agents and two cooperative baselines; ablations
+        test module removal.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1–4.4, Tables 1–2 and Appendix A.1
+        checked: '2026-12-24'
+    - suite: BabyAI
+      role: used
+      task: Text-interface instruction following in partially observed MiniGrid
+      split: >-
+        200 development, 150 ID, 150 OOD episodes; held-out color–object combinations and instruction
+        sequences
+      verification_scope: >-
+        Task success, comparisons and harness ablations; OOD differs in combinations and instruction sequences.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1–4.4, Tables 1–2 and Appendix A.2
+        checked: '2026-12-24'
+    - suite: TextCraft
+      role: used
+      task: Synthetic recipe crafting with resource tracking
+      split: >-
+        200 development tasks and 150 ID tasks at recipe depths 2–4; 150 OOD tasks at depths 5–6
+      verification_scope: >-
+        Task success, comparisons, ablations and case study of predicted crafting effects; deeper task
+        dependencies share item and crafting rules.
+      evidence:
+        source: https://arxiv.org/html/2611.22432v3
+        location: §4.1–4.5, Tables 1–2 and Appendix A.3
+        checked: '2026-12-24'
+  performance_note: >-
+    Table 2 contains decreases as well as improvements relative to vanilla decision models, so the abstract’s
+    “consistently improves” wording is not true for every model/dataset combination. Mean System-1 inference
+    time 0.08–0.58 s is not an end-to-end latency measurement (§4.3).
 
 resources:
   - id: code
     kind: code
     url: https://github.com/usail-hkust/JevRSI
     provenance: https://arxiv.org/abs/2611.22432
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/usail-hkust/JevRSI
+      location: Repository files, README and running instructions
+      checked: '2026-12-24'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/usail-hkust/JevRSI
+        location: Public repository README, file tree and running instructions
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/usail-hkust/JevRSI
+      location: Public repository README and layout
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Official repository root and README reachable; data and source directory browsing failed in web tool.
+  Exact completeness of evaluation data, model weights and code is unresolved.
 
 verification:
   basis: full_text
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.22432
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.22432v3
   reading_scope: >-
-    Abstract and selected method/evaluation sections; not a full-paper audit.
+    Version 3 full text and appendices A–D; arXiv v1 metadata and abstract; official repository overview
+    and license.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22432v3
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22432v3
+      location: §3.2, §4.1–4.5 and Appendix C.4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/usail-hkust/JevRSI
+      location: README and public repository listing
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.22432v3
+        location: §3–4 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22432v3
+        location: §4.1, Appendices B and C.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22432v3
+        location: §3.2.1–3.2.3 and Appendices C.3–C.4, D.4–D.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22432v3
+        location: §4.1 and Appendix C.5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22432v3
+      location: §4, Tables 1–2, Appendices A–C
+      checked: '2026-12-24'
 added: '2026-11-24'

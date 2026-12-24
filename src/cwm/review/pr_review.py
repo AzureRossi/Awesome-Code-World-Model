@@ -1,20 +1,21 @@
 """One automated paper review per revision. Only trusted jobs can publish it."""
 
-import os
 import re
 import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
 
-from cwm import ROOT, automation
+from cwm import ROOT, actions, automation
 from cwm.agents.llm import get_model, research
 from cwm.agents.source_tools import SourceReader
-from cwm.catalog.curation import parse_curation, taxonomy_navigation
 from cwm.catalog.identifiers import identifier_key, paper_keys, publication_links
 from cwm.catalog.json_source import decode_json
+from cwm.catalog.taxonomy import parse_taxonomy, taxonomy_navigation
 from cwm.github import GitHub, GitHubError
+from cwm.review import markdown_literal
 from cwm.review.approval import validated_run
 from cwm.review.pr_context import (
     ReviewRevision,
@@ -84,23 +85,15 @@ def check_coverage(snap, report):
         raise ValueError(f"Inspect and cite a primary paper source for each missing ID: {sorted(missing)}")
 
 
-def assess(snap, *, usage=None):
-    config = automation.settings()["review"]
-    if snap.invalid or snap.mixed or snap.publication_errors:
-        return Report(
-            blockers=(
-                snap.invalid
-                + snap.publication_errors
-                + (["Separate unrelated changes."] if snap.mixed else [])
-            )[:12]
-        )
-    if not config["enabled"]:
+def assess(snap, *, usage=None, config=None):
+    config = config or automation.settings().review
+    if snap.invalid or snap.mixed:
+        return Report(blockers=(snap.invalid + (["Separate unrelated changes."] if snap.mixed else []))[:12])
+    if not config.enabled:
         return Report(
             incomplete=["Automated paper review disabled. Enable it on main and request a fresh review."]
         )
-    if len(snap.proposals) > config["max_papers"]:
-        return Report(blockers=["Split this proposal into smaller reviews."])
-    tree, errors = parse_curation(ROOT)
+    tree, errors = parse_taxonomy(ROOT)
     if errors:
         raise GitHubError("Invalid trusted taxonomy")
     nodes = taxonomy_navigation(tree)
@@ -111,9 +104,9 @@ def assess(snap, *, usage=None):
         suggestions=snap.suggestions,
     )
     reader = SourceReader(
-        max_calls=config["max_tool_calls"],
+        max_calls=config.max_tool_calls,
         max_bytes=30 * 1024 * 1024,
-        deadline=time.monotonic() + config["timeout_seconds"],
+        deadline=time.monotonic() + config.timeout_seconds,
     )
     model = get_model("review")
     if not model:
@@ -135,17 +128,16 @@ def assess(snap, *, usage=None):
         taxonomy=tree,
         usage=usage,
     )
-    proposed = set(re.findall("[a-z0-9-]+", snap.suggestions))
-    for ids in snap.nominations.values():
-        proposed.update(row["node"] for row in ids)
-    report.taxonomy = [
-        n for n in report.taxonomy if n.node in nodes and (n.node in proposed) == (n.decision != "suggest")
-    ]
+    proposed = {item.strip(" \t`*-") for item in re.split(r"[,\n]", snap.suggestions)} & nodes.keys()
+    nominated = {key: {row["node"] for row in rows} for key, rows in snap.nominations.items()}
+    sole = snap.proposals[0]["paper_id"] if len(snap.proposals) == 1 else None
+
+    def relevant(note):
+        known = note.node in proposed or note.node in nominated.get(note.paper_id or sole, ())
+        return note.node in nodes and known == (note.decision != "suggest")
+
+    report.taxonomy = [note for note in report.taxonomy if relevant(note)]
     return report
-
-
-def safe(value):
-    return "`" + " ".join(str(value).split()).replace("`", "ˋ").replace("@", "＠")[:700] + "`"
 
 
 def summary(snap, report, previous=""):
@@ -183,12 +175,12 @@ def summary(snap, report, previous=""):
         ("Limitations", report.limitations),
     ]:
         if items:
-            lines.extend(["### " + label, *["- " + safe(i) for i in items]])
+            lines.extend(["### " + label, *["- " + markdown_literal(i) for i in items]])
     if report.taxonomy:
         icons = {"agree": "✅", "disagree": "❌", "suggest": "💡"}
         lines.append("### Taxonomy (optional)")
         lines.extend(
-            f"- {icons[n.decision]} {safe(n.node)} {safe(n.paper_id or '')} {safe(n.object or '')} — {safe(n.reason)}"
+            f"- {icons[n.decision]} {markdown_literal(n.node)} {markdown_literal(n.paper_id or '')} {markdown_literal(n.object or '')} — {markdown_literal(n.reason)}"
             for n in report.taxonomy
         )
     text = "\n\n".join(lines)
@@ -197,9 +189,8 @@ def summary(snap, report, previous=""):
     return text
 
 
-def check_hourly_limit(client, since):
+def check_hourly_limit(client, since, limit):
     # A conservative run ceiling, independent of the provider's spending limit.
-    limit = automation.settings()["review"]["hourly_limit"]
     runs = client.pages(
         client.repo("/actions/workflows/paper-review.yml/runs"),
         {"created": ">=" + since, "exclude_pull_requests": "true"},
@@ -230,12 +221,25 @@ def approved_bot_ci(client, snap, run_id):
     )
 
 
-def run(command, repository, pr, file, head, actor):
-    client = GitHub(repository, os.environ["GITHUB_TOKEN"])
-    snap = snapshot(client, pr, inspect=command != "start")
+def post_status(client, snap, state):
+    client.post(
+        client.repo("/statuses/" + snap.head_sha),
+        dict(context=review_status_context(snap.number), state=state, description=f"Base {snap.base_sha}"),
+    )
+
+
+def start(
+    *,
+    repository: str,
+    pr: int,
+    head: str | None = None,
+    actor: str | None = None,
+    approved_ci: str | None = None,
+):
+    client = GitHub(repository)
+    snap = snapshot(client, pr, inspect=False)
     if not snap.paper_paths or snap.draft:
         return
-    approved_ci = os.getenv("APPROVED_CI") if command == "start" else None
     if approved_ci:
         if actor != "github-actions[bot]" or not approved_bot_ci(client, snap, approved_ci):
             raise GitHubError("Expected approved CI for this bot PR revision")
@@ -245,31 +249,40 @@ def run(command, repository, pr, file, head, actor):
     elif actor and not authorize(client, actor):
         raise GitHubError("Maintainer required")
 
-    def status(state):
-        client.post(
-            client.repo("/statuses/" + snap.head_sha),
-            dict(context=review_status_context(pr), state=state, description=f"Base {snap.base_sha}"),
-        )
-
-    if command == "start":
-        if head is not None and head != snap.head_sha:
-            raise GitHubError("PR changed after CI")
-        if head is not None and current_review(client, snap):
-            print("This head and base already passed automated review.")
-            return
-        status("pending")
-        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-            print("head=" + snap.head_sha, file=out)
+    if head is not None and head != snap.head_sha:
+        raise GitHubError("PR changed after CI")
+    if head is not None and current_review(client, snap):
+        print("This head and base already passed automated review.")
         return
+    post_status(client, snap, "pending")
+    actions.output("head", snap.head_sha)
+
+
+def current_snapshot(client, pr, head):
+    snap = snapshot(client, pr, inspect=True)
+    if not snap.paper_paths or snap.draft:
+        return None
     if snap.head_sha != head:
         raise GitHubError("PR changed during review")
-    if command == "review":
-        if automation.settings()["review"]["enabled"] and not (
-            snap.invalid or snap.mixed or snap.publication_errors
-        ):
-            since = (datetime.now(UTC) - timedelta(hours=1)).isoformat(timespec="seconds")
-            check_hourly_limit(client, since)
-        file.write_text(ReviewArtifact(revision=snap.context, report=assess(snap)).model_dump_json())
+    return snap
+
+
+def assess_revision(*, repository: str, pr: int, head: str, file: Path):
+    client = GitHub(repository)
+    if not (snap := current_snapshot(client, pr, head)):
+        return
+    config = automation.settings().review
+    if config.enabled and not (snap.invalid or snap.mixed):
+        since = (datetime.now(UTC) - timedelta(hours=1)).isoformat(timespec="seconds")
+        check_hourly_limit(client, since, config.hourly_limit)
+    file.write_text(
+        ReviewArtifact(revision=snap.context, report=assess(snap, config=config)).model_dump_json()
+    )
+
+
+def publish(*, repository: str, pr: int, head: str, file: Path):
+    client = GitHub(repository)
+    if not (snap := current_snapshot(client, pr, head)):
         return
     if file.is_file():
         try:
@@ -300,6 +313,8 @@ def run(command, repository, pr, file, head, actor):
         client.post(client.repo(f"/issues/{pr}/comments"), {"body": text})
     if not same_revision(client, snap):
         raise GitHubError("PR changed while publishing review")
-    status(
-        "success" if report.verdict == "passed" and automation.settings()["review"]["enabled"] else "failure"
+    post_status(
+        client,
+        snap,
+        "success" if report.verdict == "passed" and automation.settings().review.enabled else "failure",
     )

@@ -1,4 +1,4 @@
-"""Editorial source records, independent of the generated curation index."""
+"""Editorial source records, independent of the generated taxonomy index."""
 
 from __future__ import annotations
 

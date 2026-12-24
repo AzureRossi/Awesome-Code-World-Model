@@ -1,10 +1,19 @@
 """Technical Details modules, field groups and work-level descriptors."""
 
-from typing import Annotated, Self
+from typing import Annotated
 
-from pydantic import MISSING, AfterValidator, ConfigDict, Field, WithJsonSchema, model_validator
+from pydantic import MISSING, AfterValidator, Field, WithJsonSchema
 
-from cwm.schema.common import Annotatable, Distinct, EvidenceRef, LocalId, SourceModel, Text, Unique
+from cwm.schema.common import (
+    Distinct,
+    EvidenceRef,
+    FactWithNote,
+    LocalId,
+    NonemptyRecord,
+    SourceModel,
+    Text,
+    Unique,
+)
 from cwm.schema.datasets import Dataset
 from cwm.schema.evaluation import Benchmark, Evaluation
 from cwm.schema.technical import CodeUsage, Conditioning, Memory, Model, Proxy, WorldState
@@ -37,14 +46,12 @@ type PositiveCount = Annotated[
 ]
 
 
-class Acceleration(Annotatable):
-    model_config = ConfigDict(json_schema_extra={"minProperties": 1})
-
+class Acceleration(FactWithNote, NonemptyRecord):
     models: Unique[LocalId] | MISSING = MISSING
     world_states: Unique[LocalId] | MISSING = MISSING
     video_configurations: Unique[LocalId] | MISSING = MISSING
     supported: bool | None | MISSING = MISSING
-    techniques: list[str] | MISSING = MISSING
+    techniques: Unique[Text] | MISSING = MISSING
     evidence: EvidenceRef | MISSING = MISSING
     sampling_steps: PositiveCount | MISSING = MISSING
     few_step_distillation: bool | None | MISSING = MISSING
@@ -53,19 +60,13 @@ class Acceleration(Annotatable):
     sparse_attention: Text | MISSING = MISSING
     quantization: Text | MISSING = MISSING
 
-    @model_validator(mode="after")
-    def nonempty(self) -> Self:
-        if not self.present_fields:
-            raise ValueError("Supply at least one acceleration fact")
-        return self
-
 
 class WorldRepresentation(SourceModel):
     representations: Unique[WorkRepresentation] | MISSING = MISSING
     dynamics: Unique[WorkDynamics] | MISSING = MISSING
 
 
-class AgenticConstruction(Annotatable):
+class AgenticConstruction(FactWithNote):
     models: Unique[LocalId] | MISSING = MISSING
     strategy: Unique[AgentStrategy] | MISSING = MISSING
     feedback: Unique[FeedbackSignal] | MISSING = MISSING
@@ -79,7 +80,7 @@ class AgenticConstruction(Annotatable):
 type PositiveNumber = Annotated[int, Field(gt=0)] | Annotated[float, Field(gt=0)]
 
 
-class VideoConfiguration(Annotatable):
+class VideoConfiguration(FactWithNote):
     id: LocalId | MISSING = MISSING
     models: Unique[LocalId] | MISSING = MISSING
     evidence: EvidenceRef | MISSING = MISSING
@@ -102,13 +103,13 @@ class VideoConfiguration(Annotatable):
     transport: Text | MISSING = MISSING
 
 
-class VideoGeneration(Annotatable):
+class VideoGeneration(FactWithNote):
     models: Unique[LocalId] | MISSING = MISSING
     configurations: Unique[VideoConfiguration] | MISSING = MISSING
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Simulation(Annotatable):
+class Simulation(FactWithNote):
     models: Unique[LocalId] | MISSING = MISSING
     world_states: Unique[LocalId] | MISSING = MISSING
     engines: Unique[Text] | MISSING = Field(default=MISSING, json_schema_extra={"reference_name": True})
@@ -121,7 +122,7 @@ class Simulation(Annotatable):
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class Reconstruction(Annotatable):
+class Reconstruction(FactWithNote):
     models: Unique[LocalId] | MISSING = MISSING
     world_states: Unique[LocalId] | MISSING = MISSING
     observations: Unique[Modality] | MISSING = MISSING
@@ -151,7 +152,7 @@ REPORTED_FIELDS = (
 )
 
 
-class TechnicalDetails(Annotatable):
+class TechnicalDetails(FactWithNote):
     """Technical details of the work."""
 
     world_states: Distinct[WorldState] | MISSING = MISSING

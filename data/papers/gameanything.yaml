@@ -10,20 +10,25 @@ authors:
   - Sibo Zhu
   - Kun Zhou
   - Biwei Huang
+institutions: ['University of California, San Diego', Aether AI]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-22'
-    updated: '2026-11-22'
     arxiv: '2611.29238'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.29238
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-22'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An agentic platform where coding agents turn multimodal references into playable mods of existing games,
-  refined by a separate playtesting critic; its benchmark scores both functional correctness and gameplay
-  quality through exploratory play.
-
+  An iterative coding-agent platform creates and playtests executable modifications to existing games
+  from multimodal inspiration; a 205-task benchmark evaluates construction and preservation-aware editing
+  across 14 games.
 abstract: >-
   AI-driven game development holds the potential to transform diverse human inspirations into interactive
   experiences. However, existing systems and benchmarks primarily focus on explicit development specifications,
@@ -38,48 +43,259 @@ abstract: >-
   interactions and precise modifications. Moreover, multimodal references improve content fidelity, while
   iterative refinement yields substantial but varying improvements across agents. These findings highlight
   both the potential and remaining challenges of inspiration-driven game development.
+contributions:
+  - >-
+    An iterative game-development platform combines a coding builder, independent playtesting critic,
+    persistent development status and cross-task lessons.
+  - >-
+    GameAnything-Bench tests construction and editing of playable game modifications with runtime probes,
+    action replay, exploratory playtesting and visual rubrics.
 
+track:
+  primary: system
+  secondary: [benchmark]
+tasks: [world_construction, environment_construction, executable_verification]
 domains: [games]
+taxonomy: [game-authoring-playability]
 
 technical_details:
+  world_states:
+    - id: game-runtime
+      scope: >-
+        Runtime of the modified host games in benchmark playtesting; details vary by game. This is distinct
+        from the persistent development-tracking state.
+      representation: [program_variables]
+      ownership: [program]
+      interaction: [action]
+      observations: [image]
+      note: >-
+        Game interface exposes selected structured engine and mod fields, screenshots, and text; these
+        snapshots do not imply full state access.
+      evidence:
+        source: https://arxiv.org/html/2611.29238v1
+        location: Sections 3 and 5.3; Appendix 11.2 and Table A16
+        checked: '2026-12-24'
+  memory:
+    - representation: >-
+        Persistent structured development status and separate cross-task lesson records
+      content: >-
+        Requirements, status, evidence and unresolved issues; lessons record issue, cause, corrective
+        action and supporting evidence.
+      retrieval: >-
+        Before refinement, select lessons by game, agent role and development state within a context budget,
+        prioritizing confirmed lessons.
+      update: >-
+        Similar lessons are merged; a candidate is confirmed when reproduced by a later task.
+      evidence:
+        source: https://arxiv.org/html/2611.29238v1
+        location: Sections 4.1–4.2; Appendix 17
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-mods
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      note: >-
+        Coding agents implement modifications containing code, assets and configuration within existing
+        host game projects and modding interfaces.
+      evidence:
+        source: https://arxiv.org/html/2611.29238v1
+        location: Sections 3–4 and 5.1
+        checked: '2026-12-24'
+    - id: gate-probes
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      note: >-
+        Per-game probes compare modified and unmodified games under matched input conditions.
+      evidence:
+        source: https://arxiv.org/html/2611.29238v1
+        location: Appendix 11.1 and Table A15
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, trajectory, task]
+    planning: >-
+      Builder uses multimodal references and requirements; a distinct playtester checks the resulting
+      gameplay and updates development progress and unresolved issues.
+    tools: [Game adapters, game command-line interface]
+    execution_environment: >-
+      Game development and benchmark runs use existing games and their modding interfaces; benchmark runs
+      use isolated containers.
+    refinement: >-
+      Critic gameplay evidence guides revisions; retrieved cross-task lessons provide additional context.
+    evidence:
+      source: https://arxiv.org/html/2611.29238v1
+      location: Sections 4.1–4.3; Appendix 11.2 and Table A20
+      checked: '2026-12-24'
   benchmarks:
-    - id: benchmark-gameanything-bench
+    - taxonomy: [benchmark-game-interaction]
+      id: benchmark-gameanything-bench
       name: GameAnything-Bench
       input: >-
-        Multimodal references (video, image, text, mixed) plus existing game environments and creation
-        objectives
-      artifact: Playable mod/extension of an existing game
+        Multimodal text, image, video or hybrid references, instruction, target game and development kit;
+        editing also supplies a validated playable checkpoint.
+      artifact: >-
+        Playable game modification; submission includes access instructions, action traces and screenshots.
       checks: >-
-        Exploratory gameplay testing of functional correctness and gameplay quality
+        Build/install/load and host-game probes; action replay, independent playtesting, screenshot and
+        state evidence, task rubrics, and host fidelity; editing additionally checks preservation.
       caveat: >-
-        Scores depend on the automated playtesting judge; benchmark size is not given in the abstract.
-      source: https://arxiv.org/abs/2611.29238
-
-  code_roles: [environment, verifier]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
+        The commercial track requires separate game copies; judge scores are imperfect and playtesting
+        has a finite budget.
+      source: https://arxiv.org/html/2611.29238v1
+      stages: [construction, system]
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 205
+          scope: 125 construction and 80 editing tasks across 14 games
+          evidence:
+            source: https://arxiv.org/html/2611.29238v1
+            location: Sections 5.2–5.3
+            checked: '2026-12-24'
+  evaluations:
+    - suite: GameAnything-Bench
+      protocol:
+        paper: gameanything
+        benchmark: benchmark-gameanything-bench
+      role: used
+      stages: [construction, system]
+      verification_scope: >-
+        Nine coding-agent configurations; independent evaluator checks executable host preservation, replay,
+        exploratory gameplay and visual and functional rubrics. Main scores use one evaluation per submission;
+        playtest cap 40 actions and 30 minutes.
+      note: >-
+        Refinement adds time, critic feedback and memory together; first refinement of 98 construction
+        tasks used 40 minutes and no memory. The native budget is disputed between paper and repository.
+      evidence:
+        source: https://arxiv.org/html/2611.29238v1
+        location: Sections 6.1–6.2, 7.1 and Appendices 11–12; Tables 2 and A20–A21
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/AetherLabsAI/GameAnything
     provenance: https://arxiv.org/html/2611.29238v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AetherLabsAI/GameAnything
+      location: Project metadata and README
+      checked: '2026-12-24'
   - id: data
-    kind: data
+    kind: code
     url: https://github.com/AetherLabsAI/GameAnything-Bench
     provenance: https://arxiv.org/html/2611.29238v1
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official toolkit and benchmark repositories linked from the arXiv HTML; the benchmark README states
-  code, tasks and data are released. A linked Hugging Face Space could not be reached from this environment
-  and is omitted. No code execution or independent reproduction.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AetherLabsAI/GameAnything-Bench
+      location: 'Repository README: news, benchmark and quick start'
+      checked: '2026-12-24'
+  - id: project
+    kind: project
+    url: https://huggingface.co/spaces/GameAnything/GameAnything
+    provenance: https://arxiv.org/html/2611.29238v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.29238v1
+      location: Project metadata and linked Space
+      checked: '2026-12-24'
+components:
+  - id: platform
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/AetherLabsAI/GameAnything
+        location: Repository files, README and quick start
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AetherLabsAI/GameAnything
+      location: Repository files, README and quick start
+      checked: '2026-12-24'
+  - id: benchmark-evaluation
+    kind: evaluation
+    resource: data
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/AetherLabsAI/GameAnything-Bench
+        location: Repository files, news and quick start
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AetherLabsAI/GameAnything-Bench
+      location: Repository files, news and quick start
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.29238
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.29238v1
+  reading_scope: >-
+    arXiv v1 main text and appendices 9–18, including tables; official platform and benchmark repositories
+    inspected separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/html/2611.29238v1
+      location: Title, abstract and submission history; v1
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.29238v1
+      location: Sections 3–6 and Appendices 11–12
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2611.29238v1
+        location: Title metadata
+        checked: '2026-12-24'
+      - source: https://github.com/AetherLabsAI/GameAnything
+        location: Repository files and README
+        checked: '2026-12-24'
+      - source: https://github.com/AetherLabsAI/GameAnything-Bench
+        location: Repository files and README
+        checked: '2026-12-24'
+    note: >-
+      Inspected named public repositories and linked project Space; did not download or run game images
+      or media.
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.29238v1
+        location: Sections 3–6 and Appendices 10–12, 17–18
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.29238v1
+        location: Section 3; Appendix 11.2 Table A16
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.29238v1
+        location: Sections 3–4; Appendix 11
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.29238v1
+      location: Sections 5–7; Appendices 10–16
+      checked: '2026-12-24'
 added: '2026-12-08'

@@ -2,31 +2,23 @@
 
 import html
 import json
-import os
 import shutil
 import tempfile
+from functools import cache
 from pathlib import Path
 from urllib.parse import urljoin
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from cwm import ROOT
-from cwm.catalog.core import load_citation
-from cwm.catalog.facts import technical
+from cwm.catalog.loader import load_citation
+from cwm.catalog.records import technical
 from cwm.catalog.taxonomy_markdown import rendered_content
-from cwm.catalog.yaml_source import decode_yaml, read_bytes
+from cwm.catalog.yaml_source import load_yaml
+from cwm.errors import CwmError
+from cwm.publishing.export import build_json_indexes
 from cwm.publishing.feeds import feeds
 from cwm.publishing.news import PAPER_LINK, validate_news
-from cwm.publishing.projection import machine_files
-
-env = Environment(
-    loader=FileSystemLoader(ROOT / "templates"),
-    undefined=StrictUndefined,
-    keep_trailing_newline=True,
-    trim_blocks=True,
-    lstrip_blocks=True,
-)
-
 
 NEWS_LINK_LABELS = {
     "arxiv": "arXiv",
@@ -42,18 +34,14 @@ NEWS_LINK_LABELS = {
 }
 
 
-def curation_nodes(nodes, depth=0):
+def topic_nodes(nodes, depth=0):
     for node in nodes:
         yield node, depth
-        yield from curation_nodes(node["children"], depth + 1)
+        yield from topic_nodes(node["children"], depth + 1)
 
 
 def upstream_repository(citation):
     return citation["repository-code"].removeprefix("https://github.com/")
-
-
-def deployment_repository(citation):
-    return os.getenv("GITHUB_REPOSITORY") or upstream_repository(citation)
 
 
 def pages_url(repository):
@@ -66,7 +54,7 @@ def view_model(catalog, vocabularies, repository, *, citation=None):
     if citation is None:
         citation = load_citation()
     upstream = upstream_repository(citation)
-    news = validate_news(decode_yaml(read_bytes(ROOT / "data/news.yaml"))[1], {p["id"] for p in papers})
+    news = validate_news(load_yaml(ROOT / "data/news.yaml"), papers)
     benchmarks = sum(len(technical(p).get("benchmarks", [])) for p in papers)
     datasets = sum(len(technical(p).get("datasets", [])) for p in papers)
     return dict(
@@ -92,21 +80,19 @@ def view_model(catalog, vocabularies, repository, *, citation=None):
 def render_readme(view):
     """The tracked README always belongs to the upstream project, even on fork CI."""
     view = {**view, "SITE_URL": pages_url(view["UPSTREAM"]), "GITHUB": view["UPSTREAM_GITHUB"]}
-    return env.get_template("README.md.j2").render(**view, curation_nodes=curation_nodes)
+    return templates().get_template("README.md.j2").render(**view, topic_nodes=topic_nodes)
 
 
 def build_site(catalog, vocabularies, repository, out, *, citation=None):
     """Render a complete generation before replacing the dedicated output directory."""
-    machine = machine_files(catalog, vocabularies)
-    view = view_model(catalog, vocabularies, repository, citation=citation)
     out = Path(out).absolute()
     if out.is_symlink():
-        raise ValueError(f"Output must be an ordinary directory: {out}")
+        raise CwmError(f"Output must be an ordinary directory: {out}")
     out = out.resolve()
     source_dirs = (
         "data",
-        "docs",
-        "schema",
+        "config",
+        "frontend",
         "src",
         "site",
         "templates",
@@ -116,7 +102,7 @@ def build_site(catalog, vocabularies, repository, out, *, citation=None):
         ".agents",
     )
     if out == ROOT or out in ROOT.parents or any(out.is_relative_to(ROOT / name) for name in source_dirs):
-        raise ValueError(f"Output must be outside repository sources: {out}")
+        raise CwmError(f"Output must be outside repository sources: {out}")
     if out.exists() and (
         not out.is_dir()
         or (
@@ -127,8 +113,10 @@ def build_site(catalog, vocabularies, repository, out, *, citation=None):
             )
         )
     ):
-        raise ValueError(f"Output must be empty or a previously generated site: {out}")
+        raise CwmError(f"Output must be empty or a previously generated site: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
+    machine = build_json_indexes(catalog, vocabularies)
+    view = view_model(catalog, vocabularies, repository, citation=citation)
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".cwm-build-") as temporary:
         temporary = Path(temporary)
         stage = temporary / "site"
@@ -162,8 +150,18 @@ def news_markdown(text, site_url):
     return PAPER_LINK.sub(lambda m: f"]({site_url}?paper={m.group(1)})", text or "")
 
 
-env.filters["news_markdown"] = news_markdown
-env.filters["news_links"] = news_links
+@cache
+def templates():
+    env = Environment(
+        loader=FileSystemLoader(ROOT / "templates"),
+        undefined=StrictUndefined,
+        keep_trailing_newline=True,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.filters["news_markdown"] = news_markdown
+    env.filters["news_links"] = news_links
+    return env
 
 
 def redirect_page(title, target, keep_query=False):
@@ -184,24 +182,32 @@ def write_site(view, machine, repository, out):
         return [
             name
             for name in names
-            if name.endswith((".js", ".css", ".cjs")) and not name.endswith((".bundle.js", ".bundle.css"))
+            if name == "package.json"
+            or name.endswith((".js", ".css", ".cjs"))
+            and not name.endswith((".bundle.js", ".bundle.css"))
         ]
 
     shutil.copytree(ROOT / "site", out, ignore=source_files)
     catalog, vocabularies = dict(view["catalog"]), view["vocabularies"]
     # Metrics history is large and only Trending needs it, so it ships separately.
     history = catalog.pop("metrics_history", None)
-    home = env.get_template("index.html.j2").render(**view, has_history=bool(history))
+    home = templates().get_template("index.html.j2").render(**view, has_history=bool(history))
     payload = {
         **catalog,
         "vocabularies": {**vocabularies, "fields": machine["fields.json"]},
         "repository": repository,
         "upstream_repository": view["UPSTREAM"],
         "news": view["news"],
-        "taxonomy_html": rendered_content(catalog["curation"], catalog["papers"], ROOT / "site"),
+        "taxonomy_html": rendered_content(catalog["taxonomy"], catalog["papers"], ROOT / "site"),
     }
-    machine["index.json"]["feeds"] = {"rss": "feed.xml", "json": "feed.json"}
-    machine["index.json"]["citation"] = "CITATION.cff"
+    machine = {
+        **machine,
+        "index.json": {
+            **machine["index.json"],
+            "feeds": {"rss": "feed.xml", "json": "feed.json"},
+            "citation": "CITATION.cff",
+        },
+    }
     files = {
         "CITATION.cff": (ROOT / "CITATION.cff").read_text(),
         **feeds(view),
@@ -221,7 +227,7 @@ def write_site(view, machine, repository, out):
         ),
         "news.json": json.dumps({"news": view["news"]}, ensure_ascii=False, indent=2) + "\n",
         "scope.md": (ROOT / "src/cwm/agents/scope.md").read_text(),
-        "llms.txt": env.get_template("llms.txt.j2").render(**view),
+        "llms.txt": templates().get_template("llms.txt.j2").render(**view),
         ".nojekyll": "",
         "LICENSE": (ROOT / "LICENSE").read_text(),
     }

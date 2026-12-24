@@ -41,8 +41,8 @@ publications:
     year: 2026
     date: '2026-12-01'
     updated: '2026-12-02'
-    version: v2
     arxiv: '2612.01413'
+    version: v2
     evidence:
       source: https://arxiv.org/abs/2612.01413
       location: Submission history
@@ -108,7 +108,6 @@ technical_details:
     - id: gamebench-tasks
       name: 3AGameFactory-GameBench task collection
       origin: new
-      purpose: [evaluation]
       scale:
         - unit: tasks
           value: 60
@@ -128,6 +127,7 @@ technical_details:
             source: https://arxiv.org/html/2612.01413v2
             location: Section 3.1
             checked: '2026-12-23'
+      purpose: [evaluation]
       evidence:
         source: https://arxiv.org/html/2612.01413v2
         location: Sections 3.1 and 6.1
@@ -136,7 +136,8 @@ technical_details:
         Author-written game requirements with Qwen-generated reference images; public release of the exact
         corpus is unverified.
   benchmarks:
-    - id: benchmark-3agamefactory-gamebench
+    - taxonomy: [benchmark-game-interaction]
+      id: benchmark-3agamefactory-gamebench
       name: 3AGameFactory-GameBench
       input: >-
         Game requirements and reference images, frozen asset tasks, and target engine; controlled refinement
@@ -153,7 +154,6 @@ technical_details:
         Sol-generated projects and assets. Playability measures tested implemented mechanics, not completeness;
         uncertain checks are excluded from conditional score.
       source: https://arxiv.org/html/2612.01413v2
-      taxonomy: [benchmark-game-interaction]
       stages: [construction, state_transition]
       scale:
         - unit: tasks
@@ -199,16 +199,17 @@ resources:
   - id: code
     kind: code
     url: https://github.com/OpenDCAI/GameFactory-3A
-    role: official
     provenance: https://arxiv.org/html/2612.01413v2
-    note: >-
-      General game generation framework; exact benchmark tasks and evaluation code release not established.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
       source: https://github.com/OpenDCAI/GameFactory-3A
       location: Title-page code link; public repository landing page
       checked: '2026-12-23'
+
+    note: >-
+      General game generation framework; exact benchmark tasks and evaluation code release not established.
 
 verification:
   basis: full_text
@@ -241,41 +242,6 @@ module_coverage:
         checked: '2026-12-23'
     status: partial
     scope: [full_text, official_resources]
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2612.01413v2
-      location: Sections 3.1 and 6.1
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text]
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01413v2
-      location: Sections 4.1–4.2, Tables 2–8, and Sections 6.2 and 6.5
-      checked: '2026-12-23'
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01413v2
-      location: Sections 3–4 and 6.1–6.11
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01413v2
-      location: Sections 3.2–3.5 and 6.8–6.10
-      checked: '2026-12-23'
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01413v2
-      location: Sections 3.2 and 6.8
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -283,4 +249,28 @@ module_coverage:
       source: https://arxiv.org/html/2612.01413v2
       location: Sections 3.5, 4.1–4.3, and 6.2–6.11
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.1 and 6.1
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 4.1–4.2, Tables 2–8, and Sections 6.2 and 6.5
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3–4 and 6.1–6.11
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.2–3.5 and 6.8–6.10
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.2 and 6.8
+        checked: '2026-12-23'
+        note: world_states (full_text)
 added: '2026-12-08'

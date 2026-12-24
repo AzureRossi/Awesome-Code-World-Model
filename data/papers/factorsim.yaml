@@ -11,19 +11,33 @@ authors:
   - Logan Cross
   - Jiajun Wu
   - Nick Haber
+institutions: [Stanford University, Nvidia]
 
 publications:
+  - type: conference
+    venue: NeurIPS
+    year: 2024
+    doi: 10.52202/079017-2775
+    evidence:
+      source: >-
+        https://papers.nips.cc/paper_files/paper/2024/hash/9f35ec2f7f403ef2c83d65b581df10bc-Abstract-Conference.html
+      location: Publication header and DOI
+      checked: '2026-12-24'
   - type: preprint
     date: '2024-09-26'
     updated: '2024-11-11'
     arxiv: '2409.17652'
+    evidence:
+      source: https://arxiv.org/abs/2409.17652
+      location: Submission history
+      checked: '2026-12-24'
 published: '2024-09-26'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Factored POMDP structure reduces context coupling when generating complete simulator code from language,
-  connecting simulation synthesis to policy transfer.
-
+  FactorSim decomposes natural-language specifications into modular code for interactive simulations,
+  and evaluates generated games with behavioral tests, human playability judgments, and policy transfer;
+  it also generates robotics tasks in an existing simulation framework.
 abstract: >-
   Generating simulations to train intelligent agents in game-playing and robotics from natural language
   input, from user input or task documentation, remains an open-ended challenge. Existing approaches focus
@@ -36,31 +50,202 @@ abstract: >-
   transfers in reinforcement learning settings. We show that FACTORSIM outperforms existing methods in
   generating simulations regarding prompt alignment (e.g., accuracy), zero-shot transfer abilities, and
   human evaluation. We also demonstrate its effectiveness in generating robotic tasks.
+contributions:
+  - >-
+    A factored POMDP and model-view-controller decomposition guide stepwise generation of state, action
+    handling, dynamics and observations.
+  - >-
+    An eight-game generative simulation benchmark uses system tests, policy transfer and human playability
+    evaluation.
+  - >-
+    Robotics task specifications are generated within an existing CLIPort-based physics environment and
+    assessed with execution, oracle and human checks.
 
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [simulation_authoring, environment_construction, experience_generation]
 domains: [games, embodied]
 taxonomy:
-  - node: agent-environments-curricula
-    reason: Useful for studying how simulator structure supports policy transfer.
-    order: 1
+  - game-authoring-playability
+  - agent-environment-construction
+  - agent-environments-curricula
 
 technical_details:
-  code_roles: [environment, transition]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script]
-  refinement_signals: [execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional, execution]
+  world_states:
+    - id: game-state
+      scope: Generated Pygame game simulation runtime
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      note: >-
+        Generated state-manager variables and action-handling and transition functions operate in the
+        game loop; the LLM generates code rather than maintaining runtime game state.
+      evidence:
+        source: https://arxiv.org/html/2409.17652v2
+        location: Sections 1 and 3; Appendix C generation prompts
+        checked: '2026-12-24'
+  models:
+    - id: gpt4
+      name: gpt-4-1106-preview
+      roles: [generator]
+      note: >-
+        GPT-4 FactorSim game generation configuration; baseline configurations differ.
+      evidence:
+        source: https://arxiv.org/html/2409.17652v2
+        location: Sections 4.1 and Appendix B
+        checked: '2026-12-24'
+    - id: llama3
+      name: meta-llama-3-70b-instruct
+      roles: [generator]
+      note: Alternative FactorSim game generation configuration.
+      evidence:
+        source: https://arxiv.org/html/2409.17652v2
+        location: Table 1 and Appendix B
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-code
+      role: environment
+      stages: [construction, training, interaction]
+      origin: generated
+      world_state: game-state
+      languages: [Python]
+      note: >-
+        Stepwise generated controller, state-transition and rendering functions form environments used
+        for PPO training.
+      evidence:
+        source: https://arxiv.org/html/2409.17652v2
+        location: Sections 3–4.1 and Appendix C
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gpt4, llama3]
+    planning: >-
+      Chain-of-thought decomposes a specification into modules; selected state and transition context
+      conditions implementation of each module.
+    note: >-
+      Generated code is structured as controller, model, and view functions. Prompts request unit tests,
+      but test-guided iterative refinement is not asserted for FactorSim.
+    evidence:
+      source: https://arxiv.org/html/2409.17652v2
+      location: Section 3 and Appendix C
+      checked: '2026-12-24'
+  benchmarks:
+    - taxonomy: [benchmark-game-interaction]
+      id: generative-simulation
+      name: Generative Simulation benchmark
+      input: >-
+        Augmented natural-language documentation for eight 2D PyGame Learning Environment games.
+      artifact: Generated interactive game simulation code.
+      checks: >-
+        Automated system tests check prompt-specified state updates under actions; PPO transfer and human
+        playability ratings provide complementary assessments.
+      caveat: >-
+        Only eight 2D games; the original documentation was manually supplemented. Transfer experiments
+        provide a reference controller and select the best checkpoint on the test environment.
+      source: https://arxiv.org/html/2409.17652v2
+  evaluations:
+    - suite: Generative Simulation benchmark
+      role: used
+      task: >-
+        Generate eight 2D game environments and test behavior, policy transfer and human playability
+      verification_scope: >-
+        System tests exercise input and state updates; PPO trains on ten generated environments for 10M
+        steps, with non-executable environments filtered, and transfers to original PLE environments;
+        320 human ratings compare playability.
+      evidence:
+        source: https://arxiv.org/html/2409.17652v2
+        location: Section 4.1 and Appendices B, E, F
+        checked: '2026-12-24'
+    - suite: GenSim 50-task robotics benchmark
+      role: used
+      task: Generate robotics task specifications in CLIPort
+      verification_scope: >-
+        Syntax and runtime checks, coded-oracle task completion and human inspection of prompt alignment;
+        not real-world transfer.
+      evidence:
+        source: https://arxiv.org/html/2409.17652v2
+        location: Section 4.2 and Appendix D
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://cs.stanford.edu/~sunfanyun/factorsim/
     provenance: https://arxiv.org/abs/2409.17652
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2409.17652
+      location: 'Comments: project website'
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/sunfanyunn/FactorSim
+    provenance: https://cs.stanford.edu/~sunfanyun/factorsim/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/sunfanyunn/FactorSim
+      location: Repository header and README
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Project links to a public code repository. Coverage of all experiments and separate weights or datasets
+  has not been established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2409.17652
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2409.17652v2
+  reading_scope: >-
+    Main text and appendices A–F, including generation prompts and experimental details; project and official
+    repository inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2409.17652
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2409.17652v2
+      location: Sections 1, 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/sunfanyunn/FactorSim
+      location: Repository root and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2409.17652v2
+        location: Sections 3–4 and Appendices B–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2409.17652v2
+        location: Section 4.1 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2409.17652v2
+        location: Sections 1 and 3, Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2409.17652v2
+        location: Sections 3–4 and Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2409.17652v2
+      location: Section 4 and Appendices B, D–F
+      checked: '2026-12-24'
 added: '2026-10-21'

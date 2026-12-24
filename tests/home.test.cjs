@@ -1,19 +1,16 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const path=require('node:path');
 const query=require('../site/query.js');
-const queryExports=require('../site/query-export.js');
-const searchUI=require('../site/search-ui.js');
+const queryExports=require('../site/export-formats.js');
+const {createSearchUI}=require('../site/search-ui.js');
 const load=name=>JSON.parse(fs.readFileSync(path.join(__dirname,'../dist',name),'utf8'));
 const vocabularies={...load('vocabularies.json'),fields:load('fields.json')};
-const {papers,curation}=load('papers.json');
-searchUI.configure(vocabularies.fields);
-const parse=text=>query.parse(text,vocabularies,papers,curation);
+const {papers,taxonomy:topicTree}=load('papers.json');
+const searchUI=createSearchUI(vocabularies.fields);
+const parse=text=>query.parse(text,vocabularies,papers);
 const ids=(text,records=papers,options={})=>query.search(records,vocabularies,text,options).map(p=>p.id).sort();
-const cli=(text,records=papers,options={})=>spawnSync(process.execPath,[path.join(__dirname,'../site/query.cjs')],{
-  input:JSON.stringify({data:{catalog:{papers:records,curation},vocabularies},text,entity:'papers',ids:true,format:'json',...options}),encoding:'utf8'});
 const base={id:'base',title:'Fixture',short_title:'Fixture',authors:[],verification:{source:'https://example.org',checked:'2026-12-20'}};
 const fixture=[
   {...base,id:'a',published:'2026-01-01',track:{primary:'method',secondary:['dataset']},technical_details:{models:[{id:'m',causal:true,streaming:true}],note:'Interactive cinematic direction'}},
@@ -68,7 +65,6 @@ test('reject malformed and unsafe structured input with a location',()=>{
     'any(m.causal for m in technical_details.models for z in models)','any(m.causal for m in track.primary)',
     'id == "x" or ('.repeat(60),'id == "'+'x'.repeat(9000)+'"']){
     assert.ok(parse(text).errors.length,text);
-    assert.notEqual(cli(text,fixture).status,0,text);
   }
 });
 test('print round trips order, negation, grouping and binding',()=>{
@@ -77,22 +73,24 @@ test('print round trips order, negation, grouping and binding',()=>{
   assert.deepEqual(parse(canonical).errors,[]);
   assert.deepEqual(ids(canonical,fixture),ids(text,fixture));
 });
-test('panel clauses are the same AST evaluated by the CLI',()=>{
-  const first=query.set('','track','method',vocabularies,fixture);
-  const second=query.set(first,'technical_details.models.streaming','yes',vocabularies,fixture);
-  assert.deepEqual(parse(second).errors,[]);
-  assert.deepEqual(ids(second,fixture),JSON.parse(cli(second,fixture).stdout).papers.sort());
+test('panel clauses use the query AST',()=>{
+  const filtered = parse('track.primary == "method" and (title == "Fixture" or title == "Other")');
+  const ast = query.withoutTrack(filtered.ast);
+  assert.equal(ast.kind,'or');
+  assert.equal(query.withoutTrack(ast),ast);
+  assert.equal(query.withoutTrack(parse('track.primary == "method"').ast),null);
+  assert.deepEqual(query.matchingPapers(fixture,{...filtered,ast}),fixture);
   const same=query.clause('dataset_access','public',vocabularies.fields);
   assert.equal(same,'any(x.access == "public" for x in technical_details.datasets)');
   const any=query.clause('track',['method','dataset'],vocabularies.fields);
   assert.deepEqual(ids(any,fixture),['a','b','c']);
 });
 test('saved URLs migrate safe conditions, report removed scopes, preserve valid expressions',()=>{
-  const text=searchUI.fromParams(new URLSearchParams('q=code:yes&weights=yes'),vocabularies,papers,curation);
+  const text=searchUI.fromParams(new URLSearchParams('q=code:yes&weights=yes'),vocabularies,papers);
   assert.deepEqual(ids(text),ids('code.linked == True and weights.linked == True'));
-  assert.throws(()=>searchUI.fromParams(new URLSearchParams('q=scope:core'),vocabularies,papers,curation));
+  assert.throws(()=>searchUI.fromParams(new URLSearchParams('q=scope:core'),vocabularies,papers));
   const expr='track.primary == "benchmark"';
-  assert.equal(searchUI.fromParams(new URLSearchParams({q:expr}),vocabularies,papers,curation),expr);
+  assert.equal(searchUI.fromParams(new URLSearchParams({q:expr}),vocabularies,papers),expr);
 });
 test('names are normalized symmetrically and versions use exact boundaries',()=>{
   const records=[
@@ -114,7 +112,7 @@ test('names are normalized symmetrically and versions use exact boundaries',()=>
 test('candidate options are computed on demand from source or projected fields',()=>{
   let reads=0;
   const record={...base,get abstract(){reads++;return 'Fixture text';},technical_details:{evaluations:[{suite:'VBench',version:'2.0',role:'used'}]}};
-  const fields=new Map(query.filterDefinitions(vocabularies,[record],curation).map(field=>[field.path,field]));
+  const fields=new Map(query.filterDefinitions(vocabularies,[record],topicTree).map(field=>[field.path,field]));
   assert.equal(reads,0);
   const source=fields.get('technical_details.evaluations.suite');
   assert.deepEqual(source.options,[{value:'VBench',label:'VBench'}]);
@@ -153,12 +151,12 @@ test('primary, secondary and any tracks are independently searchable',()=>{
   assert.deepEqual(ids('missing(track)',fixture),['d']);
 });
 test('all nodes have independently derived exact paper and object matches',()=>{
-  for(const node of query.nodeEntries(curation)){
+  for(const node of query.nodeEntries(topicTree)){
     const q=JSON.stringify(node.id)+' in taxonomy_nodes';
-    assert.deepEqual(ids(q,papers,{curation}),[...new Set(node.all_members.map(m=>m.paper))].sort(),node.id);
+    assert.deepEqual(ids(q,papers,{topicTree}),[...new Set(node.all_members.map(m=>m.paper))].sort(),node.id);
     const entity=node.tab;
     if(!['benchmarks','datasets'].includes(entity))continue;
-    const selected=query.select(papers,vocabularies,parse(q),{curation,entity});
+    const selected=query.select(papers,parse(q),{topicTree,entity});
     assert.deepEqual(new Set(selected.objects.map(o=>o.paper+'/'+o.id)),new Set(node.all_members.map(m=>m.paper+'/'+m[entity.slice(0,-1)])));
   }
 });
@@ -177,13 +175,12 @@ test('evaluation predicates select exact cross-work object references and eviden
   const records=[owner,evaluator], text='"orbia" in evaluated_benchmarks';
   assert.deepEqual(ids(text,records),['evaluator']);
   for(const [entity,id] of [['benchmarks','one'],['datasets','d']]){
-    const selection=query.select(records,vocabularies,query.parse(text,vocabularies,records),{entity,papers:records});
+    const selection=query.select(records,query.parse(text,vocabularies,records),{entity,papers:records});
     assert.deepEqual(selection.objects.map(o=>o.id),[id]);
     assert.deepEqual(selection.objects[0].evaluations,[{paper:'evaluator',evaluation}]);
-    assert.deepEqual(JSON.parse(cli(text,records,{entity,ids:false}).stdout).objects,selection.objects);
   }
 });
-test('independent evaluation quantifiers preserve both witnesses for objects and CLI',()=>{
+test('independent evaluation quantifiers preserve both witnesses for objects and papers',()=>{
   const owner={...base,id:'owner',technical_details:{datasets:[{id:'d',name:'Corpus'},{id:'other',name:'Other'}],
     benchmarks:[{id:'b',name:'Benchmark'}]}};
   const make=(suite,task,dataset='d')=>({suite,task,role:'used',protocol:{paper:'owner',benchmark:'b'},
@@ -196,17 +193,12 @@ test('independent evaluation quantifiers preserve both witnesses for objects and
   assert.deepEqual(ids(separate,records),['runner']);
   assert.deepEqual(ids(same,records),[]);
   for(const entity of ['datasets','benchmarks']){
-    const selection=query.select(records,vocabularies,query.parse(separate,vocabularies,records),{entity,papers:records});
+    const selection=query.select(records,query.parse(separate,vocabularies,records),{entity,papers:records});
     const object=selection.objects.find(o=>o.id===(entity==='datasets'?'d':'b'));
     assert.deepEqual(object.evaluations,[{paper:'runner',evaluation:alpha},{paper:'runner',evaluation:beta}]);
-    const result=cli(separate,records,{entity,ids:false});
-    assert.equal(result.status,0,result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout).objects,selection.objects);
-    assert.deepEqual(query.select(records,vocabularies,query.parse(same,vocabularies,records),{entity,papers:records}).objects,[]);
+    assert.deepEqual(query.select(records,query.parse(same,vocabularies,records),{entity,papers:records}).objects,[]);
   }
-  const result=cli(separate,records,{ids:false});
-  assert.equal(result.status,0,result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout).matched_facts.map(f=>f.row.suite),['Alpha','Beta']);
+  assert.deepEqual(query.paperWitnesses(records.find(p=>p.id==='runner'),query.parse(separate,vocabularies,records).state,{papers:records}).map(f=>f.row.suite),['Alpha','Beta']);
 });
 test('released code is independent of linked resources, with explicit negatives',()=>{
   const r=[{...base,id:'link',resources:[{kind:'code'}]},{...base,id:'yes',components:[{kind:'inference',release:{released:true}}]},
@@ -222,13 +214,13 @@ test('exports preserve citations and CSV escaping and benchmark protocols', () =
   const bib = queryExports.bibtex(p);
   assert.ok(bib.includes('@misc{code2worlds2,'));
   assert.ok(bib.includes('url = {https://'));
-  const report = papers.find(p=>p.id==='code-video-model');
+  const report = {...p,publications:[{type:'report',source:'https://code-video-model.github.io/tech_report.pdf'}]};
   assert.match(queryExports.bibtex(report),/url = \{https:\/\/code-video-model.github.io\/tech_report.pdf\}/);
   const doi={...p,publications:[{type:'journal',doi:'10.1234/report_part'}]};
   assert.match(queryExports.bibtex(doi),/doi = \{10\.1234\/report_part\}/);
   assert.match(queryExports.bibtex(doi),/url = \{https:\/\/doi.org\/10.1234\/report_part\}/);
-  assert.ok(!queryExports.bibtex(papers.find(p=>p.id==='streaming-cwm')).includes('year ='));
-  const csv = queryExports.csv([{...p,title:'=SUM(1,2)',tldr:'a "quote"'}],vocabularies);
+  assert.ok(!queryExports.bibtex({...report,published:null}).includes('year ='));
+  const csv = queryExports.csv([{...p,title:'=SUM(1,2)',tldr:'a "quote"'}]);
   assert.ok(csv.includes('"\'=SUM(1,2)"'));
   assert.ok(csv.includes('"a ""quote"""'));
   assert.ok(csv.includes('SimCode4D'));
@@ -240,7 +232,7 @@ test('exports preserve citations and CSV escaping and benchmark protocols', () =
 
 
 test('Filters and Customize share paper sections and retain each field once',()=>{
-  const filters=Object.fromEntries(query.filterDefinitions(vocabularies,papers,curation).filter(f=>f.path).map(f=>[f.path,f]));
+  const filters=Object.fromEntries(query.filterDefinitions(vocabularies,papers,topicTree).filter(f=>f.path).map(f=>[f.path,f]));
   const leaves=nodes=>nodes.flatMap(node=>node.id?[node.id]:leaves(node.children));
   for(const [ids,defs] of [[Object.keys(filters),filters],[searchUI.availableFields('fields'),searchUI.displayFields]]){
     const roots=searchUI.fieldTree(ids,defs);
@@ -285,46 +277,10 @@ test('star sorting prefers official code and excludes explicitly nonofficial rep
 });
 
 
-test('query CLI retains full catalog coverage when reading an exported subset', () => {
-  const {curated_at,module_coverage} = load('papers.json');
-  const subset={curated_at,module_coverage,catalog_count:papers.length,papers:[papers[0]]};
-  const cli = path.join(__dirname,'../site/query.cjs');
-  const run = source => spawnSync(process.execPath,[cli],{
-    input:JSON.stringify({data:{catalog:source,vocabularies},text:'',entity:'papers',ids:true,format:'json'}),encoding:'utf8'
-  });
-  const result=run(subset);
-  assert.equal(result.status,0,result.stderr);
-  const response=JSON.parse(result.stdout);
-  assert.deepEqual(response.papers,[papers[0].id]);
-  assert.equal(response.count,1);
-  assert.equal(response.catalog_count,papers.length);
-  assert.equal(response.searched_count,1);
-  assert.match(response.coverage_note,new RegExp(`input contains 1 of ${papers.length}`));
-  assert.deepEqual(response.module_coverage,module_coverage);
-  assert.equal(response.curated_at,curated_at);
-  assert.equal(run({...subset,catalog_count:0}).status,1);
-});
-
-
-test('CLI reports actual dataset objects and data links separately', () => {
-  const base={...papers[0],id:'dataset-fixture',resources:[],technical_details:{datasets:[{id:'one',name:'One'}]}};
-  const link={...papers[1],id:'link-fixture',resources:[{id:'link',kind:'data',url:'https://example.org/data'}],technical_details:{datasets:[]}};
-  const cli = path.join(__dirname,'../site/query.cjs');
-  const result=spawnSync(process.execPath,[cli],{input:JSON.stringify({data:{catalog:{papers:[base,link]},vocabularies},text:'',entity:'datasets',ids:true,format:'json'}),encoding:'utf8'});
-  assert.equal(result.status,0,result.stderr);
-  const response=JSON.parse(result.stdout);
-  assert.equal(response.count,1);
-  assert.equal(response.paper_count,1);
-  assert.equal(response.linked_resources,1);
-  assert.equal(response.linked_resource_papers,1);
-  assert.equal(response.matched_paper_count,2);
-});
-
-
 test('agent comparisons separate links, public datasets and unknown release information', () => {
   const a={...papers[0],resources:[],technical_details:{datasets:[{name:'Public subset',access:'public'}]}};
   const b={...papers[1],resources:[{kind:'data',url:'https://example.org/data'}],technical_details:{datasets:[]}};
-  const options={vocabularies,curation,siteUrl:'https://example.org/library/'};
+  const options={vocabularies,topicTree,siteUrl:'https://example.org/library/'};
   const comparison=queryExports.agentContext([a,b],options);
   assert.ok(comparison.includes('| Data link | not recorded | yes |'));
   assert.ok(comparison.includes('| Public dataset documented | yes | not recorded |'));
@@ -335,11 +291,11 @@ test('agent comparisons separate links, public datasets and unknown release info
 
 test('Search presets load only the query, including from older display snapshots',()=>{
   const preset={query:'"worldrender-main-training-data" in taxonomy_nodes'};
-  const legacy={...preset,entity:'datasets',layout:'table',sort:'curation',mode:'paper-index',display:searchUI.defaultDisplay()};
+  const legacy={...preset,entity:'datasets',layout:'table',sort:'taxonomy',mode:'paper-index',display:searchUI.defaultDisplay()};
   for(const config of [preset,legacy,{...legacy,mode:'discovery',display:{fields:['retired']}}])
-    assert.deepEqual(searchUI.validateSearchPreset(config,vocabularies,papers,curation),preset);
+    assert.deepEqual(searchUI.validateSearchPreset(config,vocabularies,papers),preset);
   for(const bad of [{query:'unknown_field == True'},{query:42},null])
-    assert.throws(()=>searchUI.validateSearchPreset(bad,vocabularies,papers,curation));
+    assert.throws(()=>searchUI.validateSearchPreset(bad,vocabularies,papers));
 });
 
 test('unreported component status cannot prove a negative',()=>{
@@ -367,11 +323,8 @@ test('basic acceptance expressions execute against the current catalog',()=>{
     const parsed=parse(text);
     assert.deepEqual(parsed.errors,[],text);
     assert.ok(parsed.ast&&!parsed.terms.length,text);
-    const expected=query.select(papers,vocabularies,parsed,{curation,papers}).papers.map(p=>p.id);
-    const actual=cli(text);
-    assert.ifError(actual.error);
-    assert.equal(actual.status,0,actual.stderr);
-    assert.deepEqual(JSON.parse(actual.stdout).papers,expected,text);
+    const expected=query.select(papers,parsed,{topicTree,papers}).papers.map(p=>p.id);
+    assert.deepEqual(ids(text),expected.sort(),text);
   }
 });
 
@@ -426,7 +379,7 @@ test('flat scale and comparison rows preserve the original measured object and e
 
 test('facet draft round trips simple constraints and preserves independent complex expressions',()=>{
   const fields=vocabularies.fields;
-  const eligible=new Map(query.filterDefinitions(vocabularies,papers,curation).filter(field=>field.path&&!['search_text','author_text'].includes(field.path)).map(field=>[field.path,field]));
+  const eligible=new Map(query.filterDefinitions(vocabularies,papers,topicTree).filter(field=>field.path&&!['search_text','author_text'].includes(field.path)).map(field=>[field.path,field]));
   const simple='track.primary in ["method","dataset"] and any(m.causal == True and m.streaming == True for m in technical_details.models) and published >= "2026-01-01"';
   const draft=query.facetDraft(parse(simple).ast,eligible);
   assert.equal(draft.remainder,null);
@@ -460,10 +413,10 @@ test('expanded release edition retains its scale without becoming an actual trai
   assert.deepEqual(ids('any(u.dataset == "edition" for u in training_data_uses)',records),[]);
   const command='any(s.dataset == "edition" and s.subset == "published assets" and s.value == 22 for s in dataset_scales)';
   assert.deepEqual(ids(command,records),['edition-test']);
-  const parsed=query.parse(command,vocabularies,records,curation);
-  const result=query.select(records,vocabularies,parsed,{entity:'datasets',curation});
+  const parsed=query.parse(command,vocabularies,records);
+  const result=query.select(records,parsed,{entity:'datasets',topicTree});
   assert.deepEqual(result.objects.map(o=>o.id),['edition']);
-  assert.deepEqual(query.matchedReleases(work,edition,parsed,curation,records),edition.releases);
+  assert.deepEqual(query.matchedReleases(work,edition,parsed,topicTree,records),edition.releases);
 });
 
 test('query projections share one display field with their source',()=>{
@@ -478,4 +431,27 @@ test('query projections share one display field with their source',()=>{
     assert.ok(available.includes('world_feedback.world_state'));
   }
   assert.ok(searchUI.availableFields('tags').includes('world_feedback.signal'));
+});
+
+test('news preserves asterisks in code and links', () => {
+  const {inlineMarkdown} = require('../site/news.js');
+  assert.equal(inlineMarkdown('[view](index.html?a=1&b=2)'), '<a href="index.html?a=1&amp;b=2">view</a>');
+  const html = inlineMarkdown('`*literal*` [docs](https://example.org/*doc*) **bold** *italic*');
+  assert.match(html, /<code>\*literal\*<\/code>/);
+  assert.ok(html.includes('href="https://example.org/*doc*"'));
+  assert.ok(html.endsWith('<strong>bold</strong> <em>italic</em>'));
+});
+
+test('invalid numeric filters cannot turn into null queries',()=>{
+  assert.throws(()=>query.clause('github.stars','abc',vocabularies.fields), /finite number/);
+});
+
+test('unknown news kinds use the feature presentation', (t)=>{
+  const {renderNews}=require('../site/news.js');
+  const news={};
+  t.after(()=>{delete global.document;});
+  global.document={querySelector:()=>news};
+  renderNews([{kind:'unregistered',body:'New',date:'2026-12-01'}],new Map(),{icon:id=>id});
+  assert.match(news.innerHTML,/data-news-kind="feature"/);
+  assert.match(news.innerHTML,/sparkFeature/);
 });

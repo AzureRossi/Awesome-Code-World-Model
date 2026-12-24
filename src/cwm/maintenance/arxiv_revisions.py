@@ -1,30 +1,10 @@
 """Apply bibliographic facts from the trusted arXivRaw harvest, never from model output."""
 
 import re
-import unicodedata
 from datetime import date
 
 from cwm.catalog.identifiers import identifier_key, paper_keys
-from cwm.intake.sources import canonical_arxiv, normalized_title
-
-
-def _text(value):
-    # arXiv's Atom and OAI feeds can spell the same math and emphasis differently.
-    value = unicodedata.normalize("NFC", value)
-    value = re.sub(r"\\text(?:bf|it)\{([^{}]*)\}", r"\1", value)
-    value = re.sub(r"\\href\{([^{}]*)\}\{[^{}]*\}", r"\1", value)
-    value = re.sub(r"\\pi(?![a-zA-Z])\s*", "π", value)
-    value = re.sub(r"\\Delta(?![a-zA-Z])\s*", "Δ", value)
-    return " ".join(value.split()).rstrip(".")
-
-
-def changed_text(paper, source):
-    changes = set()
-    if source.get("title") and normalized_title(source["title"]) != normalized_title(paper.get("title", "")):
-        changes.add("title")
-    if source.get("abstract") and _text(source["abstract"]) != _text(paper.get("abstract") or ""):
-        changes.add("abstract")
-    return changes
+from cwm.intake.sources import canonical_arxiv, changed_text
 
 
 def _citation(source):

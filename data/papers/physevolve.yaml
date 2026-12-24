@@ -9,19 +9,25 @@ authors:
   - Minghong Cai
   - Xinran Liu
   - Xiangyu Yue
+institutions: ['MMLab, The Chinese University of Hong Kong']
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-26'
-    updated: '2026-10-26'
     arxiv: '2610.34921'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.34921
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-26'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Trains physical reasoning through model-proposed executable worlds, paired counterfactual simulations
-  and verifier-grounded tasks, with feedback updating both the policy and curriculum.
-
+  A shared vision-language policy proposes rigid-body world programs and solves simulator-authored questions,
+  while matched intervention branches supply exact rewards for joint GRPO training and an adaptive curriculum.
 abstract: >-
   Physical reasoning underpins how embodied systems understand and act in the physical world, yet vision-language
   models (VLMs) remain unreliable on questions about dynamics and physical causality. Progress is critically
@@ -29,50 +35,288 @@ abstract: >-
   only the factual trajectory that occurred. The self-evolving paradigm offers a route beyond fixed datasets
   by enabling models to construct their own training problems. Extending this paradigm to physics, however,
   requires an external source of truth that can both validate model-proposed environments and verify alternative
-  physical outcomes under intervention. We introduce \physevolve{}, a verifier-grounded self-evolving
-  framework that trains VLMs for causal physical reasoning from model-proposed executable worlds and simulation-authored
+  physical outcomes under intervention. We introduce PhysEvolve, a verifier-grounded self-evolving framework
+  that trains VLMs for causal physical reasoning from model-proposed executable worlds and simulation-authored
   tasks. At each round, a shared VLM proposes executable world programs and evidence schemas; a deterministic
   physics engine freezes each valid world, simulates matched baseline and body-elided counterfactual branches,
   and synthesizes discrete, answer-bound visual tasks. Exact verifier feedback from task solving updates
   both the shared policy via GRPO and an adaptive curriculum over physical intents. Starting from Qwen3-VL-8B-Instruct,
-  \physevolve{} achieves targeted gains across PhysBench, CausalPhys, and ContPhy without human intervention
-  data, improving PhysBench Throwing by $8.8$ points and ContPhy Counterfactual Removal and Goal-Pit by
-  $7.4$ and $24.4$ points. These gains concentrate on interaction-sensitive and altered-world questions,
-  demonstrating zero-shot transfer of causal principles to unseen complex dynamics (cloth, fluid, soft
-  bodies) and real-world video.
+  PhysEvolve achieves targeted gains across PhysBench, CausalPhys, and ContPhy without human intervention
+  data, improving PhysBench Throwing by 8.8 points and ContPhy Counterfactual Removal and Goal-Pit by
+  7.4 and 24.4 points. These gains concentrate on interaction-sensitive and altered-world questions, demonstrating
+  zero-shot transfer of causal principles to unseen complex dynamics (cloth, fluid, soft bodies) and real-world
+  video.
+contributions:
+  - >-
+    A shared proposer-solver policy writes PhysDSL worlds and evidence schemas; a fixed simulator validates
+    them and authors visual reasoning items.
+  - >-
+    Matched baseline and body-elision branches support uniquely answer-bound counterfactual and inverse
+    questions; solver exact match and proposer validity and diversity shape training.
+  - >-
+    Matched evaluations and ablations show targeted improvements in physical reasoning, with limits including
+    one training run per configuration.
 
+track:
+  primary: method
+tasks: [simulation_authoring, supervision]
 domains: [physical]
-taxonomy:
-  - node: program-derived-supervision
-    reason: >-
-      Links program-driven counterfactual supervision with policy and curriculum updates.
-    order: 2
+taxonomy: [simulation, program-derived-supervision]
 
 technical_details:
-  code_roles: [environment, solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [physical, task]
-  interaction: [closed_loop]
-  evaluation_targets: [reasoning]
+  world_states:
+    - id: rigid-body-simulation
+      scope: >-
+        Frozen proposed world executed as baseline and, for intervention tasks, matched body-elided branches.
+      representation: [geometry, physical_parameters, execution_state, constraints]
+      ownership: [simulator]
+      dynamics: [physics]
+      stochasticity: deterministic
+      observations: [video]
+      note: >-
+        The executor holds simulator states and counterfactual branches; solver receives only factual
+        rendered video and a question. No runtime action policy or visual writeback is claimed.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3.2–3.4 and Appendices A, C–D
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [rigid-body-simulation]
+      engines: [MuJoCo]
+      mechanism: >-
+        Physics executor runs a frozen baseline and body-removal branches with matched seed, retained
+        initial conditions and horizon.
+      joint_constraints: >-
+        The PhysDSL interface supports hinge and slide joints and spatial springs; removed bodies bring
+        dependent constraints with them.
+      parameters: >-
+        Geometry, mass, friction, restitution, gravity, velocity and pose specified in the constructed
+        world; 0.002 s timestep in the reported run.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3.3–3.4, Appendices A.1, B and F.2 Table 13
+        checked: '2026-12-24'
+  models:
+    - id: shared-policy
+      name: PhysEvolve shared proposer-solver policy
+      roles: [policy, generator]
+      base_models: [Qwen3-VL-8B-Instruct]
+      note: >-
+        One shared set of trainable parameters serves both roles; the solver has no simulator tool and
+        observes the baseline video and question.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3.2–3.5 and Appendix F.1–F.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: proposed-world
+      role: scene
+      stages: [construction, training]
+      origin: generated
+      model: shared-policy
+      world_state: rigid-body-simulation
+      languages: [Python]
+      engines: [MuJoCo]
+      note: >-
+        Policy proposes a PhysDSL program and role manifest; executor validates and may apply bounded
+        deterministic repairs before freezing.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3.3–3.4 and Appendices A and D
+        checked: '2026-12-24'
+    - id: reference-programs
+      role: scene
+      stages: [training]
+      origin: authored
+      languages: [Python]
+      note: >-
+        Three human-authored reference worlds illustrate the interface; the 24-program golden demonstration
+        pool remains active as syntactic references throughout the 100-step run.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Appendices B, E and F.2 Table 13
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: joint-grpo
+        models: [shared-policy]
+        kind: post_training
+        methods: [reinforcement_learning]
+        note: >-
+          Joint proposer and solver GRPO from Qwen3-VL-8B-Instruct, one 100-step run per configuration.
+          Online generated worlds and simulator-derived tasks coexist with a 24-program golden demonstration
+          pool active throughout; three illustrated reference worlds are human-authored; a frozen reference
+          policy regularizes updates. The experiment does not use human-annotated intervention data.
+        evidence:
+          source: https://arxiv.org/html/2610.34921v1
+          location: Sections 3.5 and 4.1; Appendices E–F, Tables 12–13
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.34921v1
+      location: Section 3.5 and Appendix F
+      checked: '2026-12-24'
+  evaluations:
+    - suite: PhysBench
+      role: used
+      models: [shared-policy]
+      verification_scope: >-
+        9,802 items, eight uniformly sampled frames; matched 8B base and self-play controls, with official
+        prompts and scoring.
+      note: >-
+        Overall accuracy 53.47% versus base 52.92%; throwing 54.88% versus 46.10%. One training run per
+        configuration.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Section 4.2 Table 1 and Appendix F.3, G.1 Table 15
+        checked: '2026-12-24'
+    - suite: ContPhy
+      role: used
+      models: [shared-policy]
+      verification_scope: >-
+        1,950 complex-media items, ten frames, including counterfactual removal and goal-directed subviews
+        absent from rigid-body training templates.
+      note: >-
+        Overall 39.54% versus 37.08% base; removal 51.64% versus 44.26%, Goal-Pit 44.44% versus 20.00%.
+        Branch-path ablation also changes training task families and realized exposure, so does not isolate
+        branch execution alone.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Section 4.2–4.3 Tables 1–2, Appendix F.3 and G.3 Table 18
+        checked: '2026-12-24'
+    - suite: CausalPhys
+      role: used
+      models: [shared-policy]
+      verification_scope: >-
+        3,057 valid-gold real-video items, five frames, matched visual preprocessing and scoring.
+      note: >-
+        Overall 54.50% versus 53.94% base, with variation across categories; five invalid-gold annotations
+        were excluded.
+      evidence:
+        source: https://arxiv.org/html/2610.34921v1
+        location: Section 4.2 Table 1, Appendix F.3 and G.3 Table 18
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://yelonhu.github.io/physevolve-page/
-    provenance: https://yelonhu.github.io/physevolve-page/
+    provenance: https://arxiv.org/html/2610.34921v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.34921v1
+      location: Title page, project page link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/yelonhu/PhysEvolve
-    provenance: https://github.com/yelonhu/PhysEvolve
-resources_checked: '2026-11-24'
+    provenance: https://arxiv.org/html/2610.34921v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/yelonhu/PhysEvolve
+      location: >-
+        README, Method, Installation, Training, Evaluation and repository listing
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/YelonLFT/physevolve-v7i-0851-step100
+    provenance: https://yelonhu.github.io/physevolve-page/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/YelonLFT/physevolve-v7i-0851-step100/tree/main
+      location: >-
+        Public checkpoint file listing; linked as PhysEvolve step 100 in repository README
+      checked: '2026-12-24'
+components:
+  - id: train-code
+    kind: training
+    resource: code
+    evidence:
+      source: https://github.com/yelonhu/PhysEvolve
+      location: README, Training and repository listing
+      checked: '2026-12-24'
+  - id: final-weights
+    kind: weights
+    resource: weights
+    model: shared-policy
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/YelonLFT/physevolve-v7i-0851-step100/tree/main
+        location: Public file listing, four Safetensors shards and model index
+        checked: '2026-12-24'
+    note: >-
+      Step-100 checkpoint; coverage does not claim all checkpoints or experimental artifacts.
+    evidence:
+      source: https://github.com/yelonhu/PhysEvolve
+      location: README, Checkpoints
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Author repository describes training and evaluation code and 24 reference programs; checkpoint page
+  returned HTTP 200 and public non-gated metadata, but the weights were not downloaded. The linked Hugging
+  Face paper discovery page was deliberately not opened.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.34921
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2610.34921v1
+  reading_scope: >-
+    Full v1 paper and appendices A–G, plus author project and repository pages; model page metadata inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.34921
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.34921v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/yelonhu/PhysEvolve
+      location: README and checkpoint links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3–4, Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3.2–3.5 and Appendix F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3.3–3.4 and Appendices A and D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.34921v1
+        location: Sections 3.3–3.4, Appendices A–B and F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.34921v1
+        location: Section 3.5, Appendices E–F
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.34921v1
+      location: Sections 4.1–4.4 and Appendices F–G
+      checked: '2026-12-24'
 added: '2026-11-24'

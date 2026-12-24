@@ -54,7 +54,7 @@ You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=qu
 > [!NOTE]
 > Papers can belong to multiple topics, and each count includes its subtopics (counting papers in most tabs, and individual protocols or datasets under Benchmarks and Datasets).
 
-{% for tab in catalog.curation.tabs %}
+{% for tab in catalog.taxonomy.tabs %}
 {% set url = SITE_URL ~ '?mode=taxonomy&tab=' ~ tab.id %}
 {% set key = 'objects' if tab.id in ['benchmarks', 'datasets'] else 'papers' %}
 ### [{{ tab.title }}]({{ url }}) ({{ tab.counts[key] }})
@@ -63,7 +63,7 @@ You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=qu
 {{ tab.content.split('\n\n', 1)[0]|trim }}
 
 {% endif %}
-{% for node, depth in curation_nodes(tab.nodes) %}
+{% for node, depth in topic_nodes(tab.nodes) %}
 {{ '  ' * depth }}- [{{ node.title }}]({{ url }}&node={{ node.id }}) ({{ node.counts[key] }})
 {% endfor %}
 

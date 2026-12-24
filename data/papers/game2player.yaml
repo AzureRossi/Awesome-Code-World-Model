@@ -17,19 +17,30 @@ authors:
   - Shiyu Chang
   - Tong Zhang
   - Huan Zhang
+institutions:
+  - University of Illinois Urbana-Champaign
+  - University of California, Santa Barbara
+  - Georgia Institute of Technology
+  - Northwestern University
+  - IBM
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-18'
-    updated: '2026-11-18'
     arxiv: '2611.24154'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.24154
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-18'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Co-develops state-observable games and player agents to collect verified gameplay trajectories; PlayerBench
-  holds out games for evaluating learned visual policies.
-
+  A builder and two players adapt existing web games into state-verified tasks, repair them through gameplay
+  feedback, and train visual policies on collected trajectories.
 abstract: >-
   Games are a rich testbed for visual agents, demanding perception, long-horizon planning, and precise
   control. However, collecting human gameplay is costly, and learning from gameplay videos requires inferring
@@ -47,46 +58,313 @@ abstract: >-
   a path for visual agents to scale their gameplay experience by building, verifying, and learning from
   existing game worlds.
 
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks:
+  - environment_construction
+  - experience_generation
+  - supervision
+  - executable_verification
 domains: [games]
-taxonomy: [agent-environment-construction, policy-evaluation]
+taxonomy:
+  - agent-environments-curricula
+  - program-derived-supervision
+  - policy-evaluation
+  - agent-environment-construction
 
 technical_details:
+  world_states:
+    - id: game-runtime
+      scope: >-
+        Adapted offline web game runtime; concrete internal state and engine vary by game.
+      representation: [program_variables]
+      ownership: [program]
+      interaction: [action, closed_loop]
+      note: >-
+        Scoring reads a state probe; a separate probe exposes screen-visible information to code policies.
+        VLM player receives screenshots; game pauses while it chooses an action.
+      evidence:
+        source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3.1–3.2 and Appendix A
+        checked: '2026-12-24'
+  models:
+    - id: player-4b
+      name: Game2Player-4B
+      roles: [student, policy]
+      base_models: [Qwen3.5-4B]
+      evidence:
+        source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-24'
+    - id: player-9b
+      name: Game2Player-9B
+      roles: [student, policy]
+      base_models: [Qwen3.5-9B]
+      evidence:
+        source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: adapted-games
+      role: environment
+      stages: [construction, interaction]
+      origin: edited
+      world_state: game-runtime
+      note: >-
+        Builder instruments existing games for offline play, state access, task initialization and controls.
+      evidence:
+        source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3.1–3.2, Appendix A
+        checked: '2026-12-24'
+    - id: task-checks
+      role: verifier
+      stages: [interaction, evaluation]
+      origin: generated
+      world_state: game-runtime
+      note: >-
+        Task progress and success functions read state probe, rather than an image judge.
+      evidence:
+        source: https://arxiv.org/html/2611.24154v1
+        location: Section 3.1 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, trajectory, task]
+    planning: >-
+      Scout selects single-player offline-capable games; Builder freezes a task plan before implementation.
+    execution_environment: Sandboxed offline browser runtimes with engine-specific tooling.
+    refinement: >-
+      Coding and VLM players report faults; Builder verifies recorded episodes, repairs and retests. Environment
+      and code policy acceptance are separate.
+    evidence:
+      source: https://arxiv.org/html/2611.24154v1
+      location: Sections 3.1–3.2, Appendix A
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: progress-weighted-sft
+        models: [player-4b, player-9b]
+        kind: finetuning
+        methods: [sft, distillation]
+        parameter_updates_by_model:
+          - model: player-4b
+            methods: [partial]
+            note: Language model updated; vision encoder and visual projector frozen.
+            evidence:
+              source: https://huggingface.co/game2player/Game2Player-4B
+              location: Training
+              checked: '2026-12-24'
+          - model: player-9b
+            methods: [partial]
+            note: Language model updated; vision encoder and aligner frozen.
+            evidence:
+              source: https://arxiv.org/html/2611.24154v1
+              location: Section 4.1 and Appendix C
+              checked: '2026-12-24'
+        data:
+          - dataset: gameplay-training
+            evidence:
+              source: https://arxiv.org/html/2611.24154v1
+              location: Sections 3.3–3.4 and Appendix C
+              checked: '2026-12-24'
+        note: >-
+          Separate 4B and 9B fine-tuning branches; one epoch, 9,237 steps. Progress-weighted stochastic
+          resampling. Code policy examples supervise actions; VLM examples include their own notes and
+          optionally thinking.
+        evidence:
+          source: https://arxiv.org/html/2611.24154v1
+          location: Sections 3.3–3.4, 4.1 and Appendix C
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.24154v1
+      location: Sections 3.3–3.4 and 4.1
+      checked: '2026-12-24'
+  datasets:
+    - id: gameplay-training
+      name: Game2Player gameplay training corpus
+      origin: new
+      access: unknown
+      purpose: [training, demonstration]
+      evidence:
+        - source: https://arxiv.org/html/2611.24154v1
+          location: Sections 3.3–3.4; Appendix C Table 8
+          checked: '2026-12-24'
+        - source: https://game2player.github.io/
+          location: License & Availability
+          checked: '2026-12-24'
+      note: >-
+        15.7K trajectories across 396 of 518 training games and 2,251 tasks; 1.56M resampled examples
+        from code policies and VLM players. Gameplay release remains under review.
   benchmarks:
-    - id: benchmark-playerbench
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-playerbench
       name: PlayerBench
-      input: 50 held-out games from the Game2Player collection
-      artifact: Visual-policy gameplay rollouts
-      checks: Task progress on held-out games
+      input: Task instruction, control guide, game screenshots and action history.
+      artifact: Interactive keyboard and mouse actions.
+      checks: >-
+        State-based task progress and success; 50 held-out games and 287 tasks.
       caveat: >-
-        Held-out game evaluation differs from the external GameWorld benchmark; dataset is announced but
-        not confirmed released.
-      source: https://arxiv.org/abs/2611.24154
-
-      taxonomy: [benchmarks-applications]
-
-  code_roles: [environment, transition]
-  world_representation:
-    representations: [scene_program, state_program]
-    dynamics: [script]
-  refinement_signals: [execution, task, training]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
+        VLM protocol pauses game for decisions, one fixed seed and up to 100 steps per task; human study
+        plays in real time. Third-party games are not redistributed.
+      source: https://arxiv.org/html/2611.24154v1
+  performance_note: >-
+    Under the authors’ harness with thinking on, Game2Player-9B reaches 31.2% versus 14.3% progress for
+    Qwen3.5-9B on PlayerBench, and 53.1% versus 30.0% on GameWorld (Table 3).
 
 resources:
   - id: project
     kind: project
     url: https://game2player.github.io/
-    provenance: https://game2player.github.io/
+    provenance: https://arxiv.org/html/2611.24154v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://game2player.github.io/
+      location: Website link; project overview
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/game2player/Game2Player
-    provenance: https://github.com/game2player/Game2Player
-resources_checked: '2026-11-24'
+    provenance: https://arxiv.org/html/2611.24154v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/game2player/Game2Player
+      location: README, Overview and License
+      checked: '2026-12-24'
+  - id: weights-4b
+    kind: weights
+    url: https://huggingface.co/game2player/Game2Player-4B
+    provenance: https://huggingface.co/game2player
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/game2player/Game2Player-4B
+      location: Model card, Training and License
+      checked: '2026-12-24'
+  - id: weights-9b
+    kind: weights
+    url: https://huggingface.co/game2player/Game2Player-9B
+    provenance: https://huggingface.co/game2player
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/game2player/Game2Player-9B
+      location: Model card
+      checked: '2026-12-24'
+components:
+  - id: framework-code
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/game2player/Game2Player
+        location: README Overview and License
+        checked: '2026-12-24'
+    note: Framework code; no claim that third-party game builds are included.
+  - id: component-weights-4b
+    kind: weights
+    model: player-4b
+    resource: weights-4b
+    release:
+      released: true
+      coverage: full
+      access: public
+      evidence:
+        source: https://huggingface.co/api/models/game2player/Game2Player-4B
+        location: public, ungated repository metadata and safetensors shard listing
+        checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/game2player/Game2Player-4B
+      location: 'Model card: overview and License'
+      checked: '2026-12-24'
+  - id: component-weights-9b
+    kind: weights
+    model: player-9b
+    resource: weights-9b
+    release:
+      released: true
+      coverage: full
+      access: public
+      evidence:
+        source: https://huggingface.co/api/models/game2player/Game2Player-9B
+        location: public, ungated repository metadata and safetensors shard listing
+        checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/game2player/Game2Player-9B
+      location: 'Model card: overview and License'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Code is documented with installation/use instructions; dataset is announced as coming soon.
+  Code, model weights and task specifications are public; third-party games and assets are not distributed.
+  Project page says gameplay release remains under review.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.24154
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.24154v1
+  reading_scope: >-
+    Read main paper and selected Appendix A–H sections using PDF text extraction; some text in initial
+    large chunk reads was truncated. Consulted official project, code README, PlayerBench documentation
+    and both model cards.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.24154
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24154v1
+      location: Sections 1, 3–4 and Appendices A–D
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://game2player.github.io/
+      location: Project License & Availability, repository README and two model cards
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3–4 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.24154v1
+        location: Section 3.1 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3.1–3.2 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.24154v1
+        location: Section 4.1 and model cards
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3.3–3.4, 4.1 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.24154v1
+        location: Sections 3.3–3.4 and Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24154v1
+      location: Section 4.1, Table 3, Appendices D and F
+      checked: '2026-12-24'
 added: '2026-11-24'

@@ -12,9 +12,9 @@ publications:
     year: 2026
     date: '2026-08-26'
     updated: '2026-08-26'
-    version: v1
     arxiv: '2608.25927'
     doi: 10.48550/arXiv.2608.25927
+    version: v1
 published: '2026-08-26'
 date_basis: arxiv_first_submission
 
@@ -290,11 +290,14 @@ technical_details:
       location: §4.1
       checked: '2026-12-23'
   datasets:
-    - id: paired-gameplay-data
+    - taxonomy:
+        - node: generation-paired-data
+          reason: >-
+            Gameplay RGB and synchronously compiled proxy conditions form aligned generation-training
+            pairs.
+      id: paired-gameplay-data
       name: GTA V paired gameplay data
       origin: new
-      purpose: [training]
-      modalities: [video, depth, segmentation, text]
       scale:
         - unit: hours
           value: 5.6
@@ -302,16 +305,13 @@ technical_details:
         - unit: clips
           value: 9420
           qualifier: exact
+      purpose: [training]
+      modalities: [video, depth, segmentation, text]
       evidence:
         source: https://arxiv.org/pdf/2608.25927v1
         location: §4.1 Training
         checked: '2026-12-23'
       note: 157 takes; sampled 5 s clips at 2 s intervals.
-      taxonomy:
-        - node: generation-paired-data
-          reason: >-
-            Gameplay RGB and synchronously compiled proxy conditions form aligned generation-training
-            pairs.
     - id: kitti-proof
       name: KITTI-360
       origin: existing
@@ -348,8 +348,8 @@ resources:
   - id: project
     kind: project
     url: https://buaacyw.github.io/cwm/
-    role: official
     provenance: https://arxiv.org/abs/2608.25927
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -359,25 +359,23 @@ resources:
   - id: code
     kind: code
     url: https://github.com/buaacyw/code-world-model
-    role: official
     provenance: https://buaacyw.github.io/cwm/
-    note: >-
-      Inference release; its documentation says the closed-source game foundation and proxy generation
-      tools cannot be redistributed.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
       source: https://github.com/buaacyw/code-world-model
       location: Repository README title, citation and project link
       checked: '2026-12-23'
+    note: >-
+      Inference release; its documentation says the closed-source game foundation and proxy generation
+      tools cannot be redistributed.
   - id: weights
     kind: weights
     url: >-
       https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
-    role: official
     provenance: https://github.com/buaacyw/code-world-model
-    note: >-
-      Five selected LoRA adapters; the base model and optimizer state are excluded.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -385,14 +383,14 @@ resources:
         https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
       location: Model card Contents and Usage
       checked: '2026-12-23'
+    note: >-
+      Five selected LoRA adapters; the base model and optimizer state are excluded.
   - id: examples
     kind: data
     url: >-
       https://huggingface.co/datasets/NTU-yiwen/code-world-model-inference-examples-40
-    role: official
     provenance: https://github.com/buaacyw/code-world-model
-    note: >-
-      Forty compact multi-window inference inputs, distinct from the described gameplay training corpus.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -400,6 +398,8 @@ resources:
         https://huggingface.co/datasets/NTU-yiwen/code-world-model-inference-examples-40
       location: Dataset card Inference examples
       checked: '2026-12-23'
+    note: >-
+      Forty compact multi-window inference inputs, distinct from the described gameplay training corpus.
 components:
   - id: renderer-inference
     kind: inference
@@ -453,72 +453,6 @@ module_coverage:
       source: https://arxiv.org/pdf/2608.25927v1
       location: §3–5
       checked: '2026-12-23'
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2608.25927v1
-      location: §3–4
-      checked: '2026-12-23'
-  models:
-    status: partial
-    scope: [full_text, model_card]
-    evidence:
-      - source: https://arxiv.org/pdf/2608.25927v1
-        location: §4.1
-        checked: '2026-12-23'
-      - source: >-
-          https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
-        location: >-
-          Resource card/API file inventory or repository metadata; release scope only
-        checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2608.25927v1
-      location: §4.1
-      checked: '2026-12-23'
-  datasets:
-    evidence:
-      - source: https://arxiv.org/pdf/2608.25927v1
-        location: §3.3, §4.1
-        checked: '2026-12-23'
-      - source: >-
-          https://huggingface.co/datasets/NTU-yiwen/code-world-model-inference-examples-40
-        location: >-
-          Resource card/API file inventory or repository metadata; release scope only
-        checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2608.25927v1
-      location: §3.1, §4.1
-      checked: '2026-12-23'
-  proxies:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2608.25927v1
-      location: §3.2–3.3
-      checked: '2026-12-23'
-  conditioning:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2608.25927v1
-      location: §4.1
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2608.25927v1
-      location: §3.1, §4.1
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -543,4 +477,52 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, model_card, data_card]
+    evidence:
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §3–4
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+        note: models (full_text, model_card)
+      - source: >-
+          https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
+        location: >-
+          Resource card/API file inventory or repository metadata; release scope only
+        checked: '2026-12-23'
+        note: models (full_text, model_card)
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.3, §4.1
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: >-
+          https://huggingface.co/datasets/NTU-yiwen/code-world-model-inference-examples-40
+        location: >-
+          Resource card/API file inventory or repository metadata; release scope only
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.1, §4.1
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.2–3.3
+        checked: '2026-12-23'
+        note: proxies (full_text)
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.1, §4.1
+        checked: '2026-12-23'
+        note: code (full_text)
 added: '2026-10-21'

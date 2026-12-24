@@ -12,20 +12,26 @@ authors:
   - Xun Cao
   - Jiaheng Liu
   - Yao Yao
+institutions: [Nanjing University, Envision]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-07'
-    updated: '2026-12-07'
     arxiv: '2612.11310'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.11310
+      location: Submission history
+      checked: '2026-12-23'
 published: '2026-12-07'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Distills the edits and verification feedback of long-horizon image-to-program reconstruction into reusable
-  agent skills. Fresh agents test skill revisions to improve later executable 3D modeling without model-weight
-  updates.
-
+  An agent reconstructs executable 3D programs from visual or 3D references and distills reusable modeling
+  skills from its construction and review trajectories; the authors report improved single-image reconstruction
+  scores across three target agents.
 abstract: >-
   We introduce Decompile to Learn, a framework for skill-level recursive self-improvement in agentic 3D
   modeling. Through long-horizon decompilation, a coding agent constructs an executable 3D program from
@@ -36,37 +42,180 @@ abstract: >-
   models and feedback from execution guide the next revision without task-specific scoring functions or
   model weight updates. Given a user-defined goal, the agent refines the skill without further human feedback.
   On 30 single-image 3D modeling tasks, all three agents score higher in output quality and Overall with
-  the distilled skill. GPT-6 Astra's overall quality score rises from 61.63 to 69.99. In a GPT-6 Astra
+  the distilled skill. GPT-6 Astra’s overall quality score rises from 61.63 to 69.99. In a GPT-6 Astra
   ablation, distilling from both decompilation trajectories and trial feedback yields an overall score
   4.74 points higher than distilling from trial feedback alone. The project page is available at https://spatiaos.github.io/projects/decompile-to-learn/.
 
-domains: [general]
+track:
+  primary: method
+taxonomy: [world-reconstruction, inverse-graphics]
 
 technical_details:
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual]
-  interaction: [editable, offline]
-  evaluation_targets: [execution, visual]
+  reconstruction:
+    - observations: [image, video, geometry]
+      target: >-
+        Executable 3D construction program reproducing appearance, geometry, or observed motion; multiple
+        programs may explain the reference.
+      methods: [inverse_graphics, program_synthesis]
+      note: >-
+        Dynamic examples fit observed motion; the authors caution that physics under changed conditions
+        may be unrealistic.
+      evidence:
+        source: https://arxiv.org/html/2612.11310
+        location: Sections 3.1–3.2, 5 and Appendix A
+        checked: '2026-12-23'
+  models:
+    - id: gpt-6-1-sol
+      name: GPT-6.1 Sol
+      note: >-
+        In Table S1, the decompilation modeler uses PI at high effort; the reference and 3D-quality reviewers
+        use PI at max effort, and the distillation agent uses Codex at high effort. These roles are separate
+        from target-agent evaluation configurations.
+      evidence:
+        source: https://arxiv.org/html/2612.11310v1
+        location: Appendix C.1, Table S1
+        checked: '2026-12-24'
+  code_usage:
+    - id: reconstructed-program
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Decompilation harness constructs and executes a reproducible 3D program; examples include scenes,
+        objects, and motion.
+      evidence:
+        source: https://arxiv.org/html/2612.11310
+        location: Sections 3.1–3.2
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, trajectory]
+    tools: [Python, Blender]
+    refinement: >-
+      A modeler edits, renders and inspects; independent reference-alignment and 3D-quality reviewers
+      must approve the same program. Accepted trajectories inform candidate skill files; independent blind
+      ranking and execution feedback select revisions.
+    evidence:
+      source: https://arxiv.org/html/2612.11310
+      location: Sections 3.2–3.3
+      checked: '2026-12-23'
+  training:
+    note: >-
+      Skill distillation updates reusable instructions, not model weights. Seven training assets yield
+      trajectories. Section 4.1 says validation-case trial feedback refines candidates; Appendices B and
+      C.1 instead say candidate trials and selection use the seven training cases, while the three validation
+      images are used only for a final comparison. The exact role of validation cases is unresolved.
+    evidence:
+      source: https://arxiv.org/html/2612.11310
+      location: Sections 3.3–4.1 and Appendix C.1
+      checked: '2026-12-23'
+  evaluations:
+    - task: >-
+        Single-image 3D reconstruction with and without the same distilled skill for three agents
+      role: used
+      split: >-
+        30 evaluation cases disjoint from seven training and three validation assets
+      verification_scope: >-
+        Reference appearance and geometry, output render quality and mesh validity; fixed normalized component
+        scores and leave-one-case-out gain ranges.
+      note: >-
+        Overall gains are 8.36, 3.65 and 3.11 points for GPT-6 Astra, DeepSeek V4.1 Flash and Claude Opus
+        5.5, respectively; author-reported scores.
+      evidence:
+        source: https://arxiv.org/html/2612.11310
+        location: Section 4.1–4.2, Table 1 and Appendix C
+        checked: '2026-12-23'
+    - task: Trajectory contribution to skill distillation
+      role: used
+      verification_scope: >-
+        Three-round trajectory-plus-trial-feedback versus trial-feedback-only skill distillation, one
+        run per condition; GPT-6 Astra, Codex and Blender on the 30 single-image cases.
+      note: Overall 69.99 versus 65.25; each condition used trial feedback.
+      evidence:
+        source: https://arxiv.org/html/2612.11310
+        location: Section 4.4 and Table 3(b)
+        checked: '2026-12-23'
 
 resources:
   - id: project
     kind: project
     url: https://spatiaos.github.io/projects/decompile-to-learn/
     provenance: https://arxiv.org/abs/2612.11310
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://spatiaos.github.io/projects/decompile-to-learn/
+      location: Project header
+      checked: '2026-12-23'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/SpatiaOS/Decompile-to-Learn
     provenance: https://spatiaos.github.io/projects/decompile-to-learn/
-resources_checked: '2026-12-19'
-resources_note: >-
-  Official project page and linked GitHub repository were reachable; the repository contains a README
-  and assets and explicitly marks implementation release as forthcoming.
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://spatiaos.github.io/projects/decompile-to-learn/
+      location: Header and repository link
+      checked: '2026-12-23'
+    note: >-
+      Project labels code coming soon; repository landing page says code will be released here. Reachability
+      does not establish code release.
+resources_checked: '2026-12-23'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2612.11310
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.11310
+  reading_scope: >-
+    arXiv v1 full main text and appendices A–C, including figure captions; project and linked repository
+    landing page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11310
+      location: Title, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11310
+      location: Sections 1 and 3.1–3.2
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://spatiaos.github.io/projects/decompile-to-learn/
+      location: Project header and code link
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.11310
+        location: Sections 3–5 and appendices A–C
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.11310
+        location: Sections 3.1–3.3
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.11310
+        location: Sections 3.3–4.1 and Appendix C.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.11310v1
+        location: Appendix C.1, Table S1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11310
+      location: Section 4 and Appendix C
+      checked: '2026-12-23'
 added: '2026-12-19'

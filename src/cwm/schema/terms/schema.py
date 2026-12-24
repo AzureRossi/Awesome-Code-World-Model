@@ -5,9 +5,9 @@ from typing import Annotated
 
 from pydantic import MISSING, Field
 
-from cwm.schema.common import SourceModel, Text
+from cwm.schema.common import STRICT_END, SourceModel, Text
 
-SnakeId = Annotated[str, Field(pattern=re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*(?![\s\S])"))]
+SnakeId = Annotated[str, Field(pattern=re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*" + STRICT_END))]
 Labels = Annotated[dict[str, Text], Field(min_length=1)]
 TermLabels = Annotated[dict[SnakeId, Text], Field(min_length=1)]
 

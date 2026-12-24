@@ -6,65 +6,422 @@ authors:
   - Jiahua Li
   - Zixu John
   - Tom Zhong
-  - Fuping Wu
-  - Tianhao Xu
   - Ruicheng Zhang
   - Jun Zhou
+  - Pengyu Long
+  - Fuping Wu
+  - Tianhao Xu
+  - Yuhan Zheng
   - Zunnan Xu
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-29'
-    updated: '2026-10-29'
+    updated: '2026-12-04'
     arxiv: '2610.40607'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.40607
+      location: Submission history and v2 metadata
+      checked: '2026-12-24'
 published: '2026-10-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Combines executable combat rules with identity-aligned visual interaction proxies, supporting changes
-  to damage and skill mechanics without retraining the video renderer.
-
+  An executable combat engine maintains and updates game state; a deterministic visual proxy conditions
+  a video renderer on fighter actions, reactions and health, supporting editable rules and appearances
+  without retraining the renderer.
 abstract: >-
-  A playable, programmable game world must maintain persistent state, enforce executable rules, and support
-  extensible gameplay mechanics. Existing video world models can generate plausible combat, yet struggle
-  to keep hit reactions and health updates consistent with game rules. We introduce Fight World Model
-  (FWM), which separates rule-governed combat execution from video rendering. An executable engine maintains
-  state and resolves interactions. A deterministic compiler encodes these outcomes and attempted actions
-  in a spatially and temporally aligned interaction proxy. The proxy aligns action and skill windows,
-  brief hit reactions, and persistent health by fighter identity and timing. These cues can be controlled
-  separately to render interactions under modified rules. Identity-bound references preserve character
-  appearance across side switches. We train FWM on FightWorld Corpus, spanning 52 skill effects, 187 character-appearance
-  variants, and 15 arenas. Without retraining the renderer, FWM supports damage scaling, limited-hit immunity,
-  lifesteal, and multi-stage skill mechanisms beyond the native game. It also allows character and arena
-  customization. Experiments demonstrate the effectiveness of FWM, which outperforms existing game world
-  models in action fidelity, hit reactions, health-state consistency, and character appearance preservation.
-  Our project is available at https://fight-world-model.github.io.
+  Customizable game worlds require interaction outcomes to follow edited rules while remaining consistent
+  across changes in visual appearance. Video world models learn action-consequence associations from recorded
+  gameplay, which makes these outcomes difficult to control when combat rules change. We introduce Fight
+  World Model (FWM), which connects executable combat rules to video generation through a visual interaction
+  proxy. An engine resolves interactions and maintains state, while a deterministic compiler places attempted
+  actions, hit reactions, and health updates at the corresponding fighter locations and video frames.
+  Reactions and health are encoded independently, allowing a protected fighter to react without losing
+  health. Identity-bound references associate customized appearances with the intended fighters across
+  side switches. Trained on FightWorld Corpus, the same renderer supports damage scaling, immunity, lifesteal,
+  and multi-stage skill mechanisms without retraining, alongside character and arena customization. Given
+  the same executed interaction information, FWM achieves higher joint interaction fidelity than spatial
+  proxies augmented with text or state tokens. It also outperforms adapted game world model baselines
+  in action, reaction, health, and appearance fidelity. It also supports autoregressive streaming at 28.69
+  FPS on a single GPU. Our project page is available at https://fight-world-model.github.io.
+contributions:
+  - >-
+    Separate editable combat rule execution from video rendering with a deterministic interaction proxy
+    and identity-bound appearance references.
+  - >-
+    Construct FightWorld Corpus of paired gameplay, interaction proxies and appearance variations.
+  - >-
+    Evaluate matched interaction encodings, rule interventions, appearance changes and streaming in fixed-view
+    two-fighter combat.
 
+track:
+  primary: method
+  secondary: [dataset, system]
+tasks: [state_execution, controlled_rendering]
 domains: [games, video]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
 
 technical_details:
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [training]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [functional, visual]
+  world_states:
+    - id: combat-state
+      scope: >-
+        Online fixed-view two-fighter combat; engine maintains health, protection counts, active skill
+        windows and fighter state across action intervals.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      writeback: none
+      interaction: [editable, action, closed_loop]
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.1; Appendix A.1
+        checked: '2026-12-24'
+  models:
+    - id: renderer
+      name: FWM renderer
+      roles: [renderer]
+      architecture: >-
+        Video diffusion transformer with VAE and identity-bound reference conditioning
+      base_models: [Wan2.2-TI2V-5B]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 3.3 and 4.1; Appendix A.3
+        checked: '2026-12-24'
+    - id: streaming-student
+      name: FWM streaming student
+      roles: [renderer, student]
+      autoregressive: true
+      streaming: true
+      generates: [video]
+      note: >-
+        Adapted sliding-window renderer, distilled into separate one-step and two-step students.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 4.7 and Appendix E.1
+        checked: '2026-12-24'
+  proxies:
+    - id: combat-proxy
+      source: engine
+      representation: >-
+        Rasterized fighter boxes, facing and stance, action and skill windows, transient reaction cues,
+        and persistent HUD health, aligned by identity and frame.
+      modalities: [video]
+      rendering: rasterization
+      world_states: [combat-state]
+      note: >-
+        At training the same compiler converts video-derived annotations; online inference compiles engine
+        state and event records.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 3.1–3.2 and Appendix A.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      proxy: combat-proxy
+      injection: >-
+        VAE and patch embeddings; proxy tokens concatenated with video and reference tokens with learned
+        channel-wise gates and aligned rotary positions.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+    - target: renderer
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      purpose: >-
+        Bind character appearances to persistent fighter identities and specify arena appearance.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.3; Appendix A.3
+        checked: '2026-12-24'
+    - target: renderer
+      signal: text
+      role: input
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      purpose: Specify appearance descriptions and skill-effect type.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.3
+        checked: '2026-12-24'
+    - target: streaming-student
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: online
+      proxy: combat-proxy
+      purpose: Render each chunk from externally advanced combat state.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.3 and Appendix E.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: rule-execution
+      role: transition
+      stages: [inference, interaction]
+      world_state: combat-state
+      note: >-
+        Engine applies editable rules to action inputs; code or a coding agent can revise the rule configuration
+        during development.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+    - id: proxy-compiler
+      role: proxy
+      stages: [training, inference]
+      proxy: combat-proxy
+      note: >-
+        Deterministically rasterizes training annotations or engine state and events to aligned proxy
+        frames.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.2
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: renderer-training
+        models: [renderer]
+        kind: finetuning
+        data:
+          - dataset: fightworld-corpus
+            evidence:
+              source: https://arxiv.org/pdf/2610.40607v2
+              location: Sections 3.3–3.4
+              checked: '2026-12-24'
+        note: >-
+          Flow matching trains diffusion transformer, conditioning gates and identity codebook; VAE and
+          text encoder remain frozen.
+        evidence:
+          source: https://arxiv.org/pdf/2610.40607v2
+          location: Sections 3.3–3.4 and Appendix A.3
+          checked: '2026-12-24'
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [partial]
+            note: >-
+              DiT, conditioning gates and identity codebook are optimized; VAE and text encoder remain
+              frozen.
+            evidence:
+              source: https://arxiv.org/pdf/2610.40607v2
+              location: Section 3.3; Appendix A.3
+              checked: '2026-12-24'
+      - id: streaming-adaptation
+        models: [renderer]
+        kind: finetuning
+        note: Fine-tune the renderer with a chunk-wise sliding-window schedule.
+        evidence:
+          source: https://arxiv.org/pdf/2610.40607v2
+          location: Appendix E.1
+          checked: '2026-12-24'
+      - id: streaming-distillation
+        models: [renderer, streaming-student]
+        kind: post_training
+        methods: [step_distillation]
+        note: >-
+          Distill adapted teacher by distribution matching into separate one-step and two-step students.
+        evidence:
+          source: https://arxiv.org/pdf/2610.40607v2
+          location: Appendix E.1
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2610.40607v2
+      location: Sections 3.3–3.4 and Appendix E.1
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: fightworld-corpus
+      name: FightWorld Corpus
+      origin: new
+      purpose: [training]
+      modalities: [video, text, state, image]
+      annotations:
+        - >-
+          Fighter identity and boxes, facing, stance, commands, hit events and HUD health traces
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.4 and Appendix B, Figure 11
+        checked: '2026-12-24'
+      scale_note: >-
+        112,618 training samples comprising 9,998 native, 16,030 skill-effect, 83,593 character-appearance
+        and 2,997 scene edits; 52 skill effects, 187 character-appearance variants and 15 arenas.
+  evaluations:
+    - task: Controlled interaction-encoding comparison
+      role: used
+      models: [renderer]
+      datasets: [fightworld-corpus]
+      split: Held-out source episodes disjoint from training
+      verification_scope: >-
+        Compare matched executed records, geometry, initial context, reference binding, backbone initialization
+        and training budget; joint fidelity requires applicable actions, identities, timing, reactions
+        and persistent health.
+      note: >-
+        Joint fidelity 98.48% versus 76.35% for spatial proxy plus text and 63.28% for state tokens; authors
+        report metrics.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 4.1–4.2, Table 1; Appendix C
+        checked: '2026-12-24'
+    - task: Rule interventions and appearance customization
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        Rerun fixed initial state and actions under damage scaling, limited-hit immunity and lifesteal;
+        change references with proxy held fixed; examine side switches and multi-stage skills.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 4.4–4.6, Tables 3–5
+        checked: '2026-12-24'
+    - task: Streaming and extended rollout
+      role: used
+      models: [streaming-student]
+      verification_scope: >-
+        Measure GPU throughput, initialization, PSNR and SSIM; inspect 137–281 frame rollouts.
+      note: >-
+        Author-reported 28.69 FPS and 0.86 s first chunk on one H200 for one-step DMD with full runtime
+        stack; not an end-to-end latency guarantee.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 4.7, Tables 6–8; Appendix E
+        checked: '2026-12-24'
+    - task: Preliminary 3D combat examples
+      role: used
+      verification_scope: >-
+        Qualitative 3D combat examples including UE5, Tekken 8 and Dead or Alive 6; no systematic quantitative
+        rule-fidelity evaluation for 3D.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40607v2
+        location: Appendices F–G, Figures 17–19
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
-    url: https://fight-world-model.github.io
+    url: https://fight-world-model.github.io/
     provenance: https://arxiv.org/abs/2610.40607
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://fight-world-model.github.io/
+      location: Project page, paper link and method
+      checked: '2026-12-24'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/fight-world-model/FWM
-    provenance: https://github.com/fight-world-model/FWM
-resources_checked: '2026-11-24'
-resources_note: Official checklist leaves inference code and weights pending.
+    provenance: https://fight-world-model.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/fight-world-model/FWM
+      location: Release Roadmap
+      checked: '2026-12-24'
+    note: >-
+      Repository contains a project README; roadmap marks inference code and pretrained weights as pending.
+components:
+  - id: inference-code
+    kind: inference
+    release:
+      released: false
+      plan: announced
+      evidence:
+        source: https://github.com/fight-world-model/FWM
+        location: Release Roadmap
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/fight-world-model/FWM
+      location: Release Roadmap
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    release:
+      released: false
+      plan: announced
+      evidence:
+        source: https://github.com/fight-world-model/FWM
+        location: Release Roadmap
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/fight-world-model/FWM
+      location: Release Roadmap
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.40607
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2610.40607v2
+  reading_scope: >-
+    Version 2, all sections and appendices A–G; project page, repository README, and arXiv version history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2610.40607
+      location: Version history and metadata
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40607v2
+      location: Sections 1, 3–4 and Appendix G
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/fight-world-model/FWM
+      location: Project links and repository release roadmap
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 3–4 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 3.3–3.4 and Appendix E.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.2 and Appendices A.2 and F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 3.2–3.3 and Appendix E.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.40607v2
+        location: Sections 3.3–3.4 and Appendices A.3, B, E.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.40607v2
+        location: Section 3.4 and Appendix B
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40607v2
+      location: Section 4 and Appendices C–G
+      checked: '2026-12-24'
 added: '2026-11-24'

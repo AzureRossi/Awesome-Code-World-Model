@@ -7,16 +7,15 @@ from markdown_it import MarkdownIt
 from ruamel.yaml import YAML
 
 from cwm import ROOT
-from cwm.catalog.core import load_citation
-from cwm.catalog.curation import taxonomy_navigation
+from cwm.catalog.loader import load_citation
+from cwm.catalog.taxonomy import taxonomy_navigation
 from cwm.publishing.render import (
     build_site,
-    curation_nodes,
-    deployment_repository,
-    env,
     news_markdown,
     pages_url,
     render_readme,
+    templates,
+    topic_nodes,
     upstream_repository,
     view_model,
 )
@@ -24,7 +23,7 @@ from cwm.publishing.render import (
 
 def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site):
     c, t = catalog_data
-    repository = deployment_repository(load_citation())
+    repository = upstream_repository(load_citation())
     view = view_model(c, t, repository)
     description = load_citation()["abstract"]
     assert description in (built_site / "index.html").read_text()
@@ -43,13 +42,13 @@ def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site
         **t,
         "fields": json.loads((built_site / "fields.json").read_text()),
     }
-    assert json.loads(payload)["curation"] == c["curation"]
+    assert json.loads(payload)["taxonomy"] == c["taxonomy"]
     taxonomy_html = json.loads(payload)["taxonomy_html"]
     assert "paper=playgen2" in taxonomy_html["nodes"]["persistent-state-rules"]
     assert "topic:" not in taxonomy_html["nodes"]["video-planning-previsualization"]
-    assert json.loads((built_site / "curation.json").read_text()) == c["curation"]
-    assert "content" in c["curation"]["tabs"][0]
-    assert "content_html" not in c["curation"]["tabs"][0]
+    assert json.loads((built_site / "taxonomy.json").read_text()) == c["taxonomy"]
+    assert "content" in c["taxonomy"]["tabs"][0]
+    assert "content_html" not in c["taxonomy"]["tabs"][0]
     source_news = YAML(typ="safe", pure=True).load((ROOT / "data/news.yaml").read_text())
     assert json.loads((built_site / "news.json").read_text()) == source_news
     assert json.loads(payload)["news"] == source_news["news"]
@@ -92,7 +91,6 @@ def test_generated_navigation_and_current_page(built_site):
     assert re.findall(r'<script src="([^"]+)"', doc) == [
         "catalog.js",
         *(["metrics.js"] if (built_site / "metrics.js").is_file() else []),
-        "query-editor.bundle.js",
         "browser.bundle.js",
     ]
     assert (built_site / "browser.bundle.css").is_file()
@@ -110,14 +108,14 @@ def test_readme_links_every_topic_without_duplicating_the_catalog(catalog_data):
     site = view["SITE_URL"]
     header = rendered.split("</div>", 1)[0]
     assert re.findall(r"<a [^>]+>([^<]+)</a>", header) == ["Paper Index", "Taxonomy"]
-    curation = catalog_data[0]["curation"]
-    for tab in curation["tabs"]:
+    taxonomy = catalog_data[0]["taxonomy"]
+    for tab in taxonomy["tabs"]:
         url = f"{site}?mode=taxonomy&tab={tab['id']}"
         assert f"]({url})" in rendered
         key = "objects" if tab["id"] in ("benchmarks", "datasets") else "papers"
-        for node, _ in curation_nodes(tab["nodes"]):
+        for node, _ in topic_nodes(tab["nodes"]):
             assert f"]({url}&node={node['id']}) ({node['counts'][key]})" in rendered
-    assert html.count("&amp;node=") == len(taxonomy_navigation(curation))
+    assert html.count("&amp;node=") == len(taxonomy_navigation(taxonomy))
 
 
 def test_generated_local_links_resolve(built_site):
@@ -143,7 +141,7 @@ def test_generated_local_links_resolve(built_site):
         parsed.feed(page.read_text())
         assert len(parsed.ids) == len(set(parsed.ids)), page.name
         pages[page.name] = parsed
-    repository = deployment_repository(load_citation())
+    repository = upstream_repository(load_citation())
     owner, repo = repository.split("/")
     public_host = f"{owner.lower()}.github.io"
     public_prefix = f"/{repo}/"
@@ -178,7 +176,7 @@ def test_document_redirects_preserve_anchors_and_library_queries(built_site):
 
 
 def test_rebuild_replaces_previous_generation_without_touching_sources(tmp_path, catalog_data):
-    repository = deployment_repository(load_citation())
+    repository = upstream_repository(load_citation())
     documents = [ROOT / "README.md"]
     before_sources = {path: path.read_bytes() for path in documents}
     out = tmp_path / "site"
@@ -205,7 +203,7 @@ def test_check_repo_detects_stale_generated_documents_without_writing(tmp_path, 
     monkeypatch.setattr(build, "ROOT", tmp_path)
     (tmp_path / "data").mkdir()
     (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
-    monkeypatch.setattr(build, "load_catalog", lambda **kwargs: catalog_data)
+    monkeypatch.setattr(build, "read_sources", lambda **kwargs: (*catalog_data, []))
     monkeypatch.setattr(build, "derive_catalog", lambda c: c)
     monkeypatch.setattr(build, "view_model", lambda *args, **kwargs: {})
     monkeypatch.setattr(build, "render_readme", lambda view: "fresh")
@@ -255,9 +253,7 @@ def test_project_attribution_is_independent_of_deployment(monkeypatch, catalog_d
     assert config["date-released"] == "2026-12-08"
     fork = "contributor/renamed-library"
     monkeypatch.setenv("GITHUB_REPOSITORY", fork)
-    assert deployment_repository(config) == fork
-    monkeypatch.delenv("GITHUB_REPOSITORY")
-    assert deployment_repository(config) == upstream
+    assert upstream_repository(config) == upstream
     canonical = render_readme(view_model(*catalog_data, upstream, citation=config))
     for repository in (upstream, fork):
         view = view_model(*catalog_data, repository, citation=config)
@@ -267,13 +263,13 @@ def test_project_attribution_is_independent_of_deployment(monkeypatch, catalog_d
         assert "https://azurerossi.github.io/Awesome-Code-World-Model/" in rendered
         assert "(CITATION.cff)" in rendered and "@misc{yang2026awesomecodeworldmodel," in rendered
         assert f"url = {{{original}}}" in rendered and "year = {2026}" in rendered
-        home = env.get_template("index.html.j2").render(**view)
+        home = templates().get_template("index.html.j2").render(**view)
         assert "Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang" in home
         assert f"url = {{{original}}}" in home and "year = {2026}" in home
         assert "journal =" not in home
         assert f'id="github-star-link" class="hero-cta" href="{original}"' in home
         assert f'id="github-home-link" class="header-github" href="https://github.com/{repository}"' in home
-        guide = env.get_template("llms.txt.j2").render(**view)
+        guide = templates().get_template("llms.txt.j2").render(**view)
         assert f"https://github.com/{repository}/issues/new?template=quick.yml" in guide
         assert original in guide
         if repository == fork:
@@ -284,20 +280,27 @@ def test_draft_validation_never_authorizes_publication(tmp_path):
     from cwm import build
 
     source = build.load(allow_draft=True)
-    for operation in (build.sync_readme, lambda ref: build.publish(ref, tmp_path)):
+    for operation in (build.sync_readme, lambda ref: build.build_site_files(ref, tmp_path)):
         with pytest.raises(ValueError, match="strict validation"):
             operation(source)
     assert not list(tmp_path.iterdir())
 
 
 def test_mock_preview_does_not_change_formal_sources_or_normal_build(built_site, tmp_path):
-    from cwm.build import load, publish
+    from cwm.build import build_site_files, load
 
     sources = [ROOT / "data/news.yaml", ROOT / "data/metrics.json"]
     before = [path.read_bytes() for path in sources]
     normal = (built_site / "catalog.js").read_text()
     mocked = tmp_path / "mock"
-    publish(load(), mocked, mock=True)
+    source = load()
+    with pytest.raises(ValueError, match="local preview"):
+        build_site_files(source, mocked, mock=True, published=True)
+    published = tmp_path / "published"
+    build_site_files(source, published, published=True)
+    assert json.loads((published / "index.json").read_text())["publication"] == "published"
+    assert json.loads((built_site / "index.json").read_text())["publication"] == "preview"
+    build_site_files(source, mocked, mock=True)
     mock_catalog = json.loads(
         (mocked / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
     )
@@ -306,3 +309,14 @@ def test_mock_preview_does_not_change_formal_sources_or_normal_build(built_site,
     assert "mock_metrics" not in normal
     assert (built_site / "catalog.js").read_text() == normal
     assert [path.read_bytes() for path in sources] == before
+
+
+@pytest.mark.parametrize("directory", ["config", "frontend"])
+def test_build_rejects_source_directories(tmp_path, directory, monkeypatch):
+    from cwm.publishing import render
+
+    monkeypatch.setattr(render, "ROOT", tmp_path)
+    out = tmp_path / directory / "empty"
+    with pytest.raises(ValueError, match="outside repository sources"):
+        build_site({}, {}, "org/repo", out)
+    assert not out.exists()

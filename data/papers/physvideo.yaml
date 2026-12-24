@@ -3,77 +3,316 @@ title: >-
   Simulate, Render, Measure: A Video Generation Agent That Measures Its Own Physics
 short_title: PhysVideo
 authors: [Xin Li, Yuchen Xie, Hao Jiang, Wei Chow, Jia-Wang Bian, Chau Yuen]
+institutions: [Nanyang Technological University, National University of Singapore]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-02'
-    updated: '2026-12-02'
     arxiv: '2612.03471'
+    version: v1
 published: '2026-12-02'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A video agent simulates the requested motion, has a generator render it, then measures acceleration,
-  period and rebound in the output and reconciles them with its simulation, re-simulating wrong programs
-  or re-rendering drifted videos.
+  PhysVideo writes and simulates a rigid-body scene, conditions a video generator on its depth, and measures
+  the generated motion against its own simulation to guide repair and produce a physics bill.
+contributions:
+  - >-
+    An agent repairs scene programs or resamples renders according to the distinction between program
+    error and render drift, returning a record of requested, simulated and measured quantities.
+  - >-
+    PhysSpec tests rigid-body events with numerical targets and simulated references; PhysSpec-Chain tests
+    multi-contact sequences.
+  - >-
+    Passing tool-use episodes support supervised fine-tuning of an open planner, with measurement-based
+    and other filtering variants.
 
-abstract: >-
-  Video generators can render a convincing bouncing ball, but its motion rarely follows the prompt. Recent
-  agents simulate the motion first and have a generator render it, but none checks the delivered video
-  against its simulation, and the generator can drift from it. We introduce PhysVideo, an agent that also
-  measures acceleration, period and rebound ratio in each generated video and reconciles them with its
-  own simulation. Where the two disagree, it repairs a wrong program by simulating again, at no generator
-  cost, and a drifted render with one more generator call. Every delivered video comes with a physics
-  bill that lists the requested, simulated and measured values. To test it, we build PhysSpec, 600 rigid-body
-  tasks with simulated reference outcomes. On a sealed split of 300 tasks, PhysVideo passes 86.3% (55.7%
-  under a verified check), while text-to-video generation reaches 1.6% when a vision-language model picks
-  the best of eight samples. The verified check requires a correct program and a video whose tracked motion
-  follows the simulation recorded in its bill. With each of five planners, PhysVideo passes 11.6 to 17.9
-  points more single-event tasks under an independent measurer than an agent that checks only the simulation.
-  It uses 1.3 to 2.7 generator calls instead of eight. Verifiable outcomes also pick better renders than
-  learned judges and train a better open planner than a judge's filter.
 
-domains: [video, physical]
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [simulation_authoring, controlled_rendering, verification, supervision]
+domains: [physical, video]
+taxonomy:
+  - video-planning-previsualization
+  - proxy-conditioned-rendering
+  - program-derived-supervision
 
 technical_details:
+  simulation:
+    - engines: [PyBullet]
+      mechanism: >-
+        Executes the agent-authored SceneSpec rigid-body scene at 1920 Hz and returns trajectories, contacts
+        and target quantities.
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Section 3.2
+        checked: '2026-12-24'
+  models:
+    - id: planner-397b
+      name: Qwen3.5-397B-A17B
+      roles: [planner]
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Section 4.1, Generators and agents; Appendix H
+        checked: '2026-12-24'
+    - id: planner-27b
+      name: Qwen3.5-27B
+      roles: [policy, planner]
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Section 3.6; Appendix F, Fine-tuning recipe
+        checked: '2026-12-24'
+    - id: wan-control
+      name: Wan2.2-Fun-A14B-Control
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Sections 1, 3.3 and 3.6
+        checked: '2026-12-24'
+    - id: gate
+      name: Qwen3-VL-8B
+      roles: [critic]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Section 3.4, Consistency gate
+        checked: '2026-12-24'
+  proxies:
+    - id: simulated-depth
+      source: engine
+      representation: Depth video rendered from simulated object trajectories
+      modalities: [depth, video]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  conditioning:
+    - target: wan-control
+      signal: depth
+      stages: [inference]
+      proxy: simulated-depth
+      purpose: Guide rendered motion using the simulated scene.
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-spec
+      role: scene
+      stages: [inference]
+      origin: generated
+      languages: [JSON]
+      engines: [PyBullet]
+      note: >-
+        The planner writes a declarative scene specification executed by the simulator.
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Sections 3.2 and 3.5
+        checked: '2026-12-24'
+  agentic_construction:
+    planning: >-
+      The planner specifies object properties, initial states, dynamics parameters and camera in SceneSpec.
+    tools: [simulation, rendering, measurement]
+    refinement: >-
+      The agent edits the program when simulation misses a target or measurement is unavailable; for render-only
+      error it renders with a new seed. Generator calls are budgeted, simulation is not.
+    evidence:
+      source: https://arxiv.org/html/2612.03471v1
+      location: Sections 3.2–3.5
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Planner training uses supervised fine-tuning; the full 20-step video renderer is frozen for evaluation.
+      Training episodes use a four-step distilled renderer. Filtered policy variants are distinct branches;
+      the vision encoder remains frozen during policy fine-tuning.
+    stages:
+      - id: demonstrations
+        models: [planner-27b]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: planner-27b
+            methods: [partial]
+            note: Full fine-tuning with the vision encoder frozen.
+        evidence:
+          source: https://arxiv.org/html/2612.03471v1
+          location: Appendix F, Demonstrations and filtering; Fine-tuning recipe
+          checked: '2026-12-24'
+      - id: filtered-episodes
+        models: [planner-27b]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: planner-27b
+            methods: [partial]
+            note: >-
+              Fine-tuning from the released weights on demonstrations plus filtered episodes, with vision
+              encoder frozen.
+        evidence:
+          source: https://arxiv.org/html/2612.03471v1
+          location: Section 3.6; Appendix F, Fine-tuning recipe
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.03471v1
+      location: Section 3.6 and Appendix F
+      checked: '2026-12-24'
+  datasets:
+    - id: physspec
+      name: PhysSpec
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 600
+          scope: >-
+            Calibration 120, selection 180, and test 300; sealed Unseen tasks are additional.
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Section 4.1, Table 2; Appendices A and H
+        checked: '2026-12-24'
+      note: >-
+        Quantitative rigid-body event tasks with simulated reference outcomes. The official code repository
+        excludes benchmark data including hidden references.
   benchmarks:
     - id: benchmark-physspec
       name: PhysSpec
       input: >-
-        600 rigid-body tasks with simulated reference outcomes (sealed 300-task split)
-      artifact: >-
-        Simulation program and generated video with requested, simulated and measured values
+        Natural-language rigid-body tasks with object sizes and target quantities.
+      artifact: Generated video; a simulation program and bill for the verified check.
       checks: >-
-        Measured acceleration, period and rebound ratio; verified check requires a correct program and
-        tracked motion following the simulation
+        Track target quantities against hidden simulated references, require valid measurement and consistency
+        gate; verified check additionally requires a correct simulation and tracked motion matching it.
       caveat: >-
-        Rigid-body scope; measured quantities depend on the video tracker and measurer.
-      source: https://arxiv.org/abs/2612.03471
-
-  code_roles: [solver, proxy, verifier]
-  world_representation:
-    representations: [physics_program, proxy_video]
-    dynamics: [physics]
-  refinement_signals: [physical]
-  interaction: [offline]
-  evaluation_targets: [physical, visual]
+        Measurer assumes visible tracked objects, a sufficiently stable camera and supported rigid-body
+        events. Verified check reuses the main tracks and is not a subset of the main pass.
+      source: https://arxiv.org/html/2612.03471v1
+    - id: physspec-chain
+      name: PhysSpec-Chain
+      input: >-
+        Multi-contact rigid-body tasks involving a ramp and box or three balls.
+      artifact: Generated video and simulation program.
+      checks: Measure task quantities and check multi-contact trajectories.
+      caveat: >-
+        The 100-task test comprises 50 tasks of each chain type; verified checks reuse the main tracks.
+      source: https://arxiv.org/html/2612.03471v1
+  evaluations:
+    - suite: PhysSpec
+      role: used
+      task: Generate and assess videos of requested physical motion.
+      split: >-
+        300 sealed Unseen tasks; independent measurer comparison on 240 single-event test tasks.
+      verification_scope: >-
+        Main measurement and gate, verified simulation/trajectory check, and separately tracked independent
+        measurer.
+      note: >-
+        The 397B planner reaches 86.3% main pass and 55.7% verified pass on Unseen. Against simulation-only
+        agents across five planners, independent single-event gains are 11.6–17.9 points with 1.3–2.7
+        versus eight generator calls. Measurement selection and uncapped-simulation controls narrow some
+        differences; see Table S21.
+      evidence:
+        source: https://arxiv.org/html/2612.03471v1
+        location: Sections 4.1–4.4, Tables 3–4 and S21
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
-    url: https://lixin.ai/PhysVideo
+    url: https://lixin.ai/PhysVideo/
     provenance: https://arxiv.org/abs/2612.03471
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/abs/2612.03471
+        location: Comments, project page link
+        checked: '2026-12-24'
+      - source: https://lixin.ai/PhysVideo/
+        location: Project home and Code link
+        checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/LiXin97/PhysVideo
-    provenance: https://lixin.ai/PhysVideo
-resources_checked: '2026-12-08'
+    provenance: https://lixin.ai/PhysVideo/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/LiXin97/PhysVideo
+      location: README, released code and exclusions
+      checked: '2026-12-24'
+    note: >-
+      Public repository provides measurement, simulation and evaluation code; excludes agent and RL code,
+      weights, benchmark data, baselines and run outputs.
+resources_checked: '2026-12-24'
 resources_note: >-
-  Project page linked from the arXiv comments; repository with measurers, simulation and scoring code
-  linked from the project page. No code execution or independent reproduction.
+  The official project links to the public repository. Its README explicitly excludes agent and RL code,
+  weights, benchmark data including hidden answers, baselines and run outputs; scene templates and selected
+  measurement, simulation and evaluation code are available.
+
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.03471
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.03471v1
+  reading_scope: >-
+    Version 1 main paper and selected material from appendices A–I; official project page and arXiv metadata.
+    Some extracted output was truncated.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.03471
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.03471v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/LiXin97/PhysVideo
+      location: README, contents and exclusions
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.03471v1
+        location: Sections 3–4 and Appendices A–I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.03471v1
+        location: Sections 3–4; Appendix H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.03471v1
+        location: Section 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.03471v1
+        location: Section 3.6 and Appendix F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.03471v1
+        location: Sections 3.2 and 3.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.03471v1
+        location: Section 4.1; Appendices A and H
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.03471v1
+      location: Section 4 and Appendices D–H
+      checked: '2026-12-24'
 added: '2026-12-08'

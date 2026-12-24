@@ -6,9 +6,10 @@ from pathlib import Path
 
 from pydantic import MISSING, ValidationError
 
-from cwm.catalog.facts import technical
+from cwm.catalog import CatalogIssue, paper_file
+from cwm.catalog.records import technical
 from cwm.catalog.taxonomy_markdown import render_markdown, topic_tabs
-from cwm.catalog.yaml_source import PaperDataError, decode_yaml, read_bytes
+from cwm.catalog.yaml_source import PaperDataError, load_yaml, regular_directory
 from cwm.schema.taxonomy import DIRECTIONS, TAB_IDS, TaxonomyTab, TaxonomyTopic
 
 OBJECT_TABS = {"benchmarks": "benchmark", "datasets": "dataset"}
@@ -32,20 +33,22 @@ def counts(tab, members):
     }
 
 
-def parse_curation(root, papers=None):
+def parse_taxonomy(root, papers=None):
     """Read ordered theme files, then derive membership from the supplied paper records."""
     directory = Path(root) / "data/taxonomy"
     tabs, errors, node_ids = [], [], set()
     source_files = {}
 
     def issue(file, where, message):
-        errors.append((file, where, "curation", message))
+        errors.append(
+            CatalogIssue(file, where, "taxonomy", message, "Correct the editorial taxonomy source.")
+        )
 
     def nodes(rows, file, tab, direction=None):
         result = []
         for node in rows:
             if node.id in node_ids:
-                issue(file, node.id, "Duplicate curation node ID")
+                issue(file, node.id, "Duplicate taxonomy node ID")
                 continue
             node_ids.add(node.id)
             source_files[node.id] = file
@@ -65,19 +68,14 @@ def parse_curation(root, papers=None):
         return result
 
     def read(path, model):
-        if path.is_symlink() or not path.is_file():
-            raise ValueError("Expected an ordinary YAML file")
-        _, data = decode_yaml(read_bytes(path))
-        return model.model_validate(data)
+        return model.model_validate(load_yaml(path))
 
-    if directory.parent.is_symlink() or directory.is_symlink():
-        issue("data/taxonomy", "", "Expected an ordinary taxonomy directory")
-    elif directory.exists() and not directory.is_dir():
+    if directory.exists() and not regular_directory(directory):
         issue("data/taxonomy", "", "Expected an ordinary taxonomy directory")
     elif directory.exists():
         for path in sorted(directory.iterdir()):
             file = str(path.relative_to(root))
-            if path.name not in TAB_IDS or path.is_symlink() or not path.is_dir():
+            if path.name not in TAB_IDS or not regular_directory(path):
                 issue(file, "", "Use one ordinary directory per taxonomy tab")
                 continue
             try:
@@ -106,7 +104,7 @@ def parse_curation(root, papers=None):
                 for error in exc.errors(include_url=False, include_input=False):
                     issue(file, ".".join(map(str, error["loc"])), error["msg"])
             except (OSError, PaperDataError, ValueError, RecursionError) as exc:
-                issue(file, "", f"Invalid curation YAML: {exc}")
+                issue(file, "", f"Invalid taxonomy YAML: {exc}")
     tabs.sort(key=lambda tab: TAB_IDS.index(tab["id"]))
     for key, message in content_issues({"tabs": tabs}, papers, Path(root) / "site"):
         issue(source_files.get(key, "data/taxonomy"), key + ".content", message)
@@ -114,9 +112,9 @@ def parse_curation(root, papers=None):
     return result, [*errors, *membership_errors]
 
 
-def content_issues(curation, papers=None, site_root=None):
+def content_issues(taxonomy, papers=None, site_root=None):
     """Check references only against complete indexes supplied by the caller."""
-    topic_index = topic_tabs(curation)
+    topic_index = topic_tabs(taxonomy)
     paper_ids = None if papers is None else {p["id"] for p in papers if isinstance(p.get("id"), str)}
 
     def check(item, key):
@@ -131,12 +129,12 @@ def content_issues(curation, papers=None, site_root=None):
             yield from check(node, node["id"])
             yield from visit(node["children"])
 
-    for tab in curation.get("tabs", []):
+    for tab in taxonomy.get("tabs", []):
         yield from check(tab, "tab:" + tab["id"])
         yield from visit(tab["nodes"])
 
 
-def taxonomy_navigation(curation):
+def taxonomy_navigation(taxonomy):
     """Compact research navigation shared by Intake and Review."""
     result = {}
 
@@ -152,12 +150,12 @@ def taxonomy_navigation(curation):
             }
             visit(tab, node["children"], node["id"], depth + 1)
 
-    for tab in curation.get("tabs", []):
+    for tab in taxonomy.get("tabs", []):
         visit(tab["id"], tab["nodes"])
     return result
 
 
-def taxonomy_context(curation, node_id):
+def taxonomy_context(taxonomy, node_id):
     """Read one theme with ancestor context, without attaching paper memberships."""
 
     def context(item):
@@ -171,7 +169,7 @@ def taxonomy_context(curation, node_id):
                 return result
         return None
 
-    for tab in curation.get("tabs", []):
+    for tab in taxonomy.get("tabs", []):
         if result := visit(tab["nodes"], [context(tab)]):
             return result
     return {"error": "Unknown taxonomy node"}
@@ -197,9 +195,9 @@ def placements(paper):
             yield kind, owner, row, i
 
 
-def derive_memberships(curation, papers):
+def derive_memberships(taxonomy, papers):
     """Rebuild all aggregates, including when validating a draft against trusted definitions."""
-    tabs = deepcopy(curation.get("tabs", []))
+    tabs = deepcopy(taxonomy.get("tabs", []))
     by_node, errors = {}, []
     directional = defaultdict(lambda: defaultdict(list))
     reverse = defaultdict(list)
@@ -232,7 +230,15 @@ def derive_memberships(curation, papers):
             elif key in seen:
                 message = "Duplicate membership"
             if message:
-                errors.append((f"data/papers/{paper.get('id')}.yaml", path, "curation", message))
+                errors.append(
+                    CatalogIssue(
+                        paper_file(paper.get("id")),
+                        path,
+                        "taxonomy",
+                        message,
+                        "Check the membership against the topic definition.",
+                    )
+                )
                 continue
             seen.add(key)
             tab, node = target
@@ -279,8 +285,8 @@ def derive_memberships(curation, papers):
     return {"tabs": tabs, "reverse": dict(reverse), "cross_direction": cross_direction}, errors
 
 
-def reference_issues(curation, papers):
-    _, errors = derive_memberships(curation, papers)
+def reference_issues(taxonomy, papers):
+    _, errors = derive_memberships(taxonomy, papers)
     yield from errors
-    for key, message in content_issues(curation, papers):
-        yield "data/taxonomy", key + ".content", "curation", message
+    for key, message in content_issues(taxonomy, papers):
+        yield CatalogIssue("data/taxonomy", key + ".content", "taxonomy", message, "Check editorial links.")

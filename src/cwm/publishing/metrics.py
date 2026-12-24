@@ -1,10 +1,8 @@
 """One dated series per public repository or arXiv ID. Only refresh accesses the network."""
 
 import json
-import tempfile
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 from random import Random
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -12,12 +10,15 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from cwm import ROOT
+from cwm.catalog.format_papers import atomic_write
 from cwm.catalog.identifiers import preferred_identifier
 from cwm.catalog.json_source import decode_json
+from cwm.errors import CwmError
 from cwm.publishing import stars
+from cwm.schema.common import REPOSITORY_NAME_PATTERN
 
 PATH = ROOT / "data/metrics.json"
-Repo = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$")]
+Repo = Annotated[str, StringConstraints(pattern="^" + REPOSITORY_NAME_PATTERN + "$")]
 Arxiv = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}\.[0-9]{4,5}$")]
 
 
@@ -36,7 +37,7 @@ class StarHistoryEstimate(BaseModel):
         if (
             self.as_of.utcoffset() != timedelta(0)
             or self.created_at.utcoffset() != timedelta(0)
-            or not self.created_at <= self.as_of <= datetime.now(UTC)
+            or self.created_at > self.as_of
             or self.daily[0][0] < self.created_at.date()
             or self.daily[-1][0] != self.as_of.date()
             or any(b != a + timedelta(days=1) or x > y for (a, x), (b, y) in zip(self.daily, self.daily[1:]))
@@ -49,7 +50,9 @@ class Series(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     checked_at: datetime
     changes: list[tuple[date, Annotated[int, Field(ge=0)]]] = Field(min_length=1)
-    observed_days: list[date] | None = None
+    observed_days: list[date] = Field(
+        default_factory=lambda data: sorted({day for day, _ in data["changes"]} | {data["checked_at"].date()})
+    )
     repository_id: Annotated[int, Field(gt=0)] | None = None
     estimate: StarHistoryEstimate | None = None
 
@@ -57,7 +60,6 @@ class Series(BaseModel):
     def ordered(self):
         if (
             self.checked_at.utcoffset() != timedelta(0)
-            or self.checked_at > datetime.now(UTC)
             or self.changes[-1][0] > self.checked_at.date()
             or any(a >= b or x == y for (a, x), (b, y) in zip(self.changes, self.changes[1:]))
         ):
@@ -65,10 +67,6 @@ class Series(BaseModel):
         if self.estimate and self.repository_id != self.estimate.repository_id:
             raise ValueError("GitHub estimate does not match the observed repository identity")
         change_days = {day for day, _ in self.changes}
-        if self.observed_days is None:
-            # Earlier files prove the change points and the final check, but not
-            # whether a request succeeded on every intervening calendar day.
-            self.observed_days = sorted(change_days | {self.checked_at.date()})
         if (
             not self.observed_days
             or self.observed_days != sorted(set(self.observed_days))
@@ -117,11 +115,16 @@ class Metrics(BaseModel):
         )
 
 
-def load(path=PATH):
+def load(path=PATH, *, now=None):
     content = path.read_bytes()
     # Reject duplicate JSON keys before Pydantic parses the date and tuple fields.
     decode_json(content)
-    return Metrics.model_validate_json(content)
+    data = Metrics.model_validate_json(content)
+    now = now or datetime.now(UTC)
+    for series in (*data.github.values(), *data.hf.values()):
+        if series.checked_at > now or series.estimate and series.estimate.as_of > now:
+            raise CwmError("Metric observation is in the future")
+    return data
 
 
 def refresh(papers, token, path=PATH):
@@ -130,7 +133,7 @@ def refresh(papers, token, path=PATH):
     github = stars.fetch_stars(papers, token)
     hf = stars.fetch_upvotes(papers)
     if not github and not hf:
-        raise ValueError("No successful observations. Existing metrics retained.")
+        raise CwmError("No successful observations. Existing metrics retained.")
 
     def update(rows, key, row, field):
         at = datetime.fromisoformat(row["checked_at"])
@@ -159,10 +162,7 @@ def refresh(papers, token, path=PATH):
     content = data.dump()
     Metrics.model_validate_json(content)
     if path.read_text() != content:
-        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-            target = Path(tmp) / path.name
-            target.write_text(content)
-            target.replace(path)
+        atomic_write(path, content)
     print(f"Refreshed {len(github)} GitHub repositories and {len(hf)} HF papers.")
 
 

@@ -21,8 +21,8 @@ publications:
     venue: arXiv
     year: 2026
     date: '2026-12-16'
-    version: v1
     arxiv: '2612.26709'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2612.26709
       location: Submission history
@@ -208,31 +208,31 @@ technical_details:
           location: Sections 3.3 and 4.1; Appendix B.4, Table 9
           checked: '2026-12-23'
   datasets:
-    - id: round-one-pairs
+    - taxonomy: [generation-paired-data]
+      id: round-one-pairs
       name: Round 1 world-specific proxy-video training pairs
       origin: new
       purpose: [training]
       modalities: [video, image]
-      scale_note: >-
-        200 accepted pairs per world; reference images for new participants when applicable.
       evidence:
         source: https://arxiv.org/html/2612.26709v1
         location: Sections 3.2–3.3, 4.1; Appendix B.4
         checked: '2026-12-23'
-      taxonomy: [generation-paired-data]
-    - id: round-two-pairs
+      scale_note: >-
+        200 accepted pairs per world; reference images for new participants when applicable.
+    - taxonomy: [generation-paired-data]
+      id: round-two-pairs
       name: Round 2 world-specific proxy-video training pairs with replay
       origin: new
       purpose: [training]
       modalities: [video, image]
-      scale_note: >-
-        Approximately 200–250 pairs per world; 228 for Cloud Café and 237 for Open Plan Living Area, including
-        replay and fallback.
       evidence:
         source: https://arxiv.org/html/2612.26709v1
         location: Appendix B.4, Table 9
         checked: '2026-12-23'
-      taxonomy: [generation-paired-data]
+      scale_note: >-
+        Approximately 200–250 pairs per world; 228 for Cloud Café and 237 for Open Plan Living Area, including
+        replay and fallback.
   evaluations:
     - role: used
       task: World rendering on unseen planned tasks
@@ -256,8 +256,8 @@ resources:
   - id: project
     kind: project
     url: https://auraworld-project.github.io/
-    role: official
     provenance: https://arxiv.org/html/2612.26709v1
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -267,8 +267,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/NoizAI/AuraWorld
-    role: official
     provenance: https://auraworld-project.github.io/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -278,8 +278,8 @@ resources:
   - id: weights
     kind: weights
     url: https://huggingface.co/NoizAI/AuraWorld
-    role: official
     provenance: https://auraworld-project.github.io/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -355,55 +355,6 @@ module_coverage:
         checked: '2026-12-23'
     status: partial
     scope: [official_resources, model_card]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Appendix A.3–A.4
-      checked: '2026-12-23'
-  proxies:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Section 3.1; Appendix A
-      checked: '2026-12-23'
-  models:
-    status: partial
-    scope: [full_text, model_card]
-    evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Sections 3.2–3.4, 4.1
-      checked: '2026-12-23'
-  conditioning:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Sections 3.2–3.4
-      checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Section 3.3, 4.1; Appendix B.4
-      checked: '2026-12-23'
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Section 4.1; Appendix B.4
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text]
-  code:
-    status: partial
-    scope: [full_text, official_resources]
-    evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Section 3.1; Appendix A
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -413,9 +364,38 @@ module_coverage:
       checked: '2026-12-23'
   technical_details:
     status: partial
-    scope: [full_text]
+    scope: [full_text, model_card, official_resources]
     evidence:
-      source: https://arxiv.org/html/2612.26709v1
-      location: Sections 3–4; Appendices A–F
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Appendix A.3–A.4
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 3.1; Appendix A
+        checked: '2026-12-23'
+        note: proxies (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.2–3.4, 4.1
+        checked: '2026-12-23'
+        note: models (full_text, model_card)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 3.3, 4.1; Appendix B.4
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 4.1; Appendix B.4
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 3.1; Appendix A
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3–4; Appendices A–F
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-12-18'

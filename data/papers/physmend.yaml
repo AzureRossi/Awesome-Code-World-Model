@@ -12,17 +12,22 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-24'
-    updated: '2026-11-24'
     arxiv: '2611.32821'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.32821
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Before video synthesis, an agent runs an editable physical program and inspects simulated events. Failed
-  checks guide repairs to object roles, physical parameters or solver settings before a frozen generator
-  renders the result.
-
+  Constructs and repairs an executable physical event program using simulation and depth-control checks
+  before conditioning a frozen video generator, with an image-and-prompt fallback without depth when checks
+  fail.
 abstract: >-
   Video generative models synthesize realistic scenes, yet their interactions often violate physics. A
   ball dropped onto sand should displace grains and settle into a crater, whereas a generated video may
@@ -43,27 +48,267 @@ abstract: >-
   on the commonly used benchmarks Physics-IQ, PhyGenBench, and VBench-2.0 demonstrate substantial gains
   across different generator backbones; for example, PhysMend raises the overall Physics-IQ score of Wan-VACE
   from 27.33 to 39.40.
+contributions:
+  - >-
+    Builds and verifies an editable grounded event program and its simulated rollout before synthesizing
+    video.
+  - >-
+    Routes failed hybrid checks to structural replanning or localized bounded parameter updates and rechecks
+    each revision.
+  - >-
+    Conditions frozen video generators with accepted depth control, falling back to image and expanded
+    prompt when the simulator cannot support the event or no rollout passes.
 
+track:
+  primary: method
+tasks: [simulation_authoring, controlled_rendering]
 domains: [physical, video]
+taxonomy:
+  - video-planning-previsualization
+  - proxy-conditioned-rendering
+  - physical-scene-simulation
 
 technical_details:
-  code_roles: [scene, solver, proxy, verifier]
-  world_representation:
-    representations: [physics_program, proxy_video]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, visual]
-  interaction: [offline]
-  evaluation_targets: [physical, visual]
-
-resources_checked: '2026-12-16'
-resources_note: >-
-  No separate official implementation, data, weights or project was identified in the paper or public
-  search on the review date.
+  world_states:
+    - id: genesis-state
+      scope: >-
+        Per-attempt physical simulation of grounded event objects and particles before video generation.
+      representation: [execution_state, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      writeback: none
+      note: >-
+        Genesis exports positions, velocities, contacts, transfer or conservation ledgers and numerical
+        health; video synthesis occurs after the simulation and verification loop.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.2–3.6 and Appendix A.3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [genesis-state]
+      engines: [Genesis]
+      solvers: [MPM, SPH]
+      mechanism: >-
+        Rigid primitives, fixed supports, MPM for deformable and granular materials, and SPH for fluids.
+      contact: >-
+        Checks simulated contact or projected proximity, trajectories, penetration and applicable transfer
+        or conservation.
+      parameters: >-
+        Material, initial motion, release timing, actuation and solver settings are bounded and may be
+        repaired when associated checks fail.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.1, 3.3–3.5 and Appendices A.2–A.3, B.2–B.3
+        checked: '2026-12-24'
+  models:
+    - id: wan-vace
+      name: Wan-VACE
+      roles: [generator]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Section 4.1 and Appendix H
+        checked: '2026-12-24'
+    - id: cosmos3-nano
+      name: Cosmos3-Nano
+      roles: [generator]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Section 4.1 and Appendix H
+        checked: '2026-12-24'
+    - id: omniweaving
+      name: OmniWeaving
+      roles: [generator]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Section 4.1 and Appendix D
+        checked: '2026-12-24'
+    - id: claude
+      name: Claude Opus 4.8
+      roles: [planner]
+      note: >-
+        Proposes object roles and event graph, judges event semantics, and expands the prompt.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.3–3.4 and 3.6
+        checked: '2026-12-24'
+  proxies:
+    - id: depth-control
+      source: engine
+      representation: >-
+        Camera-projected depth sequence built from simulated objects and particles with static background
+        reconstruction and a consistent depth scale.
+      modalities: [depth]
+      world_states: [genesis-state]
+      engine: Genesis
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Section 3.6 and Appendix B.5
+        checked: '2026-12-24'
+  conditioning:
+    - target: wan-vace
+      signal: depth
+      stages: [inference]
+      timing: precomputed
+      proxy: depth-control
+      note: Only accepted controls are used; fallback has no depth control.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.6 and 4.1
+        checked: '2026-12-24'
+    - target: cosmos3-nano
+      signal: depth
+      stages: [inference]
+      timing: precomputed
+      proxy: depth-control
+      injection: Built-in depth conditioning without additional LoRA weights.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - target: omniweaving
+      signal: depth
+      stages: [inference]
+      timing: precomputed
+      proxy: depth-control
+      injection: Depth video supplied as a video input in tiv2v mode.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Section 4.1 and Appendix D
+        checked: '2026-12-24'
+  code_usage:
+    - id: event-program
+      role: scene
+      stages: [inference]
+      world_state: genesis-state
+      engines: [Genesis]
+      note: >-
+        Typed event program compiles grounded objects, relations, event dependencies and parameters to
+        a simulator specification, then can be replanned or repaired.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.3–3.5 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [claude]
+    planning: >-
+      The VLM proposes grounded roles and event structure through a schema-constrained interface; validation
+      precedes simulation.
+    tools: [Genesis, SAM 3, Depth Anything V2]
+    refinement: >-
+      Failed checks localize eligible fields; structural errors trigger replanning and measurable violations
+      drive bounded gradient-free parameter updates. Each revision is simulated and all required checks
+      are rerun.
+    evidence:
+      source: https://arxiv.org/html/2611.32821v1
+      location: Sections 3.3–3.5 and Appendices A–B
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      PhysMend is training-free; the constituent pretrained models and frozen generator backbones are
+      not claimed never to have been trained.
+    evidence:
+      source: https://arxiv.org/html/2611.32821v1
+      location: Abstract and Section 4.1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: Physics-IQ
+      role: used
+      models: [wan-vace, cosmos3-nano, omniweaving]
+      task: >-
+        Predict five seconds from the switch frame and event prompt for 66 events across three views,
+        evaluated against real reference recordings.
+      verification_scope: >-
+        Original and Verified scores measure appearance and spatial and spatiotemporal overlap; original
+        Wan-VACE overall 27.33 increases to 39.40 with PhysMend. Full benchmark includes fallback cases.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Section 4.1–4.2, Table 1, Appendices C and H
+        checked: '2026-12-24'
+    - suite: PhyGenBench
+      role: used
+      models: [wan-vace, cosmos3-nano]
+      task: >-
+        Generate one video for each of 160 prompts and assess phenomenon, event order and naturalness
+        with PhyGenEval.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Sections 4.1–4.2, Table 2 and Appendix C
+        checked: '2026-12-24'
+    - suite: VBench-2.0
+      role: used
+      models: [omniweaving]
+      task: >-
+        Evaluate Mechanics, Thermotics and Material physical plausibility by visual question answering.
+      evidence:
+        source: https://arxiv.org/html/2611.32821v1
+        location: Sections 4.1–4.2, Table 3 and Appendix C.6
+        checked: '2026-12-24'
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2611.32821
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.32821v1
   reading_scope: >-
-    Abstract and selected passages in v1, the repair loop and Algorithm 1 on p. 4.
+    Full paper and appendices A–K, plus arXiv abstract and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.32821
+      location: Abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32821v1
+      location: Sections 3–4 and Appendices A–K
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.32821v1
+      location: Full paper and appendices
+      checked: '2026-12-24'
+    note: >-
+      No project, code, model or data release link for PhysMend identified in the paper or arXiv landing
+      page.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      - source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3–4 and Appendices A–K
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.2–3.6 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.3, 4.1 and Appendix H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.6 and 4.1, Appendix D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32821v1
+        location: Section 3.6 and Appendix B.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32821v1
+        location: Sections 3.3–3.5 and Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32821v1
+        location: Abstract and Section 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32821v1
+      location: Section 4, Tables 1–4 and Appendices C–H
+      checked: '2026-12-24'
 added: '2026-12-16'

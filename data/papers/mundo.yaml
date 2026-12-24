@@ -20,17 +20,21 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-27'
-    updated: '2026-11-27'
     arxiv: '2611.37932'
-published: '2026-11-27'
-date_basis: arxiv_first_submission
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.37932
+      location: Submission history and metadata
+      checked: '2026-12-24'
+published: '2026-10-23'
+date_basis: official_release
 
 tldr: >-
-  Recovers an editable scene program of object layout and physical properties from context views, executes
-  it under specified actions and forces, and renders the resulting proxy frames through a video model
-  that takes appearance from the views.
-
+  Mundo reconstructs an editable scene program from context views, simulates actions and physical interactions
+  in MuJoCo, and uses category-colored proxy video and reference images to guide a fine-tuned video renderer.
 abstract: >-
   World models simulate how environments evolve under actions and physical conditions. Existing video
   models capture rich appearance and motion priors, but implicit scene states limit direct control over
@@ -44,34 +48,464 @@ abstract: >-
   the context views providing appearance references. Mundo supports spatial exploration and controllable
   physical simulation, while outperforming existing methods in 3D proxy reconstruction and camera-controlled
   video generation.
+contributions:
+  - >-
+    Reconstructs and refines an executable object-level proxy from context views using a vision-language
+    agent and numerical fitting.
+  - >-
+    Executes editable actions and physical parameters in a physics engine and renders states as proxy
+    frames.
+  - >-
+    Fine-tunes a reference-conditioned video model on paired proxy and observation videos for spatial
+    exploration and physical interaction.
 
-domains: [physical, video]
+track:
+  primary: method
+  secondary: [system, benchmark]
+tasks:
+  - world_construction
+  - visual_reconstruction
+  - simulation_authoring
+  - state_execution
+  - controlled_rendering
+domains: [physical, embodied, video]
+taxonomy:
+  - world-reconstruction
+  - inverse-graphics
+  - physical-scene-simulation
+  - proxy-conditioned-rendering
 
 technical_details:
-  code_roles: [scene, solver, proxy]
-  world_representation:
-    representations: [scene_program, physics_program, proxy_video]
-    dynamics: [physics]
-  refinement_signals: [visual, trajectory]
-  interaction: [action, editable]
-  evaluation_targets: [visual]
+  world_states:
+    - id: proxy-world
+      scope: >-
+        Executable scene program compiled into MuJoCo for physical interaction; exploration may keep scene
+        state static.
+      representation: [executable_program, geometry, physical_parameters]
+      ownership: [program, simulator]
+      dynamics: [physics, script]
+      interaction: [editable, action]
+      note: >-
+        Program records layout, objects and timed actions. The simulator steps fixed colliders and moving
+        rigid bodies; video observations render the resulting state.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3.1–3.4 and Appendix A.2
+        checked: '2026-12-24'
+  models:
+    - id: renderer
+      name: Mundo renderer
+      roles: [renderer]
+      base_models: [MiniMax H3 Ref2VA]
+      architecture: Video diffusion transformer with rank-128 LoRA
+      paradigm: [diffusion, flow_matching]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+    - id: agent
+      name: GPT-6 Astra
+      roles: [planner]
+      frameworks: [Codex]
+      note: >-
+        Default vision-language reconstruction and action-authoring agent; separate review call checks
+        the scene.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3.2–3.3, 4 implementation details and Appendix A.1
+        checked: '2026-12-24'
+  proxies:
+    - id: proxy-frames
+      source: program
+      representation: >-
+        Category-colored, unshaded rasterized proxy video of simulated scene states along the target camera
+        trajectory.
+      modalities: [video]
+      rendering: rasterization
+      world_states: [proxy-world]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 3.4; Appendix B proxy rendering
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: proxy-frames
+      injection_methods: [concatenation]
+      injection: >-
+        VAE-encoded proxy tokens appended to noisy target tokens; subsampled frames also enter multimodal
+        text encoder. Training proxies come from annotations or simulator states, not necessarily reconstructed
+        worlds.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3.4 and Appendix B
+        checked: '2026-12-24'
+    - target: renderer
+      signal: reference_image
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      injection: >-
+        VAE-encoded context views appended to target tokens; context images also enter multimodal text
+        encoder.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 3.4 and Appendix B
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, inference, interaction]
+      origin: generated
+      world_state: proxy-world
+      languages: [Python, JSON]
+      engines: [MuJoCo]
+      note: >-
+        Agent assembles editable scene program and scripts to compile and step it.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3.1–3.4 and Appendix A.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [agent]
+    strategy: [multi_agent]
+    feedback: [visual]
+    tools:
+      - Boxer 3D detection
+      - SAM 3 segmentation
+      - render-and-compare overlays
+      - least-squares box fitting
+    execution_environment: Codex harness; MuJoCo for scene simulation
+    refinement: >-
+      Editing agent revises object proposals using multi-view overlays and numerical fitting; a separate
+      fresh-context reviewer inspects all views and accepts or returns issues within tool/time budgets.
+    evidence:
+      source: https://arxiv.org/html/2611.37932v1
+      location: Section 3.2 and Appendix A.1–A.2
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: renderer-finetuning
+        models: [renderer]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [lora]
+            note: >-
+              Base MiniMax H3 Ref2VA frozen; rank-128 LoRA on transformer attention and MLP layers.
+            evidence:
+              source: https://arxiv.org/html/2611.37932v1
+              location: Section 4 implementation details; Appendices A.3 and B
+              checked: '2026-12-24'
+        data:
+          - dataset: arkitscenes
+          - dataset: adt
+          - dataset: argoverse
+          - dataset: hot3d
+          - dataset: dexycb
+          - dataset: objectron
+          - dataset: gta
+          - dataset: procthor
+        note: >-
+          About 40,000 paired proxy and target videos across eight sources, exclusively for renderer training;
+          3,000 iterations with flow matching on 56 A100s. Per-source amounts and ratios unreported.
+        evidence:
+          source: https://arxiv.org/html/2611.37932v1
+          location: Section 4 implementation details; Appendices A.3 and B
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.37932v1
+      location: Section 4 implementation details; Appendices A.3 and B
+      checked: '2026-12-24'
+  datasets:
+    - id: arkitscenes
+      name: ARKitScenes
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed.
+    - id: adt
+      name: Aria Digital Twin
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed.
+    - id: argoverse
+      name: Argoverse
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed.
+    - id: hot3d
+      name: HOT3D
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed.
+    - id: dexycb
+      name: DexYCB
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed.
+    - id: objectron
+      name: Objectron
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed.
+    - id: gta
+      name: GTA V gameplay data
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed.
+    - id: procthor
+      name: ProcTHOR
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 implementation details; Appendices A.3 and B
+        checked: '2026-12-24'
+      note: >-
+        Source of renderer training examples; exact subset and sampling share not disclosed. ProcTHOR
+        examples are rendered by the authors.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: physical-interactions
+      name: Physical interaction benchmark
+      input: >-
+        20 scenarios on real and generated scenes specifying objects, initial velocities, friction, restitution
+        and gravity.
+      artifact: Generated videos of specified physical interactions.
+      checks: >-
+        Trajectory IoU and displacement error versus simulated rigid-body outcomes; VLM scores physical
+        realism, photorealism and semantic consistency.
+      caveat: >-
+        Follows the PhysGen3D evaluation protocol; trajectory reference is a simulated outcome rather
+        than measured real-world dynamics. Release of scenarios is not established.
+      source: https://arxiv.org/html/2611.37932v1
+      reference_basis: Rigid-body simulation and independent VLM judge.
+  evaluations:
+    - task: 3D proxy world reconstruction
+      role: used
+      verification_scope: >-
+        Class-agnostic 3D box F1 at IoU 0.25 and 0.5 on 10 CA-1M scenes and 6 ADT sequences; same dataset
+        depth and camera poses; walls ignored.
+      note: >-
+        Mundo CA-1M F1@0.25 51.3 ± 0.6 versus Boxer 41.0, author-reported, three Mundo runs.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4.1, Table 1, Appendix C.1
+        checked: '2026-12-24'
+    - task: Camera-controlled video generation
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        20 sequences across ScanNet++ and Tanks and Temples; evaluates PSNR, SSIM, LPIPS and FID against
+        held-out captured frames.
+      note: Mundo obtains best PSNR in both sets; baseline input settings vary.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4.2, Table 2 and Appendix C.2
+        checked: '2026-12-24'
+    - task: Physics-grounded video generation
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        Generated motion tracked against the simulation and judged for visual and physical criteria; this
+        tests rendered adherence to simulated trajectories, not independently recovered real-world physical
+        parameters.
+      note: >-
+        Some control baselines share Mundo simulation; PhysGen3D simulates in its own pipeline.
+      evidence:
+        source: https://arxiv.org/html/2611.37932v1
+        location: Section 4.3, Table 3 and Appendix C.3
+        checked: '2026-12-24'
+      protocol:
+        paper: mundo
+        benchmark: physical-interactions
 
 resources:
   - id: project
     kind: project
     url: https://mundo-world-model.github.io/
     provenance: https://arxiv.org/abs/2611.37932
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://mundo-world-model.github.io/
+      location: Project overview and links
+      checked: '2026-12-24'
+  - id: blog
+    kind: blog
+    url: https://huggingface.co/blog/Luo-Yihang/mundo-world-model
+    provenance: https://mundo-world-model.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/blog/Luo-Yihang/mundo-world-model
+      location: Article heading and publication date
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/Luo-Yihang/Mundo
     provenance: https://mundo-world-model.github.io/
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Luo-Yihang/Mundo
+      location: README, News and Code Structure
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/Luo-Yihang/Mundo
+    provenance: https://github.com/Luo-Yihang/Mundo
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/Luo-Yihang/Mundo
+      location: Model card; renderer weights
+      checked: '2026-12-24'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      released_on: '2026-11-30'
+      evidence:
+        source: https://github.com/Luo-Yihang/Mundo
+        location: README News and Code Structure
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Luo-Yihang/Mundo
+      location: README News and Code Structure
+      checked: '2026-12-24'
+  - id: renderer-weights
+    kind: weights
+    resource: weights
+    model: renderer
+    release:
+      released: true
+      coverage: partial
+      access: public
+      released_on: '2026-11-30'
+      evidence:
+        source: https://github.com/Luo-Yihang/Mundo
+        location: README News and Download Weights
+        checked: '2026-12-24'
+    note: >-
+      Renderer LoRA; base and other model weights have separate licenses. Coverage is partial relative
+      to all system models.
+    evidence:
+      source: https://huggingface.co/Luo-Yihang/Mundo
+      location: Model card
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv page; repository with source code linked from the project
-  page. No code execution or independent reproduction.
+  Directly linked official inference repository and renderer LoRA model card inspected; training code
+  and curated mixture release not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.37932
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.37932v1
+  reading_scope: >-
+    arXiv v1 complete main text and appendices A–G; author blog, project, repository and model card checked
+    separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37932v1
+      location: Metadata, full text and Appendix
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37932v1
+      location: Sections 1–4 and Appendices A–G
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3–4 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3.1–3.4 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3–4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Section 3.4 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 and Appendices A.3 and B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Section 4 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3.2–3.3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37932v1
+        location: Sections 3.1–3.4 and Appendix B
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37932v1
+      location: Section 4 and Appendix C
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Luo-Yihang/Mundo
+      location: README, project and linked model card
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
 added: '2026-12-08'

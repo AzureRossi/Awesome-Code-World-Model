@@ -1,20 +1,25 @@
 id: eidetic-cwm
 title: Eidetic Code World Model
-short_title: Eidetic Code World Model / Paintress
+short_title: Paintress
 authors: [Wenqing Tian, Zijian Zhang, Qiang Liu, Liang Wang]
+institutions:
+  - >-
+    School of Artificial Intelligence, University of Chinese Academy of Sciences
+  - Institute of Automation, Chinese Academy of Sciences
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-21'
-    updated: '2026-11-21'
     arxiv: '2611.28878'
+    version: v1
 published: '2026-11-21'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Combines executable scene proxies with persistent 3D Gaussian appearance memory to preserve previously
-  generated details when revisiting a scene; introduces Expedition-33 for return-view evaluation.
-
+  Paintress couples an executable scene proxy to a separately maintained Gaussian appearance memory to
+  improve revisit consistency, and introduces Expedition-33 to evaluate generated appearance retention.
 abstract: >-
   Executable code can preserve a world's structural layout, yet video renderers frequently alter the appearance
   of previously visited places once they leave the camera view. We present Paintress, a code-conditioned
@@ -31,60 +36,268 @@ abstract: >-
   0.1220 ROI-LPIPS, 0.0613 MAE, and 52.12% detail retention (vs. 0.2731, 0.1401, and 10.91% for CWM),
   with lower discrepancy at 60 s (0.1630) than CWM, AgentGarten, and Lyra 2.0 achieve at 15 s.
 
-domains: [games, video]
-taxonomy:
-  - node: appearance-persistence-revisits
-    reason: >-
-      Explicit 3D Gaussian appearance memory beside the code proxy, with return-view evaluation (Expedition-33)
-    order: 0
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [controlled_rendering]
+domains: [video]
+taxonomy: [proxy-conditioned-rendering, appearance-persistence-revisits]
 
 technical_details:
-  acceleration:
-    - supported: null
+  world_states:
+    - id: scene-state
+      scope: >-
+        Static authored executable scene used in Expedition-33; provides layout and visibility for camera
+        trajectories.
+      representation: [executable_program, geometry]
+      ownership: [program]
+      dynamics: [none]
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+  models:
+    - id: h3-renderer
+      name: MiniMax H3
+      roles: [renderer, generator]
+      paradigm: [flow_matching]
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
+        Generator uses rank-16 attention LoRA and frozen base weights; the paper does not specify its
+        adapter training dataset or stages.
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Section 4.3
+        checked: '2026-12-24'
+    - id: vggt-omega
+      name: VGGT-Omega
+      note: >-
+        Predicts relative camera poses, dense depth and per-pixel confidence for emitted RGB frames used
+        to construct appearance memory.
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Section 4.2
+        checked: '2026-12-24'
+  memory:
+    - models: [h3-renderer, vggt-omega]
+      representation: >-
+        RGB 3D Gaussian raw map and an archive of selected RGB frames, cameras and proxy depths in the
+        proxy metric frame.
+      content: >-
+        Generated appearance, including geometry not restricted to the coarse proxy surface.
+      update: >-
+        Sixteen non-overlapping emitted frames per window are reconstructed, aligned to control cameras
+        with proxy-depth scale regularization, fitted and confidence-gated into the raw map on a 0.05
+        m grid.
+      read: >-
+        Clone raw map and refine for 1,500 steps against the observation archive; render target-view RGB
+        and opacity, then discard clone.
+      persistence: >-
+        The raw fusion parent persists across continuation windows; visual appearance memory is distinct
+        from executable scene state.
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Sections 4.1–4.3
+        checked: '2026-12-24'
+  proxies:
+    - id: gray-proxy
+      source: program
+      representation: >-
+        Gray proxy video rendered from executable scene state at target cameras.
+      world_states: [scene-state]
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Section 4.1, equation 4
+        checked: '2026-12-24'
+  conditioning:
+    - target: h3-renderer
+      signal: proxy_video
+      stages: [inference]
+      proxy: gray-proxy
+      injection: Encoded proxy reference blocks packed with target latents.
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Sections 4.1 and 4.3
+        checked: '2026-12-24'
+    - target: h3-renderer
+      signal: rgb
+      stages: [inference]
+      injection: >-
+        Refined Gaussian copy is rendered into RGB appearance; opacity gates its latents and masks uncovered
+        attention keys.
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Sections 4.1 and 4.3
+        checked: '2026-12-24'
   video_generation:
+    models: [h3-renderer]
     configurations:
-      - delivery: [streaming]
+      - id: continuation
+        models: [h3-renderer]
+        context_frames: 34
+        chunk_frames: 90
+        frame_rate: 24
+        duration_seconds: 3.75
+        note: >-
+          Native 124-frame window; four flow-matching updates without classifier-free guidance.
+        evidence:
+          source: https://arxiv.org/html/2611.28878v1
+          location: Section 4.3
+          checked: '2026-12-24'
+  code_usage:
+    - role: proxy
+      stages: [inference, evaluation]
+      world_state: scene-state
+      proxy: gray-proxy
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+  datasets:
+    - id: expedition-33-data
+      name: Expedition-33 Bench
+      origin: new
+      version: v1
+      purpose: [evaluation]
+      license: >-
+        CC BY-NC 4.0 for scenes, anchors, routes, masks, cases, prompts and evaluation assets; Apache-2.0
+        for benchmark code; separate third-party weight notices.
+      resource: expedition-data
+      evidence:
+        source: https://huggingface.co/datasets/Winking-Tian/expedition33-bench-v1
+        location: Dataset card, file map, scenes and license
+        checked: '2026-12-24'
+      note: >-
+        165 evaluation cases in 11 scenes plus 15 development cases in one additional scene; author card
+        identifies fixed trajectories, masks, opening anchors and Blender geometry.
   benchmarks:
-    - id: benchmark-expedition-33
-      name: Expedition-33
-      input: >-
-        11 static scenes, five route families, and 15/30/60-second target absences
-      artifact: Generated return-view observations
-      checks: >-
-        Retention of previously generated appearance across 165 settings per system
-      caveat: >-
-        Static-scene appearance memory does not establish general dynamic-world memory.
-      source: https://arxiv.org/abs/2611.28878
-
-      taxonomy:
+    - taxonomy:
         - node: benchmark-rendering
           reason: >-
             Expedition-33 evaluates return-view appearance using an explicit memory system.
           order: 1
 
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program, proxy_video, neural_material]
-    dynamics: [hybrid]
-  refinement_signals: [visual, training]
-  interaction: [action]
-  evaluation_targets: [visual]
+      id: benchmark-expedition-33
+      name: Expedition-33
+      input: >-
+        Opening image excluding the target, a scene prompt and a camera trajectory; shared prefix state
+        is restored for each route and absence branch.
+      artifact: >-
+        Generated first-visit and return video frames at 24 matched camera poses.
+      checks: >-
+        Target-region LPIPS and pixel metrics; Gemini 4 Argon judges first-visit detail establishment
+        and retention, sampled visibility timing and visual quality.
+      caveat: >-
+        Static scene state and comparison to each system's own first visit measure appearance retention,
+        not dynamic state persistence; visual similarity can reward stalled or uniform output. The dataset
+        card says automated judge and execution thresholds need calibration.
+      source: https://arxiv.org/html/2611.28878v1
+      reference_basis: Each system's own generated first visit.
+  evaluations:
+    - suite: Expedition-33
+      task: >-
+        Generated appearance retention across 165 scene, route and absence settings for each of ten systems.
+      role: used
+      models: [h3-renderer]
+      datasets: [expedition-33-data]
+      verification_scope: >-
+        Static scene, matched views and 15, 30 and 60 second target absence; no experiment isolating memory
+        from differing model backbones or training data.
+      note: >-
+        Authors report Paintress ROI-LPIPS 0.1220, masked MAE 0.0613 and overall detail retention 52.12%;
+        the strongest baseline detail retention is 11.52%. Conditional retention falls from 75.26% at
+        15 s to 41.83% at 60 s.
+      evidence:
+        source: https://arxiv.org/html/2611.28878v1
+        location: Sections 3 and 5, Tables 3–5 and Figure 4
+        checked: '2026-12-24'
+  performance_note: >-
+    Authors report an average full continuation cycle of 751.61 s on 4 A800 GPUs over four windows, for
+    90 new frames; the offline pipeline is not real time. Section 5.5 reports 912.11 s on 4 H20 GPUs over
+    17 windows.
 
 resources:
   - id: project
     kind: project
     url: https://gabrielinger.github.io/Eidetic-Code-World-Model/
     provenance: https://arxiv.org/abs/2611.28878
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://gabrielinger.github.io/Eidetic-Code-World-Model/
+      location: Project homepage; linked from arXiv comments
+      checked: '2026-12-24'
+  - id: expedition-data
+    kind: data
+    url: https://huggingface.co/datasets/Winking-Tian/expedition33-bench-v1
+    provenance: https://gabrielinger.github.io/Eidetic-Code-World-Model/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/Winking-Tian/expedition33-bench-v1
+      location: Dataset card and file map
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Project says Paintress code coming soon; no model weight link established. Benchmark package includes
+  its own runner and evaluation code.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.28878
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.28878v1
+  reading_scope: >-
+    Full v1 text and references, plus PDF to check for appendices; project page and linked dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.28878
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.28878v1
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://gabrielinger.github.io/Eidetic-Code-World-Model/
+      location: Paper and benchmark links; code coming soon
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.28878v1
+        location: Sections 3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.28878v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.28878v1
+        location: Sections 4.2–4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.28878v1
+        location: Sections 4.1 and 4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.28878v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/Winking-Tian/expedition33-bench-v1
+        location: Dataset card, file map and license
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.28878v1
+      location: Sections 3 and 5
+      checked: '2026-12-24'
 added: '2026-11-24'

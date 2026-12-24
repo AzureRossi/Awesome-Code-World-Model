@@ -24,17 +24,16 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-24'
-    updated: '2026-11-24'
     arxiv: '2611.32462'
+    version: v1
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Represents a multi-reference image composition as a simple executable Blender scene that a coding agent
-  checks and revises before its proxy render guides a trained image generator; code fixes layout, not
-  subject appearance.
-
+  A coding agent constructs and verifies reference-linked Blender scene programs; their rendered proxies
+  guide LoRA-adapted image generators to compose reference subjects.
 abstract: >-
   Multi-reference image generation requires a model to preserve the appearance of selected subjects while
   arranging them according to an instruction. Despite recent progress in reference-based generation and
@@ -45,29 +44,307 @@ abstract: >-
   defined by an executable Blender program. A coding agent links each scene instance to its reference,
   checks the geometry and rendered view against the instruction, and revises the program to correct discrepancies.
   The final proxy rendering serves as a visual plan for the image generator. Using MAGPIE-Instruct-3K,
-  we train the generator to follow this plan while drawing each subject's appearance from its reference.
+  we train the generator to follow this plan while drawing each subject’s appearance from its reference.
   MAGPIE improves both Qwen and FLUX on DreamOmni2 and SconeEval. With FLUX, it improves overall success
   on DreamOmni2 by 28.21 percentage points over the original backbone and achieves the highest overall
   score among the models evaluated on SconeEval.
 
-domains: [video]
+track:
+  primary: method
+  secondary: [dataset]
+taxonomy: [proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [none]
-  refinement_signals: [visual, training]
-  interaction: [offline]
-  evaluation_targets: [visual]
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
-  search API skipped due to rate limits); absence here is not proof that none exists.
+  models:
+    - id: qwen-generator
+      name: Qwen-Image-Edit-2511
+      roles: [generator]
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3, 4.1 and Appendix 8
+        checked: '2026-12-24'
+    - id: flux-generator
+      name: FLUX.2-klein-base-9B
+      roles: [generator]
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3, 4.1, Tables 1–2 and Appendix 8
+        checked: '2026-12-24'
+    - id: construction-agent
+      name: Qwen3.8-Flash-Next
+      roles: [planner, critic]
+      note: >-
+        Section 4.1 calls it Qwen3.8-flash; Section 6 gives Qwen3.8-Flash-Next. Single agent handles scene
+        construction and visual review.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 4.1, 6 and Appendix 9
+        checked: '2026-12-24'
+    - id: filter-judge
+      name: Qwen3.8-27B
+      roles: [critic]
+      note: Filters training examples and proxy–target pairs; not the generator.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Section 3.3 and Appendix 7.2–7.3
+        checked: '2026-12-24'
+  proxies:
+    - id: blender-proxy
+      source: program
+      representation: >-
+        Simplified 3D Blender scene program rendered as a structural proxy; entity IDs bind scene instances
+        to references.
+      modalities: [image]
+      engine: Blender
+      model: construction-agent
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: qwen-generator
+      signal: rgb
+      role: input
+      stages: [training, inference]
+      purpose: Proxy render supplies compositional structure.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+      proxy: blender-proxy
+    - target: qwen-generator
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      purpose: References supply subject appearance.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+    - target: qwen-generator
+      signal: text
+      role: input
+      stages: [training, inference]
+      purpose: Proxy-aware instruction specifies bindings and input roles.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+    - target: flux-generator
+      signal: rgb
+      role: input
+      stages: [training, inference]
+      purpose: Proxy render supplies compositional structure.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+      proxy: blender-proxy
+    - target: flux-generator
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      purpose: References supply subject appearance.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+    - target: flux-generator
+      signal: text
+      role: input
+      stages: [training, inference]
+      purpose: Proxy-aware instruction specifies bindings and input roles.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, training, inference]
+      origin: generated
+      model: construction-agent
+      proxy: blender-proxy
+      engines: [Blender]
+      note: >-
+        The agent constructs and revises executable programs offline for data and at inference; procedural
+        builders and AST interface validation constrain construction.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.1–3.3 and Appendix 7.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [construction-agent]
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    planning: >-
+      Reference-grounded instance-level scene specification defines subjects, identifiers, relationships
+      and camera.
+    tools: [Blender]
+    refinement: >-
+      Geometric and visual checks guide revision up to six rounds; lexicographic retention, early acceptance
+      and needs_review at budget limit when failures remain.
+    evidence:
+      source: https://arxiv.org/html/2611.32462v1
+      location: Section 3.1 and Appendix 9
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: qwen-generator-adaptation
+        models: [qwen-generator]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: qwen-generator
+            methods: [lora]
+            note: Rank 32 in diffusion transformer; pretrained parameters frozen.
+            evidence:
+              source: https://arxiv.org/html/2611.32462v1
+              location: Appendix 8
+              checked: '2026-12-24'
+        data:
+          - dataset: magpie-instruct-3k
+        note: >-
+          Five epochs, AdamW, learning rate 1e-4, weight decay 0.01; eight H800 GPUs, per-GPU batch size
+          one, no accumulation.
+        evidence:
+          source: https://arxiv.org/html/2611.32462v1
+          location: Sections 3.3, 4.1 and Appendix 8
+          checked: '2026-12-24'
+      - id: flux-generator-adaptation
+        models: [flux-generator]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: flux-generator
+            methods: [lora]
+            note: Rank 32 in diffusion transformer; pretrained parameters frozen.
+            evidence:
+              source: https://arxiv.org/html/2611.32462v1
+              location: Appendix 8
+              checked: '2026-12-24'
+        data:
+          - dataset: magpie-instruct-3k
+        note: >-
+          Five epochs, AdamW, learning rate 1e-4, weight decay 0.01; eight H800 GPUs, per-GPU batch size
+          one, no accumulation.
+        evidence:
+          source: https://arxiv.org/html/2611.32462v1
+          location: Sections 3.3, 4.1 and Appendix 8
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.32462v1
+      location: Sections 3.3–4.1 and Appendix 8
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: magpie-instruct-3k
+      name: MAGPIE-Instruct-3K
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 3187
+          purpose: training
+      purpose: [training]
+      modalities: [image, text, code]
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Section 3.3 and Appendix 7.1–7.4
+        checked: '2026-12-24'
+      note: >-
+        Curated from seven named public source datasets; targets were provided during proxy construction
+        but not inference. Each sample contains references, instruction, executable program, proxy render,
+        and target image. Release not established.
+  evaluations:
+    - suite: DreamOmni2Bench
+      role: used
+      models: [qwen-generator, flux-generator]
+      verification_scope: >-
+        Official evaluation for generation and editing, concrete objects and abstract attributes; success
+        against multimodal instructions.
+      note: >-
+        Authors report FLUX overall 38.87% baseline versus 67.08% with MAGPIE; standard SFT 48.90%.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 4.1–4.3, Tables 1 and 3
+        checked: '2026-12-24'
+    - suite: SconeEval
+      role: used
+      models: [qwen-generator, flux-generator]
+      verification_scope: >-
+        Official composition and distinction evaluation, including subject selection.
+      note: >-
+        Authors report FLUX 8.07 baseline and 9.05 MAGPIE overall, highest among compared models.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Sections 4.1–4.2 and Table 2
+        checked: '2026-12-24'
+    - task: Human assessment of proxy quality on DreamOmni2Bench
+      role: used
+      verification_scope: >-
+        Two annotators inspect 319 selected proxy renders for inclusion, spatial arrangement, pose, interactions,
+        framing and visibility; disagreements resolved.
+      note: >-
+        292 correct, 25 minor and 2 major errors; appearance differences excluded.
+      evidence:
+        source: https://arxiv.org/html/2611.32462v1
+        location: Appendix 10.3 and Table 9
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.32462
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.32462v1
+  reading_scope: >-
+    v1 complete HTML main text and supplementary sections 7–11; arXiv abstract and submission history
+    checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32462v1
+      location: Title, authors and abstract; arXiv v1
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32462v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3–4 and Appendices 7–10
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–4.1, 6 and Appendix 8–9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.3–4.1 and Appendix 8
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32462v1
+        location: Section 3.3 and Appendix 7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32462v1
+        location: Section 3.1 and Appendix 9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32462v1
+        location: Sections 3.1–3.2 and Appendix 9
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32462v1
+      location: Sections 4.1–4.3 and Appendix 10
+      checked: '2026-12-24'
 added: '2026-12-08'

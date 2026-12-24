@@ -4,62 +4,199 @@ title: >-
   World Models
 short_title: Play-Adequacy vs Prediction-Accuracy
 authors: [Javier Aguilar Martín]
+institutions: [AGILabs]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-07-15'
     updated: '2026-07-19'
     arxiv: '2607.14169'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2607.14169
+      location: Submission history, v1 and v2
+      checked: '2026-12-24'
 published: '2026-07-15'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Examines synthesized game models that pass transition tests but fail during play, arguing for evaluation
-  on planner queries and actual task outcomes.
+  A study of LLM-synthesized game simulators finds that random-trajectory verification can miss rare,
+  strategically pivotal errors; play-based and policy-guided checks expose failures that aggregate prediction
+  accuracy can hide.
+abstract: |-
+  Large language models can synthesize a game's rules as executable code - a Code World Model (CWM) - which a classical planner then searches over. Such models are typically accepted when they reach high transition accuracy on sampled trajectories. We argue this is the wrong notion of adequacy for planning.
 
-abstract: >-
-  Large language models can synthesize a game's rules as executable code - a Code World Model (CWM) -
-  which a classical planner then searches over. Such models are typically accepted when they reach high
-  transition accuracy on sampled trajectories. We argue this is the wrong notion of adequacy for planning.
-  We show four things. (1) An LLM-synthesized CWM can pass a sampling gate at 100% transition accuracy
-  and be $\geq 98\%$ state-accurate on the planner's own search distribution, yet lose systematically
-  at play, because the $<1\%$ it gets wrong is exactly the pivotal dynamics; the play cost of the omitted
-  rule is $0.091$ (seed-clustered 95% CI $[0.065,0.117]$, $n=4800$). We call this the verified-vs-correct
-  gap, and confirm it end-to-end through the synthesis pipeline. (2) The harm follows a quantitative law,
-  $\mathrm{danger}=\mathrm{play\_cost}\times(1-\mathrm{rarity})^N$, whose $(1-\mathrm{rarity})^N$ gate-miss
-  factor is proven exact and whose play cost is empirically bounded. (3) The failure is not repaired by
-  more data: LLM synthesis behaves as rule translation, not rule inference, and did not infer the omitted
-  rule across models (GPT-5.x) and data regimes (including DAgger and targeted examples). (4) The same
-  mechanism recurs on the belief-inference function of imperfect-information CWMs: we prove a coverage
-  bound (a size-$N$ gate is identifying when $N\gtrsim b^{d_{\max}}$), explaining why shallow games such
-  as Kuhn poker show no gap, and hand-construct Beacon, a verified-but-wrong inference function that passes
-  the gate yet loses every game. These results suggest adequacy for planning-oriented world models should
-  be measured on the search distribution or by play directly, not by prediction accuracy on sampled transitions.
+  We show four things. (1) An LLM-synthesized CWM can pass a sampling gate at 100% transition accuracy and be ≥98% state-accurate on the planner's own search distribution, yet lose systematically at play, because the <1% it gets wrong is exactly the pivotal dynamics; the play cost of the omitted rule is 0.091 (seed-clustered 95% CI [0.065,0.117], n=4800). We call this the verified-vs-correct gap, and confirm it end-to-end through the synthesis pipeline. (2) The harm follows a quantitative law, danger=play_cost×(1−rarity)^N, whose (1−rarity)^N gate-miss factor is proven exact and whose play cost is empirically bounded. (3) The failure is not repaired by more data: LLM synthesis behaves as rule translation, not rule inference, and did not infer the omitted rule across models (GPT-5.x) and data regimes (including DAgger and targeted examples). (4) The same mechanism recurs on the belief-inference function of imperfect-information CWMs: we prove a coverage bound (a size-N gate is identifying when N≳b^d_max), explaining why shallow games such as Kuhn poker show no gap, and hand-construct Beacon, a verified-but-wrong inference function that passes the gate yet loses every game.
 
+  These results suggest adequacy for planning-oriented world models should be measured on the search distribution or by play directly, not by prediction accuracy on sampled transitions.
+contributions:
+  - >-
+    Compares sampled transition and state accuracy with downstream planner play under a rare omitted game
+    rule, separating instrumented and synthesized results.
+  - >-
+    Derives the gate-miss factor under independent sampling and studies rule repair, inference coverage,
+    and policy-guided or bounded-search checks.
+
+track:
+  primary: analysis
+tasks: [verification, planning, simulation_authoring]
 domains: [games]
-taxonomy: [planning-adequacy]
+taxonomy:
+  - model-reliability
+  - identifiability-coverage
+  - planning-adequacy
+  - planning-world-models
 
 technical_details:
-  code_roles: [verifier]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script]
-  refinement_signals: [trajectory, task]
-  interaction: [action]
-  evaluation_targets: [functional, reasoning]
+  world_states:
+    - id: game-state
+      scope: >-
+        Python CWM contract for perfect-information games and its imperfect-information extension
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      note: >-
+        State is a Python dictionary including board and current player; synthesized game functions implement
+        legal actions and state transitions. Planning and arena interaction use the model and true referee
+        respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2607.14169v2
+        location: Sections 2.1–2.3, pp. 5–7
+        checked: '2026-12-24'
+  models:
+    - id: gpt-synthesizers
+      name: GPT-5.4, GPT-5.4-mini, GPT-5-nano
+      roles: [generator]
+      note: >-
+        Synthesis models in the main pipeline; individual experimental conditions use different sizes.
+      evidence:
+        source: https://arxiv.org/pdf/2607.14169v2
+        location: Section 2.2 and Table 1, pp. 6–8
+        checked: '2026-12-24'
+  code_usage:
+    - id: synthesized-transition
+      role: transition
+      stages: [inference, evaluation]
+      origin: generated
+      world_state: game-state
+      languages: [Python]
+      note: >-
+        Synthesized modules implement the game contract and are searched by MCTS; hand-written oracle
+        and witness variants are distinct.
+      evidence:
+        source: https://arxiv.org/pdf/2607.14169v2
+        location: Sections 2.1–2.3 and 3.3, pp. 5–6, 12–15
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gpt-synthesizers]
+    feedback: [execution]
+    execution_environment: Sandboxed game-module refinement
+    refinement: >-
+      A referee compares sampled trajectories against a ground-truth oracle, feeding discrepancy messages
+      to the synthesizer until the gate passes or the budget is exhausted.
+    evidence:
+      source: https://arxiv.org/pdf/2607.14169v2
+      location: Section 2.2 and Table 1, pp. 6–8
+      checked: '2026-12-24'
+  evaluations:
+    - task: Rare-rule play adequacy in army5x5a with material-at-cap
+      role: used
+      stages: [state_transition, downstream]
+      verification_scope: >-
+        Compares random-trajectory gate accuracy, state agreement, and arena play against truth; separates
+        hand-written rule-blind instrument from synthesized CWMs.
+      note: >-
+        Hand-instrumented, budget-matched arms: 0.404 versus truth-vs-truth 0.495; paired play cost 0.091
+        over 20 seeds and 4,800 games, seed-clustered 95% CI [0.065, 0.117]. Separately, nine gate-passing
+        synthesized incomplete-rule seeds show a 0.154 play-cost deficit; the gate passes only when its
+        sampled trajectories omit the material terminal.
+      evidence:
+        source: https://arxiv.org/pdf/2607.14169v2
+        location: Section 3.3, Tables 5–8, pp. 12–15
+        checked: '2026-12-24'
+    - task: Imperfect-information inference-gate adequacy
+      role: used
+      stages: [state_transition, downstream]
+      verification_scope: >-
+        Tests random and reference-policy-guided belief checks and bounded adversarial search on hand-constructed
+        Beacon; separate synthesized masking-rule probes test gate blindness.
+      note: >-
+        The Beacon play-loss witness is hand-instrumented: 0/8156 random-gate mismatches and 0.000 versus
+        0.500 fair baseline; the mixed reference-policy gate finds 4/8190 mismatches. Separate synthesized
+        masked tic-tac-toe and one-seed Beacon probes test transition-gate blindness. The coverage analysis
+        certifies the sampled competent-visited Leduc subset with high probability, not all 576 reachable
+        information sets.
+      evidence:
+        source: https://arxiv.org/pdf/2607.14169v2
+        location: Sections 6.4–6.7, Tables 14–17, pp. 29–35
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/JaviMaligno/code-world-models
-    provenance: https://arxiv.org/abs/2607.14169
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+    provenance: https://arxiv.org/pdf/2607.14169v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/JaviMaligno/code-world-models
+      location: Public repository root; author linkage in arXiv v2 Appendix A
+      checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2607.14169
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2607.14169v2
+  reading_scope: >-
+    arXiv v2 PDF pages 1–43, including Appendix A and references; arXiv version history and linked official
+    repository.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2607.14169
+      location: Submission history and author
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2607.14169v2
+      location: Sections 1–3 and 6, pp. 2–15, 24–35
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2607.14169v2
+      location: Appendix A and linked repository root
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2607.14169v2
+        location: Sections 2–6, Tables 1–17, pp. 5–35
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2607.14169v2
+        location: Sections 2.1–2.3, pp. 5–7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2607.14169v2
+        location: Section 2.2 and Table 1, pp. 6–8
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2607.14169v2
+        location: Sections 2.1–2.3 and 3.3, pp. 5–6, 12–15
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2607.14169v2
+      location: Sections 3.3 and 6.4–6.7, Tables 5–8 and 14–17, pp. 12–15, 29–35
+      checked: '2026-12-24'
 added: '2026-11-24'

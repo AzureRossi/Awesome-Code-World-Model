@@ -18,8 +18,8 @@ publications:
     year: 2026
     date: '2026-10-02'
     updated: '2026-10-02'
-    version: v1
     arxiv: '2610.03715'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2610.03715
       location: Submission history
@@ -82,17 +82,18 @@ technical_details:
       location: Section 3.1; Appendices A and G.1–G.3
       checked: '2026-12-23'
   datasets:
-    - id: benchmark-scenes
+    - taxonomy: [understanding-scene-observation-data]
+      id: benchmark-scenes
       name: 4DCodeBench scenes
       origin: new
-      purpose: [evaluation]
-      modalities: [video, geometry, trajectory]
       scale:
         - unit: scenes
           qualifier: exact
           value: 200
           purpose: evaluation
           scope: 100 real videos and 100 synthetic scenes
+      purpose: [evaluation]
+      modalities: [video, geometry, trajectory]
       evidence:
         - source: https://arxiv.org/html/2610.03715v1
           location: Sections 2.2–2.3 and Appendix C
@@ -103,13 +104,13 @@ technical_details:
         - source: https://huggingface.co/datasets/4DCodeBench/Dataset-Synthetic
           location: Layout and What a world holds
           checked: '2026-12-23'
-      taxonomy: [understanding-scene-observation-data]
       note: >-
         Real videos have annotated moving masks but no 4D ground truth; synthetic worlds provide per-frame
         geometry and moving-matter trajectories. The real package excludes 23 videos that must be rebuilt
         from source; released synthetic package includes reference videos and packed worlds.
   benchmarks:
-    - id: benchmark-4dcodebench
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-4dcodebench
       name: 4DCodeBench
       input: >-
         Reference RGB video and fixed task and output-format instructions, with scene metadata withheld.
@@ -125,7 +126,6 @@ technical_details:
         correct physical mechanisms, intervention performance, or long-horizon generalization. Real videos
         lack 4D ground truth.
       source: https://arxiv.org/html/2610.03715v1
-      taxonomy: [benchmark-inverse-graphics]
       scale:
         - unit: scenes
           qualifier: exact
@@ -191,8 +191,8 @@ resources:
   - id: project
     kind: project
     url: https://4dcodebench.com/
-    role: official
     provenance: https://arxiv.org/html/2610.03715v1
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -202,8 +202,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/4DCodeBench/4DCodeBench
-    role: official
     provenance: https://arxiv.org/html/2610.03715v1
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -213,8 +213,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/4DCodeBench/Dataset-Real-World
-    role: official
     provenance: https://github.com/4DCodeBench/4DCodeBench
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -224,8 +224,8 @@ resources:
   - id: data-2
     kind: data
     url: https://huggingface.co/datasets/4DCodeBench/Dataset-Synthetic
-    role: official
     provenance: https://github.com/4DCodeBench/4DCodeBench
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -235,8 +235,8 @@ resources:
   - id: estimates
     kind: data
     url: https://huggingface.co/datasets/4DCodeBench/Dataset-Model-Estimation
-    role: official
     provenance: https://github.com/4DCodeBench/4DCodeBench
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -274,27 +274,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources, data_card]
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2610.03715v1
-      location: Sections 2.2–2.3 and Appendix C
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.03715v1
-      location: Sections 2–4 and Appendices A, C–G
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.03715v1
-      location: Sections 2.1 and 3.1, Appendices A and G
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -302,4 +281,20 @@ module_coverage:
       source: https://arxiv.org/html/2610.03715v1
       location: Sections 2.4 and 3–4, Appendices D–G
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.03715v1
+        location: Sections 2.2–2.3 and Appendix C
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2610.03715v1
+        location: Sections 2–4 and Appendices A, C–G
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2610.03715v1
+        location: Sections 2.1 and 3.1, Appendices A and G
+        checked: '2026-12-23'
+        note: code (full_text)
 added: '2026-10-21'

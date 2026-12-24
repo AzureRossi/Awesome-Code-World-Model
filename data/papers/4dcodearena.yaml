@@ -22,8 +22,8 @@ publications:
     year: 2026
     date: '2026-12-14'
     updated: '2026-12-14'
-    version: v1
     arxiv: '2612.22564'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2612.22564
       location: Submission history and metadata
@@ -87,21 +87,21 @@ technical_details:
         location: Section 3.3 and Appendix A
         checked: '2026-12-23'
   datasets:
-    - id: task-set
+    - taxonomy: [understanding-scene-observation-data]
+      id: task-set
       name: 4DCodeArena task set
-      version: 158-harbor-4h1h-v3-20261207
       origin: new
-      purpose: [evaluation]
-      modalities: [image, video, text]
-      coverage: full
       access: public
+      coverage: full
       scale:
         - unit: tasks
           qualifier: exact
           value: 158
           scope: 79 image-conditioned and 79 video-prefix tasks
           purpose: evaluation
-      resource: dataset
+      version: 158-harbor-4h1h-v3-20261207
+      purpose: [evaluation]
+      modalities: [image, video, text]
       releases:
         - subset: Full frozen task set and executable evaluation materials
           released: true
@@ -112,16 +112,20 @@ technical_details:
             source: https://huggingface.co/datasets/jz24/4DCodeArena
             location: Scope and source licenses; Files at main
             checked: '2026-12-23'
+      resource: dataset
       evidence:
         source: https://huggingface.co/datasets/jz24/4DCodeArena
         location: Dataset card and catalog release label
         checked: '2026-12-23'
-      taxonomy: [understanding-scene-observation-data]
       note: >-
         Curated rather than random; each source reference has its own redistribution and reuse terms.
         Dataset viewer label train is not evidence of training use.
   benchmarks:
-    - id: benchmark-4dcodearena
+    - taxonomy:
+        - benchmarks-understanding
+        - benchmark-inverse-graphics
+        - benchmarks-generation
+      id: benchmark-4dcodearena
       name: 4DCodeArena
       input: >-
         Still image or 3–6 second continuous video prefix, English goal and public invariants.
@@ -136,10 +140,6 @@ technical_details:
         Alternative scripted and physics-based approaches are admissible; invisible physical quantities
         cannot be certified, and curated tasks are not a random web sample.
       source: https://arxiv.org/html/2612.22564v1
-      taxonomy:
-        - benchmarks-understanding
-        - benchmark-inverse-graphics
-        - benchmarks-generation
       stages: [construction, state_transition]
       reference_basis: >-
         Visible source structure and prefix plus publicly stipulated goals and invariants; no hidden back-surface
@@ -176,8 +176,8 @@ resources:
   - id: dataset
     kind: data
     url: https://huggingface.co/datasets/jz24/4DCodeArena
-    role: official
     provenance: https://arxiv.org/html/2612.22564v1
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -187,8 +187,8 @@ resources:
   - id: project
     kind: project
     url: https://4dcodearena.github.io/
-    role: official
     provenance: https://huggingface.co/datasets/jz24/4DCodeArena
+    role: official
     reachability: unreachable
     checked: '2026-12-23'
     evidence:
@@ -224,27 +224,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources, data_card]
-  datasets:
-    evidence:
-      source: https://huggingface.co/datasets/jz24/4DCodeArena
-      location: Dataset card and file listing
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.22564v1
-      location: Sections 3–5 and appendices A–C
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.22564v1
-      location: Sections 3.1 and 3.3
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -252,4 +231,20 @@ module_coverage:
       source: https://arxiv.org/html/2612.22564v1
       location: Sections 3–4 and appendices A–C
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://huggingface.co/datasets/jz24/4DCodeArena
+        location: Dataset card and file listing
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2612.22564v1
+        location: Sections 3–5 and appendices A–C
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.22564v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-23'
+        note: code (full_text)
 added: '2026-12-16'

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from cwm.github import GitHubError
+from cwm.github import GitHubError, GitHubRequestError
 from cwm.publishing.metrics_update import FILE, submit
 
 
@@ -39,6 +39,15 @@ def checkout(tmp_path):
         '{"github":{},"hf":{"2510.02387":{"checked_at":"2025-01-01T00:00:00Z","changes":[["2025-01-01",4]]}}}'
     )
     return git
+
+
+def test_conflict_rechecks_main_without_replaying_stale_sha(checkout, tmp_path, monkeypatch):
+    monkeypatch.setattr("cwm.publishing.metrics_update.time.sleep", lambda _: pytest.fail("stale SHA"))
+    client = Mock(repository="org/library")
+    client.request.side_effect = GitHubRequestError("PUT", 409)
+    client.get.return_value = {"sha": checkout("hash-object", FILE)}
+    assert submit(client, checkout("rev-parse", "HEAD"), tmp_path)
+    assert client.request.call_count == 1
 
 
 def test_single_file_retry_and_fallback(checkout, tmp_path, monkeypatch):
@@ -80,3 +89,35 @@ def test_single_file_retry_and_fallback(checkout, tmp_path, monkeypatch):
     client.get.return_value = {"sha": checkout("hash-object", FILE)}
     assert submit(client, sha, tmp_path) is True
     client.post.assert_not_called()
+
+
+def test_metrics_arguments_and_output(tmp_path, monkeypatch):
+    from cwm.publishing import metrics_update
+
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_TOKEN", "offline")
+    write = Mock(return_value=True)
+    monkeypatch.setattr(metrics_update, "submit", write)
+    github = Mock()
+    monkeypatch.setattr(metrics_update, "GitHub", github)
+    with pytest.raises(GitHubError, match="Only main"):
+        metrics_update.run(repository="org/repo", sha="a" * 40, ref="refs/heads/other")
+    write.assert_not_called()
+    metrics_update.run(repository="org/repo", sha="a" * 40, ref="refs/heads/main")
+    github.assert_called_once_with("org/repo")
+    write.assert_called_once_with(github.return_value, "a" * 40)
+    assert output.read_text() == "updated=true\n"
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_access_failure_stops_without_retry_or_pr(checkout, tmp_path, status):
+    from cwm.github import GitHubRequestError
+
+    client = Mock()
+    client.request.side_effect = GitHubRequestError("PUT", status)
+    with pytest.raises(GitHubRequestError):
+        submit(client, checkout("rev-parse", "HEAD"), tmp_path)
+    client.request.assert_called_once()
+    client.post.assert_not_called()
+    client.open_pulls.assert_not_called()

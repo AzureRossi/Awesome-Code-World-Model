@@ -18,16 +18,18 @@ authors:
 publications:
   - type: preprint
     date: '2026-11-26'
-    updated: '2026-11-26'
     arxiv: '2611.36351'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.36351
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-26'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Benchmarks coding agents on 91 game-production tasks across eight stages, each requiring code to meet
-  visual or spatial constraints scored by expert-written executable checks, with feedback-driven resubmission
-  measured separately.
-
+  A 91-task benchmark measures coding agents’ visual and spatial accuracy in individual game-production
+  deliverables with executable artifact checks and budgeted iterative feedback.
 abstract: >-
   Games are a compelling showcase for frontier coding agents. The result is immediately visible and playable,
   while building a complete game demands long-horizon visual coding and spatial reasoning. Existing game-generation
@@ -49,46 +51,181 @@ abstract: >-
 
 track:
   primary: benchmark
-
+  secondary: [dataset]
+tasks:
+  - visual_reconstruction
+  - scene_construction
+  - observation_rendering
+  - executable_verification
 domains: [games]
+taxonomy: [executable-verification]
 
 technical_details:
+  datasets:
+    - id: gameatlas-tasks
+      name: GameAtlas task packages
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 91
+          purpose: evaluation
+          scope: Task packages across eight disciplines
+          evidence:
+            source: https://huggingface.co/datasets/AllSpark-Research/GameAtlas
+            location: Task collection
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/AllSpark-Research/GameAtlas
+        location: Task collection; Download and inspect; Asset attribution
+        checked: '2026-12-24'
+      note: >-
+        Card describes packages with inputs, instructions, scoring code and references; licenses are in
+        individual package notices.
   benchmarks:
     - id: benchmark-gameatlas
       name: GameAtlas
-      input: 91 tasks spanning eight professional game-development stages
+      input: >-
+        Task instructions, starting assets, tools and visual references across eight production disciplines.
       artifact: >-
-        Code-produced game assets and scenes meeting visual or spatial constraints
+        Task-specific editable meshes, animation, scene placement or camera parameters, renderer source,
+        or layered artwork and a flattened image.
       checks: >-
-        Expert-written executable criteria with hidden tests and limited resubmissions, no LLM judge
-      caveat: Stage-level tasks; does not measure an end-to-end playable game.
-      source: https://arxiv.org/abs/2611.36351
-
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [unknown]
-  refinement_signals: [execution, task]
-  interaction: [unknown]
-  evaluation_targets: [functional, visual]
+        Expert-defined executable geometry, motion, scene and rendered-view criteria without an LLM judge.
+        The 89 single-stage tasks allow five submissions each; the two four-stage Sponza tasks each share
+        six. The final workspace is independently scored.
+      caveat: >-
+        The 91 tasks isolate production-stage artifacts; end-to-end playable games and shared project
+        interaction are future work. Two rendering tasks have four stages.
+      source: https://arxiv.org/html/2611.36351v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 91
+          scope: 89 single-stage tasks and two four-stage Sponza tasks
+          evidence:
+            source: https://arxiv.org/html/2611.36351v1
+            location: Section 3.2, Table 2
+            checked: '2026-12-24'
+    - taxonomy: [benchmark-inverse-graphics]
+      id: image-to-mesh
+      name: GameAtlas image-to-mesh reconstruction
+      input: Ten specified orthographic reference views at a common scale.
+      artifact: Editable FBX mesh matching shape, thickness and part arrangement.
+      checks: >-
+        Reference mesh surface agreement, silhouette, local structure and detail, with task-dependent
+        penalties and corrections.
+      caveat: >-
+        26 of 91 tasks; reconstructs asset geometry rather than dynamics or a playable world.
+      source: https://arxiv.org/html/2611.36351v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 26
+          evidence:
+            source: https://arxiv.org/html/2611.36351v1
+            location: Section 3.2, Table 2; Appendix A and B.1
+            checked: '2026-12-24'
+  evaluations:
+    - suite: GameAtlas
+      role: used
+      datasets: [gameatlas-tasks]
+      verification_scope: >-
+        Author-reported evaluation of 17 models on 91 tasks; score first and final artifacts with executable
+        checks, including geometry, motion and rendered-view criteria.
+      note: >-
+        Same assets, tools and submission budgets; protocol calls for three runs per model. Weighted final
+        GPT-6-Astra 69.10 versus 55.95 on first submission; author-reported, not independently reproduced.
+      evidence:
+        source: https://arxiv.org/html/2611.36351v1
+        location: Sections 4–5, Table 2 and Appendix C
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://allspark-research.github.io/GameAtlas/
     provenance: https://arxiv.org/abs/2611.36351
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.36351
+      location: 'Comments: project page'
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/AllSpark-Research/GameAtlas
-    provenance: https://arxiv.org/html/2611.36351v1
-resources_checked: '2026-12-08'
+    provenance: https://allspark-research.github.io/GameAtlas/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://allspark-research.github.io/GameAtlas/
+      location: Code link
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/AllSpark-Research/GameAtlas
+    provenance: https://allspark-research.github.io/GameAtlas/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://allspark-research.github.io/GameAtlas/
+      location: Dataset link
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv page and a harness repository linked from the arXiv HTML.
-  A linked Hugging Face dataset could not be reached from this environment and is not listed. No code
-  execution or independent reproduction.
+  Official dataset card describes downloadable task packages and verifier code; actual downloads and individual
+  asset licenses were not tested.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.36351
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.36351v1
+  reading_scope: >-
+    arXiv v1 sections 1–7, tables and appendices A–C; official project, repository README, evaluation
+    protocol and dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.36351
+      location: Authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36351v1
+      location: Sections 1, 3–4 and 7; Appendix A
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://allspark-research.github.io/GameAtlas/
+      location: Code and Dataset links; linked repository README and dataset card
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36351v1
+      location: Sections 3–6 and appendices A–C
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.36351v1
+        location: Sections 3–6 and appendices A–C; linked dataset card
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/AllSpark-Research/GameAtlas
+        location: Task collection and Download and inspect
+        checked: '2026-12-24'
 added: '2026-12-08'

@@ -1,9 +1,7 @@
 """Turn a submission into a draft YAML record or a manual review checklist."""
 
 import json
-import os
 import re
-import tempfile
 import time
 from pathlib import Path
 from textwrap import indent
@@ -12,15 +10,17 @@ from xml.etree.ElementTree import ParseError
 
 from pydantic import Field
 
-from cwm import ROOT
+from cwm import ROOT, actions
 from cwm.agents.llm import get_model, provider_error
-from cwm.agents.source_tools import MAX_RESPONSE_BYTES, SourceReader
-from cwm.catalog.core import load_catalog, validate_catalog
+from cwm.agents.source_tools import SourceReader
 from cwm.catalog.format_papers import write_paper
 from cwm.catalog.identifiers import identifier_index, identifier_key, identifier_url, paper_keys
-from cwm.errors import fail
-from cwm.intake.proposals import bibliography, fact_check, proposal_errors
+from cwm.catalog.loader import load_catalog
+from cwm.catalog.validate import validate_catalog
+from cwm.errors import CwmError, fail
+from cwm.intake.proposals import InvalidProposal, bibliography, fact_check, proposal_errors
 from cwm.intake.sources import canonical_arxiv, normalized_title
+from cwm.net import MAX_RESPONSE_BYTES
 from cwm.schema.common import SourceModel, secure_url
 
 
@@ -68,20 +68,17 @@ def review_notes(issue, evidence, uncertainties, *, draft):
     return "\n\n".join(notes) + "\n"
 
 
-def make_draft(issue, root=ROOT, model=None, review_context=None):
+def make_draft(issue, root=ROOT, model=None):
     form = parse_issue(issue.get("body") or "")
 
     def finish(paper, evidence, uncertainties):
-        if review_context is not None:
-            # Transfer bounded plain data between trusted jobs. The writing job
-            # re-renders it with the original event's submitted text.
-            review_context.update(
-                evidence=clipped_text("\n".join(evidence), 12000),
-                uncertainties=[clipped_text(item, 1000) for item in uncertainties[:30]],
-            )
-            if len(uncertainties) > 30:
-                review_context["uncertainties"].append("Further review items omitted; repeat source checks.")
-        return paper, review_notes(issue, evidence, uncertainties, draft=bool(paper))
+        context = dict(
+            evidence=clipped_text("\n".join(evidence), 12000),
+            uncertainties=[clipped_text(item, 1000) for item in uncertainties[:30]],
+        )
+        if len(uncertainties) > 30:
+            context["uncertainties"].append("Further review items omitted; repeat source checks.")
+        return paper, review_notes(issue, evidence, uncertainties, draft=bool(paper)), context
 
     source = form.get("Primary source URL / arXiv ID", "")
     catalog, vocabularies = load_catalog(root)
@@ -138,20 +135,19 @@ def make_draft(issue, root=ROOT, model=None, review_context=None):
         metadata = {"url": source_url, "identifier": source_key, "source_text": source_text}
 
     if model is not None:
-        from pydantic_ai.exceptions import ModelHTTPError
+        from pydantic_ai.exceptions import AgentRunError, ModelHTTPError
 
         try:
-            result = fact_check(metadata, form, vocabularies, model, catalog, allow_draft=True)
+            result, paper = fact_check(metadata, form, vocabularies, model, catalog, allow_draft=True)
         except ModelHTTPError as exc:
             fail(
                 f"Model request failed ({provider_error(exc)}). No draft created for issue #{issue['number']}."
             )
-        except Exception as exc:
+        except (AgentRunError, InvalidProposal, TimeoutError) as exc:
             uncertainties.append(f"Automated fact check failed ({type(exc).__name__}); inspect manually.")
             return finish(None, evidence, uncertainties)
         evidence.extend(result.evidence)
         uncertainties.extend(result.uncertainties)
-        paper = result._draft
         if not paper:
             return finish(
                 None, evidence, uncertainties + ["No supported in-scope proposal. Inspect manually."]
@@ -168,18 +164,6 @@ def make_draft(issue, root=ROOT, model=None, review_context=None):
     return finish(paper, evidence, uncertainties)
 
 
-def write_new_record(root, paper):
-    path = Path(root) / "data/papers" / f"{paper['id']}.yaml"
-    # Reserve the permanent filename before the shared serializer writes it.
-    path.touch(exist_ok=False)
-    try:
-        write_paper(path, paper)
-    except Exception:
-        path.unlink()
-        raise
-    return path
-
-
 def write_draft_artifact(directory, paper, context):
     directory.mkdir(parents=True, exist_ok=False)
     write_paper(directory / "paper.yaml", paper)
@@ -191,37 +175,36 @@ class DraftNotes(SourceModel):
     uncertainties: list[Annotated[str, Field(max_length=1000)]] = Field(max_length=31)
 
 
-def validate_draft_artifact(directory, issue, root=ROOT):
+def validate_draft_artifact(directory, issue, catalog, vocabularies):
     """Validate the proposal from the read-only generation job before any write."""
-    from cwm.catalog.core import bounded_yaml
     from cwm.catalog.coverage import transition_errors
     from cwm.catalog.json_source import decode_json
-    from cwm.catalog.yaml_source import MAX_FILE_BYTES
+    from cwm.catalog.loader import bounded_yaml
+    from cwm.catalog.yaml_source import MAX_FILE_BYTES, regular_directory, regular_file
 
-    if directory.is_symlink() or not directory.is_dir():
-        raise ValueError("Draft artifact must be an ordinary directory")
+    if not regular_directory(directory):
+        raise CwmError("Draft artifact must be an ordinary directory")
     entries = {path.name: path for path in directory.iterdir()}
     if set(entries) != {"paper.yaml", "review.json"} or any(
-        path.is_symlink() or not path.is_file() for path in entries.values()
+        not regular_file(path) for path in entries.values()
     ):
-        raise ValueError("Expected exactly two regular draft artifact files")
+        raise CwmError("Expected exactly two regular draft artifact files")
     if (
         entries["paper.yaml"].stat().st_size > MAX_FILE_BYTES
         or entries["review.json"].stat().st_size > 512 * 1024
     ):
-        raise ValueError("Draft artifact exceeds its size limit")
+        raise CwmError("Draft artifact exceeds its size limit")
     paper = bounded_yaml(entries["paper.yaml"].read_bytes())
-    catalog, vocabularies = load_catalog(root)
     if validate_catalog(catalog, vocabularies):
-        raise ValueError("The trusted base catalog is not publishable")
+        raise CwmError("The trusted base catalog is not publishable")
     if proposal_errors(paper, vocabularies, catalog):
-        raise ValueError("Draft artifact fails catalog validation")
+        raise CwmError("Draft artifact fails catalog validation")
     if (
         transition_errors(None, paper, allow_draft=True)
         or any(m.get("status") == "reviewed" for m in paper.get("module_coverage", {}).values())
         or "author_statements" in paper
     ):
-        raise ValueError("Draft artifact includes protected approval or editorial fields")
+        raise CwmError("Draft artifact includes protected approval or editorial fields")
     form = parse_issue(issue.get("body") or "")
     source = form.get("Primary source URL / arXiv ID", "")
     key = identifier_key(source)
@@ -230,38 +213,23 @@ def validate_draft_artifact(directory, issue, root=ROOT):
         or paper["verification"].get("source") != (identifier_url(key) if key else source)
         or (key and key not in paper_keys(paper))
     ):
-        raise ValueError("Draft artifact does not describe the submitted primary source")
+        raise CwmError("Draft artifact does not describe the submitted primary source")
     try:
         context = DraftNotes.model_validate(decode_json(entries["review.json"].read_bytes()))
-    except ValueError:
-        raise ValueError("Invalid draft review context") from None
+    except ValueError as exc:
+        raise CwmError("Invalid draft review context") from exc
     notes = review_notes(
         issue, [context.evidence] if context.evidence else [], context.uncertainties, draft=True
     )
     return paper, notes
 
 
-def run(
-    *,
-    issue: Path | None = None,
-    pr_body: Path | None = None,
-    artifact_dir: Path | None = None,
-    validate_artifact: Path | None = None,
-    submit: str | None = None,
-):
-    if submit and not validate_artifact:
-        fail("Submission requires a validated artifact")
-    if artifact_dir and validate_artifact:
-        fail("Choose one artifact mode")
-    if issue:
-        issue = json.loads(issue.read_text())
-    elif os.environ.get("GITHUB_EVENT_PATH"):
-        event = Path(os.environ["GITHUB_EVENT_PATH"])
-        if event.stat().st_size > 1024 * 1024:
-            fail("Issue event exceeds the input size limit")
-        issue = json.loads(event.read_bytes()).get("issue")
-    else:
-        fail("Supply --issue or a GitHub issue event.")
+def read_issue(path):
+    if path.stat().st_size > 1024 * 1024:
+        fail("Issue event exceeds the input size limit")
+    issue = json.loads(path.read_bytes())
+    if isinstance(issue, dict):
+        issue = issue.get("issue", issue)
     if (
         not isinstance(issue, dict)
         or type(issue.get("number")) is not int
@@ -269,48 +237,31 @@ def run(
         or (issue.get("body") is not None and not isinstance(issue["body"], str))
     ):
         fail("Expected a GitHub issue with a positive number and text body")
-    context = {}
-    if validate_artifact is not None:
-        try:
-            paper, notes = validate_draft_artifact(validate_artifact, issue)
-        except (ValueError, OSError, RecursionError, TypeError, KeyError, AttributeError):
-            fail("Draft artifact could not be validated. Review the generation workflow output.\n")
-    else:
-        try:
-            model = get_model()
-        except Exception:
-            model = None
-        try:
-            paper, notes = make_draft(issue, model=model, review_context=context)
-        except ValueError as exc:
-            paper = None
-            notes = review_notes(issue, [], [str(exc)], draft=False)
-    if submit:
-        from cwm.intake.submit import submit_paper
+    return issue
 
-        catalog, vocab = load_catalog()
-        url, created = submit_paper(submit, paper, catalog, vocab, notes, issue=issue["number"])
-        print("Created" if created else "Already proposed", url)
-        return
-    review_path = pr_body
-    if review_path is None and artifact_dir is None:
-        with tempfile.NamedTemporaryFile(prefix="cwm-paper-review-", suffix=".md", delete=False) as file:
-            review_path = Path(file.name)
-    if review_path is not None:
-        review_path.write_text(notes)
+
+def submit(*, repository: str, artifact_dir: Path, issue: Path):
+    from cwm.intake.submit import submit_paper
+
+    issue = read_issue(issue)
+    catalog, vocab = load_catalog()
+    paper, notes = validate_draft_artifact(artifact_dir, issue, catalog, vocab)
+    url, created = submit_paper(repository, paper, catalog, vocab, notes, issue=issue["number"])
+    print("Created" if created else "Already proposed", url)
+
+
+def generate(*, artifact_dir: Path, issue: Path):
+    issue = read_issue(issue)
+    model = get_model()
+    try:
+        paper, notes, context = make_draft(issue, model=model)
+    except ValueError as exc:
+        paper = None
+        notes = review_notes(issue, [], [str(exc)], draft=False)
     if paper:
-        if artifact_dir is not None:
-            write_draft_artifact(artifact_dir, paper, context)
-            print("Draft artifact prepared.")
-        else:
-            print(write_new_record(ROOT, paper).relative_to(ROOT))
+        write_draft_artifact(artifact_dir, paper, context)
+        print("Draft artifact prepared.")
     else:
         print("Manual review required.")
-        if os.environ.get("GITHUB_STEP_SUMMARY"):
-            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-                summary.write(notes)
-    if os.environ.get("GITHUB_OUTPUT"):
-        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-            output.write(f"draft_available={str(bool(paper)).lower()}\n")
-    if review_path is not None:
-        print(f"Review checklist: {review_path}")
+        actions.summary(notes, echo=True)
+    actions.output("draft_available", bool(paper))

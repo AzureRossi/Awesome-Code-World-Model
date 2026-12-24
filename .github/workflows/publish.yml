@@ -27,9 +27,7 @@ jobs:
         if: steps.tip.outputs.current
       - name: Build offline from the validated snapshot
         if: steps.tip.outputs.current
-        env:
-          CWM_PUBLISHED_SHA: ${{ github.sha }}
-        run: cwm build --out dist --repository "$GITHUB_REPOSITORY"
+        run: cwm build --published --out dist --repository "$GITHUB_REPOSITORY"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: steps.tip.outputs.current
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

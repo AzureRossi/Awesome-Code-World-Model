@@ -14,16 +14,23 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-17'
     updated: '2026-11-18'
     arxiv: '2611.22464'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.22464
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Reconstructs editable Blender blockouts from film shots using recovered cameras, motion and geometric
-  evidence; MAVEBench evaluates camera movement, layout and character blocking.
-
+  MAVE recovers editable animated Blender blockouts from film shots using metric perception, agent-authored
+  scene edits, and evidence-based verification; MAVEBench evaluates reconstruction, and MAVEData-3K supplies
+  proposed paired training data.
 abstract: >-
   Animated 3D blockouts support previsualization and provide structural conditions for video generation,
   but manually reconstructing them from reference videos is costly. This limits both their use by creators
@@ -40,59 +47,370 @@ abstract: >-
   model training, and will release it publicly. Creators can change viewpoints and character paths, then
   render the edited scenes to condition video generation. Code is available at https://github.com/yfChang-cv/MAVE.
 
-domains: [video, general]
-taxonomy:
-  - node: inverse-graphics
-    reason: >-
-      Film shots → editable 3D blockouts, closing the loop from footage back to previs
-    order: 1
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [visual_reconstruction, scene_construction, controlled_rendering]
+taxonomy: [inverse-graphics, video-planning-previsualization]
 
 technical_details:
-  benchmarks:
-    - id: benchmark-mavebench
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Editable Blender scene comprising animated camera, named parametric scene primitives, and rigged
+        human tracks, plus source-aligned blockout render.
+      geometry: >-
+        Metric-aligned point cloud and structural evidence guide agent-generated primitive assembly; recovered
+        cameras and poses are fixed, subject to human-track scale, support alignment and removal of invalid
+        segments.
+      methods: [inverse_graphics, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2611.22464v2
+        location: Sections 2.1, 3.1–3.3
+        checked: '2026-12-24'
+  models:
+    - id: seedance
+      name: Seedance 2.5
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.22464v2
+        location: Section 5, Blockout Editing and Video Generation
+        checked: '2026-12-24'
+  proxies:
+    - id: blockout-video
+      source: engine
+      representation: >-
+        Rendered editable Blender blockout video with camera, geometry and character animation, including
+        user edits.
+      modalities: [video]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2611.22464v2
+        location: Sections 3.3 and 5
+        checked: '2026-12-24'
+  conditioning:
+    - target: seedance
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: blockout-video
+      purpose: Guide generation from edited character paths and viewpoints.
+      evidence:
+        source: https://arxiv.org/html/2611.22464v2
+        location: Section 5, Blockout Editing and Video Generation
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-edits
+      role: scene
+      stages: [construction]
+      origin: generated
+      engines: [Blender]
+      note: >-
+        LLM-generated edit programs update an editable scene; animations are reconstructed rather than
+        simulated physics.
+      evidence:
+        source: https://arxiv.org/html/2611.22464v2
+        location: Section 3.2, equations 8–11
+        checked: '2026-12-24'
+    - id: checks
+      role: verifier
+      stages: [construction]
+      engines: [Blender]
+      note: >-
+        Checks report occlusion, coverage, human contact/height and completeness issues for agent refinement.
+      evidence:
+        source: https://arxiv.org/html/2611.22464v2
+        location: Section 3.3
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    tools:
+      - scene queries
+      - scene editing
+      - evidence queries
+      - diagnostic rendering
+      - verification and submission
+    execution_environment: Blender
+    refinement: >-
+      Agent iterates query–edit–verify, resolves or justifies issues; latest successful scene is retained
+      at time limit.
+    evidence:
+      source: https://arxiv.org/html/2611.22464v2
+      location: Sections 3.2–3.3 and 4.1
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: mavebench-data
       name: MAVEBench
-      input: 50 film shots and 416 annotated keyframes
-      artifact: Editable Blender blockouts and aligned videos
-      checks: Camera motion, spatial layout and character blocking
-      caveat: >-
-        Evaluation code is public; film media is gated and the reconstruction pipeline is not released.
-      source: https://arxiv.org/abs/2611.22464
-
-      taxonomy:
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, camera, depth, segmentation]
+      resource: bench-annotations
+      evidence:
+        - source: https://arxiv.org/html/2611.22464v2
+          location: Section 2.2
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/yfChang/MAVE
+          location: Dataset at a glance, Dataset structure, License
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/yfChang/MAVE-film
+          location: What's included and Access
+          checked: '2026-12-24'
+      scale_note: 50 film shots, 416 annotated keyframes.
+      note: >-
+        Annotations and indices are public; 50 film clips are in a separate manually gated repository.
+        Do not infer the 3K corpus is included.
+    - taxonomy: [generation-paired-data]
+      id: mavedata-3k
+      name: MAVEData-3K
+      origin: new
+      purpose: [training]
+      modalities: [video, geometry]
+      evidence:
+        - source: https://arxiv.org/html/2611.22464v2
+          location: Section 5, MAVEData-3K; Section 7
+          checked: '2026-12-24'
+        - source: https://github.com/yfChang-cv/MAVE
+          location: News, Overview, MAVEBench, MAVEData-3K and License
+          checked: '2026-12-24'
+      scale_note: >-
+        3,000 frame-aligned source film–blockout pairs from 410 films, each accompanied by an editable
+        Blender scene.
+      note: >-
+        Intended to support future training; no actual video generator training on this corpus is reported.
+        The paper and repository describe release as future or coming soon.
+  benchmarks:
+    - taxonomy:
         - node: benchmark-inverse-graphics
           reason: >-
             Film-shot reconstruction is evaluated for camera movement, layout and character blocking.
           order: 1
 
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [script]
-  refinement_signals: [visual, execution, trajectory]
-  interaction: [editable]
-  evaluation_targets: [visual]
+      id: benchmark-mavebench
+      name: MAVEBench
+      input: A 3–20 second single film shot featuring people.
+      artifact: >-
+        Editable Blender .blend scene and a frame-aligned rendered blockout video.
+      checks: >-
+        Camera ORE, relative rotation and translation accuracy; ordinal depth accuracy; occlusion-aware
+        HOTA and mask IoU, averaged across shots.
+      caveat: >-
+        Depth is pseudo-ground-truth from multiple prediction methods; reference cameras are cross-validated
+        estimates. Measures reconstruction fidelity, not physical-law recovery.
+      source: https://arxiv.org/html/2611.22464v2
+      reference_basis: >-
+        50 single shots from 50 films with 416 keyframes; manually corrected person masks and static-object
+        tracks, estimated cameras and depth.
+  evaluations:
+    - suite: MAVEBench
+      role: used
+      datasets: [mavebench-data]
+      task: >-
+        Reconstruct 50 film shots with MAVE and vanilla agents under a 15-minute target and 30-minute
+        hard limit.
+      verification_scope: >-
+        Camera motion, spatial depth ordering and character blocking from rendered submitted scenes, plus
+        API cost and runtime excluding final render.
+      note: >-
+        Author-reported total scores: 76.1 (GPT-6.1 Sol), 73.2 (DeepSeek-V4.1-Flash-1017), 72.7 (Claude
+        Sonnet 5.5); corresponding vanilla baselines 48.6, 37.2 and 31.6. All MAVE variants share recovered
+        cameras.
+      evidence:
+        source: https://arxiv.org/html/2611.22464v2
+        location: Sections 2.3, 4.1–4.3; Tables 1–4
+        checked: '2026-12-24'
+  performance_note: >-
+    Using DeepSeek-1017, authors report mean API cost $0.054 per shot and 53% total reconstruction time
+    reduction relative to vanilla GPT-6.1 Sol; metric observation adds 1m28s.
 
 resources:
   - id: project
     kind: project
     url: https://github.com/yfChang-cv/MAVE
     provenance: https://arxiv.org/abs/2611.22464
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/yfChang-cv/MAVE
+      location: News, Overview, MAVEBench, MAVEData-3K and License
+      checked: '2026-12-24'
   - id: project-2
     kind: project
     url: https://yfchang-cv.github.io/MAVE/
     provenance: https://arxiv.org/abs/2611.22464
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://yfchang-cv.github.io/MAVE/
+      location: project title and authors
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/yfChang-cv/MAVE/tree/main/code/eval
-    provenance: https://github.com/yfChang-cv/MAVE/blob/main/code/README.md
-resources_checked: '2026-11-24'
+    provenance: https://github.com/yfChang-cv/MAVE
+    role: official
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/yfChang-cv/MAVE/blob/main/code/eval/README.md
+      location: MAVEBench evaluation and files
+      checked: '2026-12-24'
+  - id: pipeline-code
+    kind: code
+    url: https://github.com/yfChang-cv/MAVE/blob/main/code/pipeline/README.md
+    provenance: https://github.com/yfChang-cv/MAVE
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/yfChang-cv/MAVE/blob/main/code/pipeline/README.md
+      location: Pipeline paths and setup
+      checked: '2026-12-24'
+  - id: bench-annotations
+    kind: data
+    url: https://huggingface.co/datasets/yfChang/MAVE
+    provenance: https://github.com/yfChang-cv/MAVE
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/yfChang/MAVE
+      location: Dataset at a glance, Dataset structure, License
+      checked: '2026-12-24'
+  - id: bench-film
+    kind: data
+    url: https://huggingface.co/datasets/yfChang/MAVE-film
+    provenance: https://github.com/yfChang-cv/MAVE
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/yfChang/MAVE-film
+      location: What's included and Access
+      checked: '2026-12-24'
+components:
+  - id: pipeline
+    kind: inference
+    resource: pipeline-code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/yfChang-cv/MAVE/blob/main/code/pipeline/README.md
+        location: Pipeline paths and setup
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/yfChang-cv/MAVE
+      location: News, Overview, MAVEBench, MAVEData-3K and License
+      checked: '2026-12-24'
+  - id: evaluation-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/yfChang-cv/MAVE
+        location: News, Overview, MAVEBench, MAVEData-3K and License
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/yfChang-cv/MAVE
+      location: News, Overview, MAVEBench, MAVEData-3K and License
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The code/eval directory contains public evaluation scripts; method pipeline/agents remain coming soon.
-  Top-level release checklist is inconsistent. Film media requires gated access; data downloads were not
-  checked.
+  Pipeline and evaluation code are publicly documented; benchmark annotations are public but film clips
+  require manual approval. MAVEData-3K is described as coming soon; do not infer it was released from
+  benchmark repositories.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.22464
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.22464v2
+  reading_scope: >-
+    arXiv v2 full 12-page PDF and HTML; authors refer to supplementary material, which was not included
+    in this PDF; official project, code and dataset cards inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.22464
+      location: title, authors, abstract, submission history
+      checked: '2026-12-24'
+    note: v1 and v2 submission dates checked; no other publication established.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22464v2
+      location: Sections 2–5, Tables 1–4
+      checked: '2026-12-24'
+    note: >-
+      Editable reconstruction, benchmark and dataset; downstream edited blockout conditioning.
+  resources:
+    evidence:
+      - source: https://github.com/yfChang-cv/MAVE
+        location: News, Overview, MAVEBench, MAVEData-3K and License
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/yfChang/MAVE
+        location: Dataset at a glance, Dataset structure, License
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/yfChang/MAVE-film
+        location: What's included and Access
+        checked: '2026-12-24'
+    note: >-
+      Checked official project, pipeline README, benchmark cards; release scope remains partial.
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    note: >-
+      Scoped to reconstructed scene, agent, conditioning and reported evaluation. Benchmark annotations
+      and gated film footage distinguished from planned 3K corpus. Agent variants and Seedance application
+      inspected; individual perception models omitted. Scene edit and verification roles, public pipeline
+      and evaluation code. Edited rendered blockout conditions Seedance; injection mechanism unspecified.
+      Blockout video produced by rendering editable scene.
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.22464v2
+        location: Sections 2–5, Tables 1–4
+        checked: '2026-12-24'
+      - source: https://github.com/yfChang-cv/MAVE
+        location: News, Overview, MAVEBench, MAVEData-3K and License
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22464v2
+        location: Sections 2.2 and 5
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/yfChang/MAVE
+        location: Dataset at a glance, Dataset structure, License
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/yfChang/MAVE-film
+        location: What's included and Access
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22464v2
+        location: Sections 3.1, 4.1, 5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22464v2
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22464v2
+        location: Section 5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22464v2
+        location: Sections 3.3 and 5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22464v2
+      location: Sections 2.3 and 4; Tables 1–4
+      checked: '2026-12-24'
+    note: Author-reported reconstruction experiment and ablations.
 added: '2026-11-24'

@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from cwm import ROOT
-from cwm.catalog.core import ValidationError
+from cwm.catalog import CatalogIssue
 from cwm.intake import audit, sources
 
 
@@ -38,11 +38,11 @@ def test_atom_versions_and_entities(atom):
 
 
 def test_transient_http_retry(monkeypatch):
-    request = Mock(return_value=Mock(status=200, read=Mock(return_value=b"ok")))
-    monkeypatch.setattr(sources.urllib3, "request", request)
+    from contextlib import nullcontext
+
+    request = Mock(return_value=nullcontext(Mock(status=200, headers={}, read=Mock(return_value=b"ok"))))
+    monkeypatch.setattr(sources, "public_response", request)
     assert sources.fetch("https://oaipmh.arxiv.org/oai") == b"ok"
-    assert request.call_args.kwargs["redirect"] is False
-    assert request.call_args.kwargs["preload_content"] is False
     with pytest.raises(ValueError):
         sources.fetch("https://example.org")
     retry = request.call_args.kwargs["retries"]
@@ -71,10 +71,8 @@ def test_audit_reports_links_and_overdue_code(monkeypatch, catalog_data):
 @pytest.mark.parametrize("module", [audit])
 def test_invalid_catalog_aborts_before_network(module, monkeypatch, catalog_data, capsys):
     catalog, vocabularies = copy.deepcopy(catalog_data)
-    catalog["_errors"] = [
-        ValidationError("data/papers/example.yaml", "", "yaml", "Malformed YAML", "Repair source")
-    ]
-    monkeypatch.setattr(module, "load_catalog", lambda root: (catalog, vocabularies))
+    errors = [CatalogIssue("data/papers/example.yaml", "", "yaml", "Malformed YAML", "Repair source")]
+    monkeypatch.setattr(module, "read_sources", lambda root: (catalog, vocabularies, errors))
     operation = "audit"
     monkeypatch.setattr(
         module, operation, Mock(side_effect=AssertionError("invalid catalog must not be used"))

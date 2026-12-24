@@ -48,7 +48,7 @@ jobs:
       - id: submit
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: cwm internal submit-metrics
+        run: cwm internal submit-metrics --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" --ref "$GITHUB_REF"
       - name: Validate and publish the updated main revision
         if: steps.submit.outputs.updated == 'true'
         env:

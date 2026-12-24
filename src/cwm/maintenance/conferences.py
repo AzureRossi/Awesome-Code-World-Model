@@ -4,15 +4,15 @@ import re
 import sys
 from collections import defaultdict
 from datetime import date
-from http.client import HTTPException
-from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
+from urllib.parse import urljoin, urlsplit
 
-from cwm.agents.source_tools import MAX_TEXT_BYTES, source_proxies
+from urllib3.exceptions import HTTPError
+
 from cwm.catalog.identifiers import identifier_key, identifier_url, publication_links
 from cwm.catalog.json_source import decode_json, digest
 from cwm.intake.sources import normalized_title
 from cwm.maintenance.queue import save, state
+from cwm.net import MAX_REDIRECTS, MAX_TEXT_BYTES, public_response, read_response
 
 DATASET = "datasets/papercopilot/paperlists"
 VENUES = {v.lower(): v for v in "ICLR ICML CVPR ICCV ECCV CoRL RSS ICRA IROS ACL EMNLP AAAI".split()}
@@ -20,26 +20,29 @@ VENUES["nips"] = "NeurIPS"
 MAX_EDITION_BYTES = 128 * 1024 * 1024  # ICLR 2026 alone is over 80 MB.
 
 
-class HubRedirect(HTTPRedirectHandler):
-    """The dataset resolver can redirect to signed CDN URLs for Git LFS objects."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        parts = urlsplit(newurl)
-        if parts.scheme != "https" or not (
-            parts.netloc == "huggingface.co" or re.fullmatch(r"[a-z0-9.-]+\.cdn\.hf\.co", parts.netloc)
-        ):
-            raise ValueError("Unexpected dataset redirect")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
 def fetch(path, limit):
-    proxies = source_proxies()
-    opener = build_opener(ProxyHandler({"https": proxies["https"]} if proxies else {}), HubRedirect)
-    with opener.open("https://huggingface.co/" + path, timeout=30) as response:
-        data = response.read(limit + 1)
-    if len(data) > limit or (path.startswith(DATASET + "/resolve/") and len(data) != limit):
-        raise ValueError("Unexpected dataset size")
-    return decode_json(data)
+    """Only follow dataset redirects to the Hub or its signed CDN."""
+    url = "https://huggingface.co/" + path
+    for _ in range(MAX_REDIRECTS + 1):
+        with public_response(url, timeout=30) as response:
+            if response.status in (301, 302, 303, 307, 308) and response.headers.get("Location"):
+                url = urljoin(url, response.headers["Location"])
+                parts = urlsplit(url)
+                if parts.scheme != "https" or not (
+                    parts.netloc == "huggingface.co"
+                    or re.fullmatch(r"[a-z0-9.-]+\.cdn\.hf\.co", parts.netloc)
+                ):
+                    raise ValueError("Unexpected dataset redirect")
+                continue
+            data, incomplete = read_response(response, limit + 1)
+            if (
+                incomplete
+                or len(data) > limit
+                or (path.startswith(DATASET + "/resolve/") and len(data) != limit)
+            ):
+                raise ValueError("Unexpected dataset size")
+            return decode_json(data)
+    raise ValueError("Too many dataset redirects")
 
 
 def identities(paper):
@@ -66,7 +69,11 @@ def matches(rows, papers):
         raise ValueError("Incomplete edition")
     found = defaultdict(set)
     for row in rows:
-        if not isinstance(row.get("status"), str):
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("status"), str)
+            or not isinstance(row.get("track", ""), str)
+        ):
             raise ValueError("Missing decision status")
         if row["status"].strip().casefold() not in {
             "accept",
@@ -85,7 +92,11 @@ def matches(rows, papers):
             if (key := identifier_key(row.get(field), "openreview" if field == "openreview" else None))
         ]
         ids = {pid for key in keys for pid in owners.get(key, ())}
+        if not ids and not isinstance(row.get("title"), str):
+            raise ValueError("Missing edition title")
         if not ids and (candidates := titles.get(normalized_title(row["title"]))):
+            if not isinstance(row.get("author"), str):
+                raise ValueError("Missing edition authors")
             authors = {normalized_title(a) for a in row["author"].split(";")} - {""}
             ids = {p["id"] for p in candidates if authors.intersection(map(normalized_title, p["authors"]))}
         if len(ids) == 1:
@@ -130,9 +141,19 @@ def recorded(paper, venue, year, source=""):
 
 def discover(db, papers):
     """The Hub manifest gives per-file revisions and full JSON, including Git LFS editions."""
-    errors = (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError, RecursionError)
+    errors = (OSError, HTTPError, ValueError)
     try:
         manifest = fetch(f"api/{DATASET}?blobs=true", MAX_TEXT_BYTES)
+        if (
+            not isinstance(manifest, dict)
+            or not isinstance(manifest.get("sha"), str)
+            or not isinstance(manifest.get("siblings"), list)
+            or not all(
+                isinstance(entry, dict) and isinstance(entry.get("rfilename"), str)
+                for entry in manifest["siblings"]
+            )
+        ):
+            raise ValueError("Invalid edition manifest")
         revision = manifest["sha"]
         if not re.fullmatch("[0-9a-f]{40}", revision) or not manifest["siblings"]:
             raise ValueError("Incomplete manifest")
@@ -163,6 +184,8 @@ def discover(db, papers):
                 )
                 for p in eligible
             )
+            if not isinstance(entry.get("blobId"), str) or type(entry.get("size")) is not int:
+                raise ValueError("Missing edition metadata")
             version = digest([entry["blobId"], signatures])
             if cache.get("version") != version:
                 if not 0 < entry["size"] <= MAX_EDITION_BYTES:
@@ -172,8 +195,7 @@ def discover(db, papers):
                 with db:
                     save(db, key, cache)
         except errors as exc:
-            if not failed:
-                print(f"Paper Copilot failed to read {path} ({type(exc).__name__})", file=sys.stderr)
+            print(f"Paper Copilot failed to read {path} ({type(exc).__name__})", file=sys.stderr)
             failed += 1
             continue
         for paper in eligible:

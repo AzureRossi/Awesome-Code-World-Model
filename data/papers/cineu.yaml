@@ -9,19 +9,21 @@ authors:
   - Yifan Yang
   - Dongsheng Li
   - Cairong Zhao
+institutions: [Tongji University, Microsoft Research Asia]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-28'
-    updated: '2026-10-28'
     arxiv: '2610.38468'
+    version: v1
 published: '2026-10-28'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Orchestrates editable Unreal scenes, entity actions and multi-shot camera timelines from language, combining
-  asset retrieval, code synthesis and localized repair.
-
+  CineU coordinates specialized agents that generate and verify engine operations to construct and selectively
+  revise persistent Unreal scenes and cinematic timelines; Unreal maintains and executes the scene state.
 abstract: >-
   Controllable world simulation requires more than visually plausible frames: scenes must retain persistent
   state, coordinated actions, and editable temporal structure. Generative world models offer flexible
@@ -39,25 +41,170 @@ abstract: >-
   knowledge and engine feedback improve task completion and targeted recovery. CineU illustrates how executable
   world state can complement learned visual generation to support controllable and revisable simulated
   worlds.
+contributions:
+  - >-
+    Maps language instructions to dependency-aware operations over persistent Unreal scene and timeline
+    state.
+  - >-
+    Coordinates asset retrieval, geometry-constrained placement and specialized code synthesis through
+    shared object and timeline context.
+  - >-
+    Combines static checking, execution tracing and engine-state inspection with bounded function-level
+    repair, and studies selective edits and component ablations.
 
-domains: [video, general]
+
+track:
+  primary: system
+tasks:
+  - world_construction
+  - scene_construction
+  - simulation_authoring
+  - controlled_rendering
+domains: [video]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      Generated engine operations construct and edit actor assets, scene geometry and associated timeline
+      state.
+  - node: video-planning-previsualization
+    reason: >-
+      Engine-native camera, action and cut tracks specify and execute inspectable cinematic sequences.
+
 
 technical_details:
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [script]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [visual]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  world_states:
+    - id: unreal-project
+      scope: >-
+        The Unreal project during scene construction, cinematic timeline execution and selective subsequent
+        revision.
+      representation: [explicit_state, geometry]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [editable]
+      note: >-
+        The engine holds actors, transforms, asset and animation bindings, camera parameters and Sequencer
+        tracks. Agents generate interventions; Unreal executes them. Script refers to authored operations
+        and timeline tracks, not a claim of inferred physical laws.
+      evidence:
+        source: https://arxiv.org/html/2610.38468v1
+        location: Sections 4.1–4.4 and 5.1–5.2
+        checked: '2026-12-23'
+  base_model_names: [Claude Sonnet, Gemini]
+  code_usage:
+    - id: generated-engine-operations
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: unreal-project
+      engines: [Unreal Engine]
+      note: >-
+        Specialized agents instantiate verified templates into functions for scene editing and Sequencer
+        tracks; middleware validates and executes them.
+      evidence:
+        source: https://arxiv.org/html/2610.38468v1
+        location: Sections 4.2 and 5.6–5.8
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, task]
+    planning: >-
+      The orchestration agent decomposes a language brief into a dependency graph; specialized agents
+      use shared project and timeline references.
+    tools: [Unreal Engine, Sequencer]
+    execution_environment: >-
+      Unreal Engine 5.5 and supported earlier versions, through programmatic interfaces and Blueprint
+      integration.
+    refinement: >-
+      Static checks, instrumented execution and post-execution scene and timeline inspection localize
+      failures; responsible agents revise functions within a bounded budget, with supported two-version
+      rollback.
+    evidence:
+      source: https://arxiv.org/html/2610.38468v1
+      location: Sections 4.2, 5.1–5.8 and 6.1
+      checked: '2026-12-23'
+  evaluations:
+    - task: >-
+        Scene construction, selective revision and cinematic camera and timeline coordination
+      role: used
+      verification_scope: >-
+        Execution validity, asset and animation correctness and represented spatial and temporal constraints;
+        qualitative examples include multi-shot composition, synchronized locomotion and selective changes.
+      note: >-
+        The configuration ablations report 47.8% task completion with specialized knowledge versus 18.4%
+        without, and 47.8% with multi-stage verification versus 16.8% without. Function-level repair reports
+        47.8% versus 38.1% with full regeneration. These are authors’ configuration-level results; the
+        paper does not specify sample size or prompt composition, and they provide no general performance
+        guarantee.
+      comparisons:
+        - label: Vanilla Agent
+          kind: ablation
+        - label: Without knowledge
+          kind: ablation
+        - label: Unified knowledge library
+          kind: ablation
+        - label: Without verification
+          kind: ablation
+        - label: Single-stage verification
+          kind: ablation
+        - label: Full regeneration
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2610.38468v1
+        location: Section 6.1–6.6, Figures 5–9 and Table 4
+        checked: '2026-12-23'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.38468
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.38468v1
+  reading_scope: >-
+    Full HTML v1, sections 1–8, figures and tables and references; no appendix was present in the HTML.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.38468
+      location: Metadata and submission history, v1
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.38468v1
+      location: Sections 1, 4, 6 and 7
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.38468v1
+      location: Full text and outbound links
+      checked: '2026-12-23'
+    note: >-
+      No author project, code, weights or dataset link was found in the available paper; absence of a
+      link does not establish unreleased status.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.38468v1
+        location: Sections 4–7 and Table 4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.38468v1
+        location: Sections 4.1–4.4 and 5.1–5.2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.38468v1
+        location: Sections 4.2 and 5.6–5.8
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.38468v1
+        location: Section 6.1
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.38468v1
+      location: Sections 6.1–6.6 and Table 4
+      checked: '2026-12-23'
 added: '2026-11-24'

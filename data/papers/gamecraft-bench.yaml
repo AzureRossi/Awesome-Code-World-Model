@@ -31,16 +31,21 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-06-16'
-    updated: '2026-06-16'
     arxiv: '2606.17861'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2606.17861
+      location: Submission history and citation
+      checked: '2026-12-24'
 published: '2026-06-16'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Agents deliver complete Godot projects from natural-language specifications. The evaluator runs the
-  game and replays submitted interactions to check that mechanics, content and visual feedback work together.
-
+  A 140-task Godot benchmark tests whether coding agents can build complete games and provide input traces
+  whose replayed gameplay satisfies hidden multimodal rubrics.
 abstract: >-
   Game generation is an emerging application of coding agents, requiring models to transform natural-language
   specifications into playable interactive systems. Unlike traditional coding tasks, game generation takes
@@ -56,51 +61,183 @@ abstract: >-
   reveals that while agents often implement recognizable mechanics, they struggle to deliver complete
   games with sufficient content, functional visual feedback, and coherent presentation. See https://tongxuluo.github.io/gamecraft-bench-website
   for demos, code, and data.
+contributions:
+  - >-
+    Introduces 140 Godot game-generation tasks across 15 families, requiring complete projects and replayable
+    demonstrations.
+  - >-
+    Evaluates launchability and replayed player interaction with task-specific hidden rubrics covering
+    mechanics, content, functional visuals, and presentation.
 
 track:
   primary: benchmark
-
+tasks: [environment_construction, executable_verification]
 domains: [games]
+taxonomy: [game-authoring-playability]
 
 technical_details:
+  code_usage:
+    - id: generated-project
+      role: environment
+      stages: [construction, interaction, evaluation]
+      origin: generated
+      engines: [Godot 4]
+      note: >-
+        Agents create complete projects including scripts, scenes and input configuration; the runtime
+        executes player input and game behavior.
+      evidence:
+        source: https://arxiv.org/pdf/2606.17861
+        location: Sections 3.1–3.3; Appendix C
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, visual]
+    tools: [Godot 4, screenshot helper]
+    execution_environment: >-
+      Godot project in editable workspace; agents may run and inspect artifacts.
+    refinement: >-
+      Agents may inspect rendered screenshots and iterate; section 5.1 reports observed use by specific
+      agents.
+    evidence:
+      source: https://arxiv.org/pdf/2606.17861
+      location: Sections 3.2 and 5.1; Appendix A
+      checked: '2026-12-24'
   benchmarks:
-    - id: benchmark-gamecraft-bench
+    - taxonomy: [benchmark-game-interaction]
+      id: benchmark-gamecraft-bench
       name: GameCraft-Bench
-      input: 140 specifications across 15 game families in Godot
-      artifact: A runnable game project and a demonstration trace
+      input: >-
+        Natural-language game specification, Godot 4 environment, shared assets and tools; task rubric
+        is withheld from the agent.
+      artifact: >-
+        A complete launchable Godot project plus 1–10 replayable keyboard and mouse input traces.
       checks: >-
-        Check that the project builds and launches, replay the trace and apply task rubrics to the observed
-        gameplay.
-      caveat: A demonstrated path provides limited coverage of other player choices.
-      source: https://arxiv.org/abs/2606.17861
-
-  code_roles: [scene, transition, verifier]
-  world_representation:
-    representations: [state_program, scene_program]
-    dynamics: [script]
-  refinement_signals: [execution, task]
-  interaction: [action]
-  evaluation_targets: [execution, functional, visual]
+        Launch and trace validity gate; replay each valid trace in a fresh Godot instance, record gameplay
+        and sample frames at 2 fps; a multimodal judge scores task-specific rubric items for mechanics,
+        content depth, functional visuals and art/presentation.
+      caveat: >-
+        Visual judge evaluates agent-submitted traces, not autonomous exploration; no audio or subjective
+        fun assessment. Human calibration is preliminary and small. Appendix A specifies a deterministic
+        at-most-20-second sampling window, but Appendix C example instructions say random for longer recordings;
+        the selection rule is unresolved.
+      source: https://arxiv.org/pdf/2606.17861
+      stages: [construction, state_transition, rendering]
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 140
+          scope: 15 game families; excludes example task
+          evidence:
+            source: https://arxiv.org/pdf/2606.17861
+            location: Section 3.4, Table 3
+            checked: '2026-12-24'
+  evaluations:
+    - suite: GameCraft-Bench
+      task: End-to-end game generation from specifications
+      role: used
+      protocol:
+        paper: gamecraft-bench
+        benchmark: benchmark-gamecraft-bench
+      stages: [construction, state_transition, rendering]
+      verification_scope: >-
+        Seven author-tested agent/harness configurations on all 140 tasks; BUILD gate and submitted traces
+        yield sampled visual evidence assessed across four categories. Judge stability was tested on two
+        families and preliminary human calibration on Kimi submissions from three families.
+      note: >-
+        In arXiv v1 Claude Code with Opus-4.7 high scored 41.46%; GPT-5.5 high scored 39.49%. Results
+        are author-reported and bound to this version.
+      evidence:
+        source: https://arxiv.org/pdf/2606.17861
+        location: Section 4, Table 4; Appendix A
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://tongxuluo.github.io/gamecraft-bench-website/
     provenance: https://arxiv.org/abs/2606.17861
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://tongxuluo.github.io/gamecraft-bench-website/
+      location: Project overview and author list
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/FreedomIntelligence/gamecraft-bench
     provenance: https://tongxuluo.github.io/gamecraft-bench-website/
-resources_checked: '2026-12-19'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/FreedomIntelligence/gamecraft-bench
+      location: Repository overview and README
+      checked: '2026-12-24'
+components:
+  - id: benchmark-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/FreedomIntelligence/gamecraft-bench
+        location: Public repository, folders and README
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/FreedomIntelligence/gamecraft-bench
+      location: Public repository overview and evaluation protocol
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The project links the benchmark implementation, including tasks and evaluation tools. 2026-12-19 recheck:
-  https://github.com/tongxuluo/gamecraft-bench resolves to https://github.com/FreedomIntelligence/gamecraft-bench;
-  use the reachable canonical resource.
+  Official repository contains code and tasks; the exact tasks directory lists 141 entries, including
+  an example, consistent with 140 tasks plus an example. Individual task contents and correspondence to
+  the evaluated suite were not verified. External shared asset packs have separate terms.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2606.17861
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2606.17861
   reading_scope: >-
-    Abstract and selected passages in v1, the task design and replay protocol on pp. 3–7.
+    arXiv v1 complete PDF, pp. 1–25 including appendices A–C, plus official project and repository overview.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2606.17861
+      location: Submission history, title, authors and abstract
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2606.17861
+      location: Sections 2–4 and Appendix C
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/FreedomIntelligence/gamecraft-bench
+      location: Public repository overview and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/pdf/2606.17861
+        location: Sections 3–5, Limitations and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2606.17861
+        location: Sections 3.2 and 5.1; Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2606.17861
+      location: Sections 3–5 and Appendices A–C
+      checked: '2026-12-24'
 added: '2026-12-16'

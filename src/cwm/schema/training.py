@@ -4,7 +4,7 @@ from typing import Annotated, Self
 
 from pydantic import MISSING, ConfigDict, Field, model_validator
 
-from cwm.schema.common import Annotatable, EvidenceRef, LocalId, Text, Unique
+from cwm.schema.common import EvidenceRef, FactWithNote, LocalId, Text, Unique
 from cwm.schema.terms.training_data import (
     DataDisclosure,
     ParameterUpdate,
@@ -15,7 +15,7 @@ from cwm.schema.terms.training_data import (
 )
 
 
-class TrainingDataUse(Annotatable):
+class TrainingDataUse(FactWithNote):
     model_config = ConfigDict(
         json_schema_extra={
             "dependentRequired": {"sampling_ratio": ["ratio_basis"], "ratio_basis": ["sampling_ratio"]}
@@ -42,13 +42,13 @@ class TrainingDataUse(Annotatable):
         return self
 
 
-class ModelUpdate(Annotatable):
+class ModelUpdate(FactWithNote):
     model: LocalId
     methods: Unique[ParameterUpdate]
     evidence: EvidenceRef | MISSING = MISSING
 
 
-class TrainingStage(Annotatable):
+class TrainingStage(FactWithNote):
     model_config = ConfigDict(
         json_schema_extra={
             "allOf": [
@@ -98,7 +98,7 @@ class TrainingStage(Annotatable):
         return self
 
 
-class Training(Annotatable):
+class Training(FactWithNote):
     status: TrainingStatus | MISSING = MISSING
     stages: Unique[TrainingStage] | MISSING = Field(
         default=MISSING,

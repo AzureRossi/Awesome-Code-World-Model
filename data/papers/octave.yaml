@@ -16,19 +16,29 @@ authors:
   - Jian Zhang
   - Jian Zhao
   - Zihao Wang
+institutions:
+  - Shanghai Jiao Tong University
+  - Rezona Lab
+  - Shandong University
+  - Zhongguancun Academy
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-13'
-    updated: '2026-11-13'
     arxiv: '2611.17681'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.17681
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-13'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Benchmarks complete HTML5 game generation with 180 tasks and 1,800 requirements; its primary protocol
-  uses static source-code judgments with a limited human playtesting cross-check.
-
+  OCTAVE evaluates complete HTML5 game generation using capability-labeled public and hidden requirements
+  and static source-code judgments; limited human playtesting reveals substantial judge disagreement.
 abstract: >-
   Complete game generation requires agents to coordinate rules, interactions, states, and presentation
   over a long development process. A single aggregate score obscures which capabilities are implemented
@@ -47,49 +57,201 @@ abstract: >-
   judged satisfied by humans but failed by the automated evaluator are the main direction of disagreement.
   OCTAVE extends evaluation beyond aggregate scores to diagnosis localized by requirement, capability,
   and task condition.
+contributions:
+  - >-
+    Introduces eight capability dimensions and 180 complete-game tasks with six public and four hidden
+    requirements each.
+  - >-
+    Reports requirement-level source-code judgments of 11 model–harness combinations, with a limited human
+    playtesting cross-check.
+
 
 track:
   primary: benchmark
-
+  secondary: [dataset, analysis]
+tasks: [world_construction]
 domains: [games]
+taxonomy:
+  - node: game-authoring-playability
+    reason: >-
+      Studies complete game authoring with interaction and state-change requirements; a limited human
+      subsample is playtested.
 
 technical_details:
+  datasets:
+    - id: octave-tasks
+      name: OCTAVE tasks
+      origin: new
+      access: public
+      coverage: partial
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 180
+          scope: >-
+            Final benchmark task set; six public and four hidden requirements per task.
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2611.17681v1
+            location: Section 3.6, Table 3
+            checked: '2026-12-24'
+      version: v1
+      purpose: [evaluation]
+      modalities: [text]
+      annotations: [Public and hidden requirements, capability labels, and difficulty strata]
+      license: CC BY 4.0
+      exclusions:
+        - >-
+          English mobile player prompt variant used in the experiments is not released.
+      resource: octave-dataset
+      evidence:
+        - source: https://github.com/rezona-ai/octave-bench/blob/main/data/README.md
+          location: Dataset card v1, files, fields and v1 prompt note
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/rezonalab/game-benchmark
+          location: Dataset viewer and license
+          checked: '2026-12-24'
   benchmarks:
-    - id: benchmark-octave
+    - taxonomy: [benchmarks-generation]
+      id: benchmark-octave
       name: OCTAVE
-      input: >-
-        180 HTML5 game tasks and 1,800 requirements across eight capability dimensions
-      artifact: Complete game source code
+      input: Natural-language game specification for a PC or mobile HTML5 game.
+      artifact: Complete generated game project with source and build information.
       checks: >-
-        Primary static source judgments plus a limited human playtesting cross-check
+        Static project gate and model-judge source review of six public Completeness and four hidden Richness
+        requirements per task, organized by eight capabilities.
       caveat: >-
-        Static evaluation is not equivalent to systematic runtime acceptance testing.
-      source: https://arxiv.org/abs/2611.17681
-
-  code_roles: [scene, transition, verifier]
-  world_representation:
-    representations: [scene_program, state_program]
-    dynamics: [script]
-  refinement_signals: [none]
-  interaction: [offline]
-  evaluation_targets: [functional]
+        Static judgments lack browser logs, screenshots and interaction traces; a small matched human
+        playtesting subsample disagrees substantially. Failed gate or missing artifact scores all requirements
+        zero.
+      source: https://arxiv.org/html/2611.17681v1
+      stages: [construction]
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 180
+          scope: 95 PC Web and 85 Mobile Web; 91 2D and 89 3D.
+          evidence:
+            source: https://arxiv.org/html/2611.17681v1
+            location: Section 3.6 Tables 3–4
+            checked: '2026-12-24'
+  evaluations:
+    - suite: OCTAVE
+      task: Complete HTML5 game generation
+      role: used
+      datasets: [octave-tasks]
+      stages: [construction]
+      verification_scope: >-
+        11 model–harness combinations, 180 tasks each, 120-minute budgets; static source-code judge scores
+        public and hidden requirements after a static gate. A separate matched subset was checked by human
+        playtesting.
+      note: >-
+        Across all 1,980 records, public and hidden pass rates were 33.2% and 32.5%; 19.9% failed the
+        static gate or lacked an artifact. One generation model was also the judge. The human cross-check
+        had 241 judgeable matched requirement labels, 61.8% agreement and only one human annotator per
+        artifact.
+      evidence:
+        source: https://arxiv.org/html/2611.17681v1
+        location: Sections 4.2–4.5 and Appendices D–F
+        checked: '2026-12-24'
 
 resources:
-  - id: project
-    kind: project
-    url: https://rezona-ai.github.io/benchmark-site/
-    provenance: https://rezona-ai.github.io/benchmark-site/
   - id: code
     kind: code
     url: https://github.com/rezona-ai/octave-bench
+    provenance: https://arxiv.org/html/2611.17681v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/rezona-ai/octave-bench
+      location: README, repository layout and license
+      checked: '2026-12-24'
+  - id: octave-dataset
+    kind: data
+    url: https://huggingface.co/datasets/rezonalab/game-benchmark
     provenance: https://github.com/rezona-ai/octave-bench
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/rezonalab/game-benchmark
+      location: dataset card and 180-row test viewer
+      checked: '2026-12-24'
+  - id: project
+    kind: project
+    url: https://rezona-ai.github.io/benchmark-site/
+    provenance: https://github.com/rezona-ai/octave-bench
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/rezona-ai/octave-bench
+      location: README website link
+      checked: '2026-12-24'
+components:
+  - id: octave-evaluation-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/rezona-ai/octave-bench
+        location: >-
+          README repository layout; paper Appendix H notes engineering entry points do not replace paper-specific
+          statistical scripts
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The released mobile player tasks do not include the exact English prompt variant used in the reported
+  experiment.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.17681
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.17681v1
+  reading_scope: >-
+    Version 1 full paper and appendices A–H, arXiv record, official repository and dataset documentation.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.17681
+      location: Metadata, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.17681v1
+      location: Sections 3–4, Appendices B and E
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/rezona-ai/octave-bench
+      location: README and dataset card
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.17681v1
+      location: Sections 4.2–4.5 and Appendices D–G
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.17681v1
+        location: Sections 3–4 and Appendices A–H
+        checked: '2026-12-24'
+      - source: https://github.com/rezona-ai/octave-bench/blob/main/data/README.md
+        location: Dataset card v1
+        checked: '2026-12-24'
 added: '2026-11-24'

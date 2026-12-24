@@ -14,20 +14,26 @@ authors:
   - Lai Jiang
   - Zhengjie Shu
   - Ruigang Yang
+institutions: [Shanghai Jiao Tong University, NeoWa Robotics, The University of Hong Kong]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-04'
-    updated: '2026-12-04'
     arxiv: '2612.07016'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.07016
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-24'
 published: '2026-12-04'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A code world model generates elevator-lobby worlds with pedestrians and doors in which a navigation
-  policy learns courteous right-of-way behavior; the world model also predicts pedestrian motion at deployment
-  to correct unsafe actions on a real robot.
-
+  An executable elevator scenario generator supplies simulated demonstrations for a social-navigation
+  policy, while a separate forward predictor checks and adjusts its proposed actions before zero-shot
+  robot deployment.
 abstract: >-
   Embodied agents are moving from the laboratory into the open human world, making courteous navigation
   among people a defining requirement for human-robot coexistence. Elevators, which robots must share
@@ -42,33 +48,288 @@ abstract: >-
   its success rate is 91.7% versus 77.1-85.4%. On a wheeled-legged Unitree A2-W among people in a real
   elevator lobby, it succeeds in 56 of 60 trials (93.3%).
 
+track:
+  primary: method
+  secondary: [benchmark, system]
 domains: [embodied]
 taxonomy:
-  - agent-environment-construction
-  - agent-environments-curricula
   - planning-world-models
+  - program-derived-supervision
+  - policy-evaluation
+  - agent-environment-construction
 
 technical_details:
-  code_roles: [environment, scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [unknown]
-  refinement_signals: [none]
-  interaction: [action]
-  evaluation_targets: [functional]
+  world_states:
+    - id: scenario-state
+      scope: >-
+        Scenario worlds executed in Isaac Sim for demonstration generation and evaluation, not the deployment-time
+        predictor.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      note: >-
+        Scenario programs prescribe each pedestrian route, speed and timing, door schedule and robot reference;
+        in closed-loop evaluation a policy controls the robot through a velocity interface.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-B, IV-A and V-A
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [scenario-state]
+      engines: [Isaac Sim]
+      mechanism: Scenario programs are executed with simulated cameras and RTX LiDAR.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-B and IV-A
+        checked: '2026-12-24'
+  models:
+    - id: policy
+      name: Interaction-aware action-chunk policy
+      roles: [policy]
+      architecture: >-
+        Temporal Transformer and scene Transformer with learned action queries, 3.09M parameters; predicts
+        a 25-step velocity chunk and auxiliary pose and hold outputs.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Section IV-B
+        checked: '2026-12-24'
+    - id: world-model
+      name: EleNav code world model
+      roles: [world_model]
+      note: >-
+        Separate generation operation for scripted simulated worlds and prediction operation for candidate
+        action verification; only the policy is learned.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Sections IV, IV-A, IV-C
+        checked: '2026-12-24'
+  code_usage:
+    - id: scenario-program
+      role: environment
+      stages: [training, evaluation]
+      world_state: scenario-state
+      engines: [Isaac Sim]
+      note: >-
+        Scenario programs prescribe pedestrian and door behavior and a robot reference, then execute as
+        worlds for policy demonstrations and closed-loop tests.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-B, IV-A and V-A
+        checked: '2026-12-24'
+    - id: action-verifier
+      role: verifier
+      stages: [inference]
+      model: world-model
+      note: >-
+        Projects tracked pedestrians at constant velocity and robot candidate trajectories over 3 seconds,
+        checks clearance and selects minimally intrusive feasible action, otherwise maximum clearance.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Section IV-C
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: policy-imitation
+        models: [policy]
+        methods: [imitation_learning, supervised_learning]
+        data:
+          - dataset: sim-demonstrations
+            evidence:
+              source: https://arxiv.org/html/2612.07016v1
+              location: Sections III-B and IV-D
+              checked: '2026-12-24'
+        note: >-
+          Random initialization, masked behavior cloning with auxiliary pose and hold supervision and
+          a clean-prefix loss; 80 epochs using only simulated sensor demonstrations.
+        evidence:
+          source: https://arxiv.org/html/2612.07016v1
+          location: Section IV-D
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.07016v1
+      location: Section IV-D
+      checked: '2026-12-24'
+  datasets:
+    - id: sim-demonstrations
+      name: EleNav simulated training demonstrations
+      origin: new
+      scale:
+        - unit: environments
+          qualifier: exact
+          value: 3017
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2612.07016v1
+            location: Sections III-B and IV-A
+            checked: '2026-12-24'
+        - unit: samples
+          qualifier: exact
+          value: 783310
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2612.07016v1
+            location: Sections III-B and IV-D
+            checked: '2026-12-24'
+      purpose: [training, demonstration]
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-B and IV-A
+        checked: '2026-12-24'
+      note: >-
+        One audited demonstration per training world, with simulated-sensor-derived observations and executed
+        commands; no separate public release established.
+    - id: real-trajectories
+      name: Annotated elevator pedestrian trajectories
+      origin: new
+      scale:
+        - unit: events
+          qualifier: exact
+          value: 480
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.07016v1
+            location: Section III-D
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Section III-D
+        checked: '2026-12-24'
+      note: >-
+        More than 1,800 trajectories; eight recorded pedestrians are replayed across 480 constructed test
+        worlds and trajectories are not used for training.
+  benchmarks:
+    - taxonomy: [benchmarks-applications]
+      id: elevator-navigation
+      name: EleNav elevator social-navigation benchmark
+      input: >-
+        Closed-loop simulated camera and LiDAR observations and static map in scenario worlds and real-trajectory
+        replays.
+      artifact: Robot navigation behavior and action commands.
+      checks: >-
+        Success requires full-body passage, goal arrival, stable stop and no collision; social compliance
+        checks collision, yielding and comfort.
+      caveat: >-
+        Simulated test worlds are from a single evaluation lobby; recorded pedestrian replay paths do
+        not respond to the robot.
+      source: https://arxiv.org/html/2612.07016v1
+  evaluations:
+    - task: Elevator social navigation in 480 simulated test worlds
+      role: used
+      models: [policy, world-model]
+      verification_scope: >-
+        Closed-loop success and social compliance with simulated cameras and RTX LiDAR; 3 training seeds,
+        one run per world and seed.
+      note: >-
+        Authors report 94.6 ± 1.0% success and 94.7 ± 0.8% social compliance; baseline policies share
+        encoder, data and schedule.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-C, V-A, V-B and Table I
+        checked: '2026-12-24'
+    - task: 480 real-trajectory replays
+      role: used
+      models: [policy, world-model]
+      datasets: [real-trajectories]
+      verification_scope: >-
+        Closed-loop testing in simulation using replayed recorded pedestrian floor trajectories, not an
+        independent real-robot experiment.
+      note: >-
+        Authors report 91.7 ± 3.6% success; only eight recorded pedestrians are used to construct the
+        replay worlds.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-D, V-A and V-B; Table I
+        checked: '2026-12-24'
+    - task: Real robot elevator navigation
+      role: used
+      models: [policy, world-model]
+      verification_scope: >-
+        60 real-lobby trials with exit-first, following and mixed-flow interactions and two start types.
+      note: >-
+        56/60 successes; policy and verifier run at 10 Hz on onboard CPU; complete decision median 21
+        ms.
+      evidence:
+        source: https://arxiv.org/html/2612.07016v1
+        location: Section VI
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://li-yitong.github.io/EleNav/
     provenance: https://arxiv.org/abs/2612.07016
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://li-yitong.github.io/EleNav/
+      location: Title, author list, method and project page
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Project page linked from the arXiv comments; it marks code as coming soon. No code execution or independent
-  reproduction.
+  Official project says code soon; no linked implementation, weights or dataset release was found on the
+  project page. Availability elsewhere is unverified.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.07016
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.07016v1
+  reading_scope: >-
+    arXiv v1 complete HTML text, sections I–VIII and references; official project page, including supplementary
+    video description, inspected separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.07016
+      location: Title, authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07016v1
+      location: Sections I, III–VI
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://li-yitong.github.io/EleNav/
+      location: Project links and code-soon label
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07016v1
+      location: Sections III, V–VI and Table I
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.07016v1
+        location: >-
+          Sections III–VI; models, simulation, code, training, datasets, benchmark and evaluations
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07016v1
+        location: Sections IV and IV-B–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-B, IV-A and V-A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-B, IV-A and IV-C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07016v1
+        location: Sections III-B and III-D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07016v1
+        location: Sections IV-A and IV-D
+        checked: '2026-12-24'
 added: '2026-12-08'

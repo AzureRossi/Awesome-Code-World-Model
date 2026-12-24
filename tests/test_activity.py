@@ -19,30 +19,28 @@ def test_default_branch_and_release_share_one_lead(monkeypatch):
         "latestRelease": None,
     }
     post = Mock(return_value={"data": {"repository": row}})
-    monkeypatch.setenv("GITHUB_TOKEN", "test")
-    monkeypatch.setattr(activity.GitHub, "post", post)
-    baseline, leads, failed = activity.inspect_activity([GITHUB], {})
+    github = Mock(post=post)
+    baseline, leads, failed = activity.inspect_activity([GITHUB], {}, github)
     assert not leads and not failed
     post.assert_called_once_with(
         "/graphql", {"query": activity.REPOSITORY, "variables": {"owner": "org", "name": "project"}}
     )
     row.update(defaultBranchRef={"target": {"oid": NEW}}, latestRelease={"databaseId": 123})
-    updated, leads, failed = activity.inspect_activity([GITHUB], baseline)
+    updated, leads, failed = activity.inspect_activity([GITHUB], baseline, github)
     assert not failed and len(leads) == 1
     assert activity.activity_url(leads[0]) == activity.activity_url(f"{GITHUB} sha: old → new") == GITHUB
     assert leads[0]["changes"] == {
         "sha": {"before": OLD, "after": NEW},
         "release": {"before": None, "after": 123},
     }
-    assert activity.inspect_activity([GITHUB], updated) == (updated, [], 0)
+    assert activity.inspect_activity([GITHUB], updated, github) == (updated, [], 0)
     row["latestRelease"] = None
-    assert activity.inspect_activity([GITHUB], updated)[1] == [
+    assert activity.inspect_activity([GITHUB], updated, github)[1] == [
         {"url": GITHUB, "changes": {"release": {"before": 123, "after": None}}}
     ]
     for invalid in [{"data": {"repository": None}}, {"data": {"repository": row}, "errors": [{}]}]:
         post.return_value = invalid
-        assert activity.inspect_activity([GITHUB], updated) == ({}, [], 1)
-    monkeypatch.delenv("GITHUB_TOKEN")
+        assert activity.inspect_activity([GITHUB], updated, github) == ({}, [], 1)
     assert activity.inspect_activity([GITHUB], updated) == ({}, [], 1)
 
 

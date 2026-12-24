@@ -4,8 +4,9 @@ import pytest
 from ruamel.yaml import YAML
 
 from cwm import ROOT
-from cwm.catalog.core import decode_paper_yaml, load_catalog, load_citation, validate_catalog
-from cwm.catalog.facts import MISSING_TERMS
+from cwm.catalog.loader import decode_paper_yaml, load_catalog, load_citation, read_sources
+from cwm.catalog.records import MISSING_TERMS
+from cwm.catalog.validate import validate_catalog
 from cwm.catalog.yaml_source import MAX_FILE_BYTES, PaperDataError
 from cwm.schema.taxonomy import TAB_IDS
 
@@ -57,7 +58,7 @@ def test_optional_research_schema(catalog_data):
     p = next(
         p
         for p in catalog["papers"]
-        if p["id"] not in catalog["curation"]["reverse"] and p.get("publications")
+        if p["id"] not in catalog["taxonomy"]["reverse"] and p.get("publications")
     )
     p.setdefault("technical_details", {})["datasets"] = [
         {
@@ -73,20 +74,11 @@ def test_optional_research_schema(catalog_data):
         {
             "base_model_names": ["Example model"],
             "simulation": [{"engines": ["Example engine"]}],
-            "acceleration": [{"supported": None, "techniques": []}],
+            "acceleration": [{"supported": None}],
         }
     )
     p["module_coverage"] = {
         "technical_details": {
-            "status": "partial",
-            "scope": ["abstract"],
-            "evidence": {
-                "source": p["verification"]["source"],
-                "location": "Abstract",
-                "checked": p["verification"]["checked"],
-            },
-        },
-        "models": {
             "status": "partial",
             "scope": ["abstract"],
             "evidence": {
@@ -108,8 +100,8 @@ def test_loader_reports_malformed_yaml_and_filename(tmp_path, catalog_data):
     (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     (tmp_path / "data/papers/broken.yaml").write_text("title: [")
     (tmp_path / "data/papers/wrong.yaml").write_text("id: another\nresource_status: wrong\n")
-    c, t = load_catalog(tmp_path)
-    errors = validate_catalog(c, t)
+    c, t, errors = read_sources(tmp_path)
+    errors.extend(validate_catalog(c, t))
     assert {"yaml", "filename", "schema", "derived"} <= {e.code for e in errors}
 
 
@@ -158,15 +150,15 @@ def test_rejects_unusable_citation_fields(tmp_path, key, value):
 
 def test_curated_selections_and_paper_index_are_independent(catalog_data):
     catalog, vocabularies = catalog_data
-    assert tuple(t["id"] for t in catalog["curation"]["tabs"]) == TAB_IDS
-    assert set(catalog["curation"]["reverse"]) < {p["id"] for p in catalog["papers"]}
+    assert tuple(t["id"] for t in catalog["taxonomy"]["tabs"]) == TAB_IDS
+    assert set(catalog["taxonomy"]["reverse"]) < {p["id"] for p in catalog["papers"]}
     assert all("category" not in p and "classic" not in p for p in catalog["papers"])
 
 
 def test_documented_streaming_does_not_require_an_editorial_index(catalog_data):
     catalog, vocabularies = copy.deepcopy(catalog_data)
     paper = next(p for p in catalog["papers"] if p["id"] == "h3-streaming-vae")
-    assert paper["id"] not in catalog["curation"]["reverse"]
+    assert paper["id"] not in catalog["taxonomy"]["reverse"]
     assert paper["technical_details"]["video_generation"]["configurations"][0]["delivery"] == ["streaming"]
     assert not validate_catalog(catalog, vocabularies)
 
@@ -198,8 +190,8 @@ def test_loader_rejects_unexpected_files_and_symlinks(tmp_path):
     link = directory / "link.yaml"
     link.symlink_to(ROOT / "data/papers/worldrender.yaml")
     (directory / "hidden-directory").mkdir()
-    catalog, vocabulary = load_catalog(tmp_path)
-    assert {e.file for e in validate_catalog(catalog, vocabulary) if e.code == "filename"} == {
+    catalog, vocabulary, errors = read_sources(tmp_path)
+    assert {e.file for e in errors if e.code == "filename"} == {
         "data/papers/not-a-card.txt",
         "data/papers/link.yaml",
         "data/papers/hidden-directory",
@@ -211,15 +203,13 @@ def test_nonregular_paper_directory_fails_closed(tmp_path):
     directory.mkdir()
     (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     (directory / "papers").symlink_to(ROOT / "data/papers", target_is_directory=True)
-    catalog, vocabulary = load_catalog(tmp_path)
+    catalog, vocabulary, errors = read_sources(tmp_path)
     assert not catalog["papers"]
-    assert any(
-        e.file == "data/papers" and e.code == "filename" for e in validate_catalog(catalog, vocabulary)
-    )
+    assert any(e.file == "data/papers" and e.code == "filename" for e in errors)
 
 
 def test_loading_and_derivation_are_independent(catalog_data):
-    from cwm.catalog.core import derive_catalog
+    from cwm.catalog.loader import derive_catalog
 
     raw, vocabularies = load_catalog()
     assert not validate_catalog(raw, vocabularies)

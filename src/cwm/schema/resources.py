@@ -5,11 +5,11 @@ from typing import Literal, Self
 from pydantic import MISSING, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
 
-from cwm.schema.common import Annotatable, EvidenceRef, HttpsUrl, LocalId, SourceDate, SourceModel, Text
+from cwm.schema.common import EvidenceRef, FactWithNote, HttpsUrl, LocalId, SourceDate, SourceModel
 from cwm.schema.terms.resources import Reachability, ReleaseAccess, ReleaseCoverage, ReleasePlan, ResourceRole
 
 
-class Resource(Annotatable):
+class Resource(FactWithNote):
     model_config = ConfigDict(json_schema_extra={"dependentRequired": {"reachability": ["checked"]}})
 
     id: LocalId
@@ -18,7 +18,6 @@ class Resource(Annotatable):
     )
     url: HttpsUrl
     provenance: HttpsUrl
-    note: Text | MISSING = MISSING
     role: ResourceRole | MISSING = Field(
         default=MISSING,
         description="Source-established role of the resource.",

@@ -3,20 +3,26 @@ title: >-
   Code2RSI: Towards Recursive Self-Improvement for Real-to-Sim Code World Models
 short_title: Code2RSI
 authors: [Jingyu Hu, Haoxuan Cao, Zeyu Zhang, Mingju Gao, Hao Tang]
+institutions: [Peking University, University of Bristol]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-30'
-    updated: '2026-11-30'
     arxiv: '2611.40749'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.40749
+      location: Submission history
+      checked: '2026-12-23'
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Builds real-to-sim world programs through task-specific agent harnesses, separating one-off repairs
-  of a single world from persistent updates to reusable construction skills and harness routines; evaluated
-  on dynamic scene reconstruction and robotic interaction, with scene and game extensions.
-
+  A task-specific coding-agent harness constructs and repairs executable worlds using feedback, then selects
+  reusable guidance and skill updates from construction records for later tasks; the paper evaluates reconstruction,
+  robot interaction, Minecraft construction and proxy-guided video.
 abstract: >-
   Generative models have shown promise in constructing interactive world. However, these worlds can appear
   visually plausible and exhibit desired outcomes without faithfully modeling the underlying physical
@@ -30,34 +36,278 @@ abstract: >-
   scene generation and task-driven game construction demonstrate its applicability beyond Real-to-Sim.
   These findings highlight the potential of execution-driven recursive self-improvement for reliable world
   construction.
+contributions:
+  - >-
+    Introduces task-specific harnesses coupling executable world programs with execution, observation
+    and verification.
+  - >-
+    Distinguishes per-world inner-loop repair from reusable outer-loop guidance and skill updates selected
+    by fixed-budget verification.
+  - >-
+    Studies dynamic and deformable reconstruction, robotic interaction, game-world construction and proxy-guided
+    video generation.
 
-domains: [physical, embodied, games]
+track:
+  primary: method
+tasks:
+  - world_construction
+  - scene_construction
+  - visual_reconstruction
+  - environment_construction
+  - controlled_rendering
+domains: [physical, embodied, games, video]
+taxonomy:
+  - real-to-sim-identification
+  - inverse-graphics
+  - model-reliability
+  - game-authoring-playability
+  - proxy-conditioned-rendering
 
 technical_details:
-  code_roles: [scene, environment]
-  world_representation:
-    representations: [program_model]
-    dynamics: [unknown]
-  refinement_signals: [execution, task]
-  interaction: [unknown]
-  evaluation_targets: [visual, functional]
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Executable scene programs reconstruct dynamic scenes and deformable bodies from reference video;
+        fidelity is measured separately for appearance, geometry and motion.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Sections 4.2.1–4.2.2; Appendix A.1–A.2
+        checked: '2026-12-23'
+  models:
+    - id: omniweaving
+      name: OmniWeaving
+      roles: [generator]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+    - id: gpt-image
+      name: GPT-image-2
+      roles: [generator]
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+  proxies:
+    - id: gray-video
+      source: engine
+      representation: Rendered gray geometry and animation from Blender scene script
+      modalities: [video]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+  conditioning:
+    - target: omniweaving
+      signal: proxy_video
+      stages: [inference]
+      timing: precomputed
+      proxy: gray-video
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+    - target: omniweaving
+      signal: reference_image
+      stages: [inference]
+      timing: precomputed
+      source_model: gpt-image
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+    - target: omniweaving
+      signal: text
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      note: >-
+        Agent writes and revises executable dynamic-scene programs from reference video.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Sections 3.1–3.2 and 4.2.1
+        checked: '2026-12-23'
+    - id: game-world
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      note: >-
+        Generated Minecraft command files place blocks and supply items. A Python interpreter tracks blocks,
+        inventory and containers during construction; a separate Mineflayer player acts on the Minecraft
+        1.20.1 Java server during gameplay.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.1
+        checked: '2026-12-23'
+    - id: render-scene
+      role: proxy
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Blender scene geometry and animation are rendered to gray video for downstream video generation.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+  agentic_construction:
+    feedback: [execution, visual, physical, trajectory, task]
+    execution_environment: >-
+      Task-specific harnesses couple coding agent, execution backends, and verification.
+    refinement: >-
+      The inner loop repairs each world program from execution feedback. The outer loop proposes reusable
+      guidance and skill edits, retaining candidates only when mean training-task score improves under
+      a fixed budget and fixed evaluation verifier. Retained harnesses are evaluated on held-out tasks
+      of the same types with inner-loop repair enabled; model weights remain fixed.
+    evidence:
+      source: https://arxiv.org/html/2611.40749v1
+      location: Sections 3.2–3.3; Appendix A.1
+      checked: '2026-12-23'
+  evaluations:
+    - task: Dynamic scene reconstruction
+      role: used
+      verification_scope: >-
+        DINOv3 appearance, Dynamic IoU, Scene 3D, trajectory DTW and displacement EMD; compared with fixed
+        harness under the same backbone and inner-loop budget.
+      note: >-
+        With GPT-6-Astra the paper reports Dynamic IoU 0.355 to 0.584 and trajectory DTW 0.734 to 0.901
+        at round 2; results vary by metric and backbone.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Sections 4.1–4.2; Table 1; Appendix A.1–A.2
+        checked: '2026-12-23'
+    - task: PyBullet robotic interaction
+      role: used
+      verification_scope: >-
+        Seven task types: completion and partial progress, with physical diagnostics distinct from completion.
+      note: >-
+        DeepSeek-V4.1-Flash task completion 0.571 to 0.714 and progress 0.619 to 0.782 from fixed harness
+        to round 2.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix A.3, Tables 7–8
+        checked: '2026-12-23'
+    - task: Minecraft task-driven world construction
+      role: used
+      verification_scope: >-
+        Twelve test tasks; static execution/content checks and player task completion.
+      note: >-
+        DeepSeek-V4.1-Flash completion 0.417 to 0.750 from fixed harness to round 2.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.1, Table 10
+        checked: '2026-12-23'
+    - task: Garment manipulation
+      role: used
+      verification_scope: >-
+        Five tasks; final-state completion, constraint-violation frame rate and collision-check failure
+        rate.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.2, Table 11
+        checked: '2026-12-23'
+    - task: Text-conditioned rendering
+      role: used
+      verification_scope: >-
+        28 PhyGenBench caption tasks; VBench subject consistency, imaging quality and motion smoothness
+        plus qualitative comparisons.
+      note: >-
+        Aggregate results were mixed; imaging quality rose after round 1 but fell after round 2.
+      evidence:
+        source: https://arxiv.org/html/2611.40749v1
+        location: Section 4.4, Table 4; Appendix B.2.3
+        checked: '2026-12-23'
+  performance_note: >-
+    RSI candidates are selected on training tasks and evaluated on held-out tasks of the same types; held-out
+    results need not improve monotonically. The five-round ablation evaluates successive updates on the
+    same target task. Stronger visual similarity does not establish recovery of dynamics or physical validity.
 
 resources:
   - id: project
     kind: project
-    url: https://aigeeksgroup.github.io/Code2RSI
+    url: https://aigeeksgroup.github.io/Code2RSI/
     provenance: https://arxiv.org/abs/2611.40749
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2611.40749
+      location: Project page linked by paper
+      checked: '2026-12-23'
   - id: code
     kind: code
     url: https://github.com/AIGeeksGroup/Code2RSI
     provenance: https://arxiv.org/abs/2611.40749
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page and repository linked from the arXiv page; repository contains code directories.
-  No code execution or independent reproduction.
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2RSI
+      location: Official repository; code and resources
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.40749
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.40749v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–B; abstract and submission history; linked project and repository
+    landing pages
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.40749
+      location: Title, authors and abstract; submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.40749v1
+      location: Sections 1, 3–4 and Appendices A–B
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2RSI
+      location: README and repository landing page
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.40749v1
+        location: Sections 3–4 and Appendices A–B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.40749v1
+        location: Sections 3.2–3.3; Appendices B.2.1 and B.2.3
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.40749v1
+        location: Section 4.1 and Appendix B.2.3
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.40749v1
+        location: Appendix B.2.3
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.40749v1
+      location: Sections 4.1–4.4 and Appendices A–B
+      checked: '2026-12-23'
 added: '2026-12-08'

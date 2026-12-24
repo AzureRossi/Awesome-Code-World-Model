@@ -15,8 +15,8 @@ publications:
   - type: preprint
     date: '2025-04-02'
     updated: '2025-04-02'
-    version: v1
     arxiv: '2504.01786'
+    version: v1
 published: '2025-04-02'
 date_basis: arxiv_first_submission
 
@@ -90,11 +90,10 @@ technical_details:
       location: Sections 3.1 and 4.1, Figure 2; Appendix S6
       checked: '2026-12-23'
   datasets:
-    - id: blendergym-data
+    - taxonomy: [understanding-scene-observation-data]
+      id: blendergym-data
       name: BlenderGym scene pairs
       origin: new
-      purpose: [evaluation]
-      modalities: [image, code, text]
       scale:
         - unit: pairs
           qualifier: exact
@@ -105,6 +104,8 @@ technical_details:
             source: https://arxiv.org/html/2504.01786v1
             location: Figure 1 and Section 3.1
             checked: '2026-12-23'
+      purpose: [evaluation]
+      modalities: [image, code, text]
       resource: data
       evidence:
         - source: https://arxiv.org/html/2504.01786v1
@@ -113,13 +114,13 @@ technical_details:
         - source: https://huggingface.co/datasets/richard-guyunqi/BG_bench_data
           location: Dataset card
           checked: '2026-12-23'
-      taxonomy: [understanding-scene-observation-data]
       note: >-
         Each instance includes a base Blender file, start and goal scripts and renders, and a language
         description. The linked card announces release but does not establish exact released coverage
         or a license.
   benchmarks:
-    - id: benchmark-blendergym
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-blendergym
       name: BlenderGym
       input: >-
         Start-scene script and rendered start and goal views; the provided setup compares two camera views.
@@ -132,7 +133,6 @@ technical_details:
         Metrics may miss physical implausibility and differ in scale across tasks; success does not establish
         recovered physical laws.
       source: https://arxiv.org/html/2504.01786v1
-      taxonomy: [benchmark-inverse-graphics]
       stages: [construction, rendering]
       scale:
         - unit: pairs
@@ -174,8 +174,8 @@ resources:
   - id: project
     kind: project
     url: https://blendergym.github.io/
-    role: official
     provenance: https://github.com/richard-guyunqi/BlenderGym-Open
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -185,8 +185,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/richard-guyunqi/BlenderGym-Open
-    role: official
     provenance: https://blendergym.github.io/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -196,8 +196,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/richard-guyunqi/BG_bench_data
-    role: official
     provenance: https://blendergym.github.io/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -233,27 +233,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources, data_card]
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2504.01786v1
-      location: Section 3.1
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2504.01786v1
-      location: Sections 3–4 and supplementary S1–S6
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text, official_resources]
-    evidence:
-      source: https://arxiv.org/html/2504.01786v1
-      location: Sections 3.1 and 4.1
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -261,4 +240,20 @@ module_coverage:
       source: https://arxiv.org/html/2504.01786v1
       location: Sections 3–4 and supplementary S1–S5
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2504.01786v1
+        location: Section 3.1
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2504.01786v1
+        location: Sections 3–4 and supplementary S1–S6
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2504.01786v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
 added: '2026-10-21'

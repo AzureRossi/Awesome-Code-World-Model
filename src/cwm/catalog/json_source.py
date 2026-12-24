@@ -3,11 +3,13 @@
 import hashlib
 import json
 
+from cwm.errors import CwmError
+
 
 def _unique_mapping(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("Duplicate JSON object key")
+        raise CwmError("Duplicate JSON object key")
     return result
 
 

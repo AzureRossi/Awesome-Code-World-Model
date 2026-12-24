@@ -3,20 +3,24 @@ title: >-
   EmbodiedStudio: A Task-Driven Simulation Generation Platform for Embodied Learning and Evaluation
 short_title: EmbodiedStudio
 authors: [Yang Zhao, Xubo Yang]
+institutions: [Shanghai Jiao Tong University]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-24'
-    updated: '2026-11-24'
     arxiv: '2611.32534'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.32534
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A coding agent jointly writes scene, task, robot-behavior and stateful rubric programs, debugging them
-  in simulation with independent review; frozen environment revisions make the resulting tasks reusable
-  for evaluation and policy learning.
-
+  A coding-agent platform jointly authors task-conditioned physics scenes, robot behaviors and stateful
+  scoring rubrics, and captures construction histories and robot rollouts for learning and evaluation.
 abstract: >-
   Training and evaluating robots across diverse tasks requires a supply of simulation environments suited
   to those tasks. While recent scene and task generators offer a promising way to expand this supply,
@@ -32,35 +36,432 @@ abstract: >-
   ablations, and learning studies, EmbodiedStudio substantially improves task readiness and rubric faithfulness
   while improving physical stability and retaining actionable supervision signals for layout authoring
   and policy adaptation.
+contributions:
+  - >-
+    Jointly authors scenes, task bindings, optional robot behaviors and stateful rubrics with simulator
+    feedback and an isolated reviewer.
+  - >-
+    Freezes visual–physics revisions and records both forward authoring histories and physical rollout
+    trajectories.
+  - >-
+    Evaluates scene readiness, rubric faithfulness and the use of collected experience for placement and
+    policy adaptation.
 
-domains: [embodied]
+track:
+  primary: system
+tasks:
+  - scene_construction
+  - simulation_authoring
+  - environment_construction
+  - experience_generation
+  - supervision
+domains: [physical, embodied]
+taxonomy:
+  - agent-environment-construction
+  - physical-scene-simulation
+  - scene-asset-programs
+  - agent-environments-curricula
+  - policy-evaluation
 
 technical_details:
-  code_roles: [scene, environment, verifier]
-  world_representation:
-    representations: [scene_program, state_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical]
-  interaction: [action]
-  evaluation_targets: [execution, functional, physical]
+  world_states:
+    - id: simulated-scene
+      scope: >-
+        Frozen task-specific USD revision and physical rollout in Isaac Sim/PhysX; rubric maintains its
+        own finite state separately.
+      representation: [geometry, physical_parameters, symbolic_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [editable, action, closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3.1–3.4 and appendix A.1
+        checked: '2026-12-24'
+    - id: rubric-state
+      scope: >-
+        Read-only task rubric finite state tracks ordered events and persistent conditions from committed
+        measurements; it has no simulator control handles.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 3.4 and appendix A.3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [simulated-scene]
+      engines: [Isaac Sim 6.0.0.1, PhysX]
+      mechanism: >-
+        Frozen USD stage is the shared visual–physics authority; robot controls step physical rollouts.
+      joint_constraints: >-
+        Native joint and actuator bindings represent articulated objects and robot control.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3.1–3.3, 4.1 and appendix A.1
+        checked: '2026-12-24'
+  models:
+    - id: author
+      name: gpt-6.1-sol
+      roles: [generator]
+      note: >-
+        High reasoning effort; used as scene author in experiments, and separately as evaluator.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Sections 4.1 and appendix B.3–B.4
+        checked: '2026-12-24'
+    - id: qwen
+      name: Qwen/Qwen3.8-27B
+      roles: [generator]
+      note: >-
+        Separate LoRA branches for general placement and focused local placement probe.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 4.6 and appendix D
+        checked: '2026-12-24'
+    - id: pi05
+      name: π0.5
+      roles: [policy]
+      base_models: [OpenPI pi05_base]
+      note: Two separate task-specific LoRA adaptations.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 4.7 and appendix E
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: simulated-scene
+      languages: [Python]
+      note: >-
+        Agent-authored scene and task sources compile to frozen USD with task bindings.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3.1–3.2 and appendix A.2
+        checked: '2026-12-24'
+    - id: rubric-program
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      world_state: rubric-state
+      languages: [Python]
+      note: Scene-bound, access-isolated rubric scores committed state histories.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 3.4 and appendix A.3
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, task]
+    execution_environment: >-
+      Native Codex CLI with task-agnostic tools and Isaac Sim, plus isolated read-only reviewer.
+    refinement: >-
+      Agent edits coupled sources from diagnostics, rendered views, physical measurements and rollouts;
+      separate reviewer checks bindings and evidence.
+    evidence:
+      source: https://arxiv.org/html/2611.32534v1
+      location: Sections 3.2–3.4 and appendix A.2–A.3
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Independent downstream adaptation branches; ordering between branches not established. The agent
+      model is not stated to be trained by this work.
+    stages:
+      - id: placement-general
+        models: [qwen]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: qwen
+            methods: [lora]
+        data:
+          - dataset: construction-histories
+        note: >-
+          Qualitative full-scene placement study: rank-16 LoRA, 112 updates on placement supervision extracted
+          from construction histories.
+        evidence:
+          source: https://arxiv.org/html/2611.32534v1
+          location: Section 4.6 and appendix D
+          checked: '2026-12-24'
+      - id: placement-local
+        models: [qwen]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: qwen
+            methods: [lora]
+        data:
+          - dataset: local-placement-train
+        note: >-
+          Independent rank-8 LoRA probe: 44 translations from 12 projects, 44 updates; evaluated on 21
+          held-out placements.
+        evidence:
+          source: https://arxiv.org/html/2611.32534v1
+          location: Appendix D.1 and table S6
+          checked: '2026-12-24'
+      - id: policy-apple
+        models: [pi05]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: pi05
+            methods: [lora]
+        data:
+          - dataset: apple-demos
+        note: >-
+          Task-specific Apple LoRA adapter from OpenPI pi05_base, 30 verified simulated demonstrations
+          and 20,000 updates.
+        evidence:
+          source: https://arxiv.org/html/2611.32534v1
+          location: Section 4.7 and appendix E
+          checked: '2026-12-24'
+      - id: policy-blocks
+        models: [pi05]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: pi05
+            methods: [lora]
+        data:
+          - dataset: blocks-demos
+        note: >-
+          Separate task-specific Blocks LoRA adapter from OpenPI pi05_base, 30 verified simulated demonstrations
+          and 20,000 updates.
+        evidence:
+          source: https://arxiv.org/html/2611.32534v1
+          location: Section 4.7 and appendix E
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.32534v1
+      location: Sections 4.6–4.7 and appendices D–E
+      checked: '2026-12-24'
+  datasets:
+    - id: construction-histories
+      name: Forward construction histories
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 3.2 and appendix D
+        checked: '2026-12-24'
+      note: >-
+        Agent edits, observations, diagnostics and diffs including failed and interrupted steps; placement
+        samples derived from histories.
+    - id: execution-experience
+      name: Physical robot execution experience
+      origin: new
+      purpose: [training, demonstration]
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3.3, 4.7 and appendix E–F
+        checked: '2026-12-24'
+      note: >-
+        Physical rollouts record observations, actions, state and rubric outputs; includes failed attempts
+        and successful verified subset. Two task-specific adaptation sets use 30 successful demonstrations
+        each.
+    - id: local-placement-train
+      name: Local placement probe training translations
+      origin: new
+      parent: construction-histories
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Appendix D.1
+        checked: '2026-12-24'
+      note: >-
+        44 recorded object translations from 12 training projects; no separate release established.
+    - id: apple-demos
+      name: Apple policy training demonstrations
+      origin: new
+      parent: execution-experience
+      purpose: [training, demonstration]
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 4.7 and appendix E
+        checked: '2026-12-24'
+      note: >-
+        30 verified successful simulated demonstrations from 30 Apple training layout seeds.
+    - id: blocks-demos
+      name: Blocks policy training demonstrations
+      origin: new
+      parent: execution-experience
+      purpose: [training, demonstration]
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 4.7 and appendix E
+        checked: '2026-12-24'
+      note: >-
+        30 verified successful simulated demonstrations from 30 Blocks training layout seeds.
+    - id: usd-scene-release
+      name: EmbodiedStudio USD Scenes
+      origin: new
+      resource: usd-scenes
+      evidence:
+        source: https://huggingface.co/datasets/runder1/EmbodiedStudio-USD-Scenes
+        location: Dataset card, Final release — 100 scenes
+        checked: '2026-12-24'
+      note: >-
+        Later 100 frozen scenes: 35 tabletop, 35 single-room, 20 multi-room and 10 multi-floor. Package
+        has per-component terms and some archives require assembling externally sourced restricted assets.
+        Containment of training histories or robot execution data is not established.
+  evaluations:
+    - task: Scene generation across 50 common requests and two mechanism ablations
+      role: used
+      verification_scope: >-
+        20 tabletop, 20 single-room and 10 multi-room requests; MATCH, READY, GEO, PHYS and VIS. Full
+        system 98.36 READY and 79.84 PHYS; without feedback or independent review PHYS 60.38 and 59.35.
+        LLM-assisted scoring except physics.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Sections 4.1–4.2, 4.5, table 2 and appendix B
+        checked: '2026-12-24'
+    - task: Shared-scene scoring-program comparison
+      role: used
+      verification_scope: >-
+        20 tabletop tasks, 65 requirements, 120 physical-state sequences and 80 counterfactual inputs.
+        Full system has 119 valid replay outputs, 14 false negatives and one abstention; accuracy and
+        balanced accuracy use valid outputs.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 4.4, table 3 and appendix C, table S5
+        checked: '2026-12-24'
+    - task: Local object-placement supervision
+      role: used
+      verification_scope: >-
+        Separate focused LoRA branch trained on 44 translations; held-out 21 placement probes in eight
+        projects: all checks pass 14/21 versus 3/21 base.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Appendix D.1 and table S6
+        checked: '2026-12-24'
+    - task: Policy adaptation on Apple and Blocks
+      role: used
+      verification_scope: >-
+        30 training layouts per task; five matched-seed rollouts per checkpoint on one held-out layout
+        per task. Fine-tuned policy completes one of five per task; mean rubric scores 32.00 and 35.09
+        versus zero base.
+      evidence:
+        source: https://arxiv.org/html/2611.32534v1
+        location: Section 4.7, table 4 and appendix E
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://embodiedstudio.github.io/
     provenance: https://arxiv.org/html/2611.32534v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.32534v1
+      location: Project page link
+      checked: '2026-12-24'
+    note: Author-linked project page; direct HTTPS HTML reachable on review.
   - id: code
     kind: code
     url: https://github.com/Runder-sun/EmbodiedStudio
     provenance: https://embodiedstudio.github.io/
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://embodiedstudio.github.io/?view=paper
+      location: GitHub link
+      checked: '2026-12-24'
+  - id: usd-scenes
+    kind: data
+    url: https://huggingface.co/datasets/runder1/EmbodiedStudio-USD-Scenes
+    provenance: https://embodiedstudio.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://embodiedstudio.github.io/?view=paper
+      location: Download USD Scenes link
+      checked: '2026-12-24'
+components:
+  - id: environment-code
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      released_on: '2026-11-20'
+      resource: code
+      evidence:
+        source: https://github.com/Runder-sun/EmbodiedStudio/releases/tag/v0.1.0-rc1
+        location: First public source preview, release v0.1.0-rc1
+        checked: '2026-12-24'
+    note: >-
+      Public source preview includes workbench, runtime, tools and setup guides; own robot models and
+      scene assets required.
+    evidence:
+      source: https://github.com/Runder-sun/EmbodiedStudio/releases/tag/v0.1.0-rc1
+      location: First public source preview, release v0.1.0-rc1
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Project page linked from the arXiv HTML; repository (Isaac Sim task-building workbench) linked from
-  the project page. A Hugging Face scene dataset is linked there but could not be reached for verification.
-  No code execution or independent reproduction.
+  The code preview supplies workbench and runtime, not bundled robot models or scene assets. The later
+  100-scene release has per-component terms; exact overlap with the paper’s training histories and demonstrations
+  is not established. No independent execution or reproduction.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.32534
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.32534v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–J; official project HTML, source repository, release and scene
+    dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32534v1
+      location: >-
+        Title, abstract and publication header; arXiv abstract page submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32534v1
+      location: Sections 1, 3–4 and appendices A–E
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3–4 and appendices A–F and H–J
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3.1–3.4 and appendix A.1–A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3.1–3.4 and appendix A.2–A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32534v1
+        location: Section 4.1, 4.6–4.7 and appendices D–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32534v1
+        location: Sections 4.6–4.7 and appendices D–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32534v1
+        location: Sections 3.2–3.3, 4.6–4.7 and appendices D–F
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32534v1
+      location: Sections 4.1–4.7 and appendices B–F
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://embodiedstudio.github.io/?view=paper
+      location: Project links, repository release and dataset card
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
 added: '2026-12-08'

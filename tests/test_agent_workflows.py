@@ -1,7 +1,6 @@
 """Offline checks for contributor, reviewer and reader entry points."""
 
 import copy
-import json
 import re
 import subprocess
 import sys
@@ -10,10 +9,10 @@ from pathlib import Path
 from ruamel.yaml import YAML
 
 from cwm import ROOT
-from cwm.catalog.core import validate_catalog
+from cwm.catalog.validate import validate_catalog
 from cwm.intake import proposals
 from cwm.intake.issue_to_pr import parse_issue, review_notes
-from cwm.review.review_papers import changed_paths, changes, checklist, revision_context
+from cwm.review.change_checklist import changed_paths, changes, checklist, revision_context
 from cwm.schema import PaperFacts, PaperPatch
 
 
@@ -62,9 +61,9 @@ def test_attribution_is_separate_from_paper_facts(catalog_data):
 
 
 def test_review_diff_includes_untracked_and_omits_untrusted_text(tmp_path, monkeypatch):
-    from cwm.review import review_papers
+    from cwm.review import change_checklist
 
-    monkeypatch.setattr(review_papers, "ROOT", tmp_path)
+    monkeypatch.setattr(change_checklist, "ROOT", tmp_path)
 
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
@@ -101,10 +100,10 @@ def test_review_diff_includes_untracked_and_omits_untrusted_text(tmp_path, monke
     assert "untrusted note.txt" not in result
 
 
-def test_curation_review_reports_member_and_reason_changes(tmp_path, monkeypatch):
-    from cwm.review import review_papers
+def test_taxonomy_review_reports_member_and_reason_changes(tmp_path, monkeypatch):
+    from cwm.review import change_checklist
 
-    monkeypatch.setattr(review_papers, "ROOT", tmp_path)
+    monkeypatch.setattr(change_checklist, "ROOT", tmp_path)
 
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
@@ -141,7 +140,7 @@ def test_curation_review_reports_member_and_reason_changes(tmp_path, monkeypatch
     )
     YAML(typ="safe").dump(record, path)
     paths = changed_paths(base)
-    output = "\n".join(review_papers.curation_checklist(paths, changes(base, paths)))
+    output = "\n".join(change_checklist.taxonomy_checklist(paths, changes(base, paths)))
     assert "Changed" in output and "Updated rationale" in output and "dataset/first" in output
     assert "Added" in output and "dataset/second" in output and "@reader" not in output
 
@@ -152,15 +151,12 @@ def test_draft_and_strict_checks_are_separated():
     assert workflow["permissions"] == {"contents": "read"}
     steps = workflow["jobs"]["validate"]["steps"]
     runs = {step["run"]: step.get("if", "") for step in steps if "run" in step}
-    assert (
-        runs["cwm check --allow-draft"]
-        == "github.event_name == 'pull_request' && github.event.pull_request.draft"
-    )
+    assert runs["cwm check --allow-draft"] == "env.DRAFT == 'true'"
     review = next(step for step in steps if "HEAD_SHA" in step.get("env", {}))
-    assert review["env"]["DRAFT"] == "${{ github.event.pull_request.draft }}"
+    assert workflow["jobs"]["validate"]["env"]["DRAFT"] == "${{ github.event.pull_request.draft || false }}"
     assert 'if [[ "$DRAFT" == true ]]; then args+=(--allow-draft); fi' in review["run"]
     strict = [condition for command, condition in runs.items() if "cwm internal validate " in command]
-    assert len(strict) == 1 and "!github.event.pull_request.draft" in strict[0]
+    assert len(strict) == 1 and "env.DRAFT != 'true'" in strict[0]
     assert "pytest -v --reuse-site" in runs
     assert "--allow-draft" not in (ROOT / ".github/workflows/publish.yml").read_text()
 
@@ -183,7 +179,8 @@ def test_approved_bot_ci_dispatch_is_isolated():
     pending = read_workflow("paper-review.yml")["jobs"]["pending"]
     assert pending["permissions"]["actions"] == "read"
     assert "github.event.workflow_run.run_attempt == 1" in pending["if"]
-    assert pending["steps"][-1]["env"]["APPROVED_CI"] == "${{ inputs.approved_ci }}"
+    assert '--approved-ci "$CI_RUN_ID"' in pending["steps"][-1]["run"]
+    assert pending["steps"][-1]["env"]["CI_RUN_ID"] == "${{ inputs.approved_ci }}"
 
 
 def test_issue_generation_and_publication_have_separate_permissions():
@@ -200,14 +197,20 @@ def test_issue_generation_and_publication_have_separate_permissions():
         "issues": "read",
     }
     steps = {step.get("id"): step for step in generate["steps"] if step.get("id")}
+    for job, action in ((generate, "generate"), (publish, "submit")):
+        by_id = {step["id"]: step for step in job["steps"] if "id" in step}
+        assert "if" not in by_id["check_issue"]
+        assert list(by_id).index("check_issue") < list(by_id).index(action)
+        assert by_id[action]["if"] == "steps.check_issue.outputs.create == 'true'"
     generation = steps["generate"]
-    assert generation["if"] == "steps.preflight.outputs.create == 'true'"
     assert generation["env"] == {"LLM_API_KEY": "${{ secrets.LLM_API_KEY }}"}
-    assert "--artifact-dir" in generation["run"]
+    assert "issue generate --artifact-dir" in generation["run"]
+    assert '--issue "$GITHUB_EVENT_PATH"' in generation["run"]
     assert all("LLM_API_KEY" not in step.get("env", {}) for step in publish["steps"])
     scripts = "\n".join(step.get("run", "") for step in publish["steps"])
-    assert "--validate-artifact" in scripts and "internal issue-preflight" in scripts
-    assert '--submit "$GITHUB_REPOSITORY"' in scripts and "git push" not in scripts
+    assert '--issue "$GITHUB_EVENT_PATH"' in scripts
+    assert "issue submit --artifact-dir" in scripts and "internal issue check" in scripts
+    assert '--repository "$GITHUB_REPOSITORY"' in scripts and "git push" not in scripts
     for job in (generate, publish):
         checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
         assert checkout["with"] == {"ref": "${{ github.sha }}", "persist-credentials": "false"}
@@ -215,6 +218,39 @@ def test_issue_generation_and_publication_have_separate_permissions():
 
 def read_workflow(name):
     return YAML(typ="base", pure=True).load(ROOT / ".github/workflows" / name)
+
+
+def test_review_comment_accepts_only_a_standalone_command(tmp_path):
+    import json
+    import os
+
+    steps = read_workflow("paper-review.yml")["jobs"]["pending"]["steps"]
+    script = next(step["run"] for step in steps if step.get("id") == "start")
+    event = tmp_path / "event.json"
+    for body, expected in [
+        ("  /review \n", True),
+        ("/review", True),
+        ("please /review", False),
+        ("/review later", False),
+        ("/review\nother", False),
+    ]:
+        event.write_text(json.dumps({"comment": {"body": body}}))
+        result = subprocess.run(
+            ["bash", "-euc", "cwm() { echo called; }\n" + script],
+            env={
+                **os.environ,
+                "EVENT": "issue_comment",
+                "GITHUB_EVENT_PATH": str(event),
+                "ACTOR": "maintainer",
+                "GITHUB_REPOSITORY": "owner/library",
+                "PR_NUMBER": "1",
+                "CI_RUN_ID": "",
+            },
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert ("called" in result.stdout) == expected
 
 
 def test_review_research_permissions_and_trusted_comment_publication():
@@ -225,7 +261,8 @@ def test_review_research_permissions_and_trusted_comment_publication():
         "research": "Verify paper claims",
         "publish": "Publish review report",
     }
-    assert "github.run_attempt == 1" in workflow["jobs"]["research"]["if"]
+    for job in ("research", "publish"):
+        assert "github.run_attempt == 1" in workflow["jobs"][job]["if"]
     assert workflow["permissions"] == {} and workflow["concurrency"]["cancel-in-progress"] == "false"
     assert set(workflow["on"]) == {"workflow_run", "issue_comment", "workflow_dispatch"}
     assert workflow["on"]["workflow_run"] == {"workflows": ["Validate collection"], "types": ["completed"]}
@@ -303,18 +340,8 @@ def test_native_workflow_handoffs():
     assert set(read_workflow("publish.yml")["on"]) == {"workflow_call"}
 
 
-def test_query_source_matches_snapshot_without_build(built_site):
-    command = [sys.executable, "-B", "-m", "cwm", "query-input"]
-    data = subprocess.check_output(command, cwd=ROOT)
+def test_published_guides_link_to_skills(built_site):
     readme = (ROOT / "README.md").read_text()
-    example = re.search(r"Search `([^`]+)`", readme)
-    assert example
-    args = [sys.executable, "-m", "cwm", "query", example[1], "--ids"]
-    expected = json.loads(
-        subprocess.check_output([*args, "--catalog", str(built_site / "papers.json")], cwd=ROOT)
-    )
-    assert expected["count"] > 0
-    assert json.loads(subprocess.check_output([*args, "--stdin"], input=data, cwd=ROOT)) == expected
     for content in (readme, (built_site / "llms.txt").read_text()):
         for target in (
             "quick.yml",
@@ -326,13 +353,13 @@ def test_query_source_matches_snapshot_without_build(built_site):
 
 
 def test_quick_submission_requires_human_review(monkeypatch):
-    from cwm.catalog.core import load_catalog
+    from cwm.catalog.loader import load_catalog
     from cwm.intake import issue_to_pr
 
     monkeypatch.setattr(
         proposals, "fetch_arxiv_atom", lambda url: (ROOT / "tests/fixtures/arxiv.xml").read_bytes()
     )
-    draft, notes = issue_to_pr.make_draft(
+    draft, notes, _ = issue_to_pr.make_draft(
         {"number": 17, "body": "### Primary source URL / arXiv ID\r\n\r\n2610.99999"}
     )
     assert "status" not in draft["verification"]
@@ -367,7 +394,7 @@ def test_model_dependencies_are_confined_to_research_and_generation():
                 assert profile == "core"
     steps = read_workflow("check.yml")["jobs"]["validate"]["steps"]
     setup = next(step for step in steps if step.get("uses") == "./.github/actions/setup-cwm")
-    assert "draft && 'dev' || 'all'" in setup["with"]["profile"]
+    assert "env.DRAFT == 'true' && 'dev' || 'all'" in setup["with"]["profile"]
     deployment = read_workflow("publish.yml")
     assert deployment["permissions"] == {}
     assert deployment["jobs"]["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
@@ -384,8 +411,6 @@ def test_checkpoint_handoff_between_runners(tmp_path):
 
     from cwm.maintenance.queue import connect, save, state
 
-    if not shutil.which("jq"):
-        pytest.skip("The GitHub runner's checkpoint script requires jq")
     steps = read_workflow("maintenance.yml")["jobs"]["maintain"]["steps"]
     prior = next(s for s in steps if s.get("id") == "prior")
     ready = next(s for s in steps if s.get("id") == "ready")
@@ -393,15 +418,15 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     assert restore["run-id"] == "${{ steps.prior.outputs.run }}"
     assert restore["name"] == "${{ steps.prior.outputs.name }}"
     assert steps[-1]["with"]["name"] == "catalog-state"
-    assert "(env.TASK != 'status' || inputs.checkpoint == 'initialize')" in steps[-1]["if"]
+    assert "env.TASK != 'status'" in steps[-1]["if"]
     first, second = tmp_path / "first", tmp_path / "second"
     env = dict(
         os.environ,
-        CWM_RUNTIME=str(first),
+        RUNNER_TEMP=str(first),
         GITHUB_RUN_ATTEMPT="1",
         GITHUB_RUN_ID="100",
-        TASK="status",
-        CHECKPOINT="initialize",
+        TASK="initialize",
+        CHECKPOINT="",
         GITHUB_OUTPUT=str(tmp_path / "output"),
         GITHUB_REPOSITORY="owner/project",
         PATH=str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"],
@@ -410,60 +435,63 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     def shell(script):
         subprocess.run(["bash", "-ec", script], env=env, check=True, capture_output=True)
 
-    shell(prior["run"])
+    assert "internal checkpoint" in prior["run"]
+    shell(steps[0]["run"])
     shell(ready["run"])
-    filename = "maintenance.sqlite3"
+    filename = "maintenance/maintenance.sqlite3"
     db = connect(first / filename)
     with db:
         save(db, "through:cs.CV", "2026-10-23")
     db.close()
-    env.update(CWM_RUNTIME=str(second), GITHUB_RUN_ID="102", CHECKPOINT="")
-    prior_script = """gh() {
-        case "$2" in
-        */workflows/*) echo '{"workflow_runs":[{"id":101,"status":"completed","conclusion":"failure"},{"id":100,"status":"completed","conclusion":"failure"}]}' ;;
-        */runs/101/artifacts*) echo '{"artifacts":[]}' ;;
-        */runs/101/jobs) jq -n --arg state "$PAID" '{jobs:[{steps:[{name:"[cwm-paid] Renamed operation",conclusion:$state}]}]}' ;;
-        */runs/100/artifacts*) echo '{"artifacts":[{"name":"catalog-state","expired":false}]}' ;;
-        */runs/100) echo '{"path":".github/workflows/maintenance.yml","status":"completed","head_repository":{"full_name":"owner/project"},"head_branch":"main","event":"schedule"}' ;;
-        *) exit 1 ;;
-        esac
-    }
-    """ + prior["run"]
-    for state_name in ["success", "failure", "cancelled", "unknown"]:
-        env["PAID"] = state_name
-        with pytest.raises(subprocess.CalledProcessError):
-            shell(prior_script)
-    env["PAID"] = "skipped"
-    shell(prior_script)
-    output = tmp_path / "output"
-    assert output.read_text().splitlines() == ["run=100", "name=catalog-state"]
-    # Only read-only runs can skip a missing checkpoint without legacy step evidence.
-    job_response = next(line for line in prior_script.splitlines() if "/101/jobs" in line)
-    inspect_script = prior_script.replace(
-        job_response,
-        """        */runs/101/jobs) echo '{"jobs":[{"name":"inspect","conclusion":"success"},{"name":"submit","conclusion":"skipped"}]}' ;;""",
+    env.update(RUNNER_TEMP=str(second), GITHUB_RUN_ID="102", TASK="daily")
+    from cwm.github import GitHub, GitHubError
+    from cwm.maintenance.checkpoint import find_checkpoint
+
+    client = GitHub("owner/project", "offline")
+    run = dict(
+        id=100,
+        status="completed",
+        path=".github/workflows/maintenance.yml",
+        head_repository={"full_name": client.repository},
+        head_branch="main",
+        event="schedule",
     )
-    with pytest.raises(subprocess.CalledProcessError):
-        shell(inspect_script.replace('"conclusion":"skipped"', '"conclusion":"success"', 1))
+    jobs = [dict(name="inspect", conclusion="success"), dict(name="submit", conclusion="skipped")]
+    artifacts = [dict(name="catalog-state", expired=False)]
+
+    def get(path, params=None):
+        if path.endswith("/runs"):
+            if params["page"] == 1:
+                return {"workflow_runs": [dict(run, id=i) for i in range(201, 101, -1)]}
+            return {"workflow_runs": [dict(run, id=101), run]}
+        if path.endswith("/jobs"):
+            return {"jobs": jobs}
+        if path.endswith("/artifacts"):
+            return {"artifacts": artifacts if "/100/" in path else []}
+        assert path.endswith("/100")
+        return run
+
+    client.get = get
+    assert find_checkpoint(client, 102) == (100, "catalog-state")
     for name in ("maintain", "unknown"):
-        with pytest.raises(subprocess.CalledProcessError):
-            shell(inspect_script.replace('"inspect"', f'"{name}"', 1))
-    shell(
-        inspect_script.replace(
-            '"id":101,"status":"completed","conclusion":"failure"',
-            '"id":101,"status":"completed","conclusion":"success"',
-        )
-    )
-    assert output.read_text().splitlines()[-2:] == ["run=100", "name=catalog-state"]
-    shell(
-        prior_script.replace(
-            '{"name":"catalog-state"', '{"name":"submitted-state","expired":false},{"name":"catalog-state"'
-        )
-    )
-    assert output.read_text().splitlines()[-1] == "name=submitted-state"
+        jobs[0]["name"] = name
+        with pytest.raises(GitHubError, match="Missing state"):
+            find_checkpoint(client, 102)
+    jobs[0]["name"] = "inspect"
+    jobs[1]["conclusion"] = "success"
+    with pytest.raises(GitHubError, match="Missing state"):
+        find_checkpoint(client, 102)
+    artifacts.append(dict(name="submitted-state", expired=False))
+    assert find_checkpoint(client, 102, 100) == (100, "submitted-state")
+    run["head_branch"] = "fork"
+    with pytest.raises(GitHubError, match="Untrusted"):
+        find_checkpoint(client, 102, 100)
+    env["CHECKPOINT"] = "initialize"
+    with pytest.raises(subprocess.CalledProcessError):
+        shell(prior["run"])
     with pytest.raises(subprocess.CalledProcessError):
         shell(ready["run"])
-    second.mkdir()
+    (second / "maintenance").mkdir(parents=True)
     shutil.copy(first / filename, second / filename)
     shell(ready["run"])
     with sqlite3.connect(second / filename) as db:
@@ -516,13 +544,22 @@ def test_workflow_job_modes():
     steps = jobs["maintain"]["steps"]
     assert "exit 1" in steps[0]["run"]
     prepare = next(s for s in steps if s.get("id") == "prepare")
-    assert (
-        "inputs.task == 'status' && inputs.checkpoint != 'initialize' && 'inspect' || 'maintain'"
-        in jobs["maintain"]["name"]
-    )
+    assert "inputs.task == 'status' && 'inspect' || 'maintain'" in jobs["maintain"]["name"]
     assert 'process --task "$TASK"' in prepare["run"]
     submit = next(s for s in jobs["submit"]["steps"] if s.get("id") == "submit")
     assert submit["env"]["TASK"] == "${{ needs.maintain.outputs.task }}"
     assert 'submit --task "$TASK"' in submit["run"]
     validate = read_workflow("check.yml")["jobs"]["validate"]
     assert "github.event.pull_request.draft && 'draft' || 'strict'" in validate["name"]
+
+
+def test_actions_output_requires_one_line(tmp_path, monkeypatch):
+    import pytest
+
+    from cwm import actions
+
+    path = tmp_path / "outputs"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(path))
+    with pytest.raises(ValueError):
+        actions.output("head", "abc\ncreate=true")
+    assert not path.exists()

@@ -20,24 +20,35 @@ authors:
   - Jiangran Lyu
   - Fangfu Liu
   - Jialong Wu
+institutions:
+  - MirroS
+  - Tsinghua University
+  - Peking University
+  - Nanyang Technological University
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-08-27'
-    updated: '2026-08-27'
+    updated: '2026-10-26'
     arxiv: '2608.27549'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2608.27549
+      location: Submission history and version metadata
+      checked: '2026-12-23'
 published: '2026-08-27'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An abductive propose–execute–render–verify loop discovers executable explanations; verified worlds then
-  provide quantitative physical supervision.
-
+  An agent iteratively constructs and verifies executable physical scenes from text or video; resulting
+  simulator states supervise quantitative physical reasoning models.
 abstract: >-
   Physical understanding and reasoning depend on forming compact and generalizable representations of
   the world. While modern vision-language models can recognize and explain diverse physical events, they
-  often lack explicit representations of the underlying mechanisms-such as object states, physical parameters,
-  and governing dynamics-needed for reliably reasoning how the world evolves and responds to interventions.
+  often lack explicit representations of the underlying mechanisms—such as object states, physical parameters,
+  and governing dynamics—needed for reliably reasoning how the world evolves and responds to interventions.
   In this work, we introduce Code-as-World, a paradigm that represents physical worlds through executable
   world representations. By expressing physical composition, dynamic evolution, and visual appearance
   as executable code, Code-as-World provides a compact, quantitatively grounded, and controllable abstraction
@@ -48,31 +59,453 @@ abstract: >-
   for training vision-language models on quantitative physical reasoning. Experiments show that Code-as-World-VL
   achieves state-of-the-art performance on QuantiPhy and surpasses leading proprietary models, highlighting
   the potential of executable world representations as a scalable foundation for physical intelligence.
+contributions:
+  - >-
+    Represents physical composition, evolution and appearance as an executable, editable world.
+  - >-
+    Uses an agentic propose–instantiate–execute–render–verify loop for text- and video-driven world construction.
+  - >-
+    Derives world-space question-answer supervision from executed verified worlds for quantitative physical
+    reasoning.
 
-domains: [physical]
+track:
+  primary: method
+  secondary: [dataset]
+tasks:
+  - world_construction
+  - simulation_authoring
+  - visual_reconstruction
+  - system_identification
+  - physical_parameter_identification
+  - controlled_rendering
+  - supervision
+domains: [physical, video]
 taxonomy:
-  - node: executable-reasoning
-    reason: Executable world hypotheses for quantitative physical reasoning
-    order: 0
+  - physical-scene-simulation
+  - scene-asset-programs
+  - proxy-conditioned-rendering
+  - real-to-sim-identification
+  - inverse-graphics
+  - program-derived-supervision
 
 technical_details:
-  code_roles: [hypothesis, solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, visual, physical]
-  interaction: [editable]
-  evaluation_targets: [physical, reasoning]
+  world_states:
+    - id: animation-world
+      scope: >-
+        MuJoCo animation engine: time-varying object poses and trajectories in an instantiated EWR.
+      representation: [geometry, program_variables]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [offline, editable]
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 3.1, 4.2; Appendix B.2
+        checked: '2026-12-23'
+    - id: physics-world
+      scope: >-
+        MuJoCo physics engine: mechanical bodies evolve under forces, contacts and constraints.
+      representation: [geometry, physical_parameters, program_variables]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [offline, editable]
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Section 3.1; Appendix B.2; Figure 13
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [animation-world]
+      engines: [MuJoCo]
+      mechanism: >-
+        Kinematic time-varying poses and trajectories; main video reconstruction uses this engine.
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Appendix B.2
+        checked: '2026-12-23'
+    - world_states: [physics-world]
+      engines: [MuJoCo]
+      mechanism: >-
+        Mechanical bodies and interactions determine motion from forces, contacts and constraints.
+      contact: >-
+        Collisions and contacts are represented in the physics-engine configuration.
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Appendix B.2, C.2, Figure 13
+        checked: '2026-12-23'
+  reconstruction:
+    - world_states: [animation-world, physics-world]
+      observations: [video, depth, segmentation, trajectory]
+      target: >-
+        Executable scene composition, dynamics, camera and appearance consistent with input video.
+      geometry: >-
+        SAM3 masks and tracks, VGGT-Omega depth and camera, SAM3D object meshes.
+      optimization: >-
+        Agent compares projections and renders at selected key frames and revises EWR; up to five rounds
+        in evaluation.
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 4.1–4.3 and Appendix B.2
+        checked: '2026-12-23'
+  models:
+    - id: vl-4b
+      name: Code-as-World-VL-4B
+      base_models: [Qwen3.5-4B]
+      evidence:
+        source: https://huggingface.co/MirroS-Lab/Code-as-World-VL-4B
+        location: Model details
+        checked: '2026-12-23'
+    - id: vl-9b
+      name: Code-as-World-VL-9B
+      base_models: [Qwen3.5-9B]
+      evidence:
+        source: https://huggingface.co/MirroS-Lab/Code-as-World-VL-9B
+        location: Model details
+        checked: '2026-12-23'
+    - id: vl-27b
+      name: Code-as-World-VL-27B (Reasoning)
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Section 5.4.1 and Appendix B.5
+        checked: '2026-12-23'
+  code_usage:
+    - id: ewr-code
+      role: hypothesis
+      stages: [construction, training]
+      origin: generated
+      engines: [MuJoCo]
+      note: >-
+        Agent proposes executable scene composition, evolution, and appearance; execution supplies physical-state
+        labels.
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 3.1, 4.2, 5.3; Figure 13
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [visual, physical, trajectory]
+    tools: [MuJoCo, SAM3, SAM3D, VGGT-Omega]
+    execution_environment: Simulator-ready world instantiated and executed in MuJoCo.
+    refinement: >-
+      Compare rendered or projected evidence against text constraints or video RGB, depth, masks and tracks;
+      diagnose and revise until accepted or iteration budget exhausted.
+    evidence:
+      source: https://arxiv.org/pdf/2608.27549v2
+      location: Sections 4.1–4.3 and Appendix B.2
+      checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: image-sft
+        models: [vl-4b, vl-9b]
+        kind: finetuning
+        methods: [sft]
+        data:
+          - dataset: image-space
+        note: >-
+          Image-space grounding before world-space GRPO in the controlled 4B/9B variants.
+        evidence:
+          source: https://arxiv.org/pdf/2608.27549v2
+          location: Sections 5.2, 5.4.1; Appendix A.1
+          checked: '2026-12-23'
+      - id: world-grpo
+        models: [vl-4b, vl-9b]
+        kind: post_training
+        methods: [reinforcement_learning]
+        data:
+          - dataset: world-space
+        note: >-
+          GRPO with numerical accuracy, unit and format rewards from text- and video-driven EWR examples.
+        evidence:
+          source: https://arxiv.org/pdf/2608.27549v2
+          location: Sections 5.3–5.4.1; Appendix A.2
+          checked: '2026-12-23'
+      - id: reasoning-grpo
+        models: [vl-27b]
+        kind: post_training
+        methods: [reinforcement_learning]
+        data:
+          - dataset: world-space
+        note: >-
+          Separate 27B outcome-supervised reasoning variant; GRPO reward uses the final answer, not process
+          labels. Do not infer the controlled 4B/9B preceding SFT stage for this branch.
+        evidence:
+          source: https://arxiv.org/pdf/2608.27549v2
+          location: Appendix B.5
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/pdf/2608.27549v2
+      location: Sections 5.2–5.4 and Appendix B.5
+      checked: '2026-12-23'
+  datasets:
+    - id: image-space
+      name: Image-Space measurement dataset
+      origin: new
+      scale:
+        - unit: pairs
+          qualifier: exact
+          value: 73335
+          purpose: training
+          evidence:
+            source: https://arxiv.org/pdf/2608.27549v2
+            location: Appendix A.1
+            checked: '2026-12-23'
+      purpose: [training]
+      modalities: [image, video, text]
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Section 5.4.1; Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        Derived from RefCOCO, RefCOCO+, RefCOCOg, RefCLEF, and GOT-10K; 46,763 GOT-10K and 26,572 referring-expression
+        examples.
+    - id: world-space
+      name: Code-as-World executable-world dataset
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 1585
+          scope: Text-driven VQA
+          purpose: training
+          evidence:
+            source: https://arxiv.org/pdf/2608.27549v2
+            location: Appendix A.2
+            checked: '2026-12-23'
+        - unit: samples
+          qualifier: exact
+          value: 988
+          scope: Video-driven VQA
+          purpose: training
+          evidence:
+            source: https://arxiv.org/pdf/2608.27549v2
+            location: Appendix A.2
+            checked: '2026-12-23'
+      purpose: [training]
+      modalities: [video, state, text]
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 5.2–5.3 and Appendix A.2
+        checked: '2026-12-23'
+      note: >-
+        World-space VQA from reviewed language specifications and real-video observations; generated labels
+        are grounded in the recovered simulator state, not independently measured physical ground truth.
+  evaluations:
+    - suite: Video-driven EWR reconstruction
+      role: used
+      task: >-
+        Reconstruction alignment and trajectory fidelity after one-shot, iterative up to five rounds and
+        matched-budget best-of-five.
+      verification_scope: >-
+        Visual alignment, object IoU, trajectory and velocity errors, and position accuracy; simulator
+        render compared against input evidence.
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 4.3.1–4.3.3; Appendix B.1, C.2
+        checked: '2026-12-23'
+    - suite: QuantiPhy
+      split: validation
+      role: used
+      models: [vl-4b, vl-9b, vl-27b]
+      task: >-
+        Quantitative physical reasoning with video, question, unit and physical prior.
+      verification_scope: >-
+        159 examples, MRA macro-average across 2S, 2D, 3S and 3D; author-reported scores 50.6, 55.4, 58.6
+        respectively. The 27B differs in scale and reasoning protocol. For 27B the step-60 run samples
+        one response per example; it receives 16 frames, question, unit and supplied prior (and depth
+        context for depth-aware questions), but no EWR, simulator states, tracks, tools or ground-truth
+        measurements at test time. Only the final scalar is scored.
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Table 1; Sections 5.4.3 and Appendix B.4–B.5
+        checked: '2026-12-23'
+    - suite: Text-driven sim-to-real
+      role: used
+      task: >-
+        Measure realism and motion agreement of generated videos versus simulator renders.
+      verification_scope: >-
+        JEDi and TRAJAN distributional realism, tracker-estimated trajectory accuracy against simulator
+        output.
+      evidence:
+        source: https://arxiv.org/pdf/2608.27549v2
+        location: Appendix B.1 and C.1, Table 2
+        checked: '2026-12-23'
 
 resources:
   - id: project
     kind: project
-    url: https://mirros-lab.github.io/code-as-world
+    url: https://mirros-lab.github.io/code-as-world/
     provenance: https://arxiv.org/abs/2608.27549
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2608.27549
+      location: Project Page link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/MirroS-Lab/Code-as-World
+    provenance: https://arxiv.org/pdf/2608.27549v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/pdf/2608.27549v2
+      location: Code link, page 1
+      checked: '2026-12-23'
+  - id: weights-4b
+    kind: weights
+    url: https://huggingface.co/MirroS-Lab/Code-as-World-VL-4B
+    provenance: https://github.com/MirroS-Lab/Code-as-World
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/MirroS-Lab/Code-as-World
+      location: 'Get started: 4B checkpoint'
+      checked: '2026-12-23'
+  - id: weights-9b
+    kind: weights
+    url: https://huggingface.co/MirroS-Lab/Code-as-World-VL-9B
+    provenance: https://github.com/MirroS-Lab/Code-as-World
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/MirroS-Lab/Code-as-World
+      location: 'Get started: 9B checkpoint'
+      checked: '2026-12-23'
+  - id: blog
+    kind: blog
+    url: https://mirros.ai/blog/representing-physical-world
+    provenance: https://arxiv.org/pdf/2608.27549v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/pdf/2608.27549v2
+      location: Blog link, page 1
+      checked: '2026-12-23'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/MirroS-Lab/Code-as-World
+        location: Get started and video-driven abstraction example
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/MirroS-Lab/Code-as-World
+      location: Get started and video-driven abstraction example
+      checked: '2026-12-23'
+  - id: evaluation-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/MirroS-Lab/Code-as-World
+        location: QuantiPhy evaluation
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/MirroS-Lab/Code-as-World
+      location: QuantiPhy evaluation
+      checked: '2026-12-23'
+  - id: weights4
+    kind: weights
+    resource: weights-4b
+    model: vl-4b
+    release:
+      released: true
+      coverage: full
+      access: public
+      evidence:
+        source: https://huggingface.co/MirroS-Lab/Code-as-World-VL-4B
+        location: Model details and License
+        checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/MirroS-Lab/Code-as-World-VL-4B
+      location: Model details and License
+      checked: '2026-12-23'
+  - id: weights9
+    kind: weights
+    resource: weights-9b
+    model: vl-9b
+    release:
+      released: true
+      coverage: full
+      access: public
+      evidence:
+        source: https://huggingface.co/MirroS-Lab/Code-as-World-VL-9B
+        location: Model details and License
+        checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/MirroS-Lab/Code-as-World-VL-9B
+      location: Model details and License
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2608.27549
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2608.27549v2
+  reading_scope: >-
+    Version 2, complete main paper and appendices A–C, pages 1–30; arXiv v1 and v2 metadata; official
+    project, repository and 4B/9B model cards.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2608.27549
+      location: arXiv v1/v2 metadata, authors, first submission and version history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.27549v2
+      location: Sections 3–5 and appendices A–C
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/MirroS-Lab/Code-as-World
+      location: Repository README and linked 4B/9B model cards
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, model_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 3–5; appendices A–C; linked model cards
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 3–4; Appendix B.2 and Figure 13
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 5.4; Appendix B.5; 4B and 9B model cards
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 3–4; Figure 13 and repository README
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2608.27549v2
+        location: Sections 5.2–5.4; Appendix A and B.5
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2608.27549v2
+        location: Section 5.4.1 and Appendix A
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.27549v2
+      location: Sections 4.3 and 5.4, Appendix B–C
+      checked: '2026-12-23'
 added: '2026-10-21'

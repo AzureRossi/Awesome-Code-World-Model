@@ -27,8 +27,8 @@ publications:
     venue: arXiv
     year: 2026
     date: '2026-10-15'
-    version: v1
     arxiv: '2610.22341'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2610.22341
       location: Submission history and identifier
@@ -167,10 +167,10 @@ technical_details:
       location: Section 5.2 and Appendix C.1–C.4
       checked: '2026-12-23'
   datasets:
-    - id: dataset-3dcodeverse-2m
+    - taxonomy: [generation-executable-corpora]
+      id: dataset-3dcodeverse-2m
       name: 3DCodeVerse-2M
       origin: new
-      purpose: [training]
       scale:
         - unit: programs
           qualifier: exact
@@ -188,8 +188,9 @@ technical_details:
             source: https://arxiv.org/html/2610.22341v1
             location: Appendix B.1
             checked: '2026-12-23'
-      resource: data
+      purpose: [training]
       license: CC BY-NC-SA 4.0; source-specific terms also apply
+      resource: data
       evidence:
         - source: https://arxiv.org/html/2610.22341v1
           location: Section 3 and Appendix B.1–B.2
@@ -197,14 +198,11 @@ technical_details:
         - source: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
           location: Contents and layout
           checked: '2026-12-23'
-      taxonomy: [generation-executable-corpora]
       note: >-
         Programs span static objects, articulated mechanisms, scenes and graphics; the text export expands
         representation and caption views. Later dataset card adds folders outside the merged text split.
     - id: training-pairs
       name: 3DCodeVerse-2M benchmark training pairs
-      parent: dataset-3dcodeverse-2m
-      purpose: [training]
       scale:
         - unit: pairs
           qualifier: exact
@@ -214,6 +212,8 @@ technical_details:
             source: https://arxiv.org/html/2610.22341v1
             location: Appendix B.1
             checked: '2026-12-23'
+      parent: dataset-3dcodeverse-2m
+      purpose: [training]
       exclusions:
         - >-
           3DCodeBench procedural factories and seeded instances, and per-dialect evaluation suites
@@ -224,8 +224,8 @@ technical_details:
     - id: dataset-3dcodeverse-awesome-showcase
       name: 3DCodeVerse Awesome Showcase
       origin: new
-      resource: data-2
       license: CC BY-NC-SA 4.0
+      resource: data-2
       evidence:
         source: >-
           https://huggingface.co/datasets/3dcodeverse/3dcodeverse-awesome-showcase
@@ -278,8 +278,8 @@ resources:
   - id: project
     kind: project
     url: https://3dcodeverse.com/
-    role: official
     provenance: https://arxiv.org/abs/2610.22341
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -289,8 +289,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/gaoypeng/3dcodeverse
-    role: official
     provenance: https://3dcodeverse.com/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -300,8 +300,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
-    role: official
     provenance: https://3dcodeverse.com/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -312,8 +312,8 @@ resources:
     kind: data
     url: >-
       https://huggingface.co/datasets/3dcodeverse/3dcodeverse-awesome-showcase
-    role: official
     provenance: https://github.com/gaoypeng/3dcodeverse
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -323,28 +323,29 @@ resources:
   - id: weights-27b
     kind: weights
     url: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.8-27b-lora
-    role: official
     provenance: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
-    note: >-
-      Adapter only; its correspondence to main-table SFT or DPO checkpoints is not established.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
       source: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.8-27b-lora
       location: Model details and Files
       checked: '2026-12-23'
+    note: >-
+      Adapter only; its correspondence to main-table SFT or DPO checkpoints is not established.
   - id: weights-36
     kind: weights
     url: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.6-27b-lora
-    role: official
     provenance: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.8-27b-lora
-    note: Sibling adapter; not a checkpoint evaluated in the paper main tables.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
       source: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.6-27b-lora
       location: Model details and Files
       checked: '2026-12-23'
+
+    note: Sibling adapter; not a checkpoint evaluated in the paper main tables.
 
 verification:
   basis: full_text
@@ -374,34 +375,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources, data_card]
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2610.22341v1
-      location: Appendix B, Table 4 and dataset card
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.22341v1
-      location: Sections 5.2 and appendix C
-      checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.22341v1
-      location: Section 5.2 and Appendix C.1–C.4
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.22341v1
-      location: Sections 3–4 and appendices A, D
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -411,9 +384,26 @@ module_coverage:
       checked: '2026-12-23'
   technical_details:
     status: partial
-    scope: [full_text]
+    scope: [full_text, data_card]
     evidence:
-      source: https://arxiv.org/html/2610.22341v1
-      location: Sections 5–6 and appendices C–D
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.22341v1
+        location: Appendix B, Table 4 and dataset card
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2610.22341v1
+        location: Sections 5.2 and appendix C
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2610.22341v1
+        location: Section 5.2 and Appendix C.1–C.4
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2610.22341v1
+        location: Sections 3–4 and appendices A, D
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2610.22341v1
+        location: Sections 5–6 and appendices C–D
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-10-21'

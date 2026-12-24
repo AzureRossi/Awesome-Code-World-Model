@@ -119,7 +119,7 @@ TERMS = {
             "training": "Training code spanning multiple stages or with no documented stage. Prefer a specific stage when known.",
             "pretraining": "Code for the initial training of a base model.",
             "finetuning": "Code that adapts an existing checkpoint to a task or dataset.",
-            "data_processing": "Dataset collection, synthesis, curation or transformation across a pipeline.",
+            "data_processing": "Dataset collection, synthesis, selection or transformation across a pipeline.",
             "preprocessing": "Code preparing existing examples for model input, such as tokenization or normalization.",
         },
     },

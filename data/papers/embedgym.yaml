@@ -18,8 +18,8 @@ publications:
     venue: arXiv
     year: 2026
     date: '2026-11-16'
-    version: v1
     arxiv: '2611.21845'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2611.21845
       location: Submission history
@@ -231,7 +231,10 @@ technical_details:
       location: Section 5 and Figure 6
       checked: '2026-12-23'
   benchmarks:
-    - id: benchmark-embedgym-bench
+    - taxonomy:
+        - node: benchmarks-applications
+          reason: The protocol grades coding-agent firmware using simulated hardware.
+      id: benchmark-embedgym-bench
       name: EmbedGym-Bench
       input: >-
         Natural-language firmware specification, target pin wiring or devicetree, toolchain and available
@@ -244,11 +247,6 @@ technical_details:
         Virtual-hardware success is not physical-device certification; physical agreement was measured
         on 60 selected binaries from 30 tasks, not the entire benchmark.
       source: https://arxiv.org/html/2611.21845v1
-      taxonomy:
-        - node: benchmarks-applications
-          reason: The protocol grades coding-agent firmware using simulated hardware.
-      note: >-
-        598 task-target instances arise from 117 specifications covering 41 peripherals.
       scale:
         - unit: tasks
           qualifier: exact
@@ -268,6 +266,8 @@ technical_details:
             location: Section 4.2, benchmark construction and scale
             checked: '2026-12-23'
           purpose: evaluation
+      note: >-
+        598 task-target instances arise from 117 specifications covering 41 peripherals.
   evaluations:
     - suite: EmbedGym-Bench
       role: used
@@ -310,8 +310,8 @@ resources:
   - id: project
     kind: project
     url: https://embedgym.github.io/
-    role: official
     provenance: https://arxiv.org/html/2611.21845v1
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -322,8 +322,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/functions-lab/EmbedGym
-    role: official
     provenance: https://embedgym.github.io/assets/shared-D-dRx2Vk.js
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -369,27 +369,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [full_text, official_resources]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.21845v1
-      location: Sections 3.1–3.4 and 6
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.21845v1
-      location: Sections 3.1–3.4 and 5
-      checked: '2026-12-23'
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.21845v1
-      location: Sections 3–6
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -397,4 +376,20 @@ module_coverage:
       source: https://arxiv.org/html/2611.21845v1
       location: Sections 4 and 6, Tables 3–4
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.21845v1
+        location: Sections 3.1–3.4 and 6
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2611.21845v1
+        location: Sections 3.1–3.4 and 5
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2611.21845v1
+        location: Sections 3–6
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-11-24'

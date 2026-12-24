@@ -16,14 +16,17 @@ publications:
     date: '2026-09-29'
     updated: '2026-11-26'
     arxiv: '2609.37089'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2609.37089
+      location: Submission history and author list
+      checked: '2026-12-24'
 published: '2026-09-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An agentic Real2Sim2Real framework that reconstructs human or robot demonstration videos into paired
-  Blender and MuJoCo interactive gyms with native physics validation and task variations, then synthesizes
-  and distills executable manipulation skills for real-robot deployment without weight updates.
-
+  Reconstructs physically executable MuJoCo environments from manipulation videos, then reuses skills
+  distilled from agent execution in simulation and on physical robots.
 abstract: >-
   Real-world videos provide rich demonstrations of manipulation, but turning them into reusable robot
   skills requires visually aligned environments, executable physical interactions, and mechanisms for
@@ -40,42 +43,220 @@ abstract: >-
   where its policy with skills outperforms Agent as Policy by 33.3% in success rate with approximately
   44.2% fewer policy-execution tokens. Through Real2Sim2Real experience, it improves real-world success
   on the same tasks by 55.0% over execution without skills and generalizes to new scenes.
+contributions:
+  - >-
+    Builds aligned editable Blender scenes and interactive MuJoCo environments from human or robot demonstrations,
+    using visual correction and physics validation.
+  - >-
+    Augments validated scenes and adapts actions, retaining task variations that pass physical checks.
+  - >-
+    Extracts reusable object-relative procedures and recovery guidance from agent execution, and tests
+    skills in simulation and on physical hardware.
 
+
+track:
+  primary: method
 domains: [embodied, physical]
+taxonomy:
+  - inverse-graphics
+
+  - real-to-sim-identification
+  - physical-scene-simulation
+  - agent-environments-curricula
 
 technical_details:
-  code_roles: [scene, hypothesis, environment]
-  world_representation:
-    representations: [physics_program, scene_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, visual, task]
-  interaction: [editable, closed_loop]
-  evaluation_targets: [visual, physical, functional]
+  world_states:
+    - id: mujoco-scene-state
+      scope: Reconstructed interactive environments during robot manipulation.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      observations: [rgb, state]
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Sections 3.1–3.2 and 4.1
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [mujoco-scene-state]
+      engines: [MuJoCo]
+      mechanism: >-
+        Native physics execution of articulated robots and reconstructed objects, with collision geometry
+        and actuators.
+      contact: >-
+        Checks grasp retention, support stability and release during validation.
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Section 3.1, Action Reconstruction and Physical Validation
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [mujoco-scene-state]
+      observations: [rgb, camera]
+      target: >-
+        Editable scene geometry, robot and camera alignment, and executable manipulation.
+      geometry: >-
+        First-frame single- or multiview geometry and segmentation initialize object scale and pose; visual
+        rendering and keyframe checks guide local correction.
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Section 3.1
+        checked: '2026-12-24'
+  models:
+    - id: astra-agent
+      name: GPT-6 Astra
+      roles: [generator, policy]
+      note: >-
+        Medium reasoning effort for scene construction, policy execution and skill extraction in the main
+        experiments.
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Section 4.1, Implementation Details
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-generation-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      model: astra-agent
+      engines: [Blender, MuJoCo]
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [astra-agent]
+    feedback: [visual, physical, execution, task]
+    tools: [Blender, MuJoCo, SAM2, MoGe-3, Pi3X]
+    refinement: >-
+      The reconstruction agent corrects scene and action discrepancies at event keyframes, validates native
+      physics execution and adapts failed augmentations.
+    evidence:
+      source: https://arxiv.org/html/2609.37089v2
+      location: Sections 3.1 and 4.1
+      checked: '2026-12-24'
+  evaluations:
+    - task: Real-to-simulation reconstruction and demonstrated manipulation
+      role: used
+      stages: [construction, rendering]
+      verification_scope: >-
+        12 DROID and 12 EgoDex scenes; three model judges score visual alignment and observable manipulation,
+        alongside initial-frame LPIPS and DINOv2 similarity. The image-only simulation-success subtotal
+        is out of 80 and does not itself certify physics.
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Section 4.1, Table 1, Appendices D and F
+        checked: '2026-12-24'
+    - task: Policy control in reconstructed environments
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Task success, model responses, tokens and time across 12 scenes each from DROID and EgoDex; skill-conditioned
+        policy reports 0.92 success on each set.
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Section 4.1 and Table 2
+        checked: '2026-12-24'
+    - task: Physical robot manipulation and skill reuse
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Four tasks on a physical Franka FR3 and Robotiq gripper; reported average success rises from 0.45
+        without skills to 1.00 with skills; Appendix B shows qualitative object, position and background
+        changes.
+      evidence:
+        source: https://arxiv.org/html/2609.37089v2
+        location: Sections 4.1 and 4.3, Table 3, Appendix B
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://real2gym.github.io/
     provenance: https://arxiv.org/abs/2609.37089
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://real2gym.github.io/
+      location: Project heading, method and demonstrations
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/real2gym/Real2Gym
     provenance: https://real2gym.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/real2gym/Real2Gym
+      location: README, highlights and get started
+      checked: '2026-12-24'
   - id: code-2
     kind: code
     url: https://github.com/real2gym/R2G_Agent
     provenance: https://real2gym.github.io/
-resources_checked: '2026-12-18'
-resources_note: >-
-  Official project page linked from arXiv; links the official Real2Sim repository (real2gym/Real2Gym)
-  and companion policy-agent repository (real2gym/R2G_Agent), both containing code, docs and tests. No
-  execution or reproduction was performed.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/real2gym/R2G_Agent
+      location: README, release scope and required external components
+      checked: '2026-12-24'
+    note: >-
+      The public C0 release covers continuous stage-code execution, not the persistent experience library;
+      it excludes scene assets, checkpoints and experiment outputs.
+resources_checked: '2026-12-24'
 
 verification:
   basis: full_text
-  checked: '2026-12-18'
-  source: https://arxiv.org/abs/2609.37089
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.37089v2
   reading_scope: >-
-    Abstract and selected passages in v2, §3 and Appendices D–E on Blender/MuJoCo gym construction and
-    skill accumulation.
+    Version 2 main text and appendices A–H, supplemented by the PDF and official project and repository
+    descriptions.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.37089
+      location: Authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.37089v2
+      location: Sections 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://real2gym.github.io/
+      location: Project links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2609.37089v2
+        location: Sections 3–4 and Appendices A–H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.37089v2
+        location: Section 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.37089v2
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://github.com/real2gym/R2G_Agent
+        location: README, execution loop and scope
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.37089v2
+      location: Sections 4.1–4.3 and Appendices A–F
+      checked: '2026-12-24'
 added: '2026-12-18'

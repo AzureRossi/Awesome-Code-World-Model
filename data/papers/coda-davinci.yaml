@@ -25,19 +25,32 @@ authors:
   - Yuanxing Zhang
   - Pengfei Wan
   - Jiaheng Liu
+institutions:
+  - Nanjing University
+  - KlingAI Research
+  - Peking University
+  - Hong Kong University of Science and Technology (Guangzhou)
+  - University of Hong Kong
+  - Hong Kong University of Science and Technology
+  - Tsinghua University
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-19'
-    updated: '2026-11-19'
+    updated: '2026-11-25'
     arxiv: '2611.26595'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.26595
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-19'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Studies proxy granularity, simulation and prompting, then uses a task-adaptive agentic pipeline to choose
-  and refine code-guided or direct video generation.
-
+  An agent routes tasks between direct video generation and Blender-rendered executable scene proxies,
+  with selective modeling, simulation and visual review; a persistent workspace supports continuation.
 abstract: >-
   Code2Video uses agent-authored 3D proxies to guide video generation, enabling explicit control over
   structure and dynamics. However, how to construct proxies and prompts for optimal downstream quality
@@ -53,34 +66,323 @@ abstract: >-
   generation, and higher visual realism than the compared Code2Video baselines. Long-video evaluations
   further show gains in event structure and consistency across successive interactions, while revealing
   limitations in transition stability and adherence to scene settings.
+contributions:
+  - >-
+    Studies proxy granularity, physics requirements and prompt alignment in controlled Code2Video comparisons
+    with blinded human ratings.
+  - >-
+    Introduces task-adaptive routing, entity-wise proxy construction, proxy-grounded prompting and a review-and-repair
+    harness with reusable scene assets.
+  - >-
+    Evaluates quality, consistency and physical plausibility across benchmarks and long-video continuations,
+    documenting motion and transition limitations.
 
-domains: [video, physical]
+track:
+  primary: method
+  secondary: [analysis, system]
+tasks: [scene_construction, simulation_authoring, controlled_rendering]
+domains: [video]
+taxonomy:
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+  - physical-scene-simulation
 
 technical_details:
-  code_roles: [scene, solver, proxy]
-  world_representation:
-    representations: [scene_program, physics_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [execution, visual]
-  interaction: [editable, offline]
-  evaluation_targets: [visual]
+  world_states:
+    - id: blender-scene
+      scope: >-
+        Authored Blender program and editable scene state during modeled production and offline continuation.
+      representation: [geometry, executable_program]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        Scripts and keyframes specify motion when used. The workspace and checkpoints retain editable
+        scene state for revisions and continuation. The agent inspects generated endpoints to guide continuation.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: >-
+          Sections 4.1–4.3, 5.4; Appendices B.1, B.4 and D scene assembly and continuation
+        checked: '2026-12-24'
+    - id: blender-physics-state
+      scope: >-
+        Blender physical events on modeled routes that execute or bake a simulation, including P1 where
+        relevant.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      note: >-
+        P1 requires physical simulation or baking appropriate to the task. Scripted motion can still be
+        present in the authoring program.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 4.1 and Appendix B.1, P0/P1 physics requirements
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [blender-physics-state]
+      engines: [Blender]
+      mechanism: >-
+        Task-relevant physical events simulated or baked; empirical P1 specifies rigid-body, cloth, fluid,
+        particle or gas mechanisms as appropriate.
+      contact: >-
+        P1 requires collision geometry and actual contact, support, non-penetration and collision response
+        where relevant.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 4.1 and Appendix B.1, physics requirements
+        checked: '2026-12-24'
+  models:
+    - id: coding-agent
+      name: GPT-6-Astra
+      roles: [planner, generator]
+      note: >-
+        Coding agent in reported main comparison; also coordinates construction and review. Other models
+        used in ablations.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 4.3 and 5.1
+        checked: '2026-12-24'
+    - id: video-model
+      name: Seedance 2.5
+      roles: [generator]
+      generates: [video]
+      note: Main comparison video generator; ablations also use other generators.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 5.1
+        checked: '2026-12-24'
+  memory:
+    - world_states: [blender-scene]
+      representation: Persistent editable workspace and scene checkpoints
+      content: >-
+        Scene code, assets, subject references, accumulated object and camera states.
+      mechanism: >-
+        Reuse across revisions and successive requests; continuation inspects accepted video endpoint
+        and loads the accumulated scene.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 4.3, 5.4 and Appendix D long-video continuation
+        checked: '2026-12-24'
+  proxies:
+    - id: rendered-proxy
+      source: engine
+      representation: Encoded sequence of Blender-rendered scene frames
+      modalities: [video]
+      world_states: [blender-scene, blender-physics-state]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 3.1, 4.1–4.2 and Appendix B.4
+        checked: '2026-12-24'
+      note: >-
+        Authored scene rendering is the general modeled route. Simulated events inform proxy frames only
+        in applicable configurations.
+  conditioning:
+    - target: video-model
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: rendered-proxy
+      purpose: >-
+        Control scene layout, motion, camera and physical events on modeled route.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 3.1, 4.2 and Appendix B.4
+        checked: '2026-12-24'
+    - target: video-model
+      signal: text
+      role: input
+      stages: [inference]
+      purpose: >-
+        Proxy-grounded shot prompt binds proxy identities to appearance references and specifies finer
+        action.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 4.2 and Appendix D proxy-grounded prompting
+        checked: '2026-12-24'
+    - target: video-model
+      signal: reference_image
+      role: input
+      stages: [inference]
+      purpose: Appearance references when available or generated.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 4.2, 5.1 and Appendix B.4
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: coding-agent
+      world_state: blender-scene
+      proxy: rendered-proxy
+      engines: [Blender]
+      note: >-
+        Coding agents construct and revise scene scripts, then execute and render them.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 3.1 and 4; Appendix B.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-agent]
+    strategy: [multi_agent]
+    feedback: [visual, task]
+    planning: >-
+      Lead routes tasks and can delegate scoped scene components, then integrates assets; independent
+      acceptance agent checks task criteria.
+    tools: [Blender, scene rendering, video inspection]
+    refinement: >-
+      Proxy errors trigger code or scene repair; synthesis errors trigger prompt or reference changes.
+      Up to three repair rounds.
+    evidence:
+      source: https://arxiv.org/pdf/2611.26595v2
+      location: Section 4.3 and Appendix B.4, Tables 7–8
+      checked: '2026-12-24'
+  evaluations:
+    - suite: WorldMemBench, VGIF-Bench and Principia
+      role: used
+      verification_scope: >-
+        94 cases: blinded ten-expert ratings of consistency, instruction following, physical plausibility
+        and naturalness; matched common-case comparisons for component variants. Unequal coverage and
+        unmatched run conditions limit causal interpretation.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 3.2–3.3; Appendix B.1
+        checked: '2026-12-24'
+    - suite: >-
+        World Models’ Last Exam in Physics, R2M-Bench, VTR-Bench and T2AV-Compass
+      role: used
+      verification_scope: >-
+        Evaluates physical behavior, revisitation consistency, visual instruction following and realism;
+        T2AV uses 200 randomly sampled tasks. Physics protocol omits initial pixel-matching gate.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 5.1–5.2, Table 4; Appendix B.2
+        checked: '2026-12-24'
+    - suite: LongAV-Compass and WBench
+      role: used
+      verification_scope: >-
+        29 and 50 cases respectively; event structure, transitions, setting and interaction adherence,
+        consistency and plausibility. Direct generation better on transition stability and setting adherence.
+      evidence:
+        source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 5.4 and Appendix B.2
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://github.com/FrankYang-17/Coda
     provenance: https://github.com/FrankYang-17/Coda
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/FrankYang-17/Coda
+      location: Parent repository and Coda-DaVinci project directory
+      checked: '2026-12-24'
+  - id: project-site
+    kind: project
+    url: https://coda-davinci.github.io/
+    provenance: https://arxiv.org/pdf/2611.26595v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2611.26595v2
+      location: Title page homepage link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/FrankYang-17/Coda/tree/main/Coda-DaVinci
-    provenance: https://github.com/FrankYang-17/Coda/blob/main/Coda-DaVinci/README.md
-resources_checked: '2026-11-24'
+    provenance: https://arxiv.org/pdf/2611.26595v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/FrankYang-17/Coda
+      location: Title page code link; Coda-DaVinci README and source tree
+      checked: '2026-12-24'
+components:
+  - id: harness
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/FrankYang-17/Coda
+        location: Coda-DaVinci directory and README; installation and usage
+        checked: '2026-12-24'
+    evidence:
+      source: >-
+        https://raw.githubusercontent.com/FrankYang-17/Coda/main/Coda-DaVinci/README.md
+      location: Installation, workflow, project layout
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The umbrella README has a stale Coming soon heading, but Coda-DaVinci contains a package, source, tests
-  and installation instructions.
+  Author-linked project site and Coda parent repository plus Coda-DaVinci directory inspected; public
+  package does not establish completeness or release of model weights or evaluation data.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.26595
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.26595v2
+  reading_scope: >-
+    Version 2, pp. 1–52, including appendices A–D; arXiv version history, project site and linked repository
+    README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/pdf/2611.26595v2
+      location: Title page and arXiv version history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.26595v2
+      location: Sections 1, 4–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.26595v2
+      location: Project links, repository directory and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 3–5 and Appendices B–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 5.1 and Appendix B.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 4 and Appendices B.4, D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 4.3, 5.4 and Appendix D scene assembly and continuation
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.26595v2
+        location: Sections 3–4 and Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.26595v2
+        location: Section 4.2 and Appendix B.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.26595v2
+      location: Sections 3.2–3.3, 5 and Appendices B.1–B.3
+      checked: '2026-12-24'
 added: '2026-11-24'

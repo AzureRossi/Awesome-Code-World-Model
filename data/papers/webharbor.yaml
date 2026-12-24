@@ -66,8 +66,8 @@ publications:
     year: 2026
     date: '2026-11-02'
     updated: '2026-11-02'
-    version: v1
     arxiv: '2611.03634'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2611.03634
       location: Submission history
@@ -238,11 +238,11 @@ technical_details:
     - id: website-assets
       name: WebHarbor website environments
       origin: new
-      purpose: [training, evaluation]
       scale:
         - unit: environments
           qualifier: exact
           value: 153
+      purpose: [training, evaluation]
       resource: data
       evidence:
         source: https://huggingface.co/datasets/ChilleD/WebHarbor
@@ -254,7 +254,6 @@ technical_details:
     - id: web-tasks
       name: WebHarbor Tasks
       origin: new
-      purpose: [training, evaluation]
       scale:
         - unit: tasks
           qualifier: exact
@@ -262,7 +261,7 @@ technical_details:
         - unit: environments
           qualifier: exact
           value: 153
-      resource: tasks
+      purpose: [training, evaluation]
       releases:
         - subset: webharbor-train@1.0
           released: true
@@ -294,6 +293,7 @@ technical_details:
               https://huggingface.co/datasets/ChilleD/WebHarbor-Tasks/resolve/main/README.md
             location: Datasets table
             checked: '2026-12-23'
+      resource: tasks
       evidence:
         source: https://arxiv.org/pdf/2611.03634v1
         location: Section 3.4, Figure 3 and Table 2
@@ -304,13 +304,13 @@ technical_details:
         establish byte identity with the experimental snapshot.
     - id: web-training-division
       name: WebHarbor experimental training division
-      parent: web-tasks
       origin: new
-      purpose: [training]
       scale:
         - unit: tasks
           qualifier: exact
           value: 2288
+      parent: web-tasks
+      purpose: [training]
       evidence:
         source: https://arxiv.org/pdf/2611.03634v1
         location: Section 3.4 and Appendix E.3, Table 22
@@ -320,7 +320,8 @@ technical_details:
         20% of tasks on remaining sites. The named 1.0 package has the same described size and division,
         but experimental snapshot identity is not established.
   benchmarks:
-    - id: benchmark-webharbor
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-webharbor
       name: WebHarbor
       input: Task instruction and seeded website mirror
       artifact: Browser action trajectory and final answer
@@ -332,7 +333,6 @@ technical_details:
         verifiers can miss alternative valid solutions or subtle failures. This agreement-based selection
         can affect reported judge agreement.
       source: https://arxiv.org/pdf/2611.03634v1
-      taxonomy: [benchmarks-applications]
       scale:
         - unit: tasks
           qualifier: exact
@@ -390,8 +390,8 @@ resources:
   - id: project
     kind: project
     url: https://aiming-lab.github.io/WebHarbor/
-    role: official
     provenance: https://github.com/aiming-lab/WebHarbor
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -401,8 +401,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/aiming-lab/WebHarbor
-    role: official
     provenance: https://arxiv.org/abs/2611.03634
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -412,8 +412,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/ChilleD/WebHarbor
-    role: official
     provenance: https://github.com/aiming-lab/WebHarbor
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -423,8 +423,8 @@ resources:
   - id: tasks
     kind: data
     url: https://huggingface.co/datasets/ChilleD/WebHarbor-Tasks
-    role: official
     provenance: https://github.com/aiming-lab/WebHarbor
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -435,8 +435,8 @@ resources:
   - id: weights
     kind: weights
     url: https://huggingface.co/ChilleD/WebHarbor-4B
-    role: official
     provenance: https://github.com/aiming-lab/WebHarbor
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -472,48 +472,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources]
-  datasets:
-    evidence:
-      source: https://arxiv.org/pdf/2611.03634v1
-      location: Section 3.4 and Figure 3
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  models:
-    status: partial
-    scope: [full_text, model_card]
-    evidence:
-      source: https://huggingface.co/ChilleD/WebHarbor-4B
-      location: Model card and paper Appendix E
-      checked: '2026-12-23'
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2611.03634v1
-      location: Sections 3–4 and Appendices B–E
-      checked: '2026-12-23'
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2611.03634v1
-      location: Section 3 and Appendix E.1–E.2
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2611.03634v1
-      location: Sections 3.2–3.3 and Appendix B
-      checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2611.03634v1
-      location: Appendix E
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -521,4 +479,32 @@ module_coverage:
       source: https://arxiv.org/pdf/2611.03634v1
       location: Section 4 and Appendix E
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card, model_card]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.03634v1
+        location: Section 3.4 and Figure 3
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://huggingface.co/ChilleD/WebHarbor-4B
+        location: Model card and paper Appendix E
+        checked: '2026-12-23'
+        note: models (full_text, model_card)
+      - source: https://arxiv.org/pdf/2611.03634v1
+        location: Sections 3–4 and Appendices B–E
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/pdf/2611.03634v1
+        location: Section 3 and Appendix E.1–E.2
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/pdf/2611.03634v1
+        location: Sections 3.2–3.3 and Appendix B
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/pdf/2611.03634v1
+        location: Appendix E
+        checked: '2026-12-23'
+        note: training (full_text)
 added: '2026-11-24'

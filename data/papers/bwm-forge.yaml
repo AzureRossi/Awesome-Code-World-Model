@@ -1,20 +1,26 @@
 id: bwm-forge
 title: 'BWM-Forge: Agentic World Programming for Embodied Intelligence'
 short_title: BWM-Forge
-authors: [' BWM Team']
+authors: [BWM Team]
+institutions: [Tongji University, Koala Uran]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-12'
     updated: '2026-11-12'
     arxiv: '2611.16221'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.16221
+      location: Submission history
+      checked: '2026-12-23'
 published: '2026-11-12'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Builds editable Blender programs from robot tasks, images or demonstrations, using rendered proxies
-  for controllable robot video generation across embodiments and viewpoints.
-
+  A multi-agent workflow writes and revises editable Blender scenes and robot animations, then uses their
+  proxy videos to condition robot-video appearance generation.
 abstract: >-
   Generating diverse robot videos requires control over scene geometry, robot motion, and viewpoints.
   End-to-end video generation offers limited direct access to these variables, making targeted edits and
@@ -33,34 +39,275 @@ abstract: >-
   viewpoint control, scene variation, feedback-driven edits, and experience reuse across scenes. These
   results demonstrate a practical approach to generating controllable robot videos through editable, executable
   scene representations.
+contributions:
+  - >-
+    A four-agent workflow builds, reviews and renders editable robot scenes from image, motion or demonstration
+    inputs.
+  - >-
+    A shared scene and motion timeline supports camera changes and visual appearance variants.
+  - >-
+    Task experience is summarized, filtered and retrieved for later modeling and rendering.
 
+track:
+  primary: method
+  secondary: [system]
+tasks:
+  - scene_construction
+  - observation_rendering
+  - visual_reconstruction
+  - controlled_rendering
 domains: [embodied, video]
+taxonomy:
+  - video-planning-previsualization
+  - proxy-conditioned-rendering
+  - scene-asset-programs
+  - inverse-graphics
 
 technical_details:
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [script]
-  refinement_signals: [execution, visual]
-  interaction: [editable, offline]
-  evaluation_targets: [visual]
+  world_states:
+    - id: blender-scene
+      scope: >-
+        Editable offline Blender scene animation: objects, articulated robot, camera and timeline
+      representation: [geometry, executable_program]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [offline, editable]
+      note: >-
+        Keyframe and geometric checks do not establish contact dynamics or real-robot success. Generated
+        videos are separately reviewed; no runtime feedback into scene state is established.
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.1, 3.4.1–3.4.3; Appendix B.2 and B.4
+        checked: '2026-12-23'
+  models:
+    - id: scene-agent
+      name: gpt-6-astra
+      roles: [generator]
+      note: Used by Blender agent for scene construction and proxy rendering.
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Section 4.1.1
+        checked: '2026-12-23'
+    - id: video-generator
+      name: Doubao-Seedance-2.5
+      roles: [renderer]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.6 and 4.1.1
+        checked: '2026-12-23'
+    - id: input-review-model
+      name: gpt-5.6-sol
+      roles: [critic]
+      note: >-
+        Also used for input parsing and stage summaries; review role concerns generated video.
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.3, 3.6 and 4.1.1
+        checked: '2026-12-23'
+  proxies:
+    - id: blender-proxy
+      source: engine
+      representation: Rendered Blender proxy video of the robot scene and animation
+      modalities: [video]
+      engine: Blender
+      world_states: [blender-scene]
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.1 and 3.4.3
+        checked: '2026-12-23'
+  conditioning:
+    - target: video-generator
+      signal: proxy_video
+      stages: [inference]
+      timing: precomputed
+      proxy: blender-proxy
+      purpose: Provide structural and motion references for appearance synthesis
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.1, 3.2 and 3.6
+        checked: '2026-12-23'
+    - target: video-generator
+      signal: reference_image
+      stages: [inference]
+      purpose: Provide initial appearance reference
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.2 and 3.6
+        checked: '2026-12-23'
+    - target: video-generator
+      signal: text
+      stages: [inference]
+      purpose: Specify task and requested appearance
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.1 and 3.6
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: scene-agent
+      world_state: blender-scene
+      engines: [Blender]
+      note: >-
+        Agent-generated Blender scripts construct scenes, robot motion and camera controls; scripts and
+        projects are iteratively edited.
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.2, 3.4.1–3.4.3
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [scene-agent]
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, trajectory, task]
+    tools: [Blender]
+    planning: >-
+      Preprocess inputs; construct scene, import robot and compose motion; review each modeling stage.
+    refinement: >-
+      Review logs and images, make local scene edits, and use optional user feedback; separately revise
+      generated video prompts.
+    evidence:
+      source: https://arxiv.org/html/2611.16221v1
+      location: Sections 3.2–3.6
+      checked: '2026-12-23'
+  evaluations:
+    - suite: VBench-Long
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Six visual video metrics across 15 examples and original and 16 FPS versions; results are author-reported.
+      comparisons:
+        - label: LingBot-World Base Cam
+          result_source: rerun
+          evidence:
+            source: https://arxiv.org/html/2611.16221v1
+            location: Sections 4.1.1–4.2.1 and Appendix C.3
+            checked: '2026-12-23'
+      note: >-
+        Original BWM-Forge imaging quality is lower than baseline; its 16 FPS re-encoding is marginally
+        higher. Both versions have lower dynamic degree.
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Section 4.2.1 and Table 1
+        checked: '2026-12-23'
+    - suite: RoboJudge-9B
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Automatic physical adherence and instruction alignment scores on 15 tasks, not real-world robot
+        validation.
+      comparisons:
+        - label: LingBot-World Base Cam
+          result_source: rerun
+          evidence:
+            source: https://arxiv.org/html/2611.16221v1
+            location: Sections 4.1.1 and 4.2.2
+            checked: '2026-12-23'
+      note: >-
+        Original BWM-Forge: 2.93 and 3.33; baseline 2.89 and 2.73. Human score rows use different tasks
+        and are not comparable rankings.
+      evidence:
+        source: https://arxiv.org/html/2611.16221v1
+        location: Section 4.2.2 and Table 2
+        checked: '2026-12-23'
 
 resources:
-  - id: project
-    kind: project
-    url: https://bwm-forge.github.io/
-    provenance: https://bwm-forge.github.io/
   - id: code
     kind: code
     url: https://github.com/Lcixs/BWM-Forge
-    provenance: https://github.com/Lcixs/BWM-Forge
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+    provenance: https://arxiv.org/html/2611.16221v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Lcixs/BWM-Forge
+      location: Repository link on title page; README and source tree
+      checked: '2026-12-23'
+  - id: project
+    kind: project
+    url: https://bwm-forge.github.io/
+    provenance: https://arxiv.org/html/2611.16221v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://bwm-forge.github.io/
+      location: Title page and project page pipeline
+      checked: '2026-12-23'
+components:
+  - id: pipeline-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/Lcixs/BWM-Forge
+        location: Public source tree and README, highlights and quick start
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Lcixs/BWM-Forge
+      location: Source tree and README, workflow
+      checked: '2026-12-23'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.16221
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.16221v1
+  reading_scope: >-
+    arXiv v1 complete paper and appendices A–C, plus official repository README
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/html/2611.16221v1
+      location: Title page and abstract; arXiv v1 submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.16221v1
+      location: Sections 1, 3–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/Lcixs/BWM-Forge
+      location: Title page and README
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3–4 and appendices A–C
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.16221v1
+        location: Section 4.1.1 and 3.6
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.2–3.5
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.1, 3.4 and Appendix B.4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.1, 3.4 and 3.6
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.16221v1
+        location: Sections 3.1 and 3.6
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.16221v1
+      location: Sections 4.1–4.3, tables 1–2, Appendix C
+      checked: '2026-12-23'
 added: '2026-11-24'

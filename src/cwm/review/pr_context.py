@@ -4,7 +4,6 @@ Never check out a proposed revision. Git objects are fetched by their immutable
 SHA, and only ordinary paper YAML files are parsed as research data.
 """
 
-import hashlib
 import re
 import subprocess
 from dataclasses import dataclass, field
@@ -13,14 +12,14 @@ from urllib.parse import quote
 
 from pydantic import Field
 
-from cwm import ROOT
-from cwm.catalog.core import bounded_yaml, load_catalog, validate_catalog
+from cwm import ROOT, automation, git_head
 from cwm.catalog.coverage import transition_errors
-from cwm.catalog.curation import placements
-from cwm.catalog.yaml_source import PaperDataError
+from cwm.catalog.loader import bounded_yaml, load_catalog
+from cwm.catalog.taxonomy import placements
+from cwm.catalog.validate import validate_catalog
+from cwm.catalog.yaml_source import PaperDataError, regular_file
 from cwm.github import (
     LOGIN,
-    PAPER_PATH,
     REPO,
     SHA,
     GitHubError,
@@ -30,7 +29,7 @@ from cwm.github import (
     paper_blob,
     paper_tree,
 )
-from cwm.schema.common import SourceModel
+from cwm.schema.common import PAPER_PATH, SourceModel
 
 MAX_CHANGED_FILES = 300
 
@@ -61,9 +60,7 @@ def authorize(client, login, pr_author=None, allowlist=None):
     """Only explicitly trusted human owners/maintainers with live write access."""
     if not LOGIN.fullmatch(login or "") or login.casefold() == (pr_author or "").casefold():
         return False
-    from cwm import automation
-
-    configured = automation.settings()["review"]["maintainers"] if allowlist is None else allowlist
+    configured = automation.settings().review.maintainers if allowlist is None else allowlist
     allowed = {value.casefold() for value in configured}
     owner = client.repository_info().get("owner", {})
     if owner.get("type") == "User" and LOGIN.fullmatch(owner.get("login", "")):
@@ -115,7 +112,7 @@ def trusted_base_matches(root, base_sha):
     if not SHA.fullmatch(base_sha or ""):
         return False
     try:
-        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip() == base_sha
+        return git_head(root) == base_sha
     except (OSError, subprocess.CalledProcessError):
         return False
 
@@ -139,14 +136,12 @@ class Snapshot:
     state: str
     draft: bool
     mixed: bool = False
-    changed_paths: list = field(default_factory=list)
     proposals: list = field(default_factory=list)
     invalid: list = field(default_factory=list)
     paper_paths: list = field(default_factory=list)
     suggestions: str = ""
     nominations: dict = field(default_factory=dict)
     contributor: str | None = None
-    publication_errors: list = field(default_factory=list)
 
     @property
     def contributor_login(self):
@@ -179,7 +174,83 @@ def same_revision(client, snap):
     )
 
 
-def snapshot(client, number, *, max_papers=20, root=ROOT, inspect=True):
+def check_merge_base(client, result, head, files, root):
+    modified = [item["filename"] for item in files if item["status"] == "modified"]
+    if not modified:
+        return
+    # GitHub's PR diff is relative to its merge base. Never overwrite a
+    # paper changed independently on the target branch after that base.
+    suffix = f"/compare/{result.base_sha}...{result.head_sha}"
+    try:
+        comparison = client.get(client.repo(suffix), {"per_page": 1})
+    except GitHubRequestError as exc:
+        if exc.status not in (403, 404) or result.head_repo.casefold() == client.repository.casefold():
+            raise
+        try:
+            comparison = client.get(client.repo(suffix, result.head_repo), {"per_page": 1})
+        except GitHubRequestError as fork_error:
+            if fork_error.status not in (403, 404) or (head.get("repo") or {}).get("private") is not False:
+                raise
+            comparison = client.get_public(client.repo(suffix, result.head_repo), {"per_page": 1})
+    merge_base = (comparison.get("merge_base_commit") or {}).get("sha")
+    if not isinstance(merge_base, str) or not SHA.fullmatch(merge_base):
+        raise GitHubError("Cannot establish the PR merge base; update the branch from current main")
+    if merge_base != result.base_sha:
+        previous_entries = paper_tree(client, client.repository, merge_base)
+        current_entries = paper_tree(client, client.repository, result.base_sha)
+        for path in modified:
+            previous = previous_entries.get(Path(path).name, {})
+            source = root / path
+            if not regular_file(source):
+                result.invalid.append(f"{path}: current base paper is missing or not an ordinary file")
+                continue
+            current_blob = current_entries.get(source.name, {}).get("sha")
+            if (
+                previous.get("type") != "blob"
+                or previous.get("mode") != "100644"
+                or previous.get("sha") != current_blob
+            ):
+                result.invalid.append(
+                    f"{path}: the accepted paper changed after the PR merge base; update the proposal against current main"
+                )
+
+
+def inspect_proposals(client, result, head, paper_files, old):
+    entries, git_repo, anonymous = head_paper_tree(client, head)
+    for item in paper_files:
+        path = item["filename"]
+        paper_id = Path(path).stem
+        before = old.get(paper_id)
+        try:
+            if (item["status"] == "added") != (before is None):
+                raise GitHubError("This paper path conflicts with the current base revision")
+            content = paper_blob(
+                client, git_repo, entries.get(f"{paper_id}.yaml", {}), item.get("sha"), anonymous
+            )
+            after = bounded_yaml(content)
+            if after.get("id") != paper_id:
+                raise GitHubError("Paper ID must match the permanent filename")
+            result.invalid.extend(
+                f"{path}: {message}" for message in transition_errors(before, after, allow_draft=result.draft)
+            )
+            prior = {
+                (kind, owner.get("id"), row["node"]): row for kind, owner, row, _ in placements(before or {})
+            }
+            for kind, owner, row, _ in placements(after):
+                if prior.get((kind, owner.get("id"), row["node"])) != row:
+                    result.nominations.setdefault(paper_id, []).append(
+                        {
+                            "node": row["node"],
+                            "reason": row.get("reason", "")[:500],
+                            **({"object": f"{kind}/{owner['id']}"} if kind else {}),
+                        }
+                    )
+            result.proposals.append({"paper_id": paper_id, "path": path, "before": before, "after": after})
+        except (GitHubError, PaperDataError) as exc:
+            result.invalid.append(f"{path}: {str(exc)[:500]}")
+
+
+def snapshot(client, number, *, root=ROOT, inspect=True):
     """Use the trusted checkout for the base and API blobs for proposed YAML."""
     root = Path(root)
     pr = client.pull(number)
@@ -216,13 +287,16 @@ def snapshot(client, number, *, max_papers=20, root=ROOT, inspect=True):
     files = client.pages(client.repo(f"/pulls/{number}/files"), max_items=MAX_CHANGED_FILES)
     if len(files) != pr["changed_files"]:
         raise GitHubError("PR changed-file list is incomplete")
+    changed_paths = set()
+    paper_files = []
     for item in files:
         path = item.get("filename", "")
         previous = item.get("previous_filename", "")
         if not isinstance(path, str) or not path or not isinstance(previous, str):
             raise GitHubError("Invalid changed-file path")
-        result.changed_paths.append(path)
+        changed_paths.add(path)
         if path.startswith("data/papers/") or previous.startswith("data/papers/"):
+            paper_files.append(item)
             result.paper_paths.append(path)
             if not PAPER_PATH.fullmatch(path) or previous or item.get("status") not in ("added", "modified"):
                 result.invalid.append(
@@ -230,7 +304,7 @@ def snapshot(client, number, *, max_papers=20, root=ROOT, inspect=True):
                 )
         else:
             result.mixed = True
-    if len(set(result.changed_paths)) != len(files):
+    if len(changed_paths) != len(files):
         raise GitHubError("Duplicate changed-file path")
     if not result.paper_paths:
         return result
@@ -240,112 +314,22 @@ def snapshot(client, number, *, max_papers=20, root=ROOT, inspect=True):
         raise GitHubError("Trusted checkout is not the current PR base; rerun on the current default branch")
     if not inspect:
         return result
-    if len(result.paper_paths) > max_papers:
+    if len(result.paper_paths) > automation.settings().review.max_papers:
         result.invalid.append("PR exceeds the configured automatic paper review limit")
+    if result.invalid:
+        return result
+    check_merge_base(client, result, head, paper_files, root)
     if result.invalid:
         return result
     base_catalog, vocabularies = load_catalog(root)
     old = {paper["id"]: paper for paper in base_catalog["papers"]}
-    replacement = dict(old)
-    modified = [
-        item for item in files if PAPER_PATH.fullmatch(item["filename"]) and item["status"] == "modified"
-    ]
-    if modified:
-        # GitHub's PR diff is relative to its merge base. Never overwrite a
-        # paper changed independently on the target branch after that base.
-        suffix = f"/compare/{result.base_sha}...{result.head_sha}"
-        try:
-            comparison = client.get(client.repo(suffix), {"per_page": 1})
-        except GitHubRequestError as exc:
-            if exc.status not in (403, 404) or head_repo.casefold() == client.repository.casefold():
-                raise
-            try:
-                comparison = client.get(client.repo(suffix, head_repo), {"per_page": 1})
-            except GitHubRequestError as fork_error:
-                if (
-                    fork_error.status not in (403, 404)
-                    or (head.get("repo") or {}).get("private") is not False
-                ):
-                    raise
-                comparison = client.get_public(client.repo(suffix, head_repo), {"per_page": 1})
-        merge_base = (comparison.get("merge_base_commit") or {}).get("sha")
-        if not isinstance(merge_base, str) or not SHA.fullmatch(merge_base):
-            raise GitHubError("Cannot establish the PR merge base; update the branch from current main")
-        if merge_base != result.base_sha:
-            previous_entries = paper_tree(client, client.repository, merge_base)
-            for item in modified:
-                path = item["filename"]
-                previous = previous_entries.get(Path(path).name, {})
-                source = root / path
-                if not source.is_file() or source.is_symlink():
-                    result.invalid.append(f"{path}: current base paper is missing or not an ordinary file")
-                    continue
-                content = source.read_bytes()
-                current_blob = hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
-                if (
-                    previous.get("type") != "blob"
-                    or previous.get("mode") != "100644"
-                    or previous.get("sha") != current_blob
-                ):
-                    result.invalid.append(
-                        f"{path}: the accepted paper changed after the PR merge base; update the proposal against current main"
-                    )
-            if result.invalid:
-                return result
-    entries, git_repo, anonymous = head_paper_tree(client, head)
-    for item in files:
-        path = item["filename"]
-        match = PAPER_PATH.fullmatch(path)
-        if not match:
-            continue
-        paper_id = match[1]
-        before = old.get(paper_id)
-        try:
-            if (item["status"] == "added") != (before is None):
-                raise GitHubError("This paper path conflicts with the current base revision")
-            content = paper_blob(
-                client, git_repo, entries.get(f"{paper_id}.yaml", {}), item.get("sha"), anonymous
-            )
-            after = bounded_yaml(content)
-            if after.get("id") != paper_id:
-                raise GitHubError("Paper ID must match the permanent filename")
-            result.invalid.extend(
-                f"{path}: {message}" for message in transition_errors(before, after, allow_draft=result.draft)
-            )
-            prior = {
-                (kind, owner.get("id"), row["node"]): row for kind, owner, row, _ in placements(before or {})
-            }
-            for kind, owner, row, _ in placements(after):
-                if prior.get((kind, owner.get("id"), row["node"])) != row:
-                    result.nominations.setdefault(paper_id, []).append(
-                        {
-                            "node": row["node"],
-                            "reason": row.get("reason", "")[:500],
-                            **({"object": f"{kind}/{owner['id']}"} if kind else {}),
-                        }
-                    )
-            replacement[paper_id] = after
-            result.proposals.append({"paper_id": paper_id, "path": path, "before": before, "after": after})
-        except (GitHubError, PaperDataError) as exc:
-            result.invalid.append(f"{path}: {str(exc)[:500]}")
-        except (TypeError, KeyError, AttributeError):
-            result.invalid.append(f"{path}: invalid or inaccessible paper YAML, identity, or Git blob")
+    inspect_proposals(client, result, head, paper_files, old)
     if len(result.proposals) == len(result.paper_paths):
-        errors = validate_catalog(
-            {**base_catalog, "papers": list(replacement.values())}, vocabularies, allow_draft=result.draft
-        )
+        replacement = old | {p["paper_id"]: p["after"] for p in result.proposals}
+        candidate = {**base_catalog, "papers": list(replacement.values())}
+        errors = validate_catalog(candidate, vocabularies, allow_draft=result.draft)
         # Error messages can contain untrusted values. The publisher escapes all text.
         result.invalid.extend(f"{e.file}: {e.field}: {e.message}"[:1000] for e in errors[:100])
-        if result.draft and not result.invalid:
-            # Preview the strict catalog in memory. A valid partial draft can
-            # still lack fields needed for approval and publication.
-            errors = validate_catalog({**base_catalog, "papers": list(replacement.values())}, vocabularies)
-            result.publication_errors.extend(f"{e.file}: {e.field}: {e.message}"[:1000] for e in errors[:100])
-            for proposal in result.proposals:
-                result.publication_errors.extend(
-                    f"{proposal['path']}: {message}"
-                    for message in transition_errors(proposal["before"], proposal["after"])
-                )
     if not same_revision(client, result):
         raise GitHubError("PR changed while its source data was inspected")
     return result

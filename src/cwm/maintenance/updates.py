@@ -4,15 +4,17 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from functools import partial
 from urllib.parse import urlsplit
 
 from cwm.agents.source_tools import SourceReader
 from cwm.catalog.identifiers import identifier_key, paper_keys
-from cwm.intake.sources import normalized_title
-from cwm.maintenance import editions, revisions
+from cwm.github import GitHub, github_token
+from cwm.intake.sources import changed_text, normalized_title
+from cwm.maintenance import arxiv_revisions, conferences
 from cwm.maintenance.activity import activity_url, inspect_activity
-from cwm.maintenance.links import filter_changes, release_links, resource_key
 from cwm.maintenance.queue import MAX_WORKERS, enqueue, save, state
+from cwm.maintenance.release_links import filter_changes, release_links, resource_key
 
 
 def reader(max_calls=16):
@@ -24,6 +26,7 @@ def publication_leads(paper, tools):
     if result.get("status") != "ok" or result.get("limited"):
         return None
     leads = []
+    known = set(paper_keys(paper))
     for row in json.loads(result["text"]):
         title = row.get("title") or []
         doi = row.get("DOI")
@@ -31,13 +34,13 @@ def publication_leads(paper, tools):
             title
             and doi
             and normalized_title(title[0]) == normalized_title(paper["title"])
-            and "doi:" + doi.casefold() not in paper_keys(paper)
+            and "doi:" + doi.casefold() not in known
         ):
             leads.append("https://doi.org/" + doi)
     return sorted(set(leads))
 
 
-def inspect_paper(job):
+def inspect_paper(job, *, github=None):
     paper, previous, make_reader = job
     failed = 0
     current = previous.copy()
@@ -60,7 +63,7 @@ def inspect_paper(job):
         current["publication"] = publications
         if previous.get("publication") != publications:
             changes["publication"] = publications
-    signals, activity, errors = inspect_activity(urls, previous)
+    signals, activity, errors = inspect_activity(urls, previous, github)
     current.update(signals)
     failed += errors
     if activity:
@@ -91,7 +94,7 @@ def preserve_followup(db, key, source, result, pr):
     leads = result.get("leads")
     if leads is None:
         # Legacy checkpoints stored the trigger and draft but no disposition.
-        leads = lead_disposition(source, {}, result.get("draft", {}))
+        leads = classify_updates(source, {}, result.get("draft", {}))
     if not leads["unresolved"]:
         return False
     followup = "followup:" + key
@@ -105,13 +108,15 @@ def preserve_followup(db, key, source, result, pr):
 
 
 def updates(db, papers, limit, make_reader=None):
-    with db:
-        for row in db.execute(
-            "SELECT id,source,result,pr FROM work WHERE stage='submitted' AND json_extract(source,'$.paper') IS NOT NULL AND json_extract(result,'$.leads') IS NULL"
-        ).fetchall():
-            preserve_followup(
-                db, row["id"], json.loads(row["source"]), json.loads(row["result"] or "{}"), row["pr"]
-            )
+    if not state(db, "migrated:submitted_leads"):
+        with db:
+            for row in db.execute(
+                "SELECT id,source,result,pr FROM work WHERE stage='submitted' AND json_extract(source,'$.paper') IS NOT NULL AND json_extract(result,'$.leads') IS NULL"
+            ).fetchall():
+                preserve_followup(
+                    db, row["id"], json.loads(row["source"]), json.loads(row["result"] or "{}"), row["pr"]
+                )
+            save(db, "migrated:submitted_leads", True)
     today = date.today()
 
     def due(key):
@@ -125,15 +130,15 @@ def updates(db, papers, limit, make_reader=None):
             jobs.append((paper, state(db, "links:" + pid, {}), make_reader))
     jobs = jobs[:limit]
     # Edition files have their own cache and can retry independently of resource checks.
-    scan_editions = bool(papers) and due("checked:editions:manifest")
-    conferences, failures = editions.discover(db, papers) if scan_editions else ({}, 0)
+    scan_conferences = bool(papers) and due("checked:editions:manifest")
+    conference_leads, failures = conferences.discover(db, papers) if scan_conferences else ({}, 0)
     queued, failed = 0, failures
 
     def persist(pid, current, changes):
-        leads = conferences.pop(pid, [])
+        leads = conference_leads.pop(pid, [])
         if leads:
-            known = {editions.unpack(item) for item in current.get("conference", [])}
-            fresh = [item for item in leads if editions.unpack(item) not in known]
+            known = {conferences.unpack(item) for item in current.get("conference", [])}
+            fresh = [item for item in leads if conferences.unpack(item) not in known]
             if fresh:
                 changes["conference"] = fresh
                 current.setdefault("conference", []).extend(fresh)
@@ -142,23 +147,25 @@ def updates(db, papers, limit, make_reader=None):
             db, "sources:" + pid, {"paper": pid, "changes": changes}, "research", "Check new official sources"
         )
 
+    github = GitHub(token=token) if (token := github_token()) else None
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        for pid, current, changes, errors in pool.map(inspect_paper, jobs):
+        for pid, current, changes, errors in pool.map(partial(inspect_paper, github=github), jobs):
             failed += errors
             with db:
                 queued += persist(pid, current, changes)
                 if not errors:
                     save(db, "checked:" + pid, today.isoformat())
     with db:
-        for pid in list(conferences):
+        for pid in list(conference_leads):
             queued += persist(pid, state(db, "links:" + pid, {}), {})
-        if scan_editions and not failures:
+        if scan_conferences and not failures:
             save(db, "checked:editions:manifest", today.isoformat())
     return {"checked": len(jobs), "queued": queued, "inconclusive_sources": failed}
 
 
 def resource_facts(paper, url):
-    resources = [r for r in paper.get("resources", []) if resource_key(r["url"]) == resource_key(url)]
+    key = resource_key(url)
+    resources = [r for r in paper.get("resources", []) if resource_key(r["url"]) == key]
     ids = {r["id"] for r in resources}
     releases = {}
     for component in paper.get("components", []):
@@ -168,7 +175,7 @@ def resource_facts(paper, url):
     return [(r.get("role"), r.get("reachability")) for r in resources], releases
 
 
-def lead_disposition(source, before, draft):
+def classify_updates(source, before, draft):
     """Account for the observed signals using actual field changes, never the model verdict."""
     applied, unresolved = [], []
 
@@ -195,8 +202,10 @@ def lead_disposition(source, before, draft):
             continue
         for url in values:
             if origin == "conference":
-                edition = editions.unpack(url)
-                record(url, editions.recorded(draft, *edition) and not editions.recorded(before, *edition))
+                edition = conferences.unpack(url)
+                record(
+                    url, conferences.recorded(draft, *edition) and not conferences.recorded(before, *edition)
+                )
             elif origin == "publication":
                 record(url, identifier_key(url) in keys)
             elif identifier_key(url):
@@ -213,7 +222,7 @@ def lead_disposition(source, before, draft):
         if (
             str(prior.get("version", "")).removeprefix("v") != version
             or prior.get("updated") != source.get("updated")
-            or revisions.changed_text(before, source)
+            or changed_text(before, source)
         ):
             record(
                 f"arXiv:{aid}v{version}",
@@ -222,10 +231,10 @@ def lead_disposition(source, before, draft):
                     not source.get("updated")
                     or proposed.get("updated", proposed.get("date")) == source["updated"]
                 )
-                and not revisions.changed_text(draft, source),
+                and not changed_text(draft, source),
             )
         if source.get("doi") and (doi := identifier_key(source["doi"], "doi")) not in paper_keys(before):
             record(source["doi"], doi in keys)
-        if source.get("journal") and not revisions.journal_recorded(before, source):
-            record(source["journal"], revisions.journal_recorded(draft, source))
+        if source.get("journal") and not arxiv_revisions.journal_recorded(before, source):
+            record(source["journal"], arxiv_revisions.journal_recorded(draft, source))
     return {"applied": applied, "unresolved": unresolved}

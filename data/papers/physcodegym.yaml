@@ -19,21 +19,22 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-12'
-    updated: '2026-10-12'
     arxiv: '2610.17288'
+    version: v1
 published: '2026-10-12'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  156 video-to-Blender tasks combine visual metrics with program inspection and physical measurements.
-  Counterfactual checks in 43 tasks expose contact or support defects hidden in ordinary replay.
-
+  PhysCodeGym evaluates coding agents reconstructing videos as executable Blender scenes using visual,
+  event, motion and physical checks, including task-specific counterfactual interventions.
 abstract: >-
   Building physical simulations from video requires coding agents to translate observations into executable
   models and refine them through tool use. We introduce PhysCodeGym, a benchmark for physically verifiable
-  4D reconstruction with $156$ tasks covering rigid-body, liquid, deformable, and wind-driven motion.
-  Agents autonomously inspect videos, write and run Blender programs, and revise their scenes using simulation
+  4D reconstruction with 156 tasks covering rigid-body, liquid, deformable, and wind-driven motion. Agents
+  autonomously inspect videos, write and run Blender programs, and revise their scenes using simulation
   feedback. Six metrics combine rule-based measurements with rubric-based judgments to assess visual and
   physical reconstruction quality. Program inspection, scene measurements, and counterfactual interventions
   test physical consistency under original and modified conditions. Experiments with frontier coding agents
@@ -43,54 +44,166 @@ abstract: >-
   further expose latent contact and support failures in reconstructions that pass ordinary physical checks,
   highlighting the gap between reproducing observations and building reliable physical models. Code is
   available at https://github.com/ShaoShuai0605/PhysCodeGym.
+contributions:
+  - >-
+    Introduces 156 video-to-Blender reconstruction tasks spanning rigid-body, liquid, deformable and wind-driven
+    processes.
+  - >-
+    Combines visual and event metrics with scene inspection and task-specific factual and counterfactual
+    physical checks.
+  - >-
+    Studies coding-agent performance, harness choices, reasoning effort and physical failure cases.
 
 track:
   primary: benchmark
-
+  secondary: [dataset, analysis]
+tasks: [visual_reconstruction, executable_verification]
 domains: [physical]
+taxonomy: [world-reconstruction, executable-verification]
 
 technical_details:
   datasets:
-    - id: dataset-physcodegym
+    - taxonomy: [understanding-physical-observation-data]
+      id: dataset-physcodegym
       name: PhysCodeGym
       origin: new
       access: public
-      scale_note: 156 tasks; 43 with counterfactual checks
+      coverage: full
+      scale:
+        - unit: videos
+          qualifier: exact
+          value: 156
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2610.17288v1
+            location: Section 3.1
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      modalities: [video, text]
+      annotations: [Object checklists, timestamped events, task-specific physical requirements]
+      license: Source-specific video licenses; consult dataset card and source terms.
       resource: data
-
+      evidence:
+        - source: https://arxiv.org/html/2610.17288v1
+          location: Section 3.1 and Appendix A.1
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/ShaoShuai0605/PhysCodeGym
+          location: Dataset card and test viewer
+          checked: '2026-12-24'
   benchmarks:
-    - id: benchmark-physcodegym
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-physcodegym
       name: PhysCodeGym
-      input: 156 videos across rigid, liquid, deformable and wind-driven motion
-      artifact: Executable Blender simulation
+      input: >-
+        One standardized eight-second reference video; no reference scene program or physical parameters.
+      artifact: >-
+        Self-contained Blender scene program producing a native scene and 240-frame rendered sequence.
       checks: >-
-        Visual metrics, object/event rubrics, native physical measurements; 43 tasks with counterfactual
-        checks
+        Six metrics measure structural and perceptual similarity, object accuracy, events, motion overlap
+        and physical validity; the last inspects code and native scenes and includes counterfactual re-simulation
+        on selected tasks. The authors report 43 tasks with counterfactual rubrics.
       caveat: >-
-        Counterfactual coverage is a subset, not a guarantee over arbitrary interventions.
-      source: https://github.com/ShaoShuai0605/PhysCodeGym
+        True hidden structure and parameter values need not be recovered; counterfactual verification
+        applies only to selected tasks and physical validity scores can have unresolved intervals.
+      source: https://arxiv.org/html/2610.17288v1
+      reference_basis: 156 annotated reference videos and task-specific rubrics.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 156
+  evaluations:
+    - suite: PhysCodeGym
+      task: >-
+        Video-to-executable physical scene reconstruction by nine model–harness configurations.
+      role: used
+      datasets: [dataset-physcodegym]
+      verification_scope: >-
+        Six-component visual and physical scoring; selected task checks intervene on forces, contacts
+        or initial conditions. Missing artifacts are scored zero; existing-artifact technical gaps are
+        omitted from physical scoring, and some physical-validity results are provisional.
+      note: >-
+        Default high-effort configuration allows three hours and 20 Blender launches per task; author-reported
+        results compare reasoning effort and harnesses as well as model–harness configurations.
+      evidence:
+        - source: https://arxiv.org/html/2610.17288v1
+          location: Sections 4–5, Table 2 and Appendices B–D
+          checked: '2026-12-24'
 
-  code_roles: [scene, solver, hypothesis]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, visual, physical]
-  interaction: [editable, offline]
-  evaluation_targets: [execution, visual, physical]
+        - source: https://github.com/ShaoShuai0605/PhysCodeGym
+          location: README, Overview and Evaluation, counterfactual coverage
+          checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/ShaoShuai0605/PhysCodeGym
-    provenance: https://github.com/ShaoShuai0605/PhysCodeGym
+    provenance: https://arxiv.org/abs/2610.17288
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ShaoShuai0605/PhysCodeGym
+      location: README, Overview and Repository Layout
+      checked: '2026-12-24'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/ShaoShuai0605/PhysCodeGym
     provenance: https://github.com/ShaoShuai0605/PhysCodeGym
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/ShaoShuai0605/PhysCodeGym
+      location: dataset card and 156-row test viewer
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Official repository says all 156 standardized reference videos are distributed in the linked dataset;
+  source-specific video licenses apply. Code is MIT. No separate weights were established.
 
 verification:
-  basis: official_project
-  checked: '2026-10-21'
-  source: https://github.com/ShaoShuai0605/PhysCodeGym
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.17288v1
+  reading_scope: >-
+    arXiv v1 main paper and appendices A–D, plus official repository and dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.17288
+      location: metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.17288v1
+      location: Sections 1 and 3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/ShaoShuai0605/PhysCodeGym
+      location: README, Overview and Evaluation
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.17288v1
+      location: Sections 3–5 and Appendices B–D
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.17288v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.17288v1
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
 added: '2026-10-21'

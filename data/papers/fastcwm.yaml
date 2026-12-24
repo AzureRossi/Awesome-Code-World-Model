@@ -18,9 +18,9 @@ publications:
     year: 2026
     date: '2026-12-01'
     updated: '2026-12-21'
-    version: v4
     arxiv: '2612.01144'
     doi: 10.48550/arXiv.2612.01144
+    version: v4
     evidence:
       source: https://arxiv.org/abs/2612.01144
       location: Submission history and arXiv-issued DOI
@@ -388,19 +388,19 @@ technical_details:
       location: Sections 3.2–3.4 and 5.1
       checked: '2026-12-23'
   datasets:
-    - id: fastcwm-bench
+    - taxonomy: [generation-paired-data, generation-rendering-evaluation-data]
+      id: fastcwm-bench
       name: FastCWM-Bench
       origin: new
       purpose: [training, evaluation]
       modalities: [text, code, geometry, rgb, video]
-      scale_note: >-
-        2,000 in-distribution training and 400 in-distribution test instances, plus 200 held-out tasks;
-        each instance aligns instructions, executable patches, proxies and RGB plus a counterfactual branch.
       evidence:
         source: https://arxiv.org/html/2612.01144v4
         location: Section 4 and Appendix A, Table S1
         checked: '2026-12-23'
-      taxonomy: [generation-paired-data, generation-rendering-evaluation-data]
+      scale_note: >-
+        2,000 in-distribution training and 400 in-distribution test instances, plus 200 held-out tasks;
+        each instance aligns instructions, executable patches, proxies and RGB plus a counterfactual branch.
       note: >-
         Sources include CARLA, nuScenes, ManiSkill3, BridgeData V2, TartanAir, Code2Worlds-2 and SolarRenderer.
         The article does not establish public access to this assembled corpus.
@@ -446,9 +446,7 @@ technical_details:
         checked: '2026-12-23'
     - id: fastcwm-bench-train
       name: FastCWM-Bench in-distribution training split
-      parent: fastcwm-bench
       origin: new
-      purpose: [training]
       scale:
         - qualifier: exact
           unit: clips
@@ -459,6 +457,8 @@ technical_details:
             source: https://arxiv.org/html/2612.01144v4
             location: Section 5.1 and Appendix A, Table S1
             checked: '2026-12-23'
+      parent: fastcwm-bench
+      purpose: [training]
       evidence:
         source: https://arxiv.org/html/2612.01144v4
         location: Sections 4 and 5.1; Appendix A
@@ -467,7 +467,8 @@ technical_details:
         Documented training split within FastCWM-Bench; not a separate verified distribution or public
         release.
   benchmarks:
-    - id: benchmark-fastcwm
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-fastcwm
       name: FastCWM-Bench
       input: >-
         Initial RGB anchor, instructions and a mid-stream counterfactual edit; simulator state is available
@@ -481,7 +482,6 @@ technical_details:
         Five rigid-body/articulated domains; held-out environments, assets and prompts remain within those
         domains. Visual metrics do not by themselves establish physical behavior.
       source: https://arxiv.org/html/2612.01144v4
-      taxonomy: [benchmark-rendering]
       note: >-
         2,000 train, 400 ID test and 200 held-out tasks; six failure probes and six screening gates. See
         Table 1, Table 4 and Appendix A.
@@ -575,62 +575,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [full_text, official_resources]
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Section 4, Section 5.1 and Appendix A
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text]
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Sections 3.2–3.4, 5.1 and Appendix D
-      checked: '2026-12-23'
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Sections 3–5 and Appendices A–D
-      checked: '2026-12-23'
-  conditioning:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Section 3.3 and Appendix B
-      checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Sections 3.3–3.4, 5.1 and Appendix D
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Sections 3.1–3.2 and Appendix A
-      checked: '2026-12-23'
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Sections 3.1–3.2 and Appendix D
-      checked: '2026-12-23'
-  proxies:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.01144v4
-      location: Sections 3.1–3.3 and Appendices A–C
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -638,4 +582,40 @@ module_coverage:
       source: https://arxiv.org/html/2612.01144v4
       location: Sections 4–5 and Appendices A–D
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Section 4, Section 5.1 and Appendix A
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.2–3.4, 5.1 and Appendix D
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Section 3.3 and Appendix B
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.3–3.4, 5.1 and Appendix D
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.2 and Appendix A
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.2 and Appendix D
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.3 and Appendices A–C
+        checked: '2026-12-23'
+        note: proxies (full_text)
 added: '2026-12-08'

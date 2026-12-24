@@ -14,15 +14,18 @@ authors:
 publications:
   - type: preprint
     date: '2026-10-17'
-    updated: '2026-10-17'
     arxiv: '2610.24789'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.24789
+      location: Submission history and version
+      checked: '2026-12-24'
 published: '2026-10-17'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Evaluates text-to-program generation of detailed industrial assemblies across 1,400 requests, including
-  component structure, interfaces and numerical design variations.
-
+  A benchmark evaluates generated Blender geometry programs for industrial assemblies across equipment
+  categories and controlled dimensional variants using delivery and blind three-view visual conformity.
 abstract: >-
   Industrial assemblies require more than a recognizable shape: functional parts, interfaces, dimensions
   and service features must satisfy a detailed request together. We introduce IndustrialCAD-1400, a text-to-CAD
@@ -41,34 +44,139 @@ abstract: >-
 
 track:
   primary: benchmark
-
+  secondary: [dataset]
+tasks: [scene_construction, executable_verification]
 domains: [physical]
 
 technical_details:
+  code_usage:
+    - id: geometry-program
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Generators produce programs from requests; Blender executes them into scenes and standardized
+        views. One execution-error repair is permitted.
+      evidence:
+        source: https://arxiv.org/html/2610.24789v1
+        location: Sections 3.3, 4.1, 5 and Appendix D
+        checked: '2026-12-24'
+  datasets:
+    - id: industrialcad-requests
+      name: IndustrialCAD-1400 task collection
+      origin: new
+      access: unknown
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 1400
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2610.24789v1
+            location: Section 3.2 and Table 2
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      modalities: [text]
+      evidence:
+        source: https://arxiv.org/html/2610.24789v1
+        location: Sections 3.1–3.3 and Appendix D, Table 9
+        checked: '2026-12-24'
+      note: >-
+        400 category requests and 1,000 variant requests in 250 four-case families. The release described
+        in Appendix D also includes evaluation resources; a download location and dataset license are
+        not identified. These requests are evaluation tasks, not a documented training split.
   benchmarks:
-    - id: benchmark-industrialcad-1400
+    - taxonomy: [benchmarks-generation]
+      id: benchmark-industrialcad-1400
       name: IndustrialCAD-1400
-      input: 1,400 industrial assembly requests
-      artifact: Executable CAD assembly programs
-      checks: Component structure, interfaces and numerical design response
-      caveat: Design/geometry evaluation does not certify manufacturing safety.
-      source: https://arxiv.org/abs/2610.24789
+      input: Natural-language equipment request and common modeling instructions.
+      artifact: >-
+        A Python geometry program executed in Blender to create an industrial assembly scene.
+      checks: >-
+        Delivery validity and a blind holistic 0–100 visual-conformity judgment from front, isometric
+        and top views, with failures assigned zero; optional geometric measurements are separate diagnostics.
+      caveat: >-
+        Visual scoring establishes only externally visible conformity, not all geometric, dimensional
+        or functional correctness. Infrastructure and assessment failures are unresolved, not model zeros.
+      source: https://arxiv.org/html/2610.24789v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 1400
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2610.24789v1
+            location: Sections 3.2 and 4.3
+            checked: '2026-12-24'
+  evaluations:
+    - suite: IndustrialCAD-1400
+      role: used
+      datasets: [industrialcad-requests]
+      task: Text-to-industrial-assembly generation and visual assessment
+      verification_scope: >-
+        Five shared disjoint panels cover 400 category tasks and 1,000 family variants once; valid Blender
+        deliveries are judged from three images. One execution-error repair is allowed.
+      note: >-
+        Table 3 reports four generators including GLM-5.3, although Section 5 opening text names only
+        three. GPT6-Astra is the image judge; geometric diagnostics do not contribute to the main score.
+      evidence:
+        source: https://arxiv.org/html/2610.24789v1
+        location: Sections 4–5, Tables 3–6 and Appendices D–F
+        checked: '2026-12-24'
 
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution]
-  interaction: [offline]
-  evaluation_targets: [execution, visual]
-
-resources_checked: '2026-11-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The paper describes a benchmark release but does not provide a specific artifact URL; access, license
+  and actual public availability are unverified.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.24789
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.24789v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–F; arXiv abstract and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.24789
+      location: Submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.24789v1
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.24789v1
+      location: Appendix D, Table 9
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.24789v1
+      location: Sections 4–5 and Appendices D–F
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.24789v1
+        location: Sections 3–5 and Appendices D–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.24789v1
+        location: Sections 3.1–3.3 and Appendix D, Table 9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.24789v1
+        location: Sections 3.3, 4.1 and Appendix D
+        checked: '2026-12-24'
 added: '2026-11-24'

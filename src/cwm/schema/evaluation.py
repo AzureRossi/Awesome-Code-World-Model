@@ -4,7 +4,17 @@ from typing import Literal, Self
 
 from pydantic import MISSING, ConfigDict, Field, model_validator
 
-from cwm.schema.common import Annotatable, Distinct, EvidenceRef, HttpsUrl, LocalId, SourceModel, Text, Unique
+from cwm.schema.common import (
+    Distinct,
+    EvidenceRef,
+    FactWithNote,
+    HttpsUrl,
+    LocalId,
+    PaperId,
+    SourceModel,
+    Text,
+    Unique,
+)
 from cwm.schema.datasets import Scale
 from cwm.schema.identity import Reference
 from cwm.schema.taxonomy import Membership
@@ -12,7 +22,7 @@ from cwm.schema.terms.evaluation import ComparisonSource, EvaluationRole, Evalua
 from cwm.schema.terms.training_data import Modality
 
 
-class Benchmark(Annotatable):
+class Benchmark(FactWithNote):
     taxonomy: Distinct[Membership] | MISSING = MISSING
     id: LocalId = Field(description="Permanent local benchmark protocol ID.")
     name: Text = Field(json_schema_extra={"reference_name": True})
@@ -28,16 +38,16 @@ class Benchmark(Annotatable):
 
 
 class BenchmarkReference(SourceModel):
-    paper: LocalId
+    paper: PaperId
     benchmark: LocalId
 
 
 class DatasetReference(SourceModel):
-    paper: LocalId
+    paper: PaperId
     dataset: LocalId
 
 
-class Comparison(Annotatable):
+class Comparison(FactWithNote):
     label: Text = Field(
         json_schema_extra={"reference_name": True},
         description="Full method row name and variant as reported in the experiment.",
@@ -56,7 +66,7 @@ class Comparison(Annotatable):
 _CONTEXT_FIELDS = ("suite", "task", "comparisons", "protocol")
 
 
-class Evaluation(Annotatable):
+class Evaluation(FactWithNote):
     model_config = ConfigDict(json_schema_extra={"anyOf": [{"required": [f]} for f in _CONTEXT_FIELDS]})
 
     suite: Text | MISSING = Field(default=MISSING, json_schema_extra={"reference_name": True})

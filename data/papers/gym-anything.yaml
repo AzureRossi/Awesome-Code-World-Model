@@ -3,19 +3,24 @@ title: >-
   Gym-Anything for Robotics: Scaling physical simulations with digital agents
 short_title: Gym-Anything for Robotics
 authors: [Pranjal Aggarwal, Sean Welleck]
+institutions: [Carnegie Mellon University]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-29'
-    updated: '2026-10-29'
     arxiv: '2610.40565'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.40565
+      location: Submission history and citation
+      checked: '2026-12-24'
 published: '2026-10-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Uses coding agents and an adversarial creation-audit loop to construct robot simulations; RoboWorld
-  supplies 25 test and 175 training environments for studying agent improvement.
-
+  Coding agents build and audit physics-based robot simulations and task verifiers; the resulting RoboWorld
+  environments support policy evaluation and learning from privileged simulation state.
 abstract: >-
   Realistic, fast robotics simulations could enable large-scale training of embodied AI models that transfer
   to the real world. However, despite decades of progress, available simulations cover only a narrow range
@@ -32,45 +37,285 @@ abstract: >-
   in-context learning across repeated attempts, a privileged teacher that reads the simulator state and
   teaches a student in context, self-assisted learning from the model's own privileged experience, and
   code policies that generate demonstrations across varied scenes to train vision-language-action models
-  (VLAs) such as $π_{0.5}$. Each of these substantially improves performance. We release our pipeline,
-  RL environments, and benchmark to facilitate future research. Code and data are available at https://gym-anything.github.io/robotics
+  (VLAs) such as $\pi_{0.5}$. Each of these substantially improves performance. We release our pipeline,
+  RL environments, and benchmark to facilitate future research. Code and data are available at this https
+  URL
 
+track:
+  primary: method
+  secondary: [benchmark, system]
+tasks:
+  - simulation_authoring
+  - environment_construction
+  - experience_generation
+  - supervision
+  - verification
 domains: [embodied, physical]
+taxonomy:
+  - agent-environment-construction
+  - physical-scene-simulation
+  - agent-environments-curricula
+  - program-derived-supervision
+  - policy-evaluation
 
 technical_details:
+  world_states:
+    - id: physics-state
+      scope: >-
+        RoboWorld simulation sessions; engine and custom solver maintain physical state as commands execute.
+        Concrete state varies by simulation.
+      representation: [explicit_state, geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action, closed_loop]
+      observations: [image, state]
+      note: >-
+        Restricted policies receive camera images and robot feedback; privileged experiments also read
+        simulator state and task evaluation. Physics is paused during agent deliberation.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Sections 2.1, 6.1 and Appendix D
+        checked: '2026-12-24'
+  models:
+    - id: opus
+      name: Claude Opus 5.5
+      roles: [generator, policy, teacher, student]
+      note: >-
+        Generator in simulation/task creation; policy, teacher and student in the learning experiments.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Sections 3, 5, 6.1–6.3 and Appendix B
+        checked: '2026-12-24'
+    - id: pi05
+      name: π0.5
+      roles: [policy, student]
+      note: >-
+        VLA trained on demonstrations from privileged code policies on two gift-box tasks.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Sections 5 and 6.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: simulation-code
+      role: environment
+      stages: [construction, interaction, evaluation]
+      origin: generated
+      world_state: physics-state
+      note: >-
+        Coding agents build scenes, task-specific physics and robot interfaces; custom engines and solvers
+        may be used.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Sections 2.1, 3 and Appendix B
+        checked: '2026-12-24'
+    - id: task-verifiers
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      world_state: physics-state
+      note: >-
+        Task-specific deterministic verifiers inspect simulation state to assign success and continuous
+        reward; audited with constructed states.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Sections 2.1, 4 and 6.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [opus]
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, task]
+    refinement: >-
+      Creation agent builds simulation and evidence; four independent audit agents examine four criterion
+      categories and issue repair reports over three rounds. Separate task creation and six auditors examine
+      tasks, with up to three rounds.
+    evidence:
+      source: https://arxiv.org/html/2610.40565v1
+      location: Sections 3–4 and Appendices B–C
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: gift-box-vla
+        models: [pi05]
+        note: >-
+          The paper reports training π0.5 on 1,000 successful privileged code-policy rollouts (500 per
+          gift-box task); exact update method and full pretraining history are not stated here.
+        evidence:
+          source: https://arxiv.org/html/2610.40565v1
+          location: Sections 5 and 6.3, Training policies from code
+          checked: '2026-12-24'
+        data:
+          - dataset: gift-box-rollouts
+            evidence:
+              source: https://arxiv.org/html/2610.40565v1
+              location: Sections 5 and 6.3, Training policies from code
+              checked: '2026-12-24'
+    note: >-
+      Frontier model repeated-attempt and coach experiments are in-context without weight updates; the
+      VLA training stage is separate.
+    evidence:
+      source: https://arxiv.org/html/2610.40565v1
+      location: Sections 5 and 6.3
+      checked: '2026-12-24'
+  datasets:
+    - id: gift-box-rollouts
+      name: Gift-box code-policy demonstrations
+      origin: new
+      purpose: [training, demonstration]
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Sections 5 and 6.3, Training policies from code
+        checked: '2026-12-24'
+      note: >-
+        1,000 successful simulated privileged code-policy rollouts, 500 for each of two gift-box tasks.
+        The trained policy observes camera images and robot proprioception. Release of this demonstration
+        set has not been verified.
   benchmarks:
-    - id: benchmark-roboworld
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-roboworld
       name: RoboWorld
-      input: 25 evaluation and 175 training robot environments
-      artifact: Agents interacting with generated robot simulations
-      checks: Agent performance and creation-audit environment validity
-      caveat: Simulation audit does not certify real-robot transfer.
-      source: https://arxiv.org/abs/2610.40565
-
-  code_roles: [environment]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [unknown]
-  refinement_signals: [task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
+      input: >-
+        Task instruction, robot observations and permitted robot commands; 25 test tasks, plus 175 training
+        environments.
+      artifact: Robot policy actions in an executable physical simulation.
+      checks: >-
+        A task-specific deterministic verifier computes binary success and continuous partial-progress
+        reward from physical state after the attempt.
+      caveat: >-
+        Physical fidelity and verifier correctness are imperfect and audited; task interaction demonstrations
+        do not prove end-to-end solvability.
+      source: https://arxiv.org/html/2610.40565v1
+  evaluations:
+    - suite: RoboWorld
+      task: Frontier model robot control
+      split: 25 test tasks and a distinct easier subset of 25 training tasks
+      role: used
+      verification_scope: >-
+        Three-hour attempts, restricted access, no reward during the attempt; verifier scores success
+        and average reward at the end. All three frontier models achieved zero success on the test set.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Sections 6.1–6.2 and Figure 6
+        checked: '2026-12-24'
+    - suite: RoboWorld
+      task: Gift box demonstration policy training
+      role: used
+      models: [pi05]
+      verification_scope: >-
+        Two gift-box tasks; successful privileged code-policy demonstrations train a VLA with cameras
+        and proprioception; reported success 53% and 55% under unseen variations.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Section 6.3 and Figure 7
+        checked: '2026-12-24'
+    - task: Simulation and verifier quality
+      role: used
+      verification_scope: >-
+        Agent judges compare visuals and physics with selected prior simulators, with swapped order; adversarial
+        actions and constructed states probe defects and verifier errors. These are reported automated
+        checks, not independent human validation.
+      evidence:
+        source: https://arxiv.org/html/2610.40565v1
+        location: Section 6.4 and Appendix E
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
-    url: https://gym-anything.github.io/robotics
+    url: https://gym-anything.github.io/robotics/
     provenance: https://arxiv.org/abs/2610.40565
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2610.40565
+      location: Abstract project link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/gym-anything/robotics
-    provenance: https://github.com/gym-anything/robotics
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+    provenance: https://gym-anything.github.io/robotics/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://gym-anything.github.io/robotics/
+      location: Code link
+      checked: '2026-12-24'
+components:
+  - id: framework
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/gym-anything/robotics
+        location: 'README: repository layout and license'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/gym-anything/robotics
+      location: 'README: repository layout and quickstart'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.40565
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.40565v1
+  reading_scope: >-
+    v1 main text and core appendices; Appendix E comparison tables sampled; see source report.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.40565
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40565v1
+      location: Sections 2–6
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/gym-anything/robotics
+      location: 'README: repository layout, quickstart and license'
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.40565v1
+        location: Sections 2–6 and Appendices B–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40565v1
+        location: Section 2.1 and Appendix D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40565v1
+        location: Sections 3, 5–6 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40565v1
+        location: Sections 2–4 and Appendices B–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40565v1
+        location: Sections 5 and 6.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40565v1
+        location: Sections 5 and 6.3, Training policies from code
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40565v1
+      location: Sections 4 and 6
+      checked: '2026-12-24'
 added: '2026-11-24'

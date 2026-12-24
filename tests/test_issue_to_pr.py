@@ -1,5 +1,6 @@
 import copy
 import json
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -11,10 +12,10 @@ from ruamel.yaml import YAML
 import cwm.intake.issue_to_pr as issue
 from cwm import ROOT, automation
 from cwm.agents.llm import get_model
-from cwm.catalog.core import resource_status, validate_catalog
 from cwm.catalog.identifiers import paper_keys
+from cwm.catalog.loader import resource_status
+from cwm.catalog.validate import validate_catalog
 from cwm.intake import proposals
-from cwm.schema.details import REPORTED_FIELDS
 
 
 @pytest.fixture
@@ -30,11 +31,7 @@ def submission(monkeypatch):
 
 
 def proposal(sample, **facts):
-    core = {k: sample[k] for k in ("track", "contributions", "technical_details", "tldr") if k in sample}
-    if "technical_details" in core:
-        core["technical_details"] = {
-            k: v for k, v in core["technical_details"].items() if k not in REPORTED_FIELDS
-        }
+    core = {k: sample[k] for k in ("track", "contributions", "tldr") if k in sample}
     return {
         "facts": {**core, **facts},
         "evidence": ["https://arxiv.org/html/2610.99999 — Section 3"],
@@ -49,7 +46,7 @@ def source_evidence():
 def test_no_api_key_is_schema_valid_draft(submission, monkeypatch, catalog_data):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     assert get_model() is None
-    paper, notes = issue.make_draft(submission, model=get_model())
+    paper, notes, _ = issue.make_draft(submission, model=get_model())
     assert "status" not in paper["verification"]
     assert paper_keys(paper) == ["arxiv:2610.99999"]
     assert paper["publications"][0]["type"] == "preprint"
@@ -61,7 +58,7 @@ def test_no_api_key_is_schema_valid_draft(submission, monkeypatch, catalog_data)
 
 def test_duplicate_stops_before_network(submission):
     submission["body"] = submission["body"].replace("2610.99999v2", "2608.25927v1")
-    paper, notes = issue.make_draft(submission)
+    paper, notes, _ = issue.make_draft(submission)
     assert paper is None and "existing record code-world-model" in notes
     proposals.fetch_arxiv_atom.assert_not_called()
 
@@ -109,7 +106,7 @@ def test_fact_check_testmodel(submission, catalog_data, monkeypatch):
             issue.SourceReader, name, function if name == "fetch_url" else staticmethod(function)
         )
     model = TestModel(call_tools="all", custom_output_text=json.dumps(result))
-    paper, notes = issue.make_draft(submission, model=model)
+    paper, notes, _ = issue.make_draft(submission, model=model)
     output = proposals.FactCheckResult[proposals.PaperFacts].model_json_schema()
     facts = output["$defs"][output["properties"]["facts"]["$ref"].split("/")[-1]]
     assert {"id", "verification", "title", "author_statements"}.isdisjoint(facts["properties"])
@@ -164,7 +161,7 @@ Authored by contributor.
 
 Table 2
 """
-    paper, notes = issue.make_draft(submission)
+    paper, notes, _ = issue.make_draft(submission)
     assert "status" not in paper["verification"]
     assert "tldr" not in paper and "resources" not in paper
     assert submission["body"].strip() in notes.replace("    ", "")
@@ -176,13 +173,13 @@ def test_manual_queue_on_non_arxiv_and_metadata_failure(submission, monkeypatch)
     submission["body"] = original.replace(
         "https://arxiv.org/pdf/2610.99999v2.pdf#page=1", "https://publisher.example/paper"
     )
-    paper, notes = issue.make_draft(submission)
+    paper, notes, _ = issue.make_draft(submission)
     assert paper is None and "Manual review" in notes and "publisher.example" in notes
     assert "Closes #" not in notes
     proposals.fetch_arxiv_atom.assert_not_called()
     submission["body"] = original
     monkeypatch.setattr(proposals, "fetch_arxiv_atom", Mock(side_effect=TimeoutError()))
-    paper, notes = issue.make_draft(submission)
+    paper, notes, _ = issue.make_draft(submission)
     assert paper is None and "Retry primary arXiv metadata" in notes
 
 
@@ -191,7 +188,7 @@ def test_title_match_is_a_review_candidate(submission, catalog_data, monkeypatch
     existing = catalog_data[0]["papers"][0]
     next(row for row in rows if "arxiv:2610.99999" in paper_keys(row))["title"] = existing["title"].upper()
     monkeypatch.setattr(proposals, "parse_atom", Mock(return_value=(rows, total)))
-    paper, notes = issue.make_draft(submission)
+    paper, notes, _ = issue.make_draft(submission)
     assert paper_keys(paper) == ["arxiv:2610.99999"] and "possible duplicate " + existing["id"] in notes
 
 
@@ -207,9 +204,15 @@ def test_model_http_failure_stops_generation_without_leaking_body(submission, mo
     )
 
 
-def test_model_failure_routes_to_manual_without_exposing_error(submission, monkeypatch):
-    monkeypatch.setattr(issue, "fact_check", Mock(side_effect=RuntimeError("secret=do-not-print")))
-    paper, notes = issue.make_draft(submission, model="fake")
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_model_failure_routes_to_manual_without_exposing_error(submission, monkeypatch, wrapped):
+    from pydantic_ai.exceptions import UnexpectedModelBehavior
+
+    error = proposals.InvalidProposal if wrapped else UnexpectedModelBehavior
+    monkeypatch.setattr(issue, "fact_check", Mock(side_effect=error("secret=do-not-print")))
+    paper, notes, context = issue.make_draft(submission, model="fake")
+    assert "2610.99999" in context["evidence"]
+    assert "Confirm identity" in context["uncertainties"][0]
     assert paper is None and "Manual review" in notes
     assert "Automated fact check failed" in notes
     assert "secret=do-not-print" not in notes
@@ -242,7 +245,7 @@ def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corr
             catalog["papers"][0],
             module_coverage={
                 k: dict(status="partial", scope=["full_text"], evidence=source)
-                for k in ("models", "conditioning")
+                for k in ("technical_details",)
             },
             technical_details=dict(
                 models=[{"id": "renderer", "roles": ["renderer"], "evidence": source}],
@@ -263,7 +266,7 @@ def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corr
         return proposals.fact_check(base, {}, vocab, FunctionModel(respond), catalog, reader=reader)
 
     if corrects:
-        draft = run()._draft
+        _, draft = run()
         assert (
             draft["technical_details"]["conditioning"][0]["target"] == "renderer"
             and draft["technical_details"]["models"][0]["id"] == "renderer"
@@ -314,7 +317,7 @@ def test_non_arxiv_identity_update_uses_existing_record_without_fetch(submission
         submission["body"] = (
             f"### Primary source URL / arXiv ID\n\n{source}\n\n### Corrections or fact notes\n\nFormal publication update."
         )
-        paper, notes = issue.make_draft(submission, model=None)
+        paper, notes, _ = issue.make_draft(submission, model=None)
         assert paper is None and target["id"] in notes
     proposals.fetch_arxiv_atom.assert_not_called()
 
@@ -327,7 +330,7 @@ def test_short_title_slug_collision_never_overwrites(submission, catalog_data, m
         "\n\n### Official resources",
         "\n\n### Preferred short title\n\n" + occupied + "\n\n### Official resources",
     )
-    paper, notes = issue.make_draft(submission, model=None)
+    paper, notes, _ = issue.make_draft(submission, model=None)
     assert paper["id"] != occupied
     assert paper["short_title"] == paper["title"]
     assert "status" not in paper["verification"]
@@ -367,7 +370,7 @@ def test_atomic_publications_and_protected_coverage(submission, catalog_data):
             dict(
                 facts,
                 module_coverage={
-                    "conditioning": {"status": "reviewed", "scope": ["full_text"], "evidence": evidence}
+                    "technical_details": {"status": "reviewed", "scope": ["full_text"], "evidence": evidence}
                 },
             ),
             catalog,
@@ -406,7 +409,7 @@ def test_non_arxiv_unreachable_source_stays_manual(submission, monkeypatch):
     monkeypatch.setattr(issue, "fetch_url", Mock(return_value=None))
     model = Mock()
     monkeypatch.setattr(issue, "fact_check", model)
-    paper, notes = issue.make_draft(submission, model="fake")
+    paper, notes, _ = issue.make_draft(submission, model="fake")
     assert paper is None and "Primary source retrieval was incomplete" in notes
     model.assert_not_called()
 
@@ -478,12 +481,12 @@ def test_quick_issue_ignores_extra_form_headings():
 
 
 def test_draft_artifact_round_trip_is_validated_without_a_model(submission, tmp_path):
-    context = {}
-    paper, _ = issue.make_draft(submission, review_context=context)
+    source = issue.load_catalog(ROOT)
+    paper, _, context = issue.make_draft(submission)
     paper["domains"] = ["games"]
     directory = tmp_path / "artifact"
     issue.write_draft_artifact(directory, paper, context)
-    restored, notes = issue.validate_draft_artifact(directory, submission)
+    restored, notes = issue.validate_draft_artifact(directory, submission, *source)
     assert restored == paper and "status" not in restored["verification"]
     assert "Closes #42" in notes and "Model unavailable" in notes
     assert {path.name for path in directory.iterdir()} == {"paper.yaml", "review.json"}
@@ -492,19 +495,19 @@ def test_draft_artifact_round_trip_is_validated_without_a_model(submission, tmp_
     # past the publisher by modifying its typed review data.
     (directory / "review.json").write_text('{"evidence":"@attacker", "uncertainties":[], "extra":"bad"}')
     with pytest.raises(ValueError, match="review context"):
-        issue.validate_draft_artifact(directory, submission)
+        issue.validate_draft_artifact(directory, submission, *source)
 
 
 def test_draft_artifact_rejects_unapproved_fields_and_file_types(submission, tmp_path):
-    context = {}
-    paper, _ = issue.make_draft(submission, review_context=context)
+    source = issue.load_catalog(ROOT)
+    paper, _, context = issue.make_draft(submission)
     directory = tmp_path / "artifact"
     issue.write_draft_artifact(directory, paper, context)
-    paper["curation"] = []  # Editorial structures cannot enter a paper artifact.
+    paper["taxonomy"] = {"tabs": []}  # Editorial structures cannot enter a paper artifact.
     issue.write_paper(directory / "paper.yaml", paper)
     with pytest.raises(ValueError, match="catalog validation"):
-        issue.validate_draft_artifact(directory, submission)
-    del paper["curation"]
+        issue.validate_draft_artifact(directory, submission, *source)
+    del paper["taxonomy"]
     paper["author_statements"] = [
         {
             "kind": "author_statement",
@@ -520,20 +523,20 @@ def test_draft_artifact_rejects_unapproved_fields_and_file_types(submission, tmp
     ]
     issue.write_paper(directory / "paper.yaml", paper)
     with pytest.raises(ValueError, match="protected approval"):
-        issue.validate_draft_artifact(directory, submission)
+        issue.validate_draft_artifact(directory, submission, *source)
     del paper["author_statements"]
     issue.write_paper(directory / "paper.yaml", paper)
     extra = directory / "surprise.txt"
     extra.write_text("unexpected")
     with pytest.raises(ValueError, match="exactly two regular"):
-        issue.validate_draft_artifact(directory, submission)
+        issue.validate_draft_artifact(directory, submission, *source)
     extra.unlink()
     review = directory / "review.json"
     target = tmp_path / "outside.json"
     review.rename(target)
     review.symlink_to(target)
     with pytest.raises(ValueError, match="exactly two regular"):
-        issue.validate_draft_artifact(directory, submission)
+        issue.validate_draft_artifact(directory, submission, *source)
 
 
 def test_shared_openai_configuration(monkeypatch):
@@ -542,8 +545,8 @@ def test_shared_openai_configuration(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "intake")
     with client() as api:
         assert api.api_key == "intake"
-        assert get_model("review").client.api_key == "intake"
-        assert get_model().model_name == automation.settings()["maintenance"]["models"]["intake"]["name"]
+        assert get_model("review") == automation.settings().models.review
+        assert get_model() == automation.settings().models.intake
 
 
 def test_responses_corrects_invalid_structure(submission, catalog_data):
@@ -595,13 +598,13 @@ def test_responses_corrects_invalid_structure(submission, catalog_data):
         max_retries=0,
     )
     model = OpenAIResponsesModel("test-model", provider=OpenAIProvider(openai_client=client))
-    result = proposals.fact_check(base, {}, vocab, model, catalog)
+    result, draft = proposals.fact_check(base, {}, vocab, model, catalog)
     assert len(requests) == 2
     from cwm.agents.llm import OUTPUT_LIMIT
 
     limits = [r["max_output_tokens"] for r in requests]
     assert limits == [OUTPUT_LIMIT, OUTPUT_LIMIT - 10]
-    assert result.facts.model_dump() == {} and result._draft is None
+    assert result.facts.model_dump() == {} and draft is None
     assert "title" in str(requests[1]["input"][-1])
 
 
@@ -664,6 +667,8 @@ def test_patch_preserves_scalar_arrays_and_order(catalog_data):
 def test_patch_preserves_object_bindings_and_evidence():
     evidence = source_evidence()
     old = [{"id": "renderer", "name": "Original", "evidence": evidence}]
+    with pytest.raises(ValueError, match="Ambiguous replacement"):
+        proposals.check_replacement(old, [*old, dict(old[0], roles=["renderer"])], "technical_details.models")
     with pytest.raises(ValueError):
         proposals.check_replacement(
             old, [{"id": "renderer", "name": "Other", "evidence": evidence}], "technical_details.models"
@@ -696,6 +701,39 @@ def test_patch_preserves_unidentified_rows_without_positional_binding():
     del changed[0]["evidence"]
     with pytest.raises(ValueError, match="complete object"):
         proposals.check_replacement(rows, changed, "relations")
+
+
+def test_anonymous_matches_reserve_exact_rows_and_reject_ambiguity():
+    a = {"kind": "citation"}
+    b = dict(a, label="B")
+    c = dict(a, label="C")
+    proposals.check_replacement([a, b], [b, c], "relations")
+    named = dict(a, id="fixed")
+    proposals.check_replacement([a, named], [dict(named, note="extra"), b], "relations")
+    with pytest.raises(ValueError, match="Ambiguous"):
+        proposals.check_replacement([a], [b, c], "relations")
+    with pytest.raises(ValueError):
+        proposals.check_replacement([a, a], [a, {"kind": "dependency"}], "relations")
+
+
+def test_dataset_release_needs_new_evidence_and_same_subset():
+    old = {"subset": "train", "released": False, "evidence": source_evidence()}
+
+    def datasets(row):
+        return [{"id": "set", "releases": [row]}]
+
+    new = dict(old, released=True, evidence=[old["evidence"], dict(source_evidence(), location="Release")])
+    path = "technical_details.datasets"
+    proposals.check_replacement(datasets(old), datasets(new), path)
+    with pytest.raises(ValueError, match="Ambiguous"):
+        proposals.check_replacement([old], [old, new], "technical_details.datasets.item.releases")
+    for bad in (
+        dict(new, evidence=old["evidence"]),
+        dict(new, subset="test"),
+        dict(new, evidence=new["evidence"][1]),
+    ):
+        with pytest.raises(ValueError):
+            proposals.check_replacement(datasets(old), datasets(bad), path)
 
 
 def test_patch_allows_checked_resource_and_evidenced_release_updates():
@@ -742,10 +780,12 @@ def test_patch_allows_checked_resource_and_evidenced_release_updates():
 
 
 def test_revision_uses_verified_text_and_preserves_existing_experiments(catalog_data):
-    from cwm.maintenance.revisions import revision
+    from cwm.maintenance.arxiv_revisions import revision
 
     catalog, vocab = catalog_data
     paper = copy.deepcopy(next(p for p in catalog["papers"] if p["id"] == "object-anchor"))
+    preprint = next(row for row in paper["publications"] if row.get("arxiv") == "2612.14777")
+    preprint.update(version="v1", updated=paper["published"])
     old = dict(suite="Original suite", evidence=source_evidence())
     paper["technical_details"]["evaluations"] = [old]
     paper.setdefault("module_coverage", {})["evaluations"] = dict(
@@ -766,10 +806,10 @@ def test_revision_uses_verified_text_and_preserves_existing_experiments(catalog_
     new = dict(suite="New suite", evidence=dict(source=tests_url, location="Table 1", checked="2026-12-20"))
 
     def inspect(result, observed):
-        reader = issue.SourceReader(max_calls=1, max_bytes=1000, deadline=0)
+        reader = issue.SourceReader(max_calls=1, max_bytes=1000, deadline=time.monotonic() + 30)
         reader.inspected_urls.update(observed)
         model = TestModel(call_tools=[], custom_output_text=json.dumps(result))
-        return proposals.fact_check(base, source, vocab, model, catalog, before=paper, reader=reader)._draft
+        return proposals.fact_check(base, source, vocab, model, catalog, before=paper, reader=reader)[1]
 
     assert inspect({"facts": {}, "uncertainties": ["Title conflict"]}, []) is None
     result = dict(confirm_revision=True, facts={}, evidence=[f"{url} — title and abstract"])
@@ -798,11 +838,11 @@ def test_conference_only_proposal_is_scoped_to_publications(catalog_data):
         "evidence": dict(source="https://example.org/paper", location="Title", checked="2026-12-20"),
     }
     facts = dict(publications=[conference, *paper["publications"]])
-    reader = issue.SourceReader(max_calls=1, max_bytes=1000, deadline=0)
+    reader = issue.SourceReader(max_calls=1, max_bytes=1000, deadline=time.monotonic() + 30)
     reader.inspected_urls.add(conference["source"])
     result = dict(facts=facts, evidence=["https://example.org/paper — title"])
     model = TestModel(call_tools=[], custom_output_text=json.dumps(result))
-    checked = proposals.fact_check(
+    checked, draft = proposals.fact_check(
         paper,
         {"changes": {"conference": ["Example 2026"]}},
         vocab,
@@ -812,4 +852,22 @@ def test_conference_only_proposal_is_scoped_to_publications(catalog_data):
         reader=reader,
     )
     assert isinstance(checked.facts, proposals.PublicationFacts)
-    assert checked._draft == dict(paper, **facts)
+    assert draft == dict(paper, **facts)
+
+
+def test_issue_file_accepts_event_and_plain_json(tmp_path, submission):
+    path = tmp_path / "issue.json"
+    for payload in (submission, {"issue": submission}):
+        path.write_text(json.dumps(payload))
+        assert issue.read_issue(path) == submission
+
+
+def test_submit_exposes_artifact_errors(tmp_path, submission, monkeypatch):
+    path = tmp_path / "issue.json"
+    path.write_text(json.dumps(submission))
+    monkeypatch.setattr(issue, "load_catalog", lambda: ({}, {}))
+    with pytest.raises(ValueError, match="exactly two regular"):
+        issue.submit(repository="org/repo", artifact_dir=tmp_path, issue=path)
+    monkeypatch.setattr(issue, "validate_draft_artifact", Mock(side_effect=KeyError("unexpected")))
+    with pytest.raises(KeyError, match="unexpected"):
+        issue.submit(repository="org/repo", artifact_dir=tmp_path, issue=path)

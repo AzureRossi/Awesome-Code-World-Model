@@ -2,17 +2,19 @@
 
 import re
 
-from cwm.catalog.facts import (
+from cwm.catalog.fields import field_catalog
+from cwm.catalog.identifiers import identifier_index, reference_keys, resolve_reference
+from cwm.catalog.records import (
     EVALUATION_BINDING_FIELDS,
     EVALUATION_CONTEXT_FIELDS,
     comparison_reference_issues,
     delivery_modes,
     evaluation_object_refs,
+    evaluation_targets,
     technical,
 )
-from cwm.catalog.fields import field_catalog
-from cwm.catalog.identifiers import identifier_index, reference_keys, resolve_reference
 from cwm.catalog.schema import load_schema, taxonomy_schema
+from cwm.schema.common import PAPER_ID_PATTERN
 
 
 def linked_row(paper, fact, identities):
@@ -32,7 +34,7 @@ def comparison_index(papers, coverage, identities=None):
     identities = identities if identities is not None else identifier_index(papers)
     issues = list(comparison_reference_issues(papers, identities["by_external"]))
     if issues:
-        raise ValueError(f"{issues[0][0]}: {issues[0][1]}: {issues[0][3]}")
+        raise ValueError(str(issues[0]))
     entries, by_reference, by_target, by_suite = [], {}, {}, {}
     for paper in sorted(papers, key=lambda p: p["id"]):
         for evaluation in technical(paper).get("evaluations", []):
@@ -100,22 +102,17 @@ def benchmark_usage(papers):
     }
 
 
-def research_objects(papers):
+def index_benchmarks_and_datasets(papers):
     """Expose stable compound keys and evidence-backed uses of specific objects."""
     objects = {kind: {} for kind in ("benchmarks", "datasets")}
-    for paper in papers:
-        paper_id = paper["id"]
-        for kind, entries in objects.items():
-            singular = kind[:-1]
-            for row in technical(paper).get(kind, []):
-                key = (paper_id, row["id"])
-                entries[key] = {
-                    "paper": paper_id,
-                    singular: row["id"],
-                    "name": row["name"],
-                    "detail_url": f"papers/{paper_id}.json",
-                    "page_url": f"index.html?paper={paper_id}",
-                }
+    for (kind, paper_id, identifier), row in evaluation_targets(papers):
+        objects[kind + "s"][paper_id, identifier] = {
+            "paper": paper_id,
+            kind: identifier,
+            "name": row["name"],
+            "detail_url": f"papers/{paper_id}.json",
+            "page_url": f"index.html?paper={paper_id}",
+        }
     for paper in papers:
         for evaluation in technical(paper).get("evaluations", []):
             if evaluation.get("role") not in ("used", "proposed"):
@@ -140,7 +137,7 @@ def research_objects(papers):
     return {kind: list(entries.values()) for kind, entries in objects.items()}
 
 
-def machine_files(catalog, vocabularies):
+def build_json_indexes(catalog, vocabularies):
     """Publish a lightweight Paper Index and complete records.
 
     The index deliberately contains no free-text abstracts. Use the bulk or
@@ -160,7 +157,7 @@ def machine_files(catalog, vocabularies):
     identities = identifier_index(catalog["papers"])
     for paper in catalog["papers"]:
         identifier = paper["id"]
-        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", identifier):
+        if not re.fullmatch(PAPER_ID_PATTERN, identifier):
             raise ValueError(f"Invalid public identifier: {identifier}")
         links = {
             "detail_url": f"papers/{identifier}.json",
@@ -168,15 +165,16 @@ def machine_files(catalog, vocabularies):
             "source": paper["verification"]["source"],
         }
         entry = {k: paper[k] for k in fields if k in paper}
+        details = technical(paper)
+        datasets = details.get("datasets", [])
         entry.update(
             links,
             resource_kinds=sorted({r["kind"] for r in paper.get("resources", [])}),
             resource_status=paper["resource_status"]["status"],
-            dataset_count=len(technical(paper).get("datasets", [])),
-            benchmark_count=len(technical(paper).get("benchmarks", [])),
+            dataset_count=len(datasets),
+            benchmark_count=len(details.get("benchmarks", [])),
             module_coverage=paper.get("module_coverage", {}),
         )
-        datasets = technical(paper).get("datasets")
         if datasets and any(d.get("access") == "public" for d in datasets):
             entry["public_data"] = True
         elif datasets and all(d.get("access") in ("private", "restricted", "gated") for d in datasets):
@@ -200,7 +198,7 @@ def machine_files(catalog, vocabularies):
         index.append(entry)
         files[links["detail_url"]] = {**links, "paper": paper}
     coverage = catalog.get("module_coverage", {})
-    objects = research_objects(catalog["papers"])
+    objects = index_benchmarks_and_datasets(catalog["papers"])
     files["index.json"] = {
         "publication": catalog.get("publication", "preview"),
         "curated_at": catalog["curated_at"],
@@ -211,7 +209,7 @@ def machine_files(catalog, vocabularies):
         "papers": index,
         "identifiers": identities,
         "objects": objects,
-        "curation_index": "curation.json",
+        "taxonomy_index": "taxonomy.json",
         "vocabularies": "vocabularies.json",
         "schema": "schema.json",
         "agent_guide": "llms.txt",
@@ -235,7 +233,7 @@ def machine_files(catalog, vocabularies):
     files["fields.json"] = field_catalog()
     files["vocabularies.json"] = vocabularies
     files["index.json"]["fields"] = "fields.json"
-    files["curation.json"] = catalog["curation"]
+    files["taxonomy.json"] = catalog["taxonomy"]
     files["schema.json"] = load_schema()
     files["taxonomy.schema.json"] = taxonomy_schema()
     return files

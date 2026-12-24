@@ -11,6 +11,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    Tag,
     TypeAdapter,
     ValidationError,
     model_validator,
@@ -19,11 +20,17 @@ from pydantic_core import PydanticCustomError
 
 from cwm.schema.terms.verification import CoverageScope
 
+# JSON Schema also runs in JavaScript, where Python's \Z is unavailable.
+# Unlike $, this rejects a trailing newline in both engines.
+STRICT_END = r"(?![\s\S])"
+
 type Text = Annotated[str, Field(min_length=1, pattern=re.compile(r"\S"))]
-type LocalId = Annotated[str, Field(pattern=re.compile(r"^[a-z0-9]+(?:[_-][a-z0-9]+)*(?![\s\S])"))]
-type PaperId = Annotated[str, Field(pattern=re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*(?![\s\S])"))]
-REPOSITORY_NAME_PATTERN = r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
-HTTPS_URL_PATTERN = r"^https://[^/?#@\s\\\x00-\x1f\x7f]+(?:[/?#][^\s\\\x00-\x1f\x7f]*)?(?![\s\S])"
+type LocalId = Annotated[str, Field(pattern=re.compile(r"^[a-z0-9]+(?:[_-][a-z0-9]+)*" + STRICT_END))]
+PAPER_ID_PATTERN = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+PAPER_PATH = re.compile(rf"data/papers/({PAPER_ID_PATTERN})\.yaml")
+type PaperId = Annotated[str, Field(pattern=re.compile("^" + PAPER_ID_PATTERN + STRICT_END))]
+REPOSITORY_NAME_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+"
+HTTPS_URL_PATTERN = r"^https://[^/?#@\s\\\x00-\x1f\x7f]+(?:[/?#][^\s\\\x00-\x1f\x7f]*)?" + STRICT_END
 
 
 def validate_https_url(value: str) -> str:
@@ -63,7 +70,9 @@ def iso_date(value: str) -> str:
 
 type SourceDate = Annotated[
     str,
-    Field(pattern=re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), json_schema_extra={"format": "date"}),
+    Field(
+        pattern=re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}" + STRICT_END), json_schema_extra={"format": "date"}
+    ),
     AfterValidator(iso_date),
 ]
 
@@ -100,7 +109,17 @@ class SourceModel(BaseModel):
         return {name for name in self.model_fields_set if getattr(self, name) is not MISSING}
 
 
-class Annotatable(SourceModel):
+class NonemptyRecord(SourceModel):
+    model_config = ConfigDict(json_schema_extra={"minProperties": 1})
+
+    @model_validator(mode="after")
+    def nonempty(self) -> Self:
+        if not self.present_fields:
+            raise ValueError(f"Supply at least one field for {type(self).__name__}")
+        return self
+
+
+class FactWithNote(SourceModel):
     """Optional context supplements structured facts and never substitutes for evidence."""
 
     note: Text | MISSING = MISSING
@@ -113,7 +132,7 @@ class Evidence(SourceModel):
     note: Text | MISSING = MISSING
 
 
-type EvidenceRef = Evidence | Unique[Evidence]
+type EvidenceRef = Annotated[Evidence, Tag("single-source")] | Annotated[Unique[Evidence], Tag("source-list")]
 
 
 ModuleStatus = Literal["not_checked", "partial", "reviewed", "not_applicable"]
@@ -141,26 +160,11 @@ class ModuleReview(SourceModel):
         return self
 
 
-class ModuleCoverage(SourceModel):
+class ModuleCoverage(NonemptyRecord):
     """Independent module-level review; absence means unrecorded."""
-
-    model_config = ConfigDict(json_schema_extra={"minProperties": 1})
 
     bibliography: ModuleReview | MISSING = MISSING
     classification: ModuleReview | MISSING = MISSING
     resources: ModuleReview | MISSING = MISSING
-    datasets: ModuleReview | MISSING = MISSING
-    models: ModuleReview | MISSING = MISSING
     technical_details: ModuleReview | MISSING = MISSING
-    conditioning: ModuleReview | MISSING = MISSING
-    training: ModuleReview | MISSING = MISSING
-    code: ModuleReview | MISSING = MISSING
-    world_states: ModuleReview | MISSING = MISSING
-    proxies: ModuleReview | MISSING = MISSING
     evaluations: ModuleReview | MISSING = MISSING
-
-    @model_validator(mode="after")
-    def nonempty(self) -> Self:
-        if not self.present_fields:
-            raise ValueError("Supply at least one module review")
-        return self

@@ -4,7 +4,8 @@ from copy import deepcopy
 
 import pytest
 
-from cwm.maintenance.revisions import changed_text, evidence, revision
+from cwm.intake.sources import changed_text
+from cwm.maintenance.arxiv_revisions import evidence, revision
 
 AID = "2401.01234"
 FIRST = "2024-01-04"

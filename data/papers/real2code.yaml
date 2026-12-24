@@ -2,60 +2,281 @@ id: real2code
 title: 'Real2Code: Reconstruct Articulated Objects via Code Generation'
 short_title: Real2Code
 authors: [Zhao Mandi, Yijia Weng, Dominik Bauer, Shuran Song]
+institutions: [Stanford University, Columbia University]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2024
     date: '2024-06-12'
     updated: '2024-06-13'
     arxiv: '2406.08474'
+    doi: 10.48550/arXiv.2406.08474
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2406.08474
+      location: Submission history and identifier metadata
+      checked: '2026-12-24'
 published: '2024-06-12'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Reconstructs object parts from images and describes their articulation in Python. The generated code
-  specifies joint types, axes and attachment relationships, making the recovered kinematic structure inspectable.
+  Real2Code reconstructs articulated object parts from multiview observations and predicts simulator-executable
+  joints as code using a fine-tuned language model and oriented bounding boxes.
+contributions:
+  - >-
+    Reconstructs articulated parts by combining kinematics-aware segmentation with part-level occupancy-based
+    shape completion.
+  - >-
+    Uses oriented bounding boxes and a fine-tuned code model to recover joint type, axis, and position
+    in a simulatable articulation program.
+  - >-
+    Evaluates synthetic object reconstruction and qualitatively demonstrates pose-free RGB reconstructions
+    of real objects.
 
-abstract: >-
-  We present Real2Code, a novel approach to reconstructing articulated objects via code generation. Given
-  visual observations of an object, we first reconstruct its part geometry using an image segmentation
-  model and a shape completion model. We then represent the object parts with oriented bounding boxes,
-  which are input to a fine-tuned large language model (LLM) to predict joint articulation as code. By
-  leveraging pre-trained vision and language models, our approach scales elegantly with the number of
-  articulated parts, and generalizes from synthetic training data to real world objects in unstructured
-  environments. Experimental results demonstrate that Real2Code significantly outperforms previous state-of-the-art
-  in reconstruction accuracy, and is the first approach to extrapolate beyond objects' structural complexity
-  in the training set, and reconstructs objects with up to 10 articulated parts. When incorporated with
-  a stereo reconstruction model, Real2Code also generalizes to real world objects from a handful of multi-view
-  RGB images, without the need for depth or camera information.
 
-domains: [embodied]
+track:
+  primary: method
+tasks: [visual_reconstruction]
+domains: [physical]
+taxonomy: [inverse-graphics]
 
 technical_details:
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [physics_program, scene_program]
-    dynamics: [script]
-  refinement_signals: [none]
-  interaction: [editable]
-  evaluation_targets: [visual, physical]
+  reconstruction:
+    - models: [kinematic-sam, part-completion, articulation-llm]
+      observations: [rgb, depth, camera]
+      target: Single articulated object's per-part geometry and joint articulation
+      geometry: >-
+        Segmented point clouds are completed to meshes and summarized by oriented bounding boxes.
+      parameter_estimation: >-
+        The code generator predicts joint type and OBB-relative axis and revolute joint position; one-degree-of-freedom
+        prismatic or revolute joints are assumed.
+      note: >-
+        Depth and camera inputs are optional: a separate pose-free RGB path uses DUSt3R. Joint range and
+        friction are not inferred.
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3, 3.1–3.2 and 5
+        checked: '2026-12-24'
+  models:
+    - id: kinematic-sam
+      name: Kinematics-aware SAM
+      base_models: [Segment Anything Model]
+      note: >-
+        Adapted to predict kinematically meaningful part masks; image encoder is frozen, decoder is fine-tuned.
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3.1.1 and A.2
+        checked: '2026-12-24'
+    - id: part-completion
+      name: Part-level occupancy model
+      architecture: PointNet++ point-cloud encoder, 3D U-Net and occupancy MLP decoder
+      note: Trained from scratch to complete partially observed part point clouds.
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3.1.3 and A.2
+        checked: '2026-12-24'
+    - id: articulation-llm
+      name: Real2Code articulation generator
+      roles: [generator]
+      base_models: [CodeLlama-7B]
+      autoregressive: true
+      note: >-
+        Generates joint code from part oriented bounding boxes; adapted using LoRA.
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3.2 and A.2
+        checked: '2026-12-24'
+    - id: dust3r-stereo
+      name: DUSt3R
+      note: Pretrained dense stereo is used for the pose-free RGB input setting.
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3.1.2 and A.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-articulation-code
+      role: hypothesis
+      stages: [inference, evaluation]
+      origin: generated
+      model: articulation-llm
+      languages: [Python]
+      engines: [MuJoCo]
+      note: >-
+        Generated joint predictions are assembled with a code header and helper functions to build a simulatable
+        articulated object; appendix B executes outputs in MuJoCo.
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3.2.2, 4.3 and appendix B
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      These are separate model training branches; their relative chronology is not established.
+    stages:
+      - id: sam-finetuning
+        models: [kinematic-sam]
+        kind: finetuning
+        methods: [supervised_learning]
+        parameter_updates_by_model:
+          - model: kinematic-sam
+            methods: [partial]
+            note: Decoder updated; remaining SAM weights frozen.
+        data:
+          - dataset: real2code-synthetic-training
+            note: Appendix A.2 reports 28,020 rendered images with kinematic part masks.
+        evidence:
+          source: https://arxiv.org/html/2406.08474v2
+          location: Appendix A.2, SAM fine-tuning
+          checked: '2026-12-24'
+      - id: completion-training
+        models: [part-completion]
+        methods: [supervised_learning]
+        data:
+          - dataset: real2code-synthetic-training
+            note: >-
+              Appendix A.2 reports 6,260 partial point-cloud and occupancy-grid pairs.
+        evidence:
+          source: https://arxiv.org/html/2406.08474v2
+          location: Appendix A.2, shape completion training
+          checked: '2026-12-24'
+      - id: code-finetuning
+        models: [articulation-llm]
+        kind: finetuning
+        methods: [supervised_learning]
+        parameter_updates_by_model:
+          - model: articulation-llm
+            methods: [lora]
+        data:
+          - dataset: real2code-synthetic-training
+            note: >-
+              Appendix A.1 reports 11,700 augmented code samples derived from 468 objects.
+        evidence:
+          source: https://arxiv.org/html/2406.08474v2
+          location: Appendix A.1 code-generation data and A.2 LLM fine-tuning
+          checked: '2026-12-24'
+  datasets:
+    - id: real2code-synthetic-training
+      name: Real2Code PartNet-Mobility derived training data
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 4.1 and A.1–A.2
+        checked: '2026-12-24'
+      note: >-
+        Synthetic rendering, occupancy and code training data derived from selected PartNet-Mobility objects.
+        Section 4.1 states 467 training objects in five categories; appendix A.1 states 468 in four categories.
+    - id: real2code-synthetic-test
+      name: Real2Code PartNet-Mobility derived evaluation data
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Section 4.1, table 2 and appendix A.1
+        checked: '2026-12-24'
+      note: >-
+        Section 4.1 reports 35 held-out objects across five categories; appendix A.1 instead reports 41
+        test objects across four categories. Table 2 counts 37 objects.
+  evaluations:
+    - task: Articulated geometry and joint reconstruction
+      role: used
+      datasets: [real2code-synthetic-test]
+      verification_scope: >-
+        Part and whole Chamfer distance; predicted joint type, axis and revolute position, with baselines
+        and oracle-box ablations. Real RGB experiments are qualitative.
+      note: >-
+        The paper compares PARIS, Ditto and GPT-4 under different input assumptions; table 2 reports average
+        errors by part count.
+      evidence:
+        source: https://arxiv.org/html/2406.08474v2
+        location: Sections 4.1–4.6, tables 1–3
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://real2code.github.io/
-    provenance: https://arxiv.org/abs/2406.08474
+    provenance: https://arxiv.org/html/2406.08474v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2406.08474v2
+      location: Abstract footnote 1 identifies project website
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/MandiZhao/real2code
-    provenance: https://real2code.github.io/
-resources_checked: '2026-12-16'
+    provenance: https://real2code.github.io/content.js
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/MandiZhao/real2code
+      location: 'Repository root and README: project identity and pipeline modules'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The project links code for part segmentation, shape completion and articulation recovery.
+  Author project content links the public source repository and its README claims synthetic and real-object
+  datasets. Direct folder listings did not render; full dataset access, exact release coverage and checkpoints
+  are unconfirmed.
+
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2406.08474
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2406.08474v2
   reading_scope: >-
-    Abstract and selected passages in v2, the part reconstruction and joint representation on pp. 2–4.
+    Full paper sections 1–6, tables and appendices A–B; arXiv v1 metadata and author project landing page
+    also checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2406.08474
+      location: Metadata, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2406.08474v2
+      location: Sections 1, 3–5 and appendix B
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://real2code.github.io/
+      location: >-
+        Project HTML landing page and linked content.js; repository README inspected separately
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3–5 and appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3 and A.2–A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2406.08474v2
+        location: Sections 3.2, 4.3 and appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2406.08474v2
+        location: Section 4.1 and appendix A.1–A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2406.08474v2
+        location: Section 3 and appendix A.1–A.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2406.08474v2
+      location: Sections 4–5 and appendices A.3 and B
+      checked: '2026-12-24'
 added: '2026-12-16'

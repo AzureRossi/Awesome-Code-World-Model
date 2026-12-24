@@ -2,12 +2,14 @@
 
 from typing import get_args
 
+from cwm.catalog.fields import source_fields
 from cwm.catalog.format_papers import same_values
 from cwm.schema.common import ModuleStatus
-from cwm.schema.details import REPORTED_FIELDS
+from cwm.schema.details import REPORTED_FIELDS, TechnicalDetails
 
 # Primary source fields for each module. Coverage remains independent from
 # whether any of these optional facts have been extracted.
+EVALUATION_FIELDS = ("evaluations", "benchmarks", "performance_note")
 MODULE_FIELDS = {
     "bibliography": (
         "title",
@@ -23,59 +25,39 @@ MODULE_FIELDS = {
     ),
     "classification": ("tldr", "tasks", "domains", "track", "contributions"),
     "resources": ("resources", "resources_checked", "resources_note", "components"),
-    "datasets": ("technical_details.datasets",),
-    "models": ("technical_details.models", "technical_details.base_model_names"),
     "technical_details": tuple(
-        "technical_details." + field
-        for field in (
-            "code_roles",
-            "world_representation",
-            "refinement_signals",
-            "interaction",
-            "evaluation_targets",
-            "frameworks",
-            "video_generation",
-            "agentic_construction",
-            "memory",
-            "acceleration",
-            "simulation",
-            "reconstruction",
-            "note",
-        )
+        f"technical_details.{field}"
+        for field in TechnicalDetails.model_fields
+        if field not in EVALUATION_FIELDS
     ),
-    "conditioning": ("technical_details.conditioning",),
-    "training": ("technical_details.training",),
-    "code": ("technical_details.code_usage",),
-    "world_states": ("technical_details.world_states",),
-    "proxies": ("technical_details.proxies",),
-    "evaluations": (
-        "technical_details.evaluations",
-        "technical_details.benchmarks",
-        "technical_details.performance_note",
-    ),
+    "evaluations": tuple(f"technical_details.{field}" for field in EVALUATION_FIELDS),
 }
+
+FIELD_MODULE = {field: module for module, fields in MODULE_FIELDS.items() for field in fields}
+
+
+def changed_fields(before, after):
+    return {
+        k
+        for k in before.keys() | after.keys()
+        if k not in before or k not in after or not same_values(before[k], after[k])
+    }
+
+
+def review_module(path):
+    if path == "technical_details":
+        return path
+    root, _, rest = path.partition(".")
+    field = "technical_details." + rest.partition(".")[0] if root == "technical_details" else root
+    return FIELD_MODULE[field]
+
 
 # Covers a module's source facts and the objects explicitly referenced by them.
 DEPENDENCY_FIELDS = {
     "bibliography": ("resources",),
     "resources": ("technical_details.models",),
-    "datasets": ("resources",),
-    "conditioning": (
-        "technical_details.models",
-        "technical_details.proxies",
-        "technical_details.video_generation.configurations",
-    ),
-    "training": ("technical_details.models", "technical_details.datasets"),
-    "code": (
-        "components",
-        "technical_details.models",
-        "technical_details.world_states",
-        "technical_details.proxies",
-    ),
-    "world_states": ("technical_details.models",),
-    "proxies": ("technical_details.models", "technical_details.world_states"),
+    "technical_details": ("resources", "components"),
     "evaluations": ("technical_details.models", "technical_details.datasets"),
-    "technical_details": ("technical_details.models", "technical_details.world_states"),
 }
 COVERAGE_STATUSES = ("unrecorded", *get_args(ModuleStatus))
 
@@ -106,17 +88,9 @@ def referenced_ids(record, module, dependency):
     target = dependency.rsplit(".", 1)[-1]
     names = {
         "resources": {"resource"},
-        "models": {
-            "model",
-            "models",
-            "source_model",
-            *(["target"] if module in ("conditioning", "proxies") else []),
-        },
+        "models": {"model", "models"},
         "datasets": {"dataset", "datasets"},
-        "proxies": {"proxy"},
         "components": {"component"},
-        "configurations": {"configuration", "video_configurations"},
-        "world_states": {"world_state", "world_states"},
     }[target]
 
     def collect(value):
@@ -155,14 +129,6 @@ def changed_module_fields(before, after, module):
         new = {row["id"]: row for row in field_value(after, dependency, []) if row.get("id") in ids}
         if not same_values(old, new):
             changed.append(dependency)
-        if dependency == "technical_details.video_generation.configurations" and any(
-            not row.get("models") for row in [*old.values(), *new.values()]
-        ):
-            inherited = "technical_details.video_generation.models"
-            if not same_values(
-                field_value(before, inherited, missing), field_value(after, inherited, missing)
-            ):
-                changed.append(inherited)
     return changed
 
 
@@ -201,3 +167,64 @@ def transition_errors(before, after, *, allow_draft=False):
                 f"module_coverage.{name}: previous reviewed scope is stale after changes to {', '.join(changed)}; submit partial for fresh confirmation"
             )
     return errors
+
+
+def field_paths(fields):
+    """Source paths from the same field catalog used for search and display."""
+    prefixes = tuple(field + "." for field in fields)
+    for field in source_fields().values():
+        source = field["path"]
+        if source not in fields and not source.startswith(prefixes):
+            continue
+        path = []
+        prefix = ""
+        for part in source.split("."):
+            prefix = f"{prefix}.{part}" if prefix else part
+            path.append(part)
+            if prefix in field["collections"]:
+                path.append("[]")
+        yield tuple(path)
+
+
+def has_path(value, path):
+    if not path:
+        return True
+    first, *rest = path
+    if first == "[]":
+        return isinstance(value, list) and any(has_path(item, rest) for item in value)
+    return isinstance(value, dict) and first in value and has_path(value[first], rest)
+
+
+def module_inventory(paper, module):
+    recorded, missing = [], []
+    for field in MODULE_FIELDS[module]:
+        target = recorded if has_path(paper, field.split(".")) else missing
+        target.append(field)
+    return {
+        "coverage": paper.get("module_coverage", {}).get(module),
+        "recorded_fields": recorded,
+        "unrecorded_fields": missing,
+    }
+
+
+def inventory(papers, modules, *, paper_details=False):
+    """Presence counts include explicit null/unknown values; coverage is a separate judgment."""
+    counts = coverage_counts(papers)
+    result = {"papers": len(papers), "coverage": {module: counts[module] for module in modules}}
+    fields = {field for module in modules for field in MODULE_FIELDS[module]}
+    result["field_presence"] = {
+        ".".join(path): sum(has_path(paper, path) for paper in papers) for path in field_paths(fields)
+    }
+    if paper_details:
+        result["records"] = [
+            {
+                "id": paper["id"],
+                "title": paper["title"],
+                "source": paper["verification"]["source"],
+                "track": paper.get("track"),
+                "contributions": paper.get("contributions", []),
+                "modules": {module: module_inventory(paper, module) for module in modules},
+            }
+            for paper in papers
+        ]
+    return result

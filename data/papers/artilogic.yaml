@@ -13,8 +13,8 @@ publications:
   - type: preprint
     date: '2026-12-13'
     updated: '2026-12-13'
-    version: v1
     arxiv: '2612.20635'
+    version: v1
 published: '2026-12-13'
 date_basis: arxiv_first_submission
 
@@ -233,20 +233,21 @@ technical_details:
       checked: '2026-12-23'
   frameworks: [BDL, Isaac Sim, Physical interface SDK]
   datasets:
-    - id: appliance-assets
+    - taxonomy:
+        - node: generation-executable-corpora
+          reason: >-
+            The paper describes a corpus of generated functional assets with executable device programs.
+      id: appliance-assets
       name: ArtiLogic functional appliance assets
       origin: new
-      purpose: [evaluation, demonstration]
-      modalities: [geometry, code, state]
       access: unknown
       scale:
         - unit: samples
           value: 200
           qualifier: exact
           scope: functional appliance assets
-      scale_note: >-
-        33 device types; 596 detachable parts; 978 part–mounting-position combinations, not interchangeable
-        with asset count.
+      purpose: [evaluation, demonstration]
+      modalities: [geometry, code, state]
       releases:
         - subset: Generated appliance asset dataset
           released: false
@@ -260,23 +261,22 @@ technical_details:
         source: https://arxiv.org/pdf/2612.20635v1
         location: §5.1 (contents and scale)
         checked: '2026-12-23'
+      scale_note: >-
+        33 device types; 596 detachable parts; 978 part–mounting-position combinations, not interchangeable
+        with asset count.
       note: >-
         Includes geometry, joints, assembly interfaces, BDL program and bindings. Average 8.1 joints,
         14.8 controls, 89.1 rules and 6.6 timers per asset; 78% have detachable parts.
-      taxonomy:
-        - node: generation-executable-corpora
-          reason: >-
-            The paper describes a corpus of generated functional assets with executable device programs.
     - id: realappliance-25
       name: RealAppliance selected appliances
       origin: existing
-      purpose: [evaluation]
-      modalities: [image, text]
       scale:
         - unit: samples
           value: 25
           qualifier: exact
           scope: selected devices
+      purpose: [evaluation]
+      modalities: [image, text]
       evidence:
         source: https://arxiv.org/pdf/2612.20635v1
         location: §5.2; Table 2
@@ -287,8 +287,6 @@ technical_details:
     - id: tinker-tasks
       name: TINKER embodied task and prediction set
       origin: new
-      purpose: [evaluation]
-      modalities: [image, text, action, state, trajectory]
       access: unknown
       scale:
         - unit: tasks
@@ -299,6 +297,8 @@ technical_details:
           value: 30
           qualifier: exact
           scope: appliances
+      purpose: [evaluation]
+      modalities: [image, text, action, state, trajectory]
       releases:
         - subset: TINKER benchmark
           released: false
@@ -316,7 +316,11 @@ technical_details:
         Thirty validated ArtiLogic appliances; 205 tasks each with two prediction questions. Extent relationship
         of released files unconfirmed; repository release not yet complete.
   benchmarks:
-    - id: benchmark-tinker
+    - taxonomy:
+        - node: benchmarks-applications
+          reason: >-
+            External embodied agents evaluated on physical and logic-dependent tasks.
+      id: benchmark-tinker
       name: TINKER
       input: >-
         Device prerequisite-sensitive prediction choices and goal-conditioned RGB manipulation
@@ -336,10 +340,6 @@ technical_details:
         - unit: environments
           value: 30
           qualifier: exact
-      taxonomy:
-        - node: benchmarks-applications
-          reason: >-
-            External embodied agents evaluated on physical and logic-dependent tasks.
   evaluations:
     - suite: RealAppliance
       task: Functional asset generation
@@ -456,8 +456,8 @@ resources:
   - id: project
     kind: project
     url: https://jz-wu.github.io/artilogic/
-    role: official
     provenance: https://arxiv.org/abs/2612.20635
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -467,17 +467,17 @@ resources:
   - id: code
     kind: code
     url: https://github.com/JZ-Wu/ArtiLogic
-    role: official
     provenance: https://jz-wu.github.io/artilogic/
-    note: >-
-      Official repository tree 94b82e... contains README, license and teaser image only; code, assets,
-      benchmark and viewer release checklist unchecked.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
       source: https://github.com/JZ-Wu/ArtiLogic
       location: Repository root and README TODO list
       checked: '2026-12-23'
+    note: >-
+      Official repository tree 94b82e... contains README, license and teaser image only; code, assets,
+      benchmark and viewer release checklist unchecked.
 components:
   - id: bdl-pipeline
     kind: inference
@@ -531,38 +531,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [full_text, official_resources]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2612.20635v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2612.20635v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/pdf/2612.20635v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-  datasets:
-    evidence:
-      source: https://arxiv.org/pdf/2612.20635v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text]
   evaluations:
     status: partial
     scope: [full_text]
@@ -575,8 +543,29 @@ module_coverage:
     status: partial
     scope: [full_text]
     evidence:
-      source: https://arxiv.org/pdf/2612.20635v1
-      location: >-
-        Method, experiments and relevant supplemental sections; see object locators
-      checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.20635v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/pdf/2612.20635v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/pdf/2612.20635v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/pdf/2612.20635v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/pdf/2612.20635v1
+        location: >-
+          Method, experiments and relevant supplemental sections; see object locators
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-12-16'

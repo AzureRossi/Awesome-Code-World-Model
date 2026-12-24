@@ -6,20 +6,20 @@ from urllib.parse import unquote, urlencode, urlsplit
 
 from markdown_it import MarkdownIt
 
-from cwm.schema.common import secure_url
+from cwm.schema.common import PAPER_ID_PATTERN, secure_url
 
 LOCAL_ID = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*")
-PAPER_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+PAPER_ID = re.compile(PAPER_ID_PATTERN)
 IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
 
 
-def topic_tabs(curation):
+def topic_tabs(taxonomy):
     def visit(nodes, tab):
         for node in nodes:
             yield node["id"], tab
             yield from visit(node["children"], tab)
 
-    return dict(pair for tab in curation.get("tabs", []) for pair in visit(tab["nodes"], tab["id"]))
+    return dict(pair for tab in taxonomy.get("tabs", []) for pair in visit(tab["nodes"], tab["id"]))
 
 
 def image_path(target, site_root):
@@ -39,9 +39,7 @@ def image_path(target, site_root):
         raise ValueError(f"Use a site-relative local image: {target}")
     if site_root is not None:
         file = site_root.joinpath(*relative.parts)
-        if not file.is_file() or any(
-            site_root.joinpath(*relative.parts[:n]).is_symlink() for n in range(1, len(relative.parts) + 1)
-        ):
+        if not file.is_file() or not file.resolve().is_relative_to(site_root.resolve()):
             raise ValueError(f"Unknown local site image: {target}")
     return target
 
@@ -105,9 +103,9 @@ def render_markdown(content, *, papers, topics, site_root=None, heading_base=3):
     return md.renderer.render(tokens, md.options, {})
 
 
-def rendered_content(curation, papers, site_root):
+def rendered_content(taxonomy, papers, site_root):
     """Browser-only HTML keyed by stable source IDs; machine records remain Markdown."""
-    topics = topic_tabs(curation)
+    topics = topic_tabs(taxonomy)
     paper_ids = {p["id"] for p in papers}
     rendered = {"tabs": {}, "nodes": {}}
 
@@ -126,7 +124,7 @@ def rendered_content(curation, papers, site_root):
             render(node, "nodes", level)
             visit(node["children"], min(5, level + 1))
 
-    for tab in curation.get("tabs", []):
+    for tab in taxonomy.get("tabs", []):
         render(tab, "tabs", 2)
         visit(tab["nodes"], 3)
     return rendered

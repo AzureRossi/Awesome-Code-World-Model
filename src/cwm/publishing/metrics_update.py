@@ -1,12 +1,12 @@
 """Write exactly one GitHub file using optimistic concurrency on main."""
 
 import base64
-import os
 import subprocess
 import time
 
-from cwm import ROOT
-from cwm.github import GitHub, GitHubError, automated_title
+from cwm import ROOT, actions, git_head
+from cwm.catalog.yaml_source import regular_file
+from cwm.github import GitHub, GitHubError, GitHubRequestError, automated_title
 from cwm.publishing import metrics
 
 FILE = metrics.PATH.relative_to(ROOT).as_posix()
@@ -19,8 +19,8 @@ def submit(client, sha, root=ROOT):
         return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
     if (
-        git("rev-parse", "HEAD") != sha
-        or path.is_symlink()
+        git_head(root) != sha
+        or not regular_file(path)
         or not git("ls-tree", sha, "--", FILE).startswith("100644 blob ")
     ):
         raise GitHubError("Expected the trusted main checkout and a regular metrics file")
@@ -44,7 +44,11 @@ def submit(client, sha, root=ROOT):
         try:
             write("main")
             return True
-        except GitHubError:
+        except GitHubError as exc:
+            if isinstance(exc, GitHubRequestError) and exc.status in {401, 403}:
+                raise
+            if isinstance(exc, GitHubRequestError) and exc.status == 409:
+                break
             if not attempt:
                 time.sleep(2)
     # A timeout can follow a successful commit.
@@ -58,7 +62,7 @@ def submit(client, sha, root=ROOT):
             and pr["head"]["repo"]["full_name"] == client.repository
             and pr["head"]["ref"].startswith("automation/metrics-")
         ):
-            print("::warning::Resolve the pending metrics PR before retrying: " + pr["html_url"])
+            actions.warning("Resolve the pending metrics PR before retrying: " + pr["html_url"])
             return
     branch = "automation/metrics-" + new[:16]
     ref = client.repo("/git/refs")
@@ -76,12 +80,8 @@ def submit(client, sha, root=ROOT):
     print(pr["html_url"])
 
 
-def run():
-    if os.environ.get("GITHUB_REF") != "refs/heads/main":
+def run(*, repository: str, sha: str, ref: str):
+    if ref != "refs/heads/main":
         raise GitHubError("Only main may submit metrics")
-    if submit(
-        GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"]),
-        os.environ["GITHUB_SHA"],
-    ):
-        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-            print("updated=true", file=output)
+    if submit(GitHub(repository), sha):
+        actions.output("updated", True)

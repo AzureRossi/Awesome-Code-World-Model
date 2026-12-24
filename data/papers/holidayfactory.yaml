@@ -4,7 +4,6 @@ title: >-
 short_title: HolidayFactory 1.0
 authors:
   - Holiday Robotics
-  - ' :'
   - Jeongmin Lee
   - Taehyeon Kim
   - Dohyun Jang
@@ -19,19 +18,26 @@ authors:
   - Minseok Yang
   - Philsik Chang
   - Soomin Lee
+institutions: [Holiday Robotics]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-09'
-    updated: '2026-11-09'
     arxiv: '2611.11789'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.11789
+      location: Submission history and abstract
+      checked: '2026-12-24'
 published: '2026-11-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Combines industrial simulation and agentic world construction with 24/7-BENCH, which evaluates repeated
-  jobs in persistent scenes rather than resetting after each episode.
-
+  A framework combines a physics simulator, verification-guided generation of industrial scenes and evaluations,
+  and a seven-task protocol for measuring repeated robot jobs without resetting scene state; policy comparisons
+  over persistent runs remain untested.
 abstract: >-
   Robots are typically evaluated in episodes that begin from a reset, while industrial work consists of
   repeated jobs whose outcomes affect subsequent operations. Evaluating such work at scale requires simulation
@@ -51,34 +57,202 @@ abstract: >-
   the limitations of model critics and the difficulty of ensuring that generated evaluations faithfully
   capture task requirements. We examine job-level evaluations with scripted trajectories (e.g., code-as-policy)
   but have not yet compared policies over persistent runs.
+contributions:
+  - >-
+    Holiday-Sim adds contact, actuator and tactile models to a Newton-based simulator.
+  - >-
+    Agentic construction generates assets and scenes using executable checks and proposes evaluations
+    for human confirmation.
+  - >-
+    24/7-Bench specifies seven industrial tasks with persistent state and job-level metrics.
 
-domains: [embodied, physical]
+track:
+  primary: system
+  secondary: [method, benchmark]
+tasks:
+  - environment_construction
+  - scene_construction
+  - simulation_authoring
+  - state_execution
+  - verification
+domains: [physical, embodied]
+taxonomy:
+  - agent-environment-construction
+  - physical-scene-simulation
+  - scene-asset-programs
 
 technical_details:
+  world_states:
+    - id: industrial-scene
+      scope: >-
+        Holiday-Sim industrial task runs: simulator state, evolving physical configuration and workplace
+        process logic persist across jobs within a run.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics, script]
+      interaction: [closed_loop]
+      observability:
+        - observer: policy
+          access: partial
+          scope: >-
+            A run exposes selected images and nonvisual sensor readings; exact observations and authority
+            vary with the experimental condition.
+          evidence:
+            source: https://arxiv.org/html/2611.11789v1
+            location: §2.1–2.2; Appendix F.2
+            checked: '2026-12-24'
+        - observer: evaluator
+          access: partial
+          scope: >-
+            Job predicates consume privileged simulator state such as object poses, velocities and joint
+            positions, without an assertion of access to the complete state.
+          evidence:
+            source: https://arxiv.org/html/2611.11789v1
+            location: §5.2; Appendix F.3
+            checked: '2026-12-24'
+      evidence:
+        source: https://arxiv.org/html/2611.11789v1
+        location: §2.1–2.2, equation 1; §4.2.3; Appendix F.3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [industrial-scene]
+      engines: [Holiday-Sim, Newton]
+      solvers: [semi-implicit primal-dual solver]
+      mechanism: >-
+        Newton-based simulator integrates articulated dynamics coupled to stateful actuators, including
+        electrical, thermal, transmission and friction state. Workplace effects, events and queues provide
+        process logic.
+      contact: >-
+        Sparse signed-distance-field hydroelastic contact with nonlinear constitutive laws, damping and
+        friction; contact patches also drive magnetic tactile readings.
+      evidence:
+        - source: https://arxiv.org/html/2611.11789v1
+          location: §3.1–3.2; Appendices A–B
+          checked: '2026-12-24'
+        - source: https://arxiv.org/html/2611.11789v1
+          location: §4.2.3; Appendix D.4
+          checked: '2026-12-24'
+  agentic_construction:
+    planning: >-
+      Eris routes requests between mesh and code-native rigid or articulated asset generation according
+      to typed constraints. Scenario generation separates task plans and scene specifications; an authoring
+      agent specifies process logic. Evaluation proposals require human confirmation.
+    refinement: >-
+      Conformance, collider, articulation and task-dependent interaction probes return diagnostics for
+      revision. Scene and evaluation checks establish bounded properties, not all semantic task intent.
+    feedback: [execution, physical]
+    evidence:
+      source: https://arxiv.org/html/2611.11789v1
+      location: §4.1–4.3; Appendices C–E
+      checked: '2026-12-24'
   benchmarks:
-    - id: benchmark-24-7-bench
-      name: 24/7-BENCH
-      input: Repeated industrial jobs in persistent scenes
-      artifact: Robot rollouts without per-episode scene resets
-      checks: Task performance under accumulated scene changes
-      caveat: Persistent-job evaluation differs from isolated reset-based tasks.
-      source: https://arxiv.org/abs/2611.11789
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-24-7-bench
+      name: 24/7-Bench
+      input: >-
+        Industrial task and scenario variant; a robot policy and its observation and control conditions
+        are specified for a policy evaluation.
+      artifact: >-
+        Job and run records from a persistent simulated industrial scene; scripted trajectories stand
+        in for a policy in the reported six-task checks.
+      checks: >-
+        Job start, required, completion and failure events from privileged simulator predicates; throughput,
+        latency, energy, failures, timeouts, stalls and violations.
+      caveat: >-
+        The paper validates six task evaluations using scripted trajectories and probes, but does not
+        compare policies over persistent runs or demonstrate end-to-end generation of all seven worlds.
+      source: https://arxiv.org/html/2611.11789v1
+      scale:
+        - value: 7
+          unit: tasks
+          qualifier: exact
+  evaluations:
+    - suite: 24/7-Bench job-level evaluation checks
+      role: used
+      verification_scope: >-
+        Six tasks excluding conveyor loading: 185 region checks, 20 start-state probes and 32 scripted
+        trajectories with specified outcomes. Expected outcomes match after correction of spurious start
+        events; not a comparison of policies.
+      evidence:
+        source: https://arxiv.org/html/2611.11789v1
+        location: §5.2.3; Appendix F.3
+        checked: '2026-12-24'
+    - task: Verification-guided asset, scene and evaluation generation
+      role: used
+      verification_scope: >-
+        Controlled asset verification and revision, inverse scene generation, and evaluation generation
+        experiments; checks and model critics have documented semantic limitations.
+      evidence:
+        source: https://arxiv.org/html/2611.11789v1
+        location: §4.1.5, §4.2.1, §4.3.3; Appendices C–E
+        checked: '2026-12-24'
+  note: >-
+    Friday default control uses joint position and velocity targets at 60 Hz, with four physics substeps
+    at 240 Hz and evaluation at 60 Hz (Appendix F.2). Individual runs may alter observations, control,
+    and settings. The paper uses existing models in generation experiments; no model-specific training
+    or dataset mixture is asserted here.
 
-  code_roles: [scene, solver, environment]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional, physical]
-
-resources_checked: '2026-11-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The paper does not provide a direct project repository or artifact link for HolidayFactory in its inspected
+  text; release and access status remain unverified.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.11789
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.11789v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–F; arXiv abstract and submission history for identity.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.11789
+      location: Abstract and submission history
+      checked: '2026-12-24'
+    note: Only arXiv v1 identified.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.11789v1
+      location: §1–2, §4–5
+      checked: '2026-12-24'
+  technical_details:
+    note: >-
+      Partial structured extraction of operative state, simulation, construction and evaluation. Construction
+      and process logic inspected; detailed code-role extraction remains incomplete. Existing generation
+      models and budgets inspected; no inference of training-free status or model training mixture.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.11789v1
+        location: §2–5; Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11789v1
+        location: §2.1–2.2; §4.2.3; Appendix F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11789v1
+        location: §4.1–4.3; Appendices C–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11789v1
+        location: §4.1.5; Appendices C.3 and D.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.11789v1
+      location: §5.1–5.3; Appendix F
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.11789v1
+      location: Whole arXiv v1, including references and Appendices A–F
+      checked: '2026-12-24'
+    note: >-
+      No direct project, code, data or weights release for this work identified in the inspected paper.
+    status: partial
+    scope: [full_text]
 added: '2026-11-24'

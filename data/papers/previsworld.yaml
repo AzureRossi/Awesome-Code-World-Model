@@ -69,23 +69,29 @@ taxonomy:
 
 technical_details:
   datasets:
-    - id: dataset-previsworld-evaluation-definitions-and-rubrics
-      name: PrevisWorld evaluation definitions and rubrics
-      origin: new
-      access: public
-      scale_note: >-
-        205 independent tasks; 615 proxy-level versions; source media not bundled
-      resource: data-2
-
-      taxonomy:
+    - taxonomy:
         - node: generation-rendering-evaluation-data
           reason: >-
             Public evaluation definitions and rubrics correspond to proxy-conditioned video-production
             tasks; source media are not bundled.
           order: 1
 
+      id: dataset-previsworld-evaluation-definitions-and-rubrics
+      name: PrevisWorld evaluation definitions and rubrics
+      origin: new
+      access: public
+      resource: data-2
+
+      scale_note: >-
+        205 independent tasks; 615 proxy-level versions; source media not bundled
   benchmarks:
-    - id: benchmark-previsworld
+    - taxonomy:
+        - node: benchmark-rendering
+          reason: >-
+            The protocol traces task requirements from executable previs to final generated video.
+          order: 2
+
+      id: benchmark-previsworld
       name: PrevisWorld
       input: >-
         205 tasks from text, image or video briefs at three proxy levels (blockout, articulated action,
@@ -98,12 +104,6 @@ technical_details:
       caveat: >-
         Video realism does not certify that the scene program is physically correct.
       source: https://arxiv.org/abs/2612.02018
-
-      taxonomy:
-        - node: benchmark-rendering
-          reason: >-
-            The protocol traces task requirements from executable previs to final generated video.
-          order: 2
 
   evaluations:
     - suite: PrevisWorld

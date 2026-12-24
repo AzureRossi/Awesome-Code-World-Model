@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
-import query from "../site/query.js";
-import searchUI from "../site/search-ui.js";
+import * as query from "../site/query.js";
+import * as searchUI from "../site/search-ui.js";
 import {createContext, normalizePaste} from "../frontend/query-context.js";
 
 const load = name => JSON.parse(readFileSync(new URL(`../dist/${name}`, import.meta.url), "utf8"));
-const {papers,curation} = load("papers.json");
+const {papers,taxonomy:topicTree} = load("papers.json");
 const vocabularies = {...load("vocabularies.json"),fields:load("fields.json")};
-const language=createContext(query.expression,vocabularies,query.filterDefinitions(vocabularies,papers,curation),query.structured);
+const language=createContext(query.expression,vocabularies,query.filterDefinitions(vocabularies,papers,topicTree),query.structured);
 
 test("completion is contextual and retains the suffix of a path",()=>{
   const text='any(d.accXX == "public" for d in technical_details.datasets)';
@@ -42,10 +42,10 @@ test("paste only normalizes whitespace outside quoted strings",()=>{
 
 test("every help example is structured and returns matching real catalog results",()=>{
   for(const {query:text,candidate} of searchUI.queryExamples){
-    const parsed=query.parse(text,vocabularies,papers,curation);
+    const parsed=query.parse(text,vocabularies,papers);
     assert.deepEqual(parsed.errors,[],text);
     assert.ok(parsed.ast&&!parsed.terms.length,text);
-    const result=query.select(papers,vocabularies,parsed,{curation,papers});
+    const result=query.select(papers,parsed,{topicTree,papers});
     if(!candidate)assert.ok(result.papers.length>0,text);
   }
 });
@@ -61,7 +61,7 @@ test("object queries preserve exact benchmark and dataset identities",()=>{
   function ids(entity,text){
     const parsed=query.parse(text,vocabularies,fixture);
     assert.deepEqual(parsed.errors,[]);
-    return query.select(fixture,vocabularies,parsed,{entity,papers:fixture}).objects.map(object=>`${object.paper}/${object.id}`);
+    return query.select(fixture,parsed,{entity,papers:fixture}).objects.map(object=>`${object.paper}/${object.id}`);
   }
   assert.deepEqual(ids("benchmarks",'any(b.name == "DriveMirror" for b in technical_details.benchmarks)'),["a/drive"]);
   assert.deepEqual(ids("datasets",'any(d.access == "public" and exists(d.resource) for d in technical_details.datasets)'),["a/public"]);

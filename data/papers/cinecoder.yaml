@@ -3,20 +3,28 @@ title: >-
   CineCoder: Training Visual Coding Agents via Agentic RL for Consistent Multi-Shot Video Generation
 short_title: CineCoder
 authors: [Zexuan Yan, Yue Ma, Linfeng Zhang]
+institutions:
+  - Shanghai Jiao Tong University
+  - The Hong Kong University of Science and Technology
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-29'
-    updated: '2026-11-29'
     arxiv: '2611.39699'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.39699
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Anchors multi-shot scenes, stateful objects and characters in Three.js code, renders draft videos as
-  references for a frozen video diffusion model, and post-trains a 27B coding agent with SFT and GRPO
-  in a fast Three.js environment.
-
+  A visual coding agent directs stateful multi-shot 3D scenes in Three.js, uses execution and visibility
+  feedback for repair and reinforcement learning, and conditions a frozen video model on the resulting
+  preview.
 abstract: >-
   Recent advances in video diffusion models and LLM-driven coding agents have enabled promising progress
   in automated video generation. However, generating coherent multi-shot narrative videos remains challenging:
@@ -36,24 +44,238 @@ abstract: >-
   spanning diverse scene domains, task types, and difficulty levels, where CineCoder achieves promising
   performance across narrative faithfulness, visual quality, and local editing consistency.
 
-domains: [video]
+track:
+  primary: method
+  secondary: [benchmark, system]
+taxonomy: [video-planning-previsualization, proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [scene, proxy, environment]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [script]
-  refinement_signals: [execution, visual, training]
-  interaction: [offline, editable]
-  evaluation_targets: [visual, functional]
+  world_states:
+    - id: scene-state
+      scope: Three.js multi-shot scene during scripted preview simulation
+      representation: [explicit_state, geometry]
+      ownership: [simulator]
+      dynamics: [script]
+      note: >-
+        Tracks postures, held objects, liquid levels, lids and motion across shot cuts; transitions require
+        action preconditions. The paper does not specify underlying storage or physical solver. This state
+        is maintained by the environment, not evidence that generated video writes back into it or that
+        an appearance memory is maintained.
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Section 3.1, Persistent World State and Visibility Verification
+        checked: '2026-12-24'
+  models:
+    - id: coding-agent
+      name: CineCoder 27B coding agent
+      roles: [policy, generator]
+      base_models: [Qwen3.8-27B]
+      note: >-
+        Rank-64 LoRA; produces scene scripts and draft-aligned appearance descriptions.
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+    - id: video-renderer
+      name: H3 Ref2VA
+      roles: [renderer]
+      frozen: true
+      note: >-
+        Frozen four-step reference-to-video diffusion model in the reported pipeline.
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Section 3.3, Equation 4
+        checked: '2026-12-24'
+  proxies:
+    - id: 3d-preview
+      source: engine
+      representation: 3D draft video rendered from the scripted scene
+      modalities: [video]
+      world_states: [scene-state]
+      engine: Three.js
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-24'
+  conditioning:
+    - target: video-renderer
+      signal: proxy_video
+      stages: [inference]
+      timing: precomputed
+      proxy: 3d-preview
+      purpose: Supply shot cuts and trajectories
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Section 3.3, Equation 4
+        checked: '2026-12-24'
+    - target: video-renderer
+      signal: reference_image
+      stages: [inference]
+      purpose: Character identity portraits
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Section 3.3, Equation 4
+        checked: '2026-12-24'
+    - target: video-renderer
+      signal: text
+      stages: [inference]
+      purpose: Draft-aligned framing, visible action and appearance descriptions
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Section 3.3, Equation 4
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-script
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: coding-agent
+      world_state: scene-state
+      engines: [Three.js]
+      note: >-
+        Agent scripts high-level scenes, assets, actions and cameras; the environment executes and verifies
+        the scene.
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3.1–3.2 and Figure 2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-agent]
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    execution_environment: CineCoder-Env, headless Three.js / WebGL2
+    refinement: >-
+      The agent revises scene scripts using structured physical-precondition and visibility diagnostics
+      and clay previews; up to three turns at evaluation.
+    evidence:
+      source: https://arxiv.org/pdf/2611.39699v1
+      location: Sections 3.1 and 4.1; Figure 2
+      checked: '2026-12-24'
+  frameworks: [Three.js]
+  training:
+    status: trained
+    stages:
+      - id: sft
+        models: [coding-agent]
+        kind: finetuning
+        methods: [sft]
+        note: >-
+          Three epochs on teacher-verified final scripts without teacher reasoning traces; teachers interact
+          with the environment to repair scripts. Story prompts combine synthetic multi-shot scripts with
+          parsed real short dramas; stage-specific mixture proportions are not reported.
+        evidence:
+          source: https://arxiv.org/pdf/2611.39699v1
+          location: Sections 3.2 and 4.1
+          checked: '2026-12-24'
+      - id: grpo
+        models: [coding-agent]
+        kind: post_training
+        methods: [reinforcement_learning]
+        note: >-
+          GRPO with group size four and chain-of-thought, single-draft rollouts, simulator execution,
+          visibility, camera continuity and story-check rewards; deduplicated prompt pool balanced with
+          real short dramas. This is the main single-turn CoT configuration, distinct from the multi-turn
+          no-CoT RL ablation.
+        evidence:
+          source: https://arxiv.org/pdf/2611.39699v1
+          location: Sections 3.2 and 4.1
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2611.39699v1
+      location: Sections 3.2 and 4.1
+      checked: '2026-12-24'
+  benchmarks:
+    - id: dramabench
+      name: DramaBench
+      input: >-
+        Multi-shot story prompts in drama-script, held-out real drama, continuation and shot-editing categories.
+      artifact: Multi-shot video or executable scene script, depending on evaluation.
+      checks: >-
+        Narrative/state faithfulness, shot cuts, character consistency, visual quality and preservation
+        of unedited shots; executable drafts also receive task and visibility checks.
+      caveat: >-
+        The paper refers to supplement details not present in the available v1 PDF; video evaluation sample
+        scope is not specified in the main text.
+      source: https://arxiv.org/pdf/2611.39699v1
+  evaluations:
+    - suite: DramaBench
+      role: used
+      models: [coding-agent, video-renderer]
+      task: Multi-shot scene scripting and video generation
+      verification_scope: >-
+        200 tasks for script repair evaluation; video metrics include cut accuracy, prompt success, causal
+        VQA, identity similarity, VBench, and unedited-shot similarity under fixed-seed camera edits.
+      evidence:
+        source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 4.1–4.4, Tables 2–4 and Figure 6
+        checked: '2026-12-24'
+  performance_note: >-
+    The authors report approximately 0.5 seconds per environment turn; hardware and configuration are
+    not specified in the available main text.
 
-resources_checked: '2026-12-08'
 resources_note: >-
-  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
-  due to API rate limit); absence here is not proof that none exists.
+  No CineCoder project, code, weights or dataset release URL identified in the available paper; release
+  status is unestablished.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.39699
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.39699v1
+  reading_scope: >-
+    Complete v1 PDF, sections 1–5, figures, tables and references; no appendix included. arXiv abstract
+    page checked for identity and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.39699v1
+      location: Title, abstract and references
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.39699v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.39699v1
+      location: Full paper and references; no project or release links identified
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3–4, Figures 2–7 and Tables 2–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.39699v1
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.39699v1
+        location: Section 3.3, Equation 4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.39699v1
+        location: Sections 3.2 and 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.39699v1
+      location: Sections 4.1–4.4
+      checked: '2026-12-24'
 added: '2026-12-08'

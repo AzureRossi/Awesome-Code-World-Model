@@ -16,17 +16,20 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-12-07'
-    updated: '2026-12-07'
     arxiv: '2612.11499'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.11499
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-12-07'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Predicts Blender Python layout code with object identities and 3D transforms from a single image, binds
-  objects to retrieved or generated geometry, and refines the code from rendered feedback; agents are
-  trained on SAGE/3D-FRONT-derived code with GRPO.
-
+  HoloCode reconstructs editable 3D scenes from an image using agents that generate Blender layout code,
+  bind meshes, and refine object transforms using rendered feedback.
 abstract: >-
   Image-to-3D scene generation must recover both object geometry and plausible spatial relations. A common
   diffusion-based pipeline, exemplified by SAM 3D, generates each object separately and assembles the
@@ -42,34 +45,327 @@ abstract: >-
   rewards for executability and spatial alignment. Experiments in in-domain and cross-domain settings
   show that HoloCode improves scene-level plausibility while preserving object fidelity. Project page
   is available at https://holocode3d.github.io/ .
+contributions:
+  - >-
+    An executable Blender Python representation shared by layout prediction, mesh binding, and render-guided
+    refinement.
+  - >-
+    Task-specific scene-code supervision and GRPO rewards for format and spatial alignment.
 
-domains: [general]
+track:
+  primary: method
+  secondary: [dataset]
+tasks: [scene_construction, visual_reconstruction]
+taxonomy: [scene-asset-programs, inverse-graphics]
 
 technical_details:
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual, training]
-  interaction: [editable]
-  evaluation_targets: [visual, physical]
+  world_states:
+    - id: scene-code
+      scope: >-
+        Offline construction and render-guided editing of the static scene layout, not a runtime interactive
+        simulation.
+      representation: [executable_program, geometry]
+      interaction: [offline, editable]
+      note: >-
+        Blender Python create calls carry object identities, mesh references and transforms; Arranger,
+        Modeler and Refiner successively generate and edit the script.
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.1.1–3.1.3; Appendix C
+        checked: '2026-12-24'
+  models:
+    - id: arranger
+      name: Arranger Agent
+      roles: [generator]
+      base_models: [Qwen3.5-9B-Base]
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.1.1 and 3.3; Appendix A Table 5
+        checked: '2026-12-24'
+    - id: refiner
+      name: Refiner Agent
+      roles: [generator]
+      base_models: [Qwen3.5-9B-Base]
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.1.3 and 3.3; Appendix A Table 5
+        checked: '2026-12-24'
+    - id: retrieval-embedding
+      name: Qwen3-VL-Embedding
+      roles: [encoder]
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Section 3.1.2
+        checked: '2026-12-24'
+    - id: diffuser
+      name: Trellis 2
+      roles: [generator]
+      note: >-
+        Default image-to-3D model used by Diffuser for low-confidence object retrieval.
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Appendix A Table 5 and Modeler routing
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-script
+      role: scene
+      stages: [construction, inference, evaluation]
+      origin: generated
+      world_state: scene-code
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Agent-generated create calls import meshes and set object transforms; evaluation mode parses attributes
+        without modifying the scene.
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.1–3.2; Appendix C
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    models: [arranger, refiner]
+    feedback: [visual]
+    tools: [Blender, Objaverse, Trellis 2]
+    execution_environment: Blender Python
+    planning: >-
+      Arranger predicts object identities and transforms from the input image and ordered boxes; Modeler
+      binds retrieved or generated meshes without changing the layout.
+    refinement: >-
+      Refiner compares the input with a render and edits layout code while preserving bound meshes.
+    evidence:
+      source: https://arxiv.org/html/2612.11499v1
+      location: Sections 3.1.1–3.1.3 and Appendix A
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: arranger-sft-stage
+        models: [arranger]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: arranger
+            methods: [partial]
+            note: >-
+              Full agent fine-tuning while vision encoder and multimodal aligner are frozen.
+        note: >-
+          Joint SAGE- and 3D-FRONT-derived examples, with this model’s separately described training targets.
+        evidence:
+          source: https://arxiv.org/html/2612.11499v1
+          location: Sections 3.2–3.3; Appendix A Table 5 and B
+          checked: '2026-12-24'
+        data:
+          - dataset: arranger-data
+      - id: refiner-sft-stage
+        models: [refiner]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: refiner
+            methods: [partial]
+            note: >-
+              Full agent fine-tuning while vision encoder and multimodal aligner are frozen.
+        note: >-
+          Joint SAGE- and 3D-FRONT-derived examples, with this model’s separately described training targets.
+        evidence:
+          source: https://arxiv.org/html/2612.11499v1
+          location: Sections 3.2–3.3; Appendix A Table 5 and B
+          checked: '2026-12-24'
+        data:
+          - dataset: refiner-data
+      - id: grpo
+        models: [arranger, refiner]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: arranger
+            methods: [partial]
+            note: Vision encoder and multimodal aligner frozen.
+          - model: refiner
+            methods: [partial]
+            note: Vision encoder and multimodal aligner frozen.
+        note: >-
+          Initializes from SFT, optimizes format and oriented-box spatial rewards; one epoch.
+        evidence:
+          source: https://arxiv.org/html/2612.11499v1
+          location: Section 3.3; Appendix A Table 5 and E
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.11499v1
+      location: Section 3.3; Appendix A
+      checked: '2026-12-24'
+  datasets:
+    - id: arranger-data
+      name: HoloCode Arranger code dataset
+      origin: new
+      purpose: [training]
+      modalities: [rgb, code]
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Section 3.2; Appendix B
+        checked: '2026-12-24'
+      note: >-
+        Derived from SAGE and 3D-FRONT; image plus ordered 2D boxes with reference scene code. The repository
+        package reports separate sample counts; exact equivalence to the paper splits is not established.
+    - id: refiner-data
+      name: HoloCode Refiner code dataset
+      origin: new
+      purpose: [training]
+      modalities: [rgb, code]
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Section 3.2; Appendix B
+        checked: '2026-12-24'
+      note: >-
+        Derived from SAGE and 3D-FRONT, using perturbed predicted scripts, their renders and GPT-5-annotated
+        correction reasoning.
+  evaluations:
+    - task: 3D layout and scene reconstruction
+      role: used
+      verification_scope: >-
+        Oriented-box mIoU, accuracy thresholds, translation/rotation/scale errors, and scene geometry
+        Chamfer distance and F-score; SAGE and 3D-FRONT held-out views and LVIS-derived manually filtered
+        pseudo-reference out-of-domain images.
+      note: >-
+        Adapted VIGA comparison uses 4,000 SAGE, 1,000 3D-FRONT and 500 LVIS-OOD images; same inputs,
+        foreground only. OOD references are SAM 3D pseudo layouts, not measured 3D ground truth.
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Sections 4.1–4.2, Tables 1–3; Appendices B, E and F.1
+        checked: '2026-12-24'
+    - task: Controlled input cue and representation ablation
+      role: used
+      verification_scope: >-
+        SAGE-only retraining compares masks versus boxes and Blender Python versus JSON plus deterministic
+        executor; identical object fields and order.
+      note: >-
+        These SAGE-only checkpoints are separate from the joint models used in main tables; modest performance
+        differences do not establish greater representational expressiveness. Appendix D Table 6 separately
+        trains and evaluates reward variants on SAGE only.
+      evidence:
+        source: https://arxiv.org/html/2612.11499v1
+        location: Appendix F.2 Table 7
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://holocode3d.github.io/
     provenance: https://arxiv.org/abs/2612.11499
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://holocode3d.github.io/
+      location: Project page and code link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/holocode3d/HoloCode
     provenance: https://holocode3d.github.io/
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/holocode3d/HoloCode
+      location: README Overview and repository files
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/HoloCode/HoloCode
+    provenance: https://github.com/holocode3d/HoloCode
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/HoloCode/HoloCode
+      location: Dataset card
+      checked: '2026-12-24'
+  - id: arranger-grpo
+    kind: weights
+    url: https://huggingface.co/HoloCode/HoloCode-Arranger-GRPO
+    provenance: https://github.com/holocode3d/HoloCode
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/HoloCode/HoloCode-Arranger-GRPO
+      location: >-
+        Model page (HTTP 200); official repository README, Data & Checkpoints, identifies checkpoint
+      checked: '2026-12-24'
+  - id: arranger-sft
+    kind: weights
+    url: https://huggingface.co/HoloCode/HoloCode-Arranger-SFT
+    provenance: https://github.com/holocode3d/HoloCode
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/HoloCode/HoloCode-Arranger-SFT
+      location: Model card, Model Details
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page stated in the abstract; repository with code, evaluation and reward scripts linked
-  from the project page. No code execution or independent reproduction.
+  The current official repository releases Arranger code only, and identifies SFT and GRPO Arranger checkpoints
+  and a dataset package; it excludes Modeler, Refiner and full scene evaluation. Paper v1 checklist predates
+  or otherwise differs from the current release.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.11499
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.11499v1
+  reading_scope: >-
+    arXiv v1 main text, appendices A–H and checklist; author project and linked repository and artifact
+    cards inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11499
+      location: Abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11499v1
+      location: Sections 1 and 3.1
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3–4 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.1.1–3.1.3; Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.1–3.3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.1–3.3 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.11499v1
+        location: Sections 3.2–3.3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.11499v1
+        location: Section 3.2 and Appendix B
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11499v1
+      location: Section 4 and Appendices E–F
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/holocode3d/HoloCode
+      location: Project page, repository README, linked model and dataset cards
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card, model_card]
 added: '2026-12-08'

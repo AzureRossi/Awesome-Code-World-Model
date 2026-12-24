@@ -31,7 +31,7 @@ For [queued drafts](../../../CONTRIBUTING.md#scheduled-maintenance), inspect the
 
 ## Incremental fact corrections
 
-Use `uv run cwm coverage --paper ID --module MODULE` to identify gaps. Follow the [field definitions](../../../src/cwm/schema/) to choose applicable fields. Copy the existing card outside the worktree and update only source-backed facts and actual inspection scope. Use `uv run cwm coverage --proposal PATH` to validate the entire candidate catalog and inspect the before/after diff before submitting. Mark refreshed coverage `partial` until the independent human confirmation. Follow the [module review rules](../../../CONTRIBUTING.md#confirm-technical-modules) when previously reviewed facts change.
+Use `uv run cwm coverage --paper ID --module MODULE` to identify gaps. Follow the [field definitions](../../../src/cwm/schema/) to choose applicable fields. Copy the existing card outside the worktree and update only source-backed facts and actual inspection scope. Use `uv run cwm check-proposal PATH` to validate the entire candidate catalog and inspect the before/after diff before submitting. Mark refreshed coverage `partial` until the independent human confirmation. Follow the [module review rules](../../../CONTRIBUTING.md#confirm-technical-modules) when previously reviewed facts change.
 
 ## Exact identity check against source YAML
 
@@ -41,11 +41,11 @@ For example, inspect the work associated with a submitted identifier, even if a 
 uv run cwm identify https://arxiv.org/abs/2610.28630
 ```
 
-Use an arXiv, DOI or OpenReview identifier. For a project URL, first look for a linked publication. If none exists or no match is found, compare resource URLs, title variants, authors and publication history in the source catalog. `--title TITLE` suggests an ID without reserving it. Check the target filename before writing. For local issue intake, `uv run --group agent cwm internal issue --issue PATH --pr-body PATH` accepts a JSON issue containing `number`, `title` and `body`; put the issue and review files outside the worktree. Running the command can create a new source YAML card.
+Use an arXiv, DOI or OpenReview identifier. For a project URL, first look for a linked publication. If none exists or no match is found, compare resource URLs, title variants, authors and publication history in the source catalog. `--title TITLE` suggests an ID without reserving it. Check the target filename before writing. For local issue intake, `uv run --group agent cwm internal issue generate --issue PATH --artifact-dir DIRECTORY` accepts a JSON issue containing `number`, `title` and `body`; put the issue and review files outside the worktree. Generation can use paid models and writes a draft artifact outside the checkout.
 
 ## Re-reading an indexed work
 
-Start from the permanent ID and a fixed checkout revision. Read the primary sources independently, then compare the existing card. Keep a complete candidate outside the checkout and run `uv run cwm coverage --proposal PATH`. Inspect the diff for changed bindings, evidence and omissions. Explain every correction, replacement or removal with a source location. Keep unsupported legacy descriptors as historical context until their disposition is reviewed. Use partial coverage for newly examined facts.
+Start from the permanent ID and a fixed checkout revision. Read the primary sources independently, then compare the existing card. Keep a complete candidate outside the checkout and run `uv run cwm check-proposal PATH`. Inspect the diff for changed bindings, evidence and omissions. Explain every correction, replacement or removal with a source location. Keep unsupported legacy descriptors as historical context until their disposition is reviewed. Use partial coverage for newly examined facts.
 
 Validate the entire batch in an isolated copy with the shared formatter, strict checks and a site build. Check cross-paper references and representative positive and negative queries. Send the source locations, candidate and diff to a fresh [reviewer](../review-paper/SKILL.md). Keep the research batch separate from PR sizing and human approval.
 

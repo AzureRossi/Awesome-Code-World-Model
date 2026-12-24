@@ -9,20 +9,23 @@ authors:
   - Zeyu Zhang
   - Lvmin Zhang
   - Anyi Rao
+institutions: [HKUST MMLab, Stanford University]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-30'
     updated: '2026-11-30'
     arxiv: '2611.40848'
+    version: v1
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Diagnoses code-then-paint video generation by scoring both the untextured clay video built by a coding
-  agent and the final generated video with one three-level checklist, locating whether failures arise
-  in layout code or rendering.
-
+  A diagnostic benchmark evaluates coding agents' executable clay-scene construction and video models'
+  subsequent proxy-conditioned rendering against the same visual checklist, identifying where instruction-following
+  errors occur.
 abstract: >-
   Video generation models synthesize photorealistic shots, yet their 4D geometry frequently deviates from
   complex instructions governing subject staging, occlusion order, camera motion, and event timing. A
@@ -43,58 +46,192 @@ abstract: >-
 
 track:
   primary: benchmark
+  secondary: [dataset, analysis]
+tasks: [scene_construction, controlled_rendering]
 domains: [video]
-taxonomy:
-  - node: video-planning-previsualization
-    reason: >-
-      Separates planning errors in clay video from errors introduced by the final renderer.
-    order: 4
 
 technical_details:
-  benchmarks:
-    - id: benchmark-claybench
+  code_usage:
+    - id: coarse-scene
+      role: scene
+      stages: [evaluation]
+      origin: generated
+      engines: [Three.js]
+      note: >-
+        Agents generate primitive-body scenes on an absolute timeline and render coarse clay videos.
+      evidence:
+        source: https://arxiv.org/pdf/2611.40848
+        location: Sections 3.1, 4.1 and Appendix C
+        checked: '2026-12-23'
+    - id: detailed-scene
+      role: scene
+      stages: [evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Generated Blender programs use rigged MPFB2 bodies retargeted to CMU motion capture; depth-semantic
+        maps are exported from the resulting scene.
+      evidence:
+        source: https://arxiv.org/pdf/2611.40848
+        location: Section 3.1 and Appendix C
+        checked: '2026-12-23'
+  datasets:
+    - id: claybench-data
       name: ClayBench
-      input: >-
-        Instructions derived from real shots across four video types, with k difficulty knobs and three
-        clay representations
-      artifact: Coding-agent clay video and the video model's final render
-      checks: >-
-        Unified Universal/Categorical/Instance checklist applied to both clay and final videos
-      caveat: >-
-        Benchmark size is not stated in the abstract; video models can repair clay errors, so clay scores
-        do not predict final quality.
-      source: https://arxiv.org/abs/2611.40848
-
-      taxonomy:
+      origin: new
+      access: gated
+      coverage: unknown
+      purpose: [evaluation]
+      modalities: [text, image]
+      annotations:
+        - >-
+          Human-reviewed, instance-specific checks and templated universal and categorical checks
+      resource: data
+      evidence:
+        - source: https://arxiv.org/pdf/2611.40848
+          location: Sections 3.2–3.4 and Appendix A
+          checked: '2026-12-23'
+        - source: https://huggingface.co/api/datasets/marcuskwan/ClayBench
+          location: 'Dataset metadata: gated and extra_gated_fields'
+          checked: '2026-12-23'
+      scale_note: >-
+        200 cases from 134 FilmBench source shots; 1,125 instance checks, including 520 knob checks.
+  benchmarks:
+    - taxonomy:
         - node: benchmark-rendering
           reason: The protocol separately tests clay-video planning and final output.
           order: 4
 
-  code_roles: [proxy]
-  world_representation:
-    representations: [proxy_video, scene_program]
-    dynamics: [script]
-  refinement_signals: [none]
-  interaction: [offline]
-  evaluation_targets: [visual]
+      id: benchmark-claybench
+      name: ClayBench
+      input: >-
+        Video instruction and generated opening frame; the rendering stage additionally receives an agent-built
+        clay video.
+      artifact: >-
+        Executable 3D scene rendered as a coarse, detailed, or depth-semantic clay video, and a final
+        generated video.
+      checks: >-
+        Three-level universal, video-type and instance checklists score clay and final videos separately;
+        two cross-family VLM judges score 0, 0.5 or 1 per check and their scores are averaged.
+      caveat: >-
+        Visual rubric ratings do not prove correctness of executable state or dynamics; checks concerning
+        finished appearance or lighting may not apply to clay. The models can repair clay errors or lose
+        correct clay constraints, so scores alone do not establish a causal explanation.
+      source: https://arxiv.org/pdf/2611.40848
+      stages: [construction, rendering]
+      reference_basis: >-
+        200 instructions derived from 134 real shots, with generated appearance frames and manually reviewed
+        checklists; four video types and five difficulty levels.
+  evaluations:
+    - suite: ClayBench
+      role: used
+      protocol:
+        paper: claybench
+        benchmark: benchmark-claybench
+      datasets: [claybench-data]
+      stages: [construction, rendering]
+      verification_scope: >-
+        Three coding agents, three clay forms and three video generation models; comparison to image-to-video,
+        plus human ratings of clay and final videos in a 500-case sample.
+      note: >-
+        The authors report 29–45% of checks passing in clay failed after rendering and positive L3 gains
+        over I2V for each model, representation and difficulty combination. Agent comparison uses 50 cases;
+        the main results use Claude Opus 5.5 clays.
+      evidence:
+        source: https://arxiv.org/pdf/2611.40848
+        location: Section 4, Tables 2–5, Figures 5–6 and Appendices B–D
+        checked: '2026-12-23'
 
 resources:
   - id: project
     kind: project
-    url: https://mrakas.github.io/claybench
+    url: https://mrakas.github.io/claybench/
     provenance: https://arxiv.org/abs/2611.40848
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://mrakas.github.io/claybench/
+      location: Official project landing page linked in the paper
+      checked: '2026-12-23'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/Mrakas/claybench
-    provenance: https://github.com/Mrakas/claybench
-resources_checked: '2026-12-08'
+    provenance: https://mrakas.github.io/claybench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Mrakas/claybench
+      location: >-
+        Exact repository from project Code link, root listing and README release status
+      checked: '2026-12-23'
+    note: Project-page repository; evaluation code is listed as coming soon.
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/marcuskwan/ClayBench
+    provenance: https://mrakas.github.io/claybench/
+    role: official
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/api/datasets/marcuskwan/ClayBench
+      location: Exact project-linked dataset API, ID and gated metadata
+      checked: '2026-12-23'
+    note: Dataset API metadata accessible; card and files gated.
+resources_checked: '2026-12-23'
 resources_note: >-
-  Project page linked from the arXiv comments; repository found via GitHub search hosts the project page
-  and states evaluation code will follow. A Hugging Face data link in the README could not be reached
-  for verification. No code execution or independent reproduction.
+  The official repository hosts the project page and says evaluation code is coming soon. Dataset metadata
+  is public but its card and files require authenticated access; exact released contents and license were
+  not inspected.
+
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.40848
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2611.40848
+  reading_scope: >-
+    Version 1, sections 1–5, references and appendices A–E; project site, repository and dataset metadata.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.40848
+      location: Metadata and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.40848
+      location: Sections 3–4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/Mrakas/claybench
+      location: README, Links and Release TODO
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.40848
+        location: Sections 3–4 and Appendices A–D
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.40848
+        location: Sections 3.2–3.4 and Appendix A
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.40848
+        location: Section 3.1 and Appendix C
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.40848
+      location: Sections 3.4–4.3 and Appendices B–D
+      checked: '2026-12-23'
 added: '2026-12-08'

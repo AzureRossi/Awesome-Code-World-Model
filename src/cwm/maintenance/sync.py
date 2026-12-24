@@ -1,16 +1,24 @@
 """Incremental arXiv Raw OAI harvest. Commit each complete category window independently."""
 
+import json
 import re
+import sys
 import time
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode
 from xml.etree import ElementTree as ET
 
+import urllib3
+
 from cwm.catalog.identifiers import identifier_index
 from cwm.intake.sources import canonical_arxiv, fetch, normalized_title
+from cwm.maintenance.arxiv_revisions import revision
 from cwm.maintenance.queue import enqueue, save, state
-from cwm.maintenance.revisions import revision
+from cwm.net import MAX_TEXT_BYTES, download
+from cwm.publishing.stars import valid_count
+
+RECENT_DAYS = 7
 
 
 def raw_page(data):
@@ -86,16 +94,38 @@ def harvest(category, start, end):
         params = {"resumptionToken": token}
 
 
+def daily_upvotes(today):
+    """Daily Papers listings can lag arXiv publication. Keep the newest count per ID."""
+    votes = {}
+    for offset in range(RECENT_DAYS):
+        day = today - timedelta(days=offset)
+        url = f"https://huggingface.co/api/daily_papers?date={day}&limit=100"
+        try:
+            final, raw, _, _, truncated = download(url, MAX_TEXT_BYTES)
+            entries = json.loads(raw)
+            if truncated or final != url or not isinstance(entries, list):
+                raise ValueError("Incomplete HF Daily Papers list")
+        except (ValueError, OSError, urllib3.exceptions.HTTPError) as exc:
+            print(f"HF Daily Papers unavailable for {day} ({type(exc).__name__}).", file=sys.stderr)
+            break
+        for entry in entries:
+            paper = entry.get("paper") if isinstance(entry, dict) else None
+            if isinstance(paper, dict) and valid_count(paper.get("upvotes")):
+                if aid := canonical_arxiv(paper.get("id")):
+                    votes.setdefault(aid, paper["upvotes"])
+    return votes
+
+
 def sync(db, papers, config, days=None, reader=harvest):
     today = datetime.now(UTC).date()
     index = identifier_index(papers)["by_external"]
     records = {p["id"]: p for p in papers}
     titles = {normalized_title(p["title"]) for p in papers}
     report = {}
-    for cat in config["categories"]:
+    for cat in config.maintenance.categories:
         cursor = "through:" + cat
         last = state(db, cursor)
-        start = today - timedelta(days=days or config["lookback_days"])
+        start = today - timedelta(days=days or config.maintenance.lookback_days)
         if last:
             overlap = date.fromisoformat(last) - timedelta(days=1)
             start = min(start, overlap) if days else overlap

@@ -65,7 +65,13 @@ technical_details:
       checked: '2026-10-25'
 
   benchmarks:
-    - id: benchmark-worldsolver
+    - taxonomy:
+        - node: benchmark-solver-construction
+          reason: >-
+            A frozen solver scaffold receives generated numerical implementations, then runs hidden evaluation.
+          order: 1
+
+      id: benchmark-worldsolver
       name: WorldSolver
       input: 168 tasks from 61 graphics papers across seven physical domains
       artifact: Solver code completed inside a fixed scaffold
@@ -73,12 +79,6 @@ technical_details:
       caveat: >-
         Solver completion assumes a supplied environment; it is not unrestricted world reconstruction.
       source: https://arxiv.org/abs/2610.08720
-
-      taxonomy:
-        - node: benchmark-solver-construction
-          reason: >-
-            A frozen solver scaffold receives generated numerical implementations, then runs hidden evaluation.
-          order: 1
 
   code_roles: [solver]
   world_representation:

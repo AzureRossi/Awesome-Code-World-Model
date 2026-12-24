@@ -18,9 +18,14 @@ from ruamel.yaml.scalarstring import (
 )
 
 from cwm import ROOT
-from cwm.catalog.yaml_source import PaperDataError, decode_yaml, read_bytes
+from cwm.catalog.yaml_source import PaperDataError, decode_yaml, read_bytes, regular_directory
 from cwm.errors import fail
-from cwm.schema.details import REPORTED_FIELDS, TECHNICAL_GROUPS
+from cwm.schema.datasets import Dataset
+from cwm.schema.details import TechnicalDetails
+from cwm.schema.evaluation import Benchmark
+from cwm.schema.identity import PublicationRecord
+from cwm.schema.paper import Track
+from cwm.schema.resources import Resource
 
 WIDTH = 100
 GROUPS = (
@@ -34,53 +39,15 @@ GROUPS = (
 )
 FIELD_ORDER = tuple(key for group in GROUPS for key in group)
 NESTED_ORDER = {
-    "technical_details": (
-        *(module for modules in TECHNICAL_GROUPS.values() for module in modules),
-        *REPORTED_FIELDS,
-        "note",
-    ),
-    "track": ("primary", "secondary"),
-    "publications": (
-        "type",
-        "venue",
-        "year",
-        "date",
-        "updated",
-        "version",
-        "arxiv",
-        "doi",
-        "openreview",
-        "identifiers",
-        "title",
-        "authors",
-        "recognition",
-        "source",
-        "resource",
-        "provenance",
-        "evidence",
-    ),
-    "resources": ("id", "kind", "url", "role", "provenance", "note", "reachability", "checked", "evidence"),
-    "datasets": (
-        "id",
-        "name",
-        "parent",
-        "version",
-        "origin",
-        "purpose",
-        "modalities",
-        "coverage",
-        "access",
-        "scale",
-        "scale_note",
-        "resource",
-        "releases",
-        "license",
-        "annotations",
-        "paired_with",
-        "exclusions",
-        "evidence",
-    ),
-    "benchmarks": ("id", "name", "input", "artifact", "checks", "caveat", "source"),
+    key: tuple(sorted(model.model_fields, key=lambda field: field == "note"))
+    for key, model in {
+        "technical_details": TechnicalDetails,
+        "track": Track,
+        "publications": PublicationRecord,
+        "resources": Resource,
+        "datasets": Dataset,
+        "benchmarks": Benchmark,
+    }.items()
 }
 
 
@@ -264,17 +231,20 @@ def render_paper(record):
     return "\n".join(lines) + "\n"
 
 
-def format_paper(record):
+def format_paper(record, *, original_text=None):
     """Serialize a plain or round-trip mapping, retaining comments and exact scalar values."""
     if not isinstance(record, Mapping):
         raise ValueError("Expected a paper mapping")
     content = render_paper(record)
+    # An unchanged canonical document already passed the bounded reader.
+    if original_text == content.rstrip("\n") + "\n":
+        return original_text
     # A standalone comment moved before a sequence item's first mapping key
     # may initially be emitted after the dash. A round trip settles it into
     # the emitter's stable presentation.
     if isinstance(record, CommentedMap):
         content = render_paper(yaml_engine().load(content))
-    value = plain_value(record)
+    value = plain_value(record) if original_text is None else decode_yaml(original_text.encode())[1]
     # Moving top-level blocks can leave separator newlines at EOF. Keep them
     # only when they are part of a scalar's value (such as a |+ block).
     trimmed = content.rstrip("\n") + "\n"
@@ -291,7 +261,7 @@ def read_paper(path):
 
 
 def atomic_write(path, content):
-    """Replace a card only after its entire contents have been written."""
+    """Replace a file only after its entire contents have been written."""
     mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
     with tempfile.NamedTemporaryFile(
         mode="w", dir=path.parent, encoding="utf-8", newline="\n", delete=False
@@ -313,28 +283,22 @@ def write_paper(path, record):
     atomic_write(Path(path), format_paper(record))
 
 
-def run(*paths: Path, check: bool = False, write: bool = False):
-    if write and check:
-        fail("Choose --write or --check")
-    check = not write
+def run(*paths: Path, write: bool = False):
     changed = []
     directory = ROOT / "data/papers"
-    if not paths and (directory.parent.is_symlink() or directory.is_symlink() or not directory.is_dir()):
+    if not paths and (not regular_directory(directory.parent) or not regular_directory(directory)):
         fail("Expected an ordinary paper source directory")
     for path in paths or sorted(directory.glob("*.yaml")):
         try:
-            original, value = decode_yaml(read_bytes(path))
-            formatted = format_paper(yaml_engine().load(original))
+            original, _ = decode_yaml(read_bytes(path))
+            formatted = format_paper(yaml_engine().load(original), original_text=original)
         except (PaperDataError, OSError, ValueError) as exc:
             fail(f"{path}: {str(exc).replace('::', '∷')}")
         if original != formatted:
-            # Verify the catalog's YAML reader sees identical values and types.
-            if not same_values(value, decode_yaml(formatted.encode())[1]):
-                fail(f"{path}: formatting would change YAML values")
             changed.append(path)
             if write:
                 atomic_write(path, formatted)
-    if check and changed:
+    if changed and not write:
         print("Noncanonical paper format:")
         print("\n".join(str(path) for path in changed))
         return 1

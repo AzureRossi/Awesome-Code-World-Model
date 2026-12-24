@@ -1,7 +1,7 @@
 name: Automated paper review
 run-name: >-
   ${{ github.event_name == 'workflow_run' && !github.event.workflow_run.pull_requests[0].number && 'No pull request' ||
-      github.event_name == 'issue_comment' && github.event.comment.body != '/review' && 'Discussion' ||
+      github.event_name == 'issue_comment' && !contains(github.event.comment.body, '/review') && 'Discussion' ||
       format('Review PR #{0}', github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) }}
 on:
   workflow_run:
@@ -21,7 +21,7 @@ on:
 permissions: {}
 # Ordinary comments must not cancel an ongoing paper review.
 concurrency:
-  group: paper-review-${{ (github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/review' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))) && (github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) || github.run_id }}
+  group: paper-review-${{ (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(github.event.comment.body, '/review') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))) && (github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) || github.run_id }}
   cancel-in-progress: false
 env:
   PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr }}
@@ -39,7 +39,7 @@ jobs:
         github.event.workflow_run.run_attempt == 1 &&
         github.event.workflow_run.pull_requests[0].number &&
         github.event.workflow_run.pull_requests[0].base.sha == github.sha)) &&
-      (github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/review' &&
+      (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(github.event.comment.body, '/review') &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
     runs-on: ubuntu-latest
     permissions:
@@ -60,15 +60,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          APPROVED_CI: ${{ inputs.approved_ci }}
+          CI_RUN_ID: ${{ inputs.approved_ci }}
           CI_HEAD: ${{ github.event.workflow_run.head_sha }}
         run: |
+          if [[ "$EVENT" == issue_comment ]]; then
+            body=$(jq -r '.comment.body' "$GITHUB_EVENT_PATH")
+            [[ "$body" =~ ^[[:space:]]*/review[[:space:]]*$ ]] || exit 0
+          fi
           args=()
+          if [[ -n "$CI_RUN_ID" ]]; then args+=(--approved-ci "$CI_RUN_ID"); fi
           if [[ "$EVENT" == workflow_run ]]; then
             args+=(--head "$CI_HEAD")
           fi
           if [[ "$EVENT" == issue_comment || "$EVENT" == workflow_dispatch ]]; then args+=(--actor "$ACTOR"); fi
-          cwm internal review start --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" "${args[@]}"
+          cwm internal pr-review start --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" "${args[@]}"
   research:
     name: Verify paper claims
     needs: pending
@@ -94,7 +99,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REVIEW_HEAD: ${{ needs.pending.outputs.head }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        run: cwm internal review --head "$REVIEW_HEAD" --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --file "$RUNNER_TEMP/review.json"
+        run: cwm internal pr-review assess --head "$REVIEW_HEAD" --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --file "$RUNNER_TEMP/review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         id: output
         with:
@@ -104,7 +109,7 @@ jobs:
   publish:
     name: Publish review report
     needs: [pending, research]
-    if: always() && !cancelled() && needs.pending.outputs.head != ''
+    if: always() && !cancelled() && github.run_attempt == 1 && needs.pending.outputs.head != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -126,4 +131,4 @@ jobs:
       - env:
           GITHUB_TOKEN: ${{ github.token }}
           REVIEW_HEAD: ${{ needs.pending.outputs.head }}
-        run: cwm internal review publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --head "$REVIEW_HEAD" --file "$RUNNER_TEMP/review.json"
+        run: cwm internal pr-review publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --head "$REVIEW_HEAD" --file "$RUNNER_TEMP/review.json"

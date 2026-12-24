@@ -20,7 +20,7 @@ Original project: [{{ UPSTREAM }}]({{ UPSTREAM_GITHUB }}) · [Citation]({{ SITE_
 - [Bulk records]({{ SITE_URL }}papers.json) — complete records including searchable titles, abstracts and author statements; source full texts are external.
 - [Vocabularies]({{ SITE_URL }}vocabularies.json) — controlled IDs, definitions, exclusions, aliases and strict parent relations.
 - [Field catalog]({{ SITE_URL }}fields.json) — searchable source and derived paths.
-- [Topic index]({{ SITE_URL }}curation.json) — tabs, nodes, direct and descendant membership, reverse references, original editorial Markdown and derived protocol/dataset intersections. The Markdown links use `paper:ID` and `topic:ID`; linked papers do not gain membership.
+- [Topic index]({{ SITE_URL }}taxonomy.json) — tabs, nodes, direct and descendant membership, reverse references, original editorial Markdown and derived protocol/dataset intersections. The Markdown links use `paper:ID` and `topic:ID`; linked papers do not gain membership.
 - [Source-record JSON Schema]({{ SITE_URL }}schema.json) — structural constraints.
 - [Taxonomy JSON Schema]({{ SITE_URL }}taxonomy.schema.json) — editorial source structure.
 - [Collection updates]({{ SITE_URL }}news.json) — public news.
@@ -37,7 +37,7 @@ Original project: [{{ UPSTREAM }}]({{ UPSTREAM_GITHUB }}) · [Citation]({{ SITE_
 - Check evidence URLs, source locations and review dates before asserting technical claims.
 
 ## Query
-From a trusted clone, run `uv run cwm query 'data.linked == True and weights.linked == True' --ids` without writing generated files. Check exit status before parsing stdout. Supply `--catalog FILE` to query a snapshot explicitly.
+Use the Paper Index query bar to filter the catalog. For local data, run `uv run cwm preview` from a trusted checkout.
 
 - [Papers with indexed code]({{ SITE_URL }}?q=code.linked%20%3D%3D%20True)
 - [Papers using public training datasets]({{ SITE_URL }}?q=any%28d.access%20%3D%3D%20%22public%22%20and%20%22training%22%20in%20d.purpose%20for%20d%20in%20technical_details.datasets%29)

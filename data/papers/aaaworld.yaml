@@ -61,8 +61,8 @@ publications:
     year: 2026
     date: '2026-11-28'
     updated: '2026-12-16'
-    version: v2
     arxiv: '2611.38800'
+    version: v2
 published: '2026-11-28'
 date_basis: arxiv_first_submission
 
@@ -157,7 +157,8 @@ technical_details:
       location: Sections 3.3 and 4.3; Appendix A.4
       checked: '2026-12-23'
   benchmarks:
-    - id: benchmark-aaaworld
+    - taxonomy: [benchmarks-generation, benchmark-game-interaction]
+      id: benchmark-aaaworld
       name: AAAWorld
       input: >-
         A prompt specifying a game subgenre and scoped core mechanics of a commercial reference game,
@@ -171,7 +172,6 @@ technical_details:
         Scene-level task scope rather than full-length games; 135-task open set is drawn from a 1,001-game
         pool, with the remaining 866 withheld and rotated.
       source: https://arxiv.org/html/2611.38800v2
-      taxonomy: [benchmarks-generation, benchmark-game-interaction]
       note: >-
         The main study includes 1,010 candidate versions, 979 playable versions, and 11,794 qualified
         ratings; 31 gate failures score zero in candidate comparisons.
@@ -213,11 +213,8 @@ resources:
   - id: project
     kind: project
     url: https://bench.cardinal-agi.com/aaaworld
-    role: official
     provenance: https://arxiv.org/html/2611.38800v2
-    note: >-
-      HTTP response reachable; page content and artifact availability could not be verified from the delivered
-      client shell.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -229,14 +226,14 @@ resources:
           HTTP 302 to https://www.cardinal-agi.com/benchmark/aaaworld-wiki; final response HTTP 200, client-rendered
           page
         checked: '2026-12-23'
+    note: >-
+      HTTP response reachable; page content and artifact availability could not be verified from the delivered
+      client shell.
   - id: code
     kind: code
     url: https://github.com/InfRec-Cardinal/AAAWorld
-    role: official
     provenance: https://bench.cardinal-agi.com/aaaworld
-    note: >-
-      Repository identifies the AAAWorld project; project endpoint returned a client shell. Public code
-      and open-set prompt file are visible; no code executed.
+    role: official
     reachability: reachable
     checked: '2026-12-24'
     evidence:
@@ -244,14 +241,14 @@ resources:
         location: >-
           Repository README and About; project backlink, generation, scoring and arena directories
         checked: '2026-12-24'
+    note: >-
+      Repository identifies the AAAWorld project; project endpoint returned a client shell. Public code
+      and open-set prompt file are visible; no code executed.
   - id: gra-35b-adapter
     kind: weights
     url: https://huggingface.co/Lance1573/AAAWorld-GRA-35B-A3B
-    role: official
     provenance: https://github.com/InfRec-Cardinal/AAAWorld
-    note: >-
-      Model card describes an SFT LoRA adapter on Qwen3.5-35B-A3B. Exact correspondence to the paper evaluation
-      checkpoint remains unverified.
+    role: official
     reachability: reachable
     checked: '2026-12-24'
     evidence:
@@ -261,15 +258,15 @@ resources:
       - source: https://huggingface.co/Lance1573/AAAWorld-GRA-35B-A3B
         location: 'Model card, AAAWorld GRA: SFT LoRA adapter and Qwen3.5-35B-A3B base'
         checked: '2026-12-24'
+    note: >-
+      Model card describes an SFT LoRA adapter on Qwen3.5-35B-A3B. Exact correspondence to the paper evaluation
+      checkpoint remains unverified.
   - id: open-prompts
     kind: data
     url: >-
       https://github.com/InfRec-Cardinal/AAAWorld/blob/main/prompts/open-set.json
-    role: official
     provenance: https://github.com/InfRec-Cardinal/AAAWorld
-    note: >-
-      Repository describes 135 open-set prompts, licensed CC BY-NC 4.0; no assertion of access to withheld
-      tasks or gameplay logs.
+    role: official
     reachability: reachable
     checked: '2026-12-24'
     evidence:
@@ -280,6 +277,10 @@ resources:
           https://github.com/InfRec-Cardinal/AAAWorld/blob/main/prompts/open-set.json
         location: Public file
         checked: '2026-12-24'
+
+    note: >-
+      Repository describes 135 open-set prompts, licensed CC BY-NC 4.0; no assertion of access to withheld
+      tasks or gameplay logs.
 
 verification:
   basis: full_text
@@ -305,10 +306,6 @@ module_coverage:
       checked: '2026-12-23'
     note: Playable scene generation benchmark and human-grounded evaluation.
   resources:
-    note: >-
-      The paper project endpoint returns a client shell; the separately retained historical code URL was
-      verified after independent review, along with its linked prompt file and model card. Exact evaluation-checkpoint
-      correspondence and other release access remain unverified.
     evidence:
       - source: https://arxiv.org/html/2611.38800v2
         location: Title page
@@ -319,33 +316,12 @@ module_coverage:
       - source: https://github.com/InfRec-Cardinal/AAAWorld
         location: README, Generate a game and Score a game
         checked: '2026-12-24'
+    note: >-
+      The paper project endpoint returns a client shell; the separately retained historical code URL was
+      verified after independent review, along with its linked prompt file and model card. Exact evaluation-checkpoint
+      correspondence and other release access remain unverified.
     status: partial
     scope: [full_text, official_resources]
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.38800v2
-      location: Sections 3.3 and 4.3
-      checked: '2026-12-23'
-    note: Two proposed reviewer variants and their evaluation roles only.
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.38800v2
-      location: Sections 3.3, 4.3 and Appendix A.4
-      checked: '2026-12-23'
-    note: >-
-      Reported GRPO and task-family splits; full recipes and stage datasets not established.
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.38800v2
-      location: Sections 3.1–3.3 and Appendix A.1
-      checked: '2026-12-23'
-    note: Generated Three.js environments and refinement protocol.
   evaluations:
     status: partial
     scope: [full_text]
@@ -356,10 +332,27 @@ module_coverage:
     note: >-
       Human, automated and reviewer evaluation protocols, scope and reported main counts.
   technical_details:
+    note: |-
+      models: Two proposed reviewer variants and their evaluation roles only.
+      training: Reported GRPO and task-family splits; full recipes and stage datasets not established.
+      code: Generated Three.js environments and refinement protocol.
     status: partial
     scope: [full_text]
     evidence:
-      source: https://arxiv.org/html/2611.38800v2
-      location: Sections 3–4 and Appendices A–B
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.38800v2
+        location: Sections 3.3 and 4.3
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2611.38800v2
+        location: Sections 3.3, 4.3 and Appendix A.4
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2611.38800v2
+        location: Sections 3.1–3.3 and Appendix A.1
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2611.38800v2
+        location: Sections 3–4 and Appendices A–B
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-12-08'

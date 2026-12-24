@@ -3,20 +3,27 @@ title: >-
   HARMONY: Hierarchical Agentic Reasoning for MONocular Image-to-Scene Synthesis
 short_title: HARMONY
 authors: [Shufan Sun, Chen Wang, Enxin Song, Jiatao Gu, Lingjie Liu]
+institutions: [University of Pennsylvania]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-09-22'
     updated: '2026-10-05'
     arxiv: '2609.26793'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2609.26793
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-09-22'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A single indoor image is reconstructed as an editable compositional scene using hierarchical VLM placement
-  and geometric refinement. Code assembles and renders scene hypotheses; the reconstruction loop does
-  not learn a world transition model.
-
+  Reconstructs editable indoor scenes from one image by combining hierarchical vision-language placement,
+  object meshes, geometric alignment, and rendered feedback; demonstrates downstream physical and scripted
+  robotic simulation.
 abstract: >-
   Compositional 3D scene reconstruction has recently been explored from two directions: agentic reasoning
   that provides semantic understanding of spatial relationships but lacks precise alignment with input
@@ -37,78 +44,254 @@ abstract: >-
   real-world images demonstrate that HARMONY outperforms the evaluated reconstruction baselines, while
   qualitative comparisons with GPT-6 Astra suggest more faithful object arrangements and better preservation
   of scene details.
+contributions:
+  - >-
+    Combines VLM semantic reasoning with geometry-guided camera calibration and object placement to reconstruct
+    compositional indoor scenes.
+  - >-
+    Introduces HARMONY300 and evaluates reconstruction against methods on synthetic and real indoor images.
 
-domains: [general]
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [visual_reconstruction, scene_construction]
+domains: [physical, embodied]
+taxonomy: [world-reconstruction, inverse-graphics]
 
 technical_details:
+  simulation:
+    - engines: [Isaac Sim]
+      mechanism: >-
+        Reconstructed scene imported for scripted Unitree H1 and Franka Panda interactions; robot motion
+        is kinematically scripted. Separate earthquake demonstration uses rigid bodies and estimated mass
+        and friction.
+      contact: Contacts resolved against reconstructed geometry.
+      evidence:
+        source: https://arxiv.org/html/2609.26793v2
+        location: Appendix G.5
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [image]
+      target: >-
+        Compositional indoor room geometry and per-object meshes, poses, materials and lighting
+      geometry: >-
+        VLM-initialized room and objects refined with VGGT point cloud and image silhouette alignment.
+      methods: [inverse_graphics]
+      evidence:
+        source: https://arxiv.org/html/2609.26793v2
+        location: Sections 3.1–3.4 and Appendix A
+        checked: '2026-12-24'
+  models:
+    - id: gpt55
+      name: GPT-5.5
+      roles: [planner, critic]
+      note: >-
+        VLM for scene analysis, placement, verification and lighting in the reported paper configuration.
+      evidence:
+        source: https://arxiv.org/html/2609.26793v2
+        location: Appendix B.1, Table 4 and Section 3.3
+        checked: '2026-12-24'
+    - id: gemini
+      name: Gemini-Flash-2.5
+      roles: [generator]
+      note: Image-editing model used for amodal completion and appearance.
+      evidence:
+        source: https://arxiv.org/html/2609.26793v2
+        location: Appendix B.1, Table 4
+        checked: '2026-12-24'
+    - id: hunyuan
+      name: Hunyuan3D-2
+      roles: [generator]
+      note: Generates object meshes and textures from completed images.
+      evidence:
+        source: https://arxiv.org/html/2609.26793v2
+        location: Appendix B.1 and B.3
+        checked: '2026-12-24'
+    - id: vggt
+      name: VGGT
+      note: >-
+        Predicts point clouds and camera used for geometric calibration and placement refinement.
+      evidence:
+        source: https://arxiv.org/html/2609.26793v2
+        location: Sections 3.1 and 3.3; Appendix B.1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gpt55]
+    feedback: [visual]
+    planning: >-
+      The VLM grounds the room, plans dependency-aware placements and reasons about support, orientations
+      and matched groups.
+    tools: [VGGT, LocateAnything, SAM2, Hunyuan3D-2, pyrender, Blender Cycles]
+    refinement: >-
+      Per-stage VLM compares rendered partial scene to the reference; silhouette and point cloud refinement
+      adjust scale and position, and collisions are resolved.
+    evidence:
+      source: https://arxiv.org/html/2609.26793v2
+      location: Sections 3.1–3.4 and Appendix D
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      No components trained or fine-tuned for the HARMONY pipeline; this does not describe the upstream
+      models’ original training.
+    evidence:
+      source: https://arxiv.org/html/2609.26793v2
+      location: Appendix B.1
+      checked: '2026-12-24'
   datasets:
-    - id: dataset-harmony300
-      name: HARMONY300
-      origin: new
-      access: public
-      scale_note: null
-      resource: data
-
-      taxonomy:
+    - taxonomy:
         - node: understanding-scene-observation-data
           reason: >-
             Reference indoor images and available synthetic ground truth assess compositional reconstruction.
           order: 0
-
-  benchmarks:
-    - id: benchmark-harmony300
+      id: dataset-harmony300
       name: HARMONY300
-      input: >-
-        Single indoor reference images across 300 scenes and three complexity tiers.
-      artifact: >-
-        Compositional 3D scene meshes, recovered camera and rendered reference view.
-      checks: >-
-        N-CLIP, photometric loss and LPIPS on 300 scenes; Chamfer distance and F-scores on 100 synthetic
-        scenes with ground-truth geometry.
-      caveat: >-
-        Public-release protocol: geometry ground truth covers only the synthetic tier. Image similarity
-        does not establish physical dynamics. Dataset uses CC-BY-NC-4.0 and retains source-specific terms.
-      source: https://github.com/ShufanSun/harmony-release#evaluation
-
-      taxonomy:
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 300
+          scope: 100 easy, 100 medium, 100 complicated
+      purpose: [evaluation]
+      modalities: [image, geometry, camera]
+      resource: data
+      evidence:
+        - source: https://arxiv.org/html/2609.26793v2
+          location: Section 4.1 and Appendix E
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/ShufanSun/harmony
+          location: 'Dataset card: Splits and License & attribution'
+          checked: '2026-12-24'
+      note: >-
+        100 3D-FRONT scenes and 200 other images; the source pool includes two synthetic 3D-FUTURE renders
+        despite the paper describing the 200 as in-the-wild. Dataset card text states CC-BY-NC-4.0 and
+        original input terms whereas hub metadata says MIT; complete contents and license applicability
+        remain unverified.
+  benchmarks:
+    - taxonomy:
         - node: benchmark-inverse-graphics
           reason: >-
             Single-image inputs yield compositional scenes, tested on appearance and available geometry
             ground truth.
           order: 2
 
-  performance_note: >-
-    No end-to-end real-time interaction claim is established by this review.
-
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [visual]
-  interaction: [editable]
-  evaluation_targets: [visual]
+      id: benchmark-harmony300
+      name: HARMONY300
+      input: Single indoor image
+      artifact: Reconstructed 3D scene and input-view render
+      checks: >-
+        N-CLIP and RGB mean squared photometric loss for all scenes; Chamfer distance and F-score for
+        100 synthetic ground-truth scenes.
+      caveat: >-
+        Single-view visual agreement does not uniquely identify hidden geometry; geometry scores only
+        on synthetic subset.
+      source: https://arxiv.org/html/2609.26793v2
+  evaluations:
+    - suite: HARMONY300
+      role: used
+      datasets: [dataset-harmony300]
+      protocol:
+        paper: harmony
+        benchmark: benchmark-harmony300
+      verification_scope: >-
+        Visual similarity on all 300 and geometry on 100 synthetic scenes; user ranks on 20 complete six-method
+        examples.
+      note: >-
+        Baselines use modified inputs or code in some cases: CAST unofficial implementation; SAM3D receives
+        HARMONY masks; CAST and SAM3D receive HARMONY background for perceptual scores. Six-way user study
+        has 16 volunteers. The v2 paper reports full-set perceptual scores, but the official benchmark
+        page marks several baseline appearance runs as incomplete and reports different HARMONY values.
+        Tables include quantitative GPT-6 Astra scores, without user-study scores; its implementation
+        provenance is unclear.
+      evidence:
+        source: https://arxiv.org/html/2609.26793v2
+        location: Sections 4.1–4.4, Tables 1–3 and Appendices B.6 and F
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://cwchenwang.github.io/harmony/
     provenance: https://arxiv.org/abs/2609.26793
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://cwchenwang.github.io/harmony/
+      location: Project overview
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/ShufanSun/harmony-release
     provenance: https://cwchenwang.github.io/harmony/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ShufanSun/harmony-release
+      location: README and repository files
+      checked: '2026-12-24'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/ShufanSun/harmony
     provenance: https://cwchenwang.github.io/harmony/
-resources_checked: '2026-10-23'
-resources_note: >-
-  Public-resource convention: official code, data, weights or project. Code license: MIT (https://github.com/ShufanSun/harmony-release/blob/main/LICENSE).
-  HARMONY300: CC-BY-NC-4.0; upstream models and source images retain separate terms. Availability was
-  inspected, not independently reproduced.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/ShufanSun/harmony
+      location: Dataset card and viewer
+      checked: '2026-12-24'
 
 verification:
-  basis: official_project
-  checked: '2026-10-23'
-  source: https://cwchenwang.github.io/harmony/
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.26793v2
+  reading_scope: >-
+    arXiv v2 main text and appendices A–G; official project, repository README, and dataset card
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.26793
+      location: Title and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.26793v2
+      location: Sections 3–4 and Appendix G.5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://cwchenwang.github.io/harmony/
+      location: Project links, code README, and data card
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2609.26793v2
+        location: Sections 3–4 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26793v2
+        location: Appendix B.1, Table 4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26793v2
+        location: Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26793v2
+        location: Section 4.1 and Appendix E
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.26793v2
+      location: Sections 4.1–4.4 and Appendix F
+      checked: '2026-12-24'
 added: '2026-10-23'

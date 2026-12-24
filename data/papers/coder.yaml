@@ -16,48 +16,379 @@ authors:
 publications:
   - type: preprint
     date: '2026-09-22'
-    updated: '2026-09-22'
+    updated: '2026-12-19'
     arxiv: '2609.26458'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2609.26458
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-09-22'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Coordinated agent roles maintain executable rules and persistent multi-agent evolution while diffusion
-  models supply the perceptual observation layer.
-
+  CoDeR uses coding agents to build an executable shared Three.js world and a fine-tuned video model to
+  render observations, registering generated appearance for later views.
 abstract: >-
-  We introduce \textbf{CoDeR}, a new paradigm for world modeling. Unlike existing video world models that
-  implicitly represent world dynamics through visual observations, our system explicitly constructs an
-  executable world with code and employs video generation models for visual realization. Specifically,
-  we coordinate five complementary roles to translate high-level concepts into structured world rules,
-  executable dynamics, and perceptual observations. This design enables \textit{long-term memory}, \textit{open-ended
-  interactions}, \textit{autonomous world evolution}, and \textit{multi-agent scenarios}, where multiple
-  entities can act, interact, and evolve persistently beyond the current observation. Extensive experiments
-  demonstrate that our framework substantially extends the capabilities of existing world models, enabling
-  long-term memory, open-ended interactions, autonomous evolution, and persistent multi-agent dynamics,
-  while achieving state-of-the-art performance across multiple evaluation settings. Code and model weights
-  will be made publicly available. Project Page: \href{https://becauseimbatman0.github.io/CoDeR}{CoDeR}.
+  We introduce CoDeR, a new paradigm for world modeling. Unlike existing video world models that implicitly
+  represent world dynamics through visual observations, our system explicitly constructs an executable
+  world with code and employs video generation models for visual realization. Specifically, we coordinate
+  five complementary roles to translate high-level concepts into structured world rules, executable dynamics,
+  and perceptual observations. This design enables long-term memory, open-ended interactions, autonomous
+  world evolution, and multi-agent scenarios, where multiple entities can act, interact, and evolve persistently
+  beyond the current observation. Extensive experiments demonstrate that our framework substantially extends
+  the capabilities of existing world models, enabling long-term memory, open-ended interactions, autonomous
+  evolution, and persistent multi-agent dynamics, while achieving state-of-the-art performance across
+  multiple evaluation settings. Code and model weights will be made publicly available. Project Page:
+  CoDeR.
 
-domains: [general]
+track:
+  primary: method
+tasks:
+  - world_construction
+  - environment_construction
+  - state_execution
+  - observation_rendering
+  - controlled_rendering
+domains: [video, games]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
 
 technical_details:
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [training]
-  interaction: [action, editable]
-  evaluation_targets: [visual, functional]
+  world_states:
+    - id: whitebox
+      scope: >-
+        Code-generated Three.js whitebox shared world in the reported interactive scenarios.
+      representation: [program_variables, geometry, executable_program]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      persistence:
+        - scope: observation_view
+          boundary: Traveler camera field of view; cup filling example
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2609.26458v2
+            location: Section 4.3, Evolution and Figure 5
+            checked: '2026-12-24'
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.1–3.2, 4.1, 4.3
+        checked: '2026-12-24'
+  models:
+    - id: creator-executors
+      name: GPT-6 Astra
+      roles: [planner, generator]
+      note: >-
+        Creator and coding-agent Executors; generates and integrates whitebox systems.
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.1–3.2 and 4.1
+        checked: '2026-12-24'
+    - id: artist
+      name: CoDeR Artist
+      roles: [renderer]
+      base_models: [MiniMax H3]
+      paradigm: [diffusion]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.2 and 4.2
+        checked: '2026-12-24'
+  memory:
+    - models: [artist]
+      world_states: [whitebox]
+      representation: Surface-associated projected RGB appearance and visibility mask
+      content: Previously generated visual observations
+      mechanism: >-
+        Back-project sampled generated pixels with known geometry, depth and camera parameters, retaining
+        depth-consistent surface matches and blending overlaps.
+      retrieval: >-
+        Reproject stored appearance into subsequent viewpoints as partial observations.
+      update: >-
+        Register observations in world-time order; continuously observed changing regions can be refreshed.
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Section 3.2 and Appendix A.4
+        checked: '2026-12-24'
+  proxies:
+    - id: whitebox-observations
+      source: program
+      representation: >-
+        Rendered whitebox or partially registered video and depth from the executable world
+      world_states: [whitebox]
+      engine: Three.js
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.2 and 4.1; Appendix A.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: artist
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      proxy: whitebox-observations
+      purpose: >-
+        Pure whitebox or partially registered appearance supplies structural and historical visual conditioning;
+        the Artist also receives the registration mask (Appendix A.2).
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Section 3.2 and Appendix A.2
+        checked: '2026-12-24'
+    - target: artist
+      signal: depth
+      role: input
+      stages: [training, inference]
+      proxy: whitebox-observations
+      purpose: Geometric guidance
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Section 3.2 and Appendix A.2
+        checked: '2026-12-24'
+    - target: artist
+      signal: text
+      role: input
+      stages: [training, inference]
+      purpose: Prompt constructed from semantic state and surroundings
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Section 3.2 and 4.2
+        checked: '2026-12-24'
+  video_generation:
+    models: [artist]
+    configurations:
+      - id: rollout
+        models: [artist]
+        chunk_frames: 124
+        real_time: false
+        note: >-
+          Long sequences concatenate autoregressive chunks; visual quality degrades in extremely long
+          rollouts.
+        evidence:
+          source: https://arxiv.org/html/2609.26458v2
+          location: Appendix A.9–A.10
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2609.26458v2
+      location: Section 4.2; Appendix A.9–A.10
+      checked: '2026-12-24'
+  code_usage:
+    - id: generated-world
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      model: creator-executors
+      world_state: whitebox
+      engines: [Three.js]
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.1–3.2 and 4.1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [creator-executors]
+    strategy: [multi_agent]
+    planning: >-
+      Creator decomposes intent into logical spaces with shared rules and explicit interface contracts;
+      Executors produce modules which the harness binds and composes.
+    refinement: Executor construction includes tool execution and local refinement.
+    evidence:
+      source: https://arxiv.org/html/2609.26458v2
+      location: Section 3.2, Logical Spaces
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: artist-finetuning
+        models: [artist]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: artist
+            methods: [lora, partial]
+            note: Transformer backbone uses LoRA; ControlNet branch is fully fine-tuned.
+            evidence:
+              source: https://arxiv.org/html/2609.26458v2
+              location: Section 4.2, Training
+              checked: '2026-12-24'
+        note: >-
+          32 A800 GPUs, batch size 16, 200 steps; 1280 × 704, 124-frame clips. Synthetic tuples use code-generated
+          whitebox/depth and ControlNet-generated videos guided by Canny edges and depth. No complete
+          training mixture or additional training phases are established.
+        evidence:
+          source: https://arxiv.org/html/2609.26458v2
+          location: Section 4.2, Data Curation and Training
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2609.26458v2
+      location: Section 4.2
+      checked: '2026-12-24'
+  evaluations:
+    - suite: WorldScore
+      role: used
+      models: [artist]
+      verification_scope: >-
+        Ten metrics of camera and object control, visual quality and motion; benchmark inputs were converted
+        to approximate whitebox worlds from first-frame segmentation and depth.
+      note: >-
+        Authors report 87.88 average and best values on nine of ten metrics, versus four compared methods.
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Section 4.4, Table 1; Appendix A.7
+        checked: '2026-12-24'
+    - task: Logical Spaces construction ablation
+      role: used
+      verification_scope: >-
+        Two independent town generations per condition, seven interaction workflows each; checks compare
+        exposed state with actual geometry, transforms and cameras.
+      note: >-
+        Both conditions succeeded 2/2; workflows passed 14/14 with Logical Spaces and 13/14 default.
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Appendix A.3, Table 3
+        checked: '2026-12-24'
+    - task: Memory, interactions, offscreen evolution and multi-Traveler scenarios
+      role: used
+      verification_scope: >-
+        Qualitative rotation/revisit, door opening, cup filling outside camera view and shared target
+        events.
+      evidence:
+        source: https://arxiv.org/html/2609.26458v2
+        location: Section 4.3, Figures 3–6
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://becauseimbatman0.github.io/CoDeR
     provenance: https://arxiv.org/abs/2609.26458
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2609.26458
+      location: Project Page
+      checked: '2026-12-24'
+  - id: repository
+    kind: code
+    url: https://github.com/BecauseImBatman0/CoDeR
+    provenance: https://becauseimbatman0.github.io/CoDeR
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://becauseimbatman0.github.io/CoDeR
+      location: Code button
+      checked: '2026-12-24'
+  - id: artist-weights
+    kind: weights
+    url: https://huggingface.co/fangzx/CoDeR
+    provenance: https://github.com/BecauseImBatman0/CoDeR
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/BecauseImBatman0/CoDeR
+      location: Model Weights
+      checked: '2026-12-24'
+components:
+  - id: code
+    kind: inference
+    resource: repository
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/BecauseImBatman0/CoDeR
+        location: Interactive MainWorlds, Logical Spaces and Rendering Pipeline
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/BecauseImBatman0/CoDeR
+      location: README, sections 1–3
+      checked: '2026-12-24'
+    note: >-
+      Public repository supplies whitebox world, construction harness and inference pipeline; completeness
+      of reproduction is not established.
+  - id: weights
+    kind: weights
+    resource: artist-weights
+    model: artist
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/fangzx/CoDeR/tree/main
+        location: Files and versions
+        checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/fangzx/CoDeR
+      location: Contents
+      checked: '2026-12-24'
+    note: >-
+      Artist inference adapters and ControlNet branch; base model is separately required.
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2609.26458
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.26458v2
+  reading_scope: >-
+    Version 2, sections 1–5, references and appendix A.1–A.11; arXiv version history and linked official
+    project, repository and model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.26458
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.26458v2
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/BecauseImBatman0/CoDeR
+      location: Project, repository README and model card
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3–4 and Appendix A.2–A.10
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.2 and 4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.1 and 4.1–4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26458v2
+        location: Section 3.2 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26458v2
+        location: Section 4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.26458v2
+        location: Sections 3.1–3.2 and 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.26458v2
+      location: Sections 4.3–4.5 and Appendices A.3, A.5, A.7
+      checked: '2026-12-24'
 added: '2026-10-21'

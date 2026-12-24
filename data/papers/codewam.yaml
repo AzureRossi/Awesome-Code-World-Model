@@ -16,14 +16,17 @@ publications:
     date: '2026-11-24'
     updated: '2026-11-24'
     arxiv: '2611.32483'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.32483
+      location: Submission history and title
+      checked: '2026-12-24'
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A driving world model in which executable code rolls out ego-vehicle motion under each candidate plan
-  while a learned visual model predicts scene consequences; evaluated by planning scores on NAVSIM and
-  NAVHARD.
-
+  A driving planner combines executable candidate-conditioned ego-motion rollouts with learned scene consequence
+  scoring and prior-plan context to select trajectories.
 abstract: >-
   Driving world models anticipate action consequences through representations of how the world evolves.
   For autonomous driving, these representations must capture both the surrounding scene and the ego vehicle's
@@ -39,29 +42,210 @@ abstract: >-
   pairwise execution consistency and gains on Hydra-MDP and DrivoR without additional training, supporting
   executable code as a complementary representation for driving world models.
 
+track:
+  primary: method
+tasks: [planning]
 domains: [embodied]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      The planner executes vehicle dynamics under candidate trajectories and uses the predicted execution
+      consequences to select a plan.
 
 technical_details:
-  code_roles: [transition]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script, learned]
-  refinement_signals: [training]
-  interaction: [action]
-  evaluation_targets: [functional]
+  world_states:
+    - id: ego-rollout
+      scope: >-
+        Predicted per-candidate ego-motion rollout internal to the program, initialized from current vehicle
+        state; not the physical environment state.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        The tracking controller computes inputs from each predicted state and candidate; the transition
+        updates position, heading, speed, acceleration, yaw rate and yaw acceleration. Prior plan and
+        motion history affect evaluation, not this rollout.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3.1–3.2, equations 1–5
+        checked: '2026-12-24'
+  models:
+    - id: scene-model
+      name: CodeWAM scene consequence model
+      roles: [world_model, critic]
+      backbones: [DINOv2]
+      architecture: >-
+        LoRA-adapted image encoder, BEV projection and convolutional backbone with cross-candidate Transformer
+        decoder
+      note: >-
+        Predicts candidate safety, road-compliance and driving-quality consequences; shares visual encoder
+        with the policy.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3.3 and 3.5
+        checked: '2026-12-24'
+    - id: policy
+      name: CodeWAM candidate policy
+      roles: [policy]
+      note: >-
+        Proposes candidate plans and shares a visual encoder with the scene model.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3.1 and 3.5
+        checked: '2026-12-24'
+  code_usage:
+    - id: ego-dynamics
+      role: transition
+      stages: [inference]
+      world_state: ego-rollout
+      note: >-
+        An executable controller and vehicle motion transition roll out candidate-conditioned ego motion;
+        an execution consequence map compares each rollout to the previous-plan prediction and recorded
+        history.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3.1–3.2, equations 2–5
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      The scene model and policy are jointly trained; the program and execution-consequence map do not
+      require training.
+    stages:
+      - id: joint-training
+        models: [scene-model, policy]
+        methods: [supervised_learning, imitation_learning]
+        note: >-
+          Initialized on logged and perturbed states, then two rounds of candidate regeneration and data
+          aggregation. Training also includes planner-induced states and rendered scenes; an offline simulator
+          scorer supplies candidate labels. LoRA adapts DINOv2; exact parameter updates for the full scene
+          model and policy are not established here.
+        evidence:
+          source: https://arxiv.org/html/2611.32483v1
+          location: Sections 3.3 and 3.5
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.32483v1
+      location: Sections 3.3 and 3.5
+      checked: '2026-12-24'
+  evaluations:
+    - suite: NAVSIM v1
+      split: navtest
+      role: used
+      models: [policy, scene-model]
+      verification_scope: Driving planning score and component metrics
+      note: Authors report 93.6 PDMS using four camera views and ego status.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Section 4.1–4.2 and Table 1
+        checked: '2026-12-24'
+    - suite: NAVSIM v2
+      split: navtest
+      role: used
+      models: [policy, scene-model]
+      verification_scope: Corrected single-stage non-reactive EPDMS and component metrics
+      note: Authors report 92.1 EPDMS.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Section 4.2, Table 2 and Appendix A.2
+        checked: '2026-12-24'
+    - suite: NAVHARD
+      role: used
+      models: [policy, scene-model]
+      verification_scope: >-
+        Two-stage pseudo-simulation with proximity-weighted synthetic continuations and reactive traffic
+      note: >-
+        Authors report 50.6 EPDMS; separate ablations apply execution scoring to frozen Hydra-MDP and
+        DrivoR proposals.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Section 4.2 and 4.4, Tables 3, 5–6 and Appendix A.3
+        checked: '2026-12-24'
+    - suite: nuScenes
+      split: validation
+      role: used
+      models: [policy, scene-model]
+      verification_scope: >-
+        Zero-shot open-loop horizon-averaged position error, without nuScenes fine-tuning
+      note: >-
+        Authors report average L2 0.64 m; plans do not change subsequent observations.
+      evidence:
+        source: https://arxiv.org/html/2611.32483v1
+        location: Section 4.2, Table 4 and Appendix A.4
+        checked: '2026-12-24'
 
 resources:
   - id: project
-    kind: project
+    kind: code
     url: https://github.com/Zhisheng-researcher/CodeWAM
     provenance: https://arxiv.org/html/2611.32483v1
-resources_checked: '2026-12-08'
-resources_note: >-
-  Repository linked from the arXiv HTML currently contains only a README; recorded as a project placeholder.
-  No code execution or independent reproduction.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2611.32483v1
+        location: Author block, repository link
+        checked: '2026-12-24'
+      - source: https://api.github.com/repos/Zhisheng-researcher/CodeWAM/contents/
+        location: Repository root listing
+        checked: '2026-12-24'
+    note: >-
+      The paper links this repository; its only listed file is a nine-byte README containing the project
+      title. No implementation or weights established.
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.32483
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.32483v1
+  reading_scope: >-
+    arXiv v1 full text sections 1–5, references and appendices A–B; abstract page and linked repository
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32483v1
+      location: Title, author block, abstract and arXiv submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32483v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://api.github.com/repos/Zhisheng-researcher/CodeWAM/contents/
+      location: Linked repository root
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3–4 and Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32483v1
+        location: Section 3.2, equations 3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3.1 and 3.3–3.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32483v1
+        location: Sections 3.3 and 3.5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32483v1
+      location: Section 4, Tables 1–6 and Appendices A–B
+      checked: '2026-12-24'
 added: '2026-12-08'

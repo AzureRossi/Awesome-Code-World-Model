@@ -17,19 +17,24 @@ authors:
   - Calvin Xiao
   - Kaisen Yang
   - Huan-ang Gao
+institutions: [Navers Lab, Einsia.AI, Tsinghua University]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-06'
-    updated: '2026-11-06'
     arxiv: '2611.09017'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.09017
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-06'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Evaluates coding agents on 145 object, scene and interactive-world creation tasks, jointly measuring
-  appearance, structure and behavior.
-
+  A 145-task benchmark tests coding agents on editable Blender objects and scenes and interactive Unreal
+  Engine worlds, combining visual, structural and stateful workflow checks.
 abstract: >-
   Coding agents combine visual understanding with program execution, offering a new route to automated
   3D creation. By translating images and instructions into editable programs, they bring reconstruction,
@@ -49,34 +54,168 @@ abstract: >-
 
 track:
   primary: benchmark
-
-domains: [general, games]
+  secondary: [dataset, analysis]
+tasks:
+  - scene_construction
+  - world_construction
+  - visual_reconstruction
+  - executable_verification
+taxonomy: [scene-asset-programs, interactive-worlds, inverse-graphics]
 
 technical_details:
+  code_usage:
+    - id: agent-artifacts
+      role: scene
+      stages: [construction]
+      origin: generated
+      engines: [Blender, Unreal Engine]
+      note: >-
+        Agents produce code and native project assets; L3 also requires executable interaction logic.
+      evidence:
+        source: https://arxiv.org/html/2611.09017v1
+        location: Section 2.1
+        checked: '2026-12-24'
+  datasets:
+    - id: frontier3dbench-tasks
+      name: Frontier3DBench task packages
+      origin: new
+      purpose: [evaluation]
+      resource: dataset
+      evidence:
+        source: https://arxiv.org/html/2611.09017v1
+        location: Sections 2.2.1–2.2.3 and Table 1
+        checked: '2026-12-24'
+      note: >-
+        145 evaluation tasks: 65 object, 65 scene and 15 interactive world tasks, assembled from public
+        assets, images and author photographs; source assets and annotations are reserved for scoring.
+        The official task-package dataset has task-specific asset licenses; complete downloads and individual
+        permissions were not verified.
   benchmarks:
-    - id: benchmark-frontier3dbench
+    - taxonomy:
+        - benchmarks-generation
+        - benchmark-inverse-graphics
+        - benchmark-game-interaction
+      id: benchmark-frontier3dbench
       name: Frontier3DBench
-      input: 145 tasks in nine categories across objects, scenes and open worlds
-      artifact: Native 3D objects/scenes and interactive worlds
-      checks: Appearance, structure and behavior
-      caveat: Scores span different construction levels; inspect per-task evidence.
-      source: https://arxiv.org/abs/2611.09017
+      input: >-
+        Instructions with optional reference images, initial scenes and assets; L3 additionally supplies
+        interaction contracts.
+      artifact: >-
+        Editable Blender projects, construction/edit code and task exports for L1/L2; interactive Unreal
+        Engine projects with assets and interaction logic for L3.
+      checks: >-
+        145 tasks: 65 objects, 65 scenes, 15 interactive worlds. Native geometry and rendered fidelity,
+        edit preservation, independent world rebuild, movement, mechanism effects and stateful continuous
+        workflows; weighted level means 30/30/40.
+      caveat: >-
+        Scores combine different level-specific components; visual scoring uses GPT-6-astra. Human fidelity
+        validation covers reference-conditioned L1/L2 only; local probes and continuous workflows use
+        different interventions.
+      source: https://arxiv.org/html/2611.09017v1
+  evaluations:
+    - suite: Frontier3DBench
+      role: used
+      verification_scope: >-
+        11 model-harness configurations on 145 tasks, with native scene, render and independent interactive
+        runtime checks; measured zeros included. Human study evaluates image fidelity rankings for 45
+        reference-conditioned L1/L2 items, not world functionality.
+      note: >-
+        Authors report Sol/Codex overall 66.02 and Astra/Codex L3 61.28; across 165 L3 submissions local
+        mechanisms, motion clearance and state/workflows average 83.08, 20.82 and 30.26 respectively.
+      evidence:
+        source: https://arxiv.org/html/2611.09017v1
+        location: Sections 3.1–3.7, Table 3, Appendices A–B
+        checked: '2026-12-24'
 
-  code_roles: [scene, transition, verifier]
-  world_representation:
-    representations: [scene_program, state_program]
-    dynamics: [script]
-  refinement_signals: [execution, visual]
-  interaction: [editable, action]
-  evaluation_targets: [visual, functional]
-
-resources_checked: '2026-11-24'
+resources:
+  - id: project
+    kind: project
+    url: https://lab.einsia.ai/frontier3dbench/
+    provenance: https://arxiv.org/html/2611.09017v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.09017v1
+      location: Homepage link and project identity
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Einsia/Frontier3D
+    provenance: https://lab.einsia.ai/frontier3dbench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://lab.einsia.ai/frontier3dbench/
+      location: Code link
+      checked: '2026-12-24'
+  - id: dataset
+    kind: data
+    url: https://huggingface.co/datasets/Einsia/Frontier3DBench
+    provenance: https://github.com/Einsia/Frontier3D
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: >-
+        https://huggingface.co/datasets/Einsia/Frontier3DBench/raw/main/README.md
+      location: Dataset link and task-package description
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Official repository README and task collection are accessible; the dataset card and root file listing
+  are accessible. Complete downloads, individual asset permissions and weights are unverified. Benchmark
+  software is Apache-2.0; task assets have separate licenses.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.09017
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.09017v1
+  reading_scope: >-
+    v1 sections 1–5, tables, references and appendices A–C; official project, repository README and dataset
+    card also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/html/2611.09017v1
+      location: Title, abstract and author list; submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.09017v1
+      location: Sections 2.1–2.3 and Table 1
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: >-
+        https://huggingface.co/datasets/Einsia/Frontier3DBench/raw/main/README.md
+      location: Benchmark overview and license
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.09017v1
+        location: Sections 2–3 and Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.09017v1
+        location: Sections 2.2.1–2.2.3 and Table 1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.09017v1
+        location: Section 2.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.09017v1
+      location: Sections 2.3 and 3; Appendices A–B
+      checked: '2026-12-24'
 added: '2026-11-24'

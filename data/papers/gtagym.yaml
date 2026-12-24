@@ -1,22 +1,28 @@
 id: gtagym
 title: >-
   GTAGym: AAA Game Tasks Environment for Evaluation and Reinforcement Learning
-short_title: GTAGym / GTAVBench
+short_title: GTAGym
 authors: [Jiajun Chen, Shicheng Fang, Jiahao Lu, Yuxin Wang, Xipeng Qiu]
+institutions: [Shanghai Innovation Institute, Fudan University]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-09'
     updated: '2026-11-11'
     arxiv: '2611.13028'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.13028
+      location: Submission history and title; v1 title differs
+      checked: '2026-12-24'
 published: '2026-11-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Provides GTA V-derived browser tasks with automatic engine-state checks and parameterized task generation
-  for reinforcement learning. GTAVBench separates 103 online tasks from 47 image-based tasks; transfer
-  to native GTA V is evaluated separately.
-
+  A Babylon.js environment reconstructs GTA V mission-derived tasks with state-based outcome checks and
+  template-based RL generation; GTAVBench evaluates agents in 3D and image-based tasks.
 abstract: >-
   AAA games offer a rich testbed for evaluating agent perception, reasoning, and control. However, evaluating
   whether agents can complete tasks in AAA games is challenging and often human-annotated because task
@@ -34,59 +40,425 @@ abstract: >-
   and image-based shooting environments for RL with automatic reward and termination signals. LoRA RL
   of Qwen3.8-27B on generated on-foot navigation tasks improves the in-domain performance and transfers
   to out-of-domain task categories, and native GTA V tasks from 15% to 23%.
+contributions:
+  - >-
+    Reconstructs mission-derived executable tasks with controllable scenarios and programmatic outcome
+    verification.
+  - >-
+    Introduces GTAVBench and its GTAVBench-AGI protocol over 103 online 3D tasks and 47 image-based tasks.
+  - >-
+    Generates task instances under configurable templates and studies RL adaptation and transfer to native
+    GTA V.
 
 track:
-  primary: benchmark
-
+  primary: system
+  secondary: [benchmark, dataset]
+tasks:
+  - environment_construction
+  - experience_generation
+  - supervision
+  - executable_verification
 domains: [games]
+taxonomy:
+  - agent-environment-construction
+  - agent-environments-curricula
+  - program-derived-supervision
+  - policy-evaluation
 
 technical_details:
+  world_states:
+    - id: online-3d
+      scope: >-
+        Reconstructed online 3D tasks in GTAGym, not the separate image-only aiming track or native GTA
+        V evaluation.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      observations: [image]
+      observability:
+        - observer: agent
+          access: partial
+          scope: Screenshots and action history; not direct access to task state.
+          evidence:
+            source: https://arxiv.org/html/2611.13028v2
+            location: Sections 3.1–3.4 and Appendix A.2–A.3
+            checked: '2026-12-24'
+        - observer: evaluator
+          access: partial
+          scope: >-
+            Task-specific engine states and events used to evaluate outcomes; complete engine state access
+            is not established.
+          evidence:
+            source: https://arxiv.org/html/2611.13028v2
+            location: Sections 3.1–3.4 and Appendix A.2–A.3
+            checked: '2026-12-24'
+      note: >-
+        Task controllers initialize entities and track task-specific state; scripted target routes and
+        pursuers update detection and capture state. Simulation normally pauses during inference and advances
+        for actions.
+      evidence:
+        source: https://arxiv.org/html/2611.13028v2
+        location: Sections 3.1–3.4 and Appendix A.2–A.3
+        checked: '2026-12-24'
+  models:
+    - id: qwen-policy
+      name: Qwen3.8-27B
+      roles: [policy]
+      note: Base vision-language policy adapted with LoRA GRPO for on-foot tasks.
+      evidence:
+        source: https://arxiv.org/html/2611.13028v2
+        location: Section 4.3 and Appendix B.1–B.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: environment-code
+      role: environment
+      stages: [construction, interaction, training, evaluation]
+      engines: [Babylon.js]
+      world_state: online-3d
+      evidence:
+        source: https://arxiv.org/html/2611.13028v2
+        location: Sections 3.1–3.4 and Appendix A.2–A.3
+        checked: '2026-12-24'
+    - id: predicates
+      role: verifier
+      stages: [training, evaluation]
+      world_state: online-3d
+      note: >-
+        Executable task success and failure predicates check positions, motion modes, events, and other
+        task-specific state; image tasks instead check annotated hit regions.
+      evidence:
+        source: https://arxiv.org/html/2611.13028v2
+        location: Sections 3.1–3.4 and Appendix A.2–A.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: onfoot-grpo
+        models: [qwen-policy]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: qwen-policy
+            methods: [lora]
+            note: >-
+              Rank 32, alpha 64, attention query and value projections; vision encoder and base weights
+              frozen.
+            evidence:
+              source: https://arxiv.org/html/2611.13028v2
+              location: Section 4.3 and Appendix B.1–B.3
+              checked: '2026-12-24'
+        data:
+          - dataset: onfoot-training
+            evidence:
+              source: https://arxiv.org/html/2611.13028v2
+              location: Section 4.3 and Appendix B.1–B.3
+              checked: '2026-12-24'
+        note: >-
+          GRPO in the Codex harness, four tasks and eight rollouts per update. Terminal reward includes
+          success, final traversable-distance progress for failures, and a single deduction beyond 100
+          rounds.
+        evidence:
+          source: https://arxiv.org/html/2611.13028v2
+          location: Section 4.3 and Appendix B.1–B.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.13028v2
+      location: Section 4.3 and Appendix B.1–B.3
+      checked: '2026-12-24'
   datasets:
-    - id: dataset-gtavbench
-      name: GTAVBench
+    - taxonomy: [datasets-applications]
+      id: dataset-gtavbench
+      name: GTAVBench test catalog
       origin: new
       access: public
-      scale_note: 103 online tasks and 47 image-based tasks
+      coverage: full
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 150
+          purpose: evaluation
+          evidence:
+            source: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+            location: 'Dataset card: Download and load; schema and task distribution'
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      modalities: [image, text]
+      annotations: ['Instructions, category, movement labels, environment type and play URL']
+      license: >-
+        Apache-2.0 (dataset card metadata; underlying imagery and assets have separate provenance)
       resource: data
-
+      evidence:
+        - source: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+          location: 'Dataset card: Download and load; schema and task distribution'
+          checked: '2026-12-24'
+        - source: >-
+            https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench/resolve/main/data/test-00000-of-00001.parquet
+          location: Anonymous HTTP Range bytes 0–3, Parquet signature and HTTP 206
+          checked: '2026-12-24'
+      note: >-
+        The released 150-row test catalog describes the common task suite shared by both GTAVBench protocols;
+        the 50 on-foot training instances are separate.
+    - id: onfoot-training
+      name: GTAGym generated on-foot training tasks
+      origin: new
+      access: unknown
+      coverage: unknown
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 50
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2611.13028v2
+            location: Section 4.3 and Appendix B.1–B.3
+            checked: '2026-12-24'
+      purpose: [training]
+      evidence:
+        - source: https://arxiv.org/html/2611.13028v2
+          location: Section 4.3 and Appendix B.1–B.3
+          checked: '2026-12-24'
+        - source: https://github.com/ljbro/GTAGym
+          location: 'README: Dataset and Documentation; Reinforcement Learning'
+          checked: '2026-12-24'
+      note: >-
+        Generated with seed 20261027 and spatial separation from the 16 benchmark on-foot routes; released
+        separately according to repository README. Training occurs by interaction, not as a static trajectory
+        dataset. The separately cited release directory was not retrievable in this check.
   benchmarks:
     - id: benchmark-gtavbench-gtavbench-agi
       name: GTAVBench / GTAVBench-AGI
       input: >-
-        103 online GTA V tasks in nine families and 47 image-based shooting/sniping tasks
-      artifact: Screenshot/keyboard-mouse agent interactions
+        Mission-derived tasks presented as text instruction or initial screenshot, with screenshots and
+        interaction history.
+      artifact: >-
+        Screenshot-driven keyboard–mouse agent actions over the shared 150 tasks.
       checks: >-
-        Automatic engine-state outcomes; AGI branch gives instructions in the first screenshot
+        Online task-specific engine-state and event checks; annotated image-target checks for shooting
+        and sniping.
       caveat: >-
-        Browser reconstructions of GTA V-derived tasks with fixed generation templates; native GTA V transfer
-        is a separate human-video-verified evaluation.
-      source: https://arxiv.org/abs/2611.13028
-
-  code_roles: [environment, verifier]
-  world_representation:
-    representations: [scene_program, state_program]
-    dynamics: [script]
-  refinement_signals: [task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
+        Two protocol branches differ in instruction presentation and context management; browser reconstructions
+        are separate from the human-verified native GTA V transfer experiment.
+      source: https://arxiv.org/html/2611.13028v2
+      note: >-
+        Common benchmark task suite and its two evaluation branches; the following GTAVBench and GTAVBench-AGI
+        entries specify each branch.
+    - taxonomy: [benchmarks-applications]
+      id: gtavbench
+      name: GTAVBench
+      input: Text instruction, screenshots, and screenshot–reply history.
+      artifact: Keyboard–mouse JSON actions for 150 mission-derived tasks.
+      checks: >-
+        Binary engine-state and task-event predicates for 103 online tasks; annotated hit regions for
+        47 image-based aiming tasks; micro-averaged accuracy.
+      caveat: >-
+        3D scenarios are reconstructed in Babylon.js, not native GTA V; the image track uses GTA V imagery.
+      source: https://arxiv.org/html/2611.13028v2
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 150
+          evidence:
+            source: https://arxiv.org/html/2611.13028v2
+            location: Sections 3.1–3.4 and Appendix A.2–A.3
+            checked: '2026-12-24'
+      note: >-
+        Protocol branch of benchmark-gtavbench-gtavbench-agi over the shared task suite.
+    - taxonomy: [benchmarks-applications]
+      id: gtavbench-agi
+      name: GTAVBench-AGI
+      input: >-
+        Instruction appears in the initial screenshot; Codex harness compresses growing context.
+      artifact: Keyboard–mouse actions via game_step on the same 150 tasks.
+      checks: Same task predicates and binary scoring as GTAVBench.
+      caveat: >-
+        Instruction presentation and context management differ simultaneously from the conventional protocol,
+        so their individual effects are not isolated.
+      source: https://arxiv.org/html/2611.13028v2
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 150
+          evidence:
+            source: https://arxiv.org/html/2611.13028v2
+            location: Sections 3.1–3.4 and Appendix A.2–A.3
+            checked: '2026-12-24'
+      note: >-
+        Protocol branch of benchmark-gtavbench-gtavbench-agi over the shared task suite.
+  evaluations:
+    - suite: GTAVBench
+      role: used
+      protocol:
+        paper: gtagym
+        benchmark: gtavbench
+      datasets: [dataset-gtavbench]
+      verification_scope: >-
+        Six models on task completion across 103 interactive and 47 image-based tasks; three independent
+        random seeds.
+      evidence:
+        source: https://arxiv.org/html/2611.13028v2
+        location: Sections 3.3 and 4.1–4.2; Appendix A.4
+        checked: '2026-12-24'
+    - suite: GTAVBench-AGI
+      role: used
+      protocol:
+        paper: gtagym
+        benchmark: gtavbench-agi
+      datasets: [dataset-gtavbench]
+      verification_scope: >-
+        Six models evaluated with the Codex harness; best configuration GPT-6-Astra 70.9 ± 4.4% overall
+        over three seeds.
+      evidence:
+        source: https://arxiv.org/html/2611.13028v2
+        location: Section 4.2 Table 2; Appendix A.4
+        checked: '2026-12-24'
+    - suite: Native GTA V transfer
+      role: used
+      models: [qwen-policy]
+      task: 100 native GTA V navigation and interaction tasks
+      verification_scope: >-
+        Human review of recorded game checkpoints and completion cues; base and on-foot RL-trained policy
+        use the same screenshot–action interface and Codex harness. Reported success 15% to 23%.
+      evidence:
+        source: https://arxiv.org/html/2611.13028v2
+        location: Section 4.3 and Appendix B.3, Table 9
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/ljbro/GTAGym
-    provenance: https://github.com/ljbro/GTAGym
+    provenance: https://arxiv.org/html/2611.13028v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ljbro/GTAGym
+      location: 'README: Dataset and Documentation; Reinforcement Learning'
+      checked: '2026-12-24'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+    provenance: https://arxiv.org/html/2611.13028v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+      location: 'Dataset card: Download and load; schema and task distribution'
+      checked: '2026-12-24'
+  - id: demo
+    kind: demo
+    url: https://ljbro.github.io/GTAGym/
     provenance: https://github.com/ljbro/GTAGym
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ljbro/GTAGym
+      location: 'README: Play Online and Quick Start'
+      checked: '2026-12-24'
+components:
+  - id: environment
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/ljbro/GTAGym
+        location: 'README: Dataset and Documentation; Reinforcement Learning'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ljbro/GTAGym
+      location: 'README: Dataset and Documentation; Reinforcement Learning'
+      checked: '2026-12-24'
+  - id: evaluation-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/ljbro/GTAGym
+        location: 'README: Dataset and Documentation; Reinforcement Learning'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ljbro/GTAGym
+      location: 'README: Dataset and Documentation; Reinforcement Learning'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official code implements browser reconstructions of GTA V-derived tasks, fixed task templates and evaluation
-  runners. Native GTA V transfer is evaluated separately with human video verification. HF dataset URL
-  is confirmed via official README only.
+  Code repository and dataset card were readable; hosted app returned a page without textual content and
+  was not interactively tested. No model-weight release established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.13028
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.13028v2
+  reading_scope: >-
+    arXiv v2 main text sections 1–6 and appendices A–D; abstract and version history from arXiv abstract
+    pages; official repository README and dataset card
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.13028
+      location: Version history; abstract
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13028v2
+      location: Sections 1, 3 and 4.3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://github.com/ljbro/GTAGym
+        location: 'README: Dataset and Documentation; Reinforcement Learning'
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+        location: 'Dataset card: Download and load; schema and task distribution'
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.13028v2
+        location: Sections 3–4; Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.13028v2
+        location: Sections 3.2–3.4; Appendix A.2–A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.13028v2
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.13028v2
+        location: Section 4.3 and Appendix B.1–B.3
+        checked: '2026-12-24'
+      - source: https://github.com/ljbro/GTAGym
+        location: 'README: Dataset and Documentation; Reinforcement Learning'
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/OpenMOSS-Team/GTAVBench
+        location: 'Dataset card: Download and load; schema and task distribution'
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.13028v2
+        location: Section 4.3; Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.13028v2
+        location: Section 4.3; Appendix B.1–B.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13028v2
+      location: Sections 3.3, 4.1–4.3; Appendices A and B.3
+      checked: '2026-12-24'
 added: '2026-11-24'

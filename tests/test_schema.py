@@ -7,11 +7,46 @@ from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import ValidationError
 from ruamel.yaml import YAML
 
-from cwm.catalog.core import decode_paper_yaml
 from cwm.catalog.format_papers import format_paper, same_values
+from cwm.catalog.loader import decode_paper_yaml
 from cwm.catalog.schema import load_schema, schema_json, taxonomy_schema
 from cwm.schema import DraftPaper, Paper, PaperFacts, PaperPatch
 from cwm.schema.taxonomy import TaxonomyTab, TaxonomyTopic
+
+
+def test_field_projection_shares_schema_and_isolates_results():
+    from cwm.catalog.fields import _field_catalog, _source_fields, field_catalog, source_fields
+    from cwm.catalog.schema import paper_schema
+
+    paper_schema.cache_clear()
+    _source_fields.cache_clear()
+    _field_catalog.cache_clear()
+    for build in (source_fields, field_catalog):
+        fields = build()
+        fields["technical_details.datasets.scale.qualifier"]["options"].clear()
+        assert build()["technical_details.datasets.scale.qualifier"]["options"] == [
+            "exact",
+            "approximate",
+            "at_least",
+            "at_most",
+            "range",
+        ]
+
+    assert paper_schema.cache_info().misses == 1
+    load_schema()
+    assert paper_schema.cache_info().misses == 1
+
+
+def test_bad_config_reports_filename_without_contents(tmp_path, monkeypatch):
+    from cwm import automation
+    from cwm.errors import CwmError
+
+    monkeypatch.setattr(automation, "ROOT", tmp_path)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/agents.yaml").write_text("secret: [")
+    with pytest.raises(CwmError, match="config/agents.yaml") as error:
+        automation.read_config("agents")
+    assert "secret" not in str(error.value)
 
 
 def test_schema_export_is_self_contained_and_deterministic():
@@ -24,7 +59,7 @@ def test_schema_export_is_self_contained_and_deterministic():
 
 
 def test_all_source_records_match_runtime_and_external_schema():
-    from cwm.catalog.core import load_catalog
+    from cwm.catalog.loader import load_catalog
 
     catalog, _ = load_catalog()
     validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
@@ -90,8 +125,8 @@ def sparse_paper():
             True,
         ),
         ({"module_coverage": {}}, False),
-        ({"module_coverage": {"models": {"status": "partial"}}}, False),
-        ({"module_coverage": {"models": {"status": "not_checked"}}}, True),
+        ({"module_coverage": {"technical_details": {"status": "partial"}}}, False),
+        ({"module_coverage": {"technical_details": {"status": "not_checked"}}}, True),
         ({"publications": [{"type": "report", "year": 2026.0, "updated": None}]}, True),
         ({"publications": [{"type": "report", "year": "2026"}]}, False),
         ({"publications": [{"type": "report", "source": "https://example.org", "resource": "code"}]}, False),
@@ -684,3 +719,33 @@ def test_video_frame_and_sampling_counts_are_integral(sparse_paper, value, valid
     else:
         with pytest.raises(ValidationError):
             Paper.model_validate(record)
+
+
+def test_references_names_dates_and_techniques():
+    from pydantic import TypeAdapter
+
+    from cwm.schema.common import SourceDate
+    from cwm.schema.datasets import Dataset
+    from cwm.schema.details import Acceleration
+    from cwm.schema.evaluation import BenchmarkReference, DatasetReference
+
+    for model, item in [(BenchmarkReference, "benchmark"), (DatasetReference, "dataset")]:
+        model.model_validate({"paper": "valid-id", item: "local_ref"})
+        with pytest.raises(ValidationError):
+            model.model_validate({"paper": "bad_id", item: "local_ref"})
+    with pytest.raises(ValidationError):
+        Dataset(id="sample", name="   ")
+    for techniques in ([], [""], ["  "], ["a", "a"]):
+        with pytest.raises(ValidationError):
+            Acceleration(techniques=techniques)
+    with pytest.raises(ValidationError):
+        TypeAdapter(SourceDate).validate_python("2026-01-01\n")
+
+
+def test_bounded_reader_accepts_formatter_output():
+    from cwm.catalog.format_papers import yaml_engine
+    from cwm.catalog.loader import bounded_yaml
+
+    text = "title: Test\nauthors:\n  - Alice # author\nabstract: |+\n  exact\n\n"
+    canonical = format_paper(yaml_engine().load(text))
+    assert bounded_yaml(canonical.encode())["abstract"] == "exact\n\n"

@@ -2,20 +2,26 @@ id: evolvewm
 title: 'EvolveWM: Sustaining Continuous World State Evolution in World Models'
 short_title: EvolveWM
 authors: [Junjie Yang, Yixuan Ding, Ruijie Quan, Yi Yang]
+institutions: ['ReLER Lab, College of Artificial Intelligence, Zhejiang University']
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-13'
-    updated: '2026-12-13'
     arxiv: '2612.20739'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.20739
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-12-13'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An executable program advances object states with elapsed time even when the camera looks away. Separate
-  checks compare the program trace with the intended evolution and the rendered video with the updated
-  state.
-
+  EvolveWM generates time-queryable world programs, renders their evolving state as proxy conditions for
+  frozen video models, and refines the program using state and video checks to depict changes across observation
+  interruptions.
 abstract: >-
   Generative world models should sustain continuous world state evolution even when the world is unobserved.
   However, existing video world models often produce stalled or inconsistent states after observation
@@ -27,31 +33,288 @@ abstract: >-
   checks state progression in program execution and generated observations, providing feedback to refine
   the program and caption. Experiments demonstrate EvolveWM's improved state evolution during observation
   interruptions and consistent gains across multiple frozen video backbones without architectural modifications.
+contributions:
+  - >-
+    A coding agent implements task-specific state and deterministic absolute-time evolution rules as executable
+    Python programs independent of observation schedules.
+  - >-
+    A state-to-appearance bridge renders time-aligned proxy conditions for frozen video generators; state
+    and generated-video checks support iterative program and caption repair.
+  - >-
+    The authors evaluate interrupted observation on 100 StEvo-Bench tasks and study proxy, verifier, and
+    backbone variants.
 
-domains: [video]
+track:
+  primary: method
+tasks: [world_construction, state_execution, controlled_rendering]
+taxonomy: [code-guided-visual-generation, proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [transition, proxy, verifier]
-  world_representation:
-    representations: [state_program, proxy_video]
-    dynamics: [script]
-  refinement_signals: [execution, visual]
-  interaction: [offline]
-  evaluation_targets: [functional, visual]
+  world_states:
+    - id: time-queryable-state
+      scope: >-
+        Task-specific EvolveWM world.py programs in the interrupted-observation experiments.
+      representation: [program_variables, physical_parameters]
+      ownership: [program]
+      dynamics: [script]
+      stochasticity: deterministic
+      interaction: [offline]
+      persistence:
+        - scope: observation_view
+          boundary: >-
+            Task-relevant entities hidden by occlusion or camera look-away during the specified observation
+            interval.
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2612.20739v1
+            location: Sections 3.2–3.3 and Appendix A.3
+            checked: '2026-12-24'
+      note: >-
+        State is evaluated as a function of absolute world time, independent of query history and visibility;
+        parameters such as flow rate may be assumptions rather than measured physical truth. Generated-video
+        feedback can revise a subsequent program candidate, rather than updating the running state during
+        a rollout.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Sections 3.1–3.2; Appendix A.2–A.3
+        checked: '2026-12-24'
+  models:
+    - id: cosmos
+      name: Cosmos3-Nano
+      roles: [generator]
+      frozen: true
+      note: >-
+        Default EvolveWM video backbone; consumes the initial image, expanded caption, and depth video.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.1 and Appendix A.4, Table S2
+        checked: '2026-12-24'
+    - id: wan-vace
+      name: Wan2.1-VACE-14B
+      roles: [generator]
+      frozen: true
+      note: >-
+        Alternative backbone in the portability experiment; consumes depth conditions.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.3 and Appendix A.4, Table S2
+        checked: '2026-12-24'
+    - id: minimax
+      name: MiniMax-H3
+      roles: [generator]
+      frozen: true
+      note: >-
+        Alternative backbone in the portability experiment; consumes untextured renderings.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.3 and Appendix A.4, Table S2
+        checked: '2026-12-24'
+    - id: sol-agent
+      name: gpt-6.1-sol
+      roles: [generator, critic]
+      frozen: true
+      note: >-
+        Separate max-reasoning calls perform identification, coding, and state and appearance verification;
+        the experimental evaluator is a separate high-reasoning call.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.1; Appendix A.1 and B.2
+        checked: '2026-12-24'
+  proxies:
+    - id: rendered-proxy
+      source: program
+      representation: >-
+        Time-aligned simplified 3D scene nodes rendered to grayscale and depth sequences using task state,
+        camera and occluder controls.
+      modalities: [video, depth]
+      world_states: [time-queryable-state]
+      engine: Mitsuba 3
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Appendix A.4
+        checked: '2026-12-24'
+  conditioning:
+    - target: cosmos
+      signal: depth
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: rendered-proxy
+      purpose: >-
+        Depict time-evolved states and observation controls in the generated video.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 3.3 and Appendix A.4, Table S2
+        checked: '2026-12-24'
+    - target: wan-vace
+      signal: depth
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: rendered-proxy
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.3 and Appendix A.4, Table S2
+        checked: '2026-12-24'
+    - target: minimax
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: rendered-proxy
+      note: White untextured renderings, not depth video.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.3 and Appendix A.4, Table S2
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-program
+      role: transition
+      stages: [inference]
+      origin: generated
+      model: sol-agent
+      world_state: time-queryable-state
+      languages: [Python]
+      note: >-
+        Generated world.py exposes absolute-time state, observation, camera, geometry and self-check interfaces.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 3.2 and Appendix A.3, Table S1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sol-agent]
+    feedback: [execution, visual, physical]
+    tools: [Python, Mitsuba 3]
+    execution_environment: CPU for world program and preview rendering.
+    refinement: >-
+      The coding agent revises program and caption using state-level execution and proxy checks and appearance-level
+      generated-video feedback. Initial image, task and observation controls remain fixed; candidate and
+      RGB sampler budgets cap refinement.
+    evidence:
+      source: https://arxiv.org/html/2612.20739v1
+      location: Sections 3.4 and Appendix A.1–A.5, Algorithm S1
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      EvolveWM inference and backbone adaptation use frozen model parameters without additional training;
+      pretraining of the named models is outside this claim.
+    evidence:
+      source: https://arxiv.org/html/2612.20739v1
+      location: Sections 3.4 and 4.3
+      checked: '2026-12-24'
+  evaluations:
+    - suite: StEvo-Bench
+      task: >-
+        100 selected observation-interruption tasks, expanded using gpt-6.1-sol; approximately 10-second
+        target windows.
+      role: used
+      models: [cosmos, wan-vace, minimax]
+      verification_scope: >-
+        An independent gpt-6.1-sol evaluator uses three judgments per video-task to assess hiding and
+        return, progress at first readable return, hidden evolution success and applicable action completion;
+        state-level checks test consistency with independently evaluated declared rules, not measured
+        physical ground truth.
+      note: >-
+        Default Cosmos3 EvolveWM reports 68% progress at return and 49% hidden evolution success versus
+        0% on both for native Cosmos3. Appendix B.2 selects higher-scoring observation verdict sets from
+        original and repeat evaluation rounds for default (six tasks replaced), but lower-scoring sets
+        for appearance-only (two tasks); this is evaluation-round selection, not generation selection.
+        Separate action votes were unaffected. Original-round results are 65% and 46% for default versus
+        67% and 46% for appearance-only. These are author-reported, not independent reproduction.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Sections 3.4 and 4.1–4.3, Tables 1–4; Appendix B.1–B.2
+        checked: '2026-12-24'
+    - suite: VBench
+      task: Post-return continuous visible segments in 10-second videos.
+      role: used
+      models: [cosmos, wan-vace, minimax]
+      verification_scope: >-
+        Subject and background consistency, motion smoothness, flicker, aesthetic and imaging quality;
+        included video counts differ between methods because at least one second of visible task region
+        is required.
+      evidence:
+        source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.3, Table 5; Appendix C and Table S4
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://sanity2023.github.io/EvolveWM_Webpage/
     provenance: https://arxiv.org/abs/2612.20739
-resources_checked: '2026-12-16'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://sanity2023.github.io/EvolveWM_Webpage/
+      location: Project page; linked from arXiv abstract comments
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The authors link a project page. Its website source is not counted as a released implementation.
+  The project page presents examples and paper links; no code, model weights, or data release link was
+  found there. This does not establish that no releases exist elsewhere.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.20739
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2612.20739v1
   reading_scope: >-
-    Abstract and selected passages in v1, §3 and the evaluation on observation interruptions.
+    Full paper and appendices A–F, including prompt templates; arXiv metadata and author project page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.20739
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.20739v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://sanity2023.github.io/EvolveWM_Webpage/
+      location: Project page and links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.20739v1
+        location: Sections 3–4; Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.1; Appendix A.1, A.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.20739v1
+        location: Sections 3.1–3.3; Appendix A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.20739v1
+        location: Section 3.3; Appendix A.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.20739v1
+        location: Section 4.3; Appendix A.4, Table S2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.20739v1
+        location: Section 3.2; Appendix A.3 and A.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.20739v1
+        location: Sections 3.4 and 4.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.20739v1
+      location: Sections 4.1–4.3; Appendices B–C
+      checked: '2026-12-24'
 added: '2026-12-16'

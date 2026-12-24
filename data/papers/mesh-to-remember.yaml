@@ -15,17 +15,16 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-24'
-    updated: '2026-11-24'
     arxiv: '2611.32445'
+    version: v1
 published: '2026-11-24'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A causal video renderer for code- or scan-built 3D worlds stores generated features on mesh surfaces
-  and retrieves them by rasterization, so appearance persists across revisits and agents; it renders proxies,
-  not world dynamics.
-
+  A causal mesh-conditioned video renderer stores generated attention features on object-relative surfaces,
+  preserving appearance across revisits, moving objects, and multiple views.
 abstract: >-
   Video world models synthesize photorealistic observations in response to user actions but struggle to
   remain consistent over long interactions. Coding agents and text-to-3D models instead generate explicit
@@ -36,7 +35,7 @@ abstract: >-
   reappears. Our key insight is that a mesh identifies which surface each pixel shows, across frames and
   views, even as objects move, allowing it to serve as an address for what the renderer generates. We
   propose M2R (Mesh to Remember), a few-step causal video renderer that stores its own features on the
-  surfaces they depict, in each object's frame, and retrieves them by rasterizing the mesh whenever those
+  surfaces they depict, in each object’s frame, and retrieves them by rasterizing the mesh whenever those
   surfaces come back into view. Appearance thus travels with objects wherever they move, persists across
   revisits, and is shared by every agent that observes it, while memory grows with the surfaces seen instead
   of the number of frames. Trained only on synthetic data, M2R transfers zero-shot to real indoor scans
@@ -44,41 +43,351 @@ abstract: >-
   static, dynamic, and multi-agent benchmarks, more than doubling object permanence and nearly doubling
   cross-agent consistency, while rendering 720p video in real time (40 FPS).
 
-domains: [video, general]
+track:
+  primary: method
+tasks: [observation_rendering, controlled_rendering]
+domains: [video]
+taxonomy: [proxy-conditioned-rendering, appearance-persistence-revisits]
 
 technical_details:
-  acceleration:
-    - supported: null
+  models:
+    - id: renderer
+      name: M2R renderer
+      roles: [renderer]
+      base_models: [Cosmos3-Nano]
+      paradigm: [diffusion, autoregressive, flow_matching]
+      autoregressive: true
+      causal: true
+      streaming: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Sections 3–5.1; Appendix E and Figure A4
+        checked: '2026-12-24'
+    - id: fastvae
+      name: FastVAE-XL
+      roles: [encoder, decoder]
+      architecture: Streaming transformer autoencoder for Wan 2.2 VAE latent space
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.1; Appendix F and Table A6
+        checked: '2026-12-24'
+    - id: memory-teacher
+      name: Frozen causal renderer copy
+      roles: [teacher]
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
+        Frozen teacher in the memory-distillation stage, attending the entire rollout; distinct from the
+        student renderer.
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 4.3; Appendix E, Algorithm A1
+        checked: '2026-12-24'
+  memory:
+    - models: [renderer]
+      representation: >-
+        Compressed per-token attention keys and values indexed by cells on mesh and agent-box surfaces,
+        in each object’s coordinates. Holes and sky use special world-coordinate and view-direction cells
+        rather than object-local mesh cells.
+      content: >-
+        First and latest observations per cell; retain token once even when multiple cells point to it.
+      retrieval: >-
+        Rasterize current mesh; each token retrieves up to two past tokens by pixel majority, attending
+        alongside temporal cache.
+      write: >-
+        After each generated chunk; all agents share memory while retaining separate temporal caches.
+      history_window: One eight-frame chunk plus an initial attention sink.
+      persistence: >-
+        Cells follow moving objects; retention covers observed surface appearance, not authoritative world
+        dynamics.
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 4.2; Appendix D
+        checked: '2026-12-24'
+  proxies:
+    - id: mesh-proxy
+      representation: >-
+        Flat-shaded mesh and agent bounding boxes rendered from each viewpoint, arbitrary per-asset color.
+      modalities: [video]
+      rendering: rasterization
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 4.1; Appendix C
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: mesh-proxy
+      injection: >-
+        Autoencoder latents added to embedded noisy latents through zero-initialized projection.
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 4.1; Appendix C, equation A1
+        checked: '2026-12-24'
+    - target: renderer
+      signal: action
+      stages: [training, inference]
+      injection: >-
+        Keyboard controls embedded and added to tokens; optional hint, with unknown flag when absent.
+        All quantitative evaluations use the unknown flag, not actual keyboard inputs.
+      required: false
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Appendix C, Keyboard controls
+        checked: '2026-12-24'
   video_generation:
+    models: [renderer, fastvae]
     configurations:
-      - delivery: [streaming]
-  performance_note: >-
-    Abstract reports real-time rendering of 720p video at 40 FPS (hardware not stated in the abstract).
-
-  code_roles: [proxy]
-  world_representation:
-    representations: [proxy_video, video_latents]
-    dynamics: [unknown]
-  refinement_signals: [training]
-  interaction: [unknown]
-  evaluation_targets: [visual, latency]
+      - id: gb200-720p
+        models: [renderer, fastvae]
+        streaming: true
+        real_time: true
+        chunk_frames: 8
+        resolution: 704 x 1280
+        generation_throughput: 41.1
+        context: >-
+          One chunk plus initial sink and surface memory; two denoising steps; single GB200. Reported
+          on the static evaluation configuration.
+        evidence:
+          source: https://arxiv.org/html/2611.32445v1
+          location: Section 5.1 and Table 1; Appendix E, Sampling
+          checked: '2026-12-24'
+  training:
+    note: >-
+      The five sequential renderer stages use synthetic episodes; FastVAE has a separate training branch
+      using synthetic episodes and publicly released web videos. Pretraining of the base model is not
+      characterized by that synthetic-only statement.
+    stages:
+      - id: bidirectional
+        models: [renderer]
+        kind: finetuning
+        data:
+          - dataset: synthetic-training
+        note: Flow matching, 23,000 iterations; train video tower.
+        evidence:
+          source: https://arxiv.org/html/2611.32445v1
+          location: Sections 4.3, 5.1; Appendix E and Figure A4
+          checked: '2026-12-24'
+      - id: teacher-forcing
+        models: [renderer]
+        kind: adaptation
+        data:
+          - dataset: synthetic-training
+        note: Causal teacher forcing, 2,000 iterations.
+        evidence:
+          source: https://arxiv.org/html/2611.32445v1
+          location: Appendix E, Table A5
+          checked: '2026-12-24'
+      - id: causal-cd
+        models: [renderer]
+        kind: adaptation
+        methods: [step_distillation]
+        data:
+          - dataset: synthetic-training
+        note: Causal CD, 500 iterations, distills to four steps.
+        evidence:
+          source: https://arxiv.org/html/2611.32445v1
+          location: Appendix E, Table A5
+          checked: '2026-12-24'
+      - id: self-forcing
+        models: [renderer]
+        kind: adaptation
+        methods: [distillation]
+        data:
+          - dataset: synthetic-training
+        note: Self Forcing on own rollouts, 2,000 iterations.
+        evidence:
+          source: https://arxiv.org/html/2611.32445v1
+          location: Appendix E, Table A5
+          checked: '2026-12-24'
+      - id: memory-distillation
+        models: [renderer, memory-teacher]
+        kind: adaptation
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: memory-teacher
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2611.32445v1
+              location: Appendix E, Algorithm A1
+              checked: '2026-12-24'
+        data:
+          - dataset: synthetic-training
+        note: >-
+          300 iterations; 70% palindrome revisits from agent-free clips and remaining clips with agents.
+          DMD all clips; self-distillation applies to palindromes only.
+        evidence:
+          source: https://arxiv.org/html/2611.32445v1
+          location: Section 4.3; Appendix E, Memory distillation
+          checked: '2026-12-24'
+      - id: fastvae-training
+        models: [fastvae]
+        kind: adaptation
+        data_disclosure: partial
+        note: >-
+          Decoder trained against frozen Wan 2.2 encoder, then encoder against frozen decoder, followed
+          by end-to-end training; mixture of Isekai3D synthetic episodes and public web videos. Identity
+          with the renderer's specific synthetic training set and mixture proportions are not established.
+        evidence:
+          source: https://arxiv.org/html/2611.32445v1
+          location: Appendix F, Training; references 45 and 59
+          checked: '2026-12-24'
+  datasets:
+    - id: synthetic-training
+      name: Isekai3D synthetic episodes used for M2R
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Appendix E, Data
+        checked: '2026-12-24'
+      scale_note: >-
+        Approximately 200,000 60-second episodes in 223 environments, about 850,000 single-view videos.
+      note: >-
+        Generated with Isekai3D in Unreal Engine; no release of this exact set established.
+    - id: mutableworlds
+      name: MutableWorlds
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.3; Appendix G.2–G.3
+        checked: '2026-12-24'
+      note: >-
+        Eight worlds built with a coding agent for dynamic and multi-agent evaluations; release not established.
+    - id: scannet
+      name: ScanNet++
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.2; Appendix G.1
+        checked: '2026-12-24'
+    - id: replica
+      name: Replica
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.2; Appendix G.1
+        checked: '2026-12-24'
+    - id: hssd
+      name: HSSD articulated homes
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.3; Appendix G.2
+        checked: '2026-12-24'
+  evaluations:
+    - task: Static revisit rendering
+      role: used
+      models: [renderer, fastvae]
+      datasets: [scannet, replica]
+      verification_scope: >-
+        Orbia control alignment, visual quality, input preservation, content persistence, 3D consistency
+        and temporal stability; 46 ScanNet++ scenes, 18 Replica scenes. Per-trajectory per-metric maximum
+        over scanned and LLM-repaired meshes for geometry-aware methods on ScanNet++. Main ScanNet++ results
+        exclude 14 wall-crossing trajectories from 60; all 60 are separately reported. Replica uses 72
+        trajectories; temporal stability is short-horizon only.
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.2, Table 1; Appendix G.1, Tables A8–A9
+        checked: '2026-12-24'
+    - task: Dynamic objects and revisits
+      role: used
+      models: [renderer, fastvae]
+      datasets: [hssd, mutableworlds]
+      verification_scope: >-
+        45 HSSD trajectories and 52 MutableWorlds trajectories; control, quality, reopening, revisit and
+        moved-object appearance. DINOv2 and Gemini ratings; geometry-aware methods receive posed meshes.
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.3, Table 2; Appendix G.2
+        checked: '2026-12-24'
+    - task: Cross-agent consistency
+      role: used
+      models: [renderer, fastvae]
+      datasets: [mutableworlds]
+      verification_scope: >-
+        30 two-agent and 23 four-agent episodes; cross-agent surface appearance and agent persistence,
+        with independent per-view baselines.
+      evidence:
+        source: https://arxiv.org/html/2611.32445v1
+        location: Section 5.3, Table 3; Appendix G.3
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://research.nvidia.com/labs/sil/projects/m2r/
     provenance: https://arxiv.org/abs/2611.32445
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://research.nvidia.com/labs/sil/projects/m2r/
+      location: Overview and paper links
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv page; no code, weights or data link found on it. No code
-  execution or independent reproduction.
+  Official project page exposes paper and arXiv links; no code, model weights, or data release link was
+  identified there. Availability remains unestablished.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.32445
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.32445v1
+  reading_scope: >-
+    Main method and experiments, appendices B–H and selected additional text and captions; official project
+    page. Visual figures, videos and all references not exhaustively inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32445v1
+      location: Title, abstract, references and arXiv submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32445v1
+      location: Sections 1 and 4–5; Appendix G
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.32445v1
+        location: Sections 4–5 and Appendices C–G; selected structured facts
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32445v1
+        location: Sections 4.3–5.1 and Appendices E–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32445v1
+        location: Section 4.3; Appendices E–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32445v1
+        location: Section 4.1 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32445v1
+        location: Sections 5.2–5.3; Appendices E–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32445v1
+        location: Section 4.1; Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32445v1
+      location: Sections 5.2–5.4; Appendix G
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://research.nvidia.com/labs/sil/projects/m2r/
+      location: Overview and links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
 added: '2026-12-08'

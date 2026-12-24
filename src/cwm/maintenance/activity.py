@@ -1,16 +1,15 @@
 """Compare structured repository signals. A change is a research lead only."""
 
 import json
-import os
 import re
 import sys
 from urllib.parse import urlsplit
 
 import urllib3
 
-from cwm.agents.source_tools import MAX_TEXT_BYTES, download
-from cwm.github import SHA, GitHub
-from cwm.maintenance.links import GITHUB_NAV, HUB_NAV
+from cwm.github import SHA, GitHubError
+from cwm.maintenance.release_links import GITHUB_NAV, HUB_NAV
+from cwm.net import MAX_TEXT_BYTES, download
 from cwm.publishing.stars import repository_id
 
 REPOSITORY = """
@@ -22,9 +21,8 @@ query($owner: String!, $name: String!) {
 """
 
 
-def github_signal(owner, name):
+def github_signal(client, owner, name):
     repo = f"{owner}/{name}"
-    client = GitHub(repo, os.getenv("GITHUB_TOKEN"))
     response = client.post("/graphql", {"query": REPOSITORY, "variables": {"owner": owner, "name": name}})
     # Partial GraphQL errors can otherwise make a release appear to have disappeared.
     if not isinstance(response, dict) or response.get("errors"):
@@ -57,7 +55,7 @@ def activity_url(lead):
     return lead.partition(" ")[0] if isinstance(lead, str) else lead["url"]
 
 
-def inspect_activity(urls, previous):
+def inspect_activity(urls, previous, github=None):
     """Return successful observations, one lead per changed resource and a failure count."""
     current, leads, failed = {}, [], 0
     for url in urls:
@@ -67,7 +65,9 @@ def inspect_activity(urls, previous):
                 if repo[0] in GITHUB_NAV:
                     continue
                 source = "github.com/" + "/".join(repo)
-                signal = github_signal(*repo)
+                if github is None:
+                    raise GitHubError("GitHub token is unavailable")
+                signal = github_signal(github, *repo)
             elif (parsed := urlsplit(url)).hostname == "huggingface.co":
                 hub = re.fullmatch(r"/(?:(datasets|spaces)/)?([\w.-]+/[\w.-]+)/?", parsed.path)
                 if not hub or parsed.path.split("/")[1] in HUB_NAV:

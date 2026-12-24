@@ -3,19 +3,23 @@ title: >-
   OceanCoder: A Verification-Guided Large Language Model for Automated Simulation Modelling in Ocean Engineering
 short_title: OceanCoder
 authors: [Can Xue, Changhong He, Ziyi Sun, Anliang Ge, Shimin Yu, Bingchen Liang]
+institutions: [Ocean University of China, Beihang University]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-19'
-    updated: '2026-11-19'
+    updated: '2026-11-29'
     arxiv: '2611.26333'
+    version: v2
 published: '2026-11-19'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Trains a specialized model for ocean-engineering simulation with verified examples and graded feedback
-  on inputs, completed analyses and engineering plausibility.
-
+  OceanCoder generates OrcaFlex simulation programs from ocean engineering specifications, using verified
+  training examples and graded engineering-verification rewards; a 665-task benchmark tests execution
+  and task-specific acceptance.
 abstract: >-
   Numerical simulation is important in ocean engineering, but model construction requires expert knowledge.
   Large language models support automated modelling, but code syntax and successful execution alone do
@@ -32,25 +36,226 @@ abstract: >-
   framework and reward design. OceanCoder outperforms both base models and the closed-source comparison,
   with Pass@1 increasing from 0% for the base model to 46.77% after SFT and 51.43% after GRPO. These results
   support engineering verification as a training signal for automated simulation modelling.
+contributions:
+  - >-
+    Generates Python programs that construct OrcaFlex models, run analyses and extract requested results
+    from engineering requirements.
+  - >-
+    Expands 120 expert seed families into 12,000 verified task–program pairs across 12 categories.
+  - >-
+    Uses three-layer engineering verification as graded reward for online GRPO, and introduces a 665-task
+    single-attempt benchmark.
 
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [simulation_authoring]
 domains: [physical]
+taxonomy: [scientific-engineering-simulation]
 
 technical_details:
-  code_roles: [solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, training]
-  interaction: [editable]
-  evaluation_targets: [execution, physical]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  simulation:
+    - engines: [OrcaFlex]
+      mechanism: >-
+        Programs construct ocean engineering models and run static or dynamic numerical analyses with
+        OrcFxAPI.
+      note: >-
+        The 12 task categories include catenaries, moorings, risers, pipeline installation and lowering;
+        mechanisms vary by task.
+      evidence:
+        source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3.1–3.2, Table 1 and Appendix A.2
+        checked: '2026-12-24'
+  models:
+    - id: oceancoder-model
+      name: OceanCoder
+      roles: [generator, policy]
+      base_models: [Qwen3-8B]
+      generates: [code]
+      evidence:
+        source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3.1, 3.3 and 3.5
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-simulation
+      role: solver
+      stages: [training, inference, evaluation]
+      origin: generated
+      model: oceancoder-model
+      languages: [Python]
+      engines: [OrcaFlex]
+      note: >-
+        Generated OrcFxAPI programs construct physical models, execute analyses and extract numerical
+        responses; generation is single attempt in evaluation.
+      evidence:
+        source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3.1, 3.5 and 4.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: supervised
+        models: [oceancoder-model]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: oceancoder-model
+            methods: [lora]
+            note: >-
+              NF4 QLoRA trains attention and feed-forward adapters while base weights remain frozen.
+        data:
+          - dataset: verified-sft-pairs
+        note: >-
+          Five epochs run; the epoch-three checkpoint initializes GRPO and supplies a separate fixed reference
+          policy.
+        evidence:
+          source: https://arxiv.org/html/2611.26333v2
+          location: Sections 3.3 and 4.2, Table 8
+          checked: '2026-12-24'
+      - id: grpo
+        models: [oceancoder-model]
+        kind: post_training
+        methods: [reinforcement_learning]
+        data:
+          - dataset: grpo-requirements
+        note: >-
+          Online GRPO samples four programs per requirement and uses rewards 0, 0.1, 0.4 and 1; the reference
+          copy of the SFT checkpoint stays fixed. Interrupted verification groups are excluded. The paper
+          does not clearly specify the updated parameter subset for this stage.
+        evidence:
+          source: https://arxiv.org/html/2611.26333v2
+          location: Section 3.5, Table 4, Section 4.2 and Appendix A.4
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-executable-corpora]
+      id: verified-sft-pairs
+      name: Verified OceanCoder SFT corpus
+      origin: new
+      scale:
+        - unit: pairs
+          qualifier: exact
+          value: 12000
+          purpose: training
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.26333v2
+        location: Section 3.2 and Appendix A.1–A.2
+        checked: '2026-12-24'
+      note: >-
+        Ten seed families per category and 100 parameter-expanded pairs per family across 12 categories;
+        each pair is verified.
+    - id: grpo-requirements
+      name: OceanCoder GRPO training requirements
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 150
+          purpose: training
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.26333v2
+        location: Section 4.2 and Appendix A.1
+        checked: '2026-12-24'
+      note: >-
+        Requirements sampled from supervised training sources for online policy exploration; they contain
+        no supervised response.
+  benchmarks:
+    - taxonomy: [benchmark-solver-construction]
+      id: ocean-engineering-benchmark
+      name: OceanCoder benchmark
+      input: >-
+        Natural-language ocean engineering system, analysis and response specifications.
+      artifact: One complete OrcaFlex Python program per task.
+      checks: >-
+        Format, syntax and safety checks followed by execution, delivery and reload, and task-specific
+        input, analysis and output verification.
+      caveat: >-
+        Acceptance checks consistency with specified numerical problems, not independent validation against
+        unobserved field conditions; no simulator-feedback repair is permitted.
+      source: https://arxiv.org/html/2611.26333v2
+      stages: [construction]
+      reference_basis: >-
+        Reviewed specifications and native OrcaFlex simulation references with reloaded models and recomputed
+        outputs.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 665
+          purpose: evaluation
+  evaluations:
+    - suite: OceanCoder benchmark
+      role: used
+      models: [oceancoder-model]
+      task: >-
+        Generate and verify simulation programs in three rounds of one attempt per task.
+      stages: [construction]
+      verification_scope: >-
+        Checks model inputs, completed analysis and requested numerical results, with specified tolerances;
+        352 parameter, 237 structural and 76 engineering-context tasks.
+      note: >-
+        Mean Pass@1 is 46.77% after SFT and 51.43% after four-level GRPO; structural and engineering-context
+        GRPO rates are 11.25% and 3.51%. A 100-program manual audit agrees with the verifier on that sample.
+      evidence:
+        source: https://arxiv.org/html/2611.26333v2
+        location: Sections 4.1–4.4, Tables 6 and 9–10, Appendix D
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.26333
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.26333v2
+  reading_scope: >-
+    Full HTML text and appendices A–E; arXiv v1 and v2 metadata and v1 abstract checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.26333
+      location: Abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.26333v2
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.26333v2
+      location: Data availability
+      checked: '2026-12-24'
+    note: >-
+      Paper promises weights and benchmark specifications upon publication but provides no direct artifact
+      link.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3–5 and Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3.1, 3.3 and 3.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3.2, 4.2 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3.3–3.5 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.26333v2
+        location: Sections 3.1, 3.5 and 4.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.26333v2
+      location: Sections 4–5 and Appendices B–E
+      checked: '2026-12-24'
 added: '2026-11-24'

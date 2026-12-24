@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import MISSING, Field
 
-from cwm.schema.common import Annotatable, Distinct, EvidenceRef, LocalId, SourceModel, Text, Unique
+from cwm.schema.common import Distinct, EvidenceRef, FactWithNote, LocalId, SourceModel, Text, Unique
 from cwm.schema.resources import Release
 from cwm.schema.taxonomy import Membership
 from cwm.schema.terms.resources import ReleaseCoverage
@@ -56,10 +56,10 @@ class DatasetRelease(Release):
     scale: Unique[Scale] | MISSING = MISSING
 
 
-class Dataset(Annotatable):
+class Dataset(FactWithNote):
     taxonomy: Distinct[Membership] | MISSING = MISSING
     id: LocalId = Field(description="Stable dataset ID used by training and evaluation references.")
-    name: Annotated[str, Field(min_length=1)] = Field(json_schema_extra={"reference_name": True})
+    name: Text = Field(json_schema_extra={"reference_name": True})
     origin: Literal["new", "existing"] | MISSING = MISSING
     access: DatasetAccess | MISSING = Field(
         default=MISSING,

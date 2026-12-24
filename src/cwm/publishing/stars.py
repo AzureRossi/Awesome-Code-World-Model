@@ -4,7 +4,6 @@ import json
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from datetime import UTC, datetime
 from itertools import batched
 from urllib.parse import urlsplit
@@ -12,6 +11,9 @@ from urllib.parse import urlsplit
 import urllib3
 
 from cwm.catalog.identifiers import preferred_identifier
+from cwm.github import GitHub, GitHubRequestError
+from cwm.net import public_response, read_response
+from cwm.schema.common import REPOSITORY_NAME_PATTERN
 
 GITHUB_API = "https://api.github.com/graphql"
 HF_API = "https://huggingface.co/api/papers/"
@@ -39,7 +41,7 @@ def repository_id(url):
         return None
     owner, name = parts[:2]
     name = name.removesuffix(".git")
-    if re.fullmatch(r"[A-Za-z0-9-]+", owner) and re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+    if re.fullmatch(REPOSITORY_NAME_PATTERN, f"{owner}/{name}"):
         return owner.lower(), name.lower()
     return None
 
@@ -70,6 +72,14 @@ def fetch_stars(papers, token):
     repos = sorted({repo for paper in papers for repo in repositories(paper)})
     if not token or not repos:
         return {}
+    client = GitHub(token=token)
+    result = {}
+    for batch in batched(repos, 50):
+        result.update(fetch_star_batch(batch, client))
+    return result
+
+
+def fetch_star_batch(repos, client):
     aliases = [f"r{i}" for i in range(len(repos))]
     fields = [
         f"{alias}:repository(owner:{json.dumps(owner)},name:{json.dumps(name)})"
@@ -77,25 +87,16 @@ def fetch_stars(papers, token):
         for alias, (owner, name) in zip(aliases, repos)
     ]
     try:
-        with closing(
-            urllib3.request(
-                "POST",
-                GITHUB_API,
-                json={"query": "query { " + " ".join(fields) + " }"},
-                headers={"Authorization": "Bearer " + token},
-                timeout=35,
-                redirect=False,
-                retries=False,
-                preload_content=False,
-            )
-        ) as response:
-            if response.status != 200:
-                return {}
-            payload = json.loads(response.read(8 * 1024 * 1024))
-        data = payload.get("data", {}) if isinstance(payload, dict) else {}
+        payload = client.post("/graphql", {"query": "query { " + " ".join(fields) + " }"})
+        data = payload.get("data") if isinstance(payload, dict) else None
+        if isinstance(payload, dict) and payload.get("errors"):
+            print("GitHub stars batch returned GraphQL errors.", file=sys.stderr)
         if not isinstance(data, dict):
-            return {}
-    except (OSError, ValueError, urllib3.exceptions.HTTPError) as exc:
+            raise ValueError("Missing GraphQL data")
+    except GitHubRequestError as exc:
+        print(f"GitHub stars batch unavailable (HTTP {exc.status}).", file=sys.stderr)
+        return {}
+    except ValueError as exc:
         print(f"GitHub stars unavailable ({type(exc).__name__}).", file=sys.stderr)
         return {}
     result = {}
@@ -154,14 +155,15 @@ def hf_ids(papers):
 def fetch_upvote(aid):
     source = HF_API + aid
     try:
-        with closing(
-            urllib3.request("GET", source, timeout=8, redirect=False, retries=False, preload_content=False)
-        ) as response:
+        with public_response(source, timeout=8) as response:
             if response.status in (401, 403, 429):
                 return aid, None, "blocked"
             if response.status != 200:
                 return aid, None, "missing" if response.status == 404 else "failed"
-            row = json.loads(response.read(1024 * 1024))
+            data, incomplete = read_response(response, 1024 * 1024)
+            if incomplete:
+                return aid, None, "failed"
+            row = json.loads(data)
     except (OSError, ValueError, urllib3.exceptions.HTTPError):
         return aid, None, "failed"
     if isinstance(row, dict) and row.get("id") == aid and valid_count(row.get("upvotes")):

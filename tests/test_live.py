@@ -11,7 +11,7 @@ from pydantic_ai import RunUsage
 from cwm import automation
 from cwm.agents.llm import get_model
 from cwm.agents.source_tools import SourceReader
-from cwm.catalog.core import load_catalog
+from cwm.catalog.loader import load_catalog
 from cwm.intake.proposals import bibliography, fact_check
 from cwm.maintenance import queue, screen
 from cwm.review.pr_review import assess
@@ -36,10 +36,10 @@ def test_intake(worldbind):
     catalog, vocab = load_catalog()
     usage = RunUsage()
     try:
-        result = fact_check(worldbind, {}, vocab, get_model(), catalog, usage=usage, allow_draft=True)
+        result, draft = fact_check(worldbind, {}, vocab, get_model(), catalog, usage=usage, allow_draft=True)
     finally:
         print("Intake", usage)
-    assert result._draft and result._draft["publications"] == worldbind["publications"]
+    assert draft and draft["publications"] == worldbind["publications"]
     assert result.evidence and usage.tool_calls
 
 
@@ -48,7 +48,7 @@ def test_screen(worldbind):
     with closing(queue.connect(":memory:")) as db, screen.client() as api:
         queue.enqueue(db, worldbind["id"], worldbind, "initial")
         db.commit()
-        screen.screen(db, api, automation.settings()["maintenance"], 1)
+        screen.screen(db, api, automation.settings(), 1)
         print(screen.usage(db))
         assert db.execute("SELECT stage FROM work").fetchone()[0] == "research"
 
@@ -58,7 +58,6 @@ def test_review(worldbind):
     snap = SimpleNamespace(
         proposals=[dict(before=None, after=worldbind, paper_id=worldbind["id"])],
         invalid=[],
-        publication_errors=[],
         mixed=False,
         nominations={},
         suggestions="",

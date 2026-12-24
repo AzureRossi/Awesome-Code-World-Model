@@ -3,19 +3,27 @@ title: >-
   GranularGPT: Natural-Language-Driven End-to-End Discrete Element Method Simulations
 short_title: GranularGPT
 authors: [Erlei Li, Sirui Tang, Ai Wang, Mingwei Hu, Yuchen Dai, Geoff Wang]
+institutions: [The University of Queensland]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-16'
     updated: '2026-11-16'
     arxiv: '2611.20551'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.20551
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-16'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Generates and executes discrete-element simulation cases from natural-language requests, with monitored
-  runs, bounded repairs and automated extraction of granular-system metrics.
-
+  An LLM-assisted workflow turns natural-language granular-process requests into validated LIGGGHTS cases,
+  runs discrete-element simulations, and extracts physical metrics; 55 of 60 normal cases complete, with
+  all five failures in screw-conveyor geometry.
 abstract: >-
   Discrete element method (DEM) simulations are widely used to investigate granular and particulate systems,
   but their application often requires specialized expertise in particle physics, numerical modelling,
@@ -32,25 +40,188 @@ abstract: >-
   rates, mixing indices, contact force characteristics, and thermal quantities. GranularGPT provides a
   foundation for improving the accessibility and efficiency of DEM simulation workflows while reducing
   the specialized expertise required for their operation.
+contributions:
+  - >-
+    A structured, validated DEM case schema connects natural-language interpretation to deterministic
+    LIGGGHTS input generation, execution, monitoring and post-processing.
+  - >-
+    The authors evaluate 60 normal-condition cases and 15 intentionally corrupted cases, including conservative
+    repair and explicit rejection of unsupported requests.
 
+track:
+  primary: system
+tasks: [simulation_authoring, state_execution]
 domains: [physical]
+taxonomy: [scientific-engineering-simulation]
 
 technical_details:
-  code_roles: [solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical]
-  interaction: [editable]
-  evaluation_targets: [execution, physical]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  world_states:
+    - id: dem-particles
+      scope: Particle dynamics during generated LIGGGHTS simulation cases.
+      representation: [physical_parameters, geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      note: >-
+        Particle positions and motion evolve under the DEM solver; the structured case specification and
+        persistent case directory are configuration and artifacts, not an LLM-owned runtime world state.
+      evidence:
+        source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1.5–2.2 and 3.1
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [dem-particles]
+      engines: [LIGGGHTS]
+      mechanism: >-
+        Discrete element integration of particle translation and rotation; thermal dynamics in applicable
+        cases.
+      contact: >-
+        Hertz–Mindlin in demonstration cases unless otherwise specified; normal and tangential forces
+        with damping and rolling resistance.
+      evidence:
+        source: https://arxiv.org/pdf/2611.20551v1
+        location: Section 2.2
+        checked: '2026-12-24'
+  models:
+    - id: gpt-5-5
+      name: GPT-5.5
+      roles: [generator]
+      note: >-
+        Interprets requests and constructs structured DEM case specifications; deterministic software
+        translates the schema to solver input.
+      evidence:
+        source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1.1, 2.1.5 and 2.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-dem-input
+      role: solver
+      stages: [construction, inference]
+      origin: generated
+      world_state: dem-particles
+      engines: [LIGGGHTS]
+      note: >-
+        Deterministically generated solver input defines the domain, contact models, integration and runtime
+        controls; existing LIGGGHTS executes it.
+      evidence:
+        source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1.5–2.1.6
+        checked: '2026-12-24'
+    - id: liggghts-solver
+      role: solver
+      stages: [inference]
+      origin: existing
+      world_state: dem-particles
+      engines: [LIGGGHTS]
+      note: >-
+        Existing solver executes generated simulations; it is not presented as a newly trained transition
+        model.
+      evidence:
+        source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1.6 and 2.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gpt-5-5]
+    tools: [LIGGGHTS]
+    execution_environment: Ubuntu 18.04.2 LTS workstation; Intel Core i7-8850H, 32 GB RAM.
+    refinement: >-
+      Physics-aware validation precedes generation; predefined conservative corrections repair selected
+      local errors and missing assets or unsupported physics are reported.
+    evidence:
+      source: https://arxiv.org/pdf/2611.20551v1
+      location: Sections 2.1.4–2.1.6 and 2.3
+      checked: '2026-12-24'
+  evaluations:
+    - task: Normal-condition end-to-end DEM workflow execution
+      role: used
+      models: [gpt-5-5]
+      verification_scope: >-
+        12 base scenarios and 48 variants; success requires files, solver launch, final timestep and no
+        fatal error.
+      note: >-
+        55/60 complete; five screw-conveyor cases fail during mesh initialization. This is execution success,
+        not independent validation of physical accuracy.
+      evidence:
+        source: https://arxiv.org/pdf/2611.20551v1
+        location: Section 3.2, Tables 1–2
+        checked: '2026-12-24'
+    - task: Detection and repair of intentionally corrupted DEM cases
+      role: used
+      models: [gpt-5-5]
+      verification_scope: 10 repairable and 5 non-repairable cases.
+      note: >-
+        All 10 repairable errors detected; nine repaired to runnable configuration; all five non-repairable
+        conditions identified and reported.
+      evidence:
+        source: https://arxiv.org/pdf/2611.20551v1
+        location: Section 3.3 and Table 3
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.20551
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.20551v1
+  reading_scope: >-
+    arXiv v1, full 21-page PDF including methods, results, figures, references; mentioned supplementary
+    movies were not linked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.20551v1
+      location: First page; arXiv abstract and submission history
+      checked: '2026-12-24'
+    note: Identity and v1 checked; other publication history not established.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.20551v1
+      location: Sections 2.1–2.3 and 3.1–3.2
+      checked: '2026-12-24'
+    note: Engineering simulation authoring and execution.
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.20551v1
+      location: Sections 2.3, 3.1, 3.3 and 3.4
+      checked: '2026-12-24'
+    note: >-
+      Supplementary movies mentioned; no official artifact or release URL identified in the manuscript.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    note: >-
+      Inspected architecture, simulation, generated inputs, implementation and reported evaluations. GPT-5.5
+      interprets and specifies the case; no adaptation stage identified. LIGGGHTS evolves particle dynamics;
+      no claim of runtime agent action loop. Deterministic input generation and existing solver execution.
+      No task-specific training or model data specified in the inspected manuscript; training-free status
+      is not established.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1–2.3 and 3.1–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1.1 and 2.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1.5–2.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1.5–2.1.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.20551v1
+        location: Sections 2.1–2.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.20551v1
+      location: Sections 3.2–3.3 and Tables 1–3
+      checked: '2026-12-24'
+    note: >-
+      Author-reported normal execution and error-handling tests; accuracy against physical ground truth
+      not established.
 added: '2026-11-24'

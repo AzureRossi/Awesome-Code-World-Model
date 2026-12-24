@@ -21,17 +21,22 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-23'
     updated: '2026-11-26'
     arxiv: '2611.31098'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.31098
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-23'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An agent harness builds simulation digital twins and physically executable variants from limited observations,
-  revising geometry and physics with visual and execution feedback, then drives data generation and policy
-  learning in those worlds; evaluated by world fidelity and real-robot transfer.
-
+  An agent reconstructs editable physical simulation worlds from real observations, expands them into
+  varied digital cousins, and develops robot policies using simulation feedback and reusable skills.
 abstract: >-
   Scaling robot manipulation learning remains challenging due to the high cost of collecting real-world
   interaction data. Real-to-Sim-to-Real (Real2Sim2Real) offers a promising route by enabling policy learning
@@ -47,34 +52,281 @@ abstract: >-
   demonstrate improved world fidelity and successful real-world policy transfer, with performance gains
   from increasing world diversity and interaction-data volume. Skill reuse further improves world-building
   efficiency and long-horizon task success.
+contributions:
+  - >-
+    An agentic harness constructs editable digital twins and task-consistent simulated cousins from visual
+    observations.
+  - >-
+    Execution and visual feedback guide refinement, and validated procedures become reusable skills across
+    tasks.
+  - >-
+    Simulation-based robot policy development is evaluated by world fidelity, physical parameter estimation,
+    scaling experiments and real robot transfer.
 
-domains: [embodied]
+track:
+  primary: method
+tasks:
+  - world_construction
+  - scene_construction
+  - simulation_authoring
+  - visual_reconstruction
+  - physical_parameter_identification
+  - experience_generation
+domains: [physical, embodied]
+taxonomy:
+  - physical-scene-simulation
+  - scene-asset-programs
+  - real-to-sim-identification
+  - agent-environments-curricula
 
 technical_details:
-  code_roles: [scene, environment]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [visual, execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [visual, functional]
+  world_states:
+    - id: physical-scene-state
+      scope: Rigid and articulated objects in the constructed simulation worlds.
+      representation: [geometry, physical_parameters, constraints]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Sections 3.2.1–3.2.4
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [physical-scene-state]
+      engines: [PhysX]
+      mechanism: Rigid and articulated objects use PhysX.
+      contact: Collision geometry models contact for rigid and articulated objects.
+      joint_constraints: Joint constraints model articulated motion.
+      parameters: >-
+        Mass, friction, damping and stiffness are initialized and can be refined against motion observations.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Sections 3.2.3–3.2.4
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [rgb, video, text]
+      target: Editable scene twin and task-consistent digital cousins.
+      geometry: >-
+        Agent writes Blender scripts for manipulable geometry and interaction structures; meshes or Gaussian
+        splats reconstruct the surroundings.
+      parameter_estimation: >-
+        When interaction recordings are available, candidate simulator trajectories are aligned to observed
+        motion to refine physical parameters.
+      methods: [program_synthesis, parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Sections 3.2.1–3.2.4
+        checked: '2026-12-24'
+  models:
+    - id: astra-agent
+      name: GPT-6 Astra
+      roles: [generator]
+      note: >-
+        Used in the tool-orchestration framework for simulation-world construction and simulation-driven
+        policy development.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: LLM Usage Statement and Sections 3.1–3.3
+        checked: '2026-12-24'
+    - id: act-policy
+      name: ACT
+      roles: [policy]
+      note: >-
+        In the world-construction comparison ACT is initialized from 60 real demonstrations per task before
+        RL-decorator refinement.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Section 4.1, baselines
+        checked: '2026-12-24'
+    - id: diffusion-policy
+      name: Diffusion Policy
+      roles: [policy]
+      note: >-
+        Common learner for the Stack Cups interaction-data and world-diversity scaling experiments.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Section 4.2 and Appendix B.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-scene-scripts
+      role: scene
+      stages: [construction]
+      origin: generated
+      note: >-
+        The agent writes and iteratively refines Blender scripts for editable object geometry and interaction
+        structures.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Section 3.2.1
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [visual, execution, physical, trajectory]
+    tools: [Blender, PhysX, Newton, Omniverse RTX Renderer]
+    planning: >-
+      A skill-guided coding agent selects tools and revisits decisions without a fixed sequence of calls.
+    refinement: >-
+      Render comparisons, simulation checks and, when available, real-motion alignment guide revisions;
+      validated procedures are saved as reusable personal skills.
+    evidence:
+      source: https://arxiv.org/html/2611.31098v2
+      location: Sections 3.1–3.2
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      These are distinct experimental policy branches, not a single combined training sequence.
+    stages:
+      - id: act-real-demonstrations
+        models: [act-policy]
+        methods: [imitation_learning]
+        note: >-
+          ACT is trained on 60 real-world demonstrations per task, as a shared initialization in the world-construction
+          comparison.
+        evidence:
+          source: https://arxiv.org/html/2611.31098v2
+          location: Section 4.1, Simulation World Construction
+          checked: '2026-12-24'
+      - id: diffusion-sim-demonstrations
+        models: [diffusion-policy]
+        methods: [imitation_learning]
+        note: >-
+          Stack Cups policies learn from simulated demonstrations; selected experiments add corrective
+          demonstrations with DAgger refinement.
+        evidence:
+          source: https://arxiv.org/html/2611.31098v2
+          location: Section 4.2 and Appendix B.1
+          checked: '2026-12-24'
+  evaluations:
+    - task: Real-robot manipulation transfer
+      role: used
+      verification_scope: >-
+        Eight manipulation tasks on a Dexmate robot with Sharpa hands and Orbbec RGB-D cameras; 30 trials
+        per task and method. World construction and policy development are separate comparisons.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Section 4.1 and Table 1
+        checked: '2026-12-24'
+    - task: Reconstructed-world quality
+      role: used
+      verification_scope: >-
+        Reference-view visual fidelity, visible geometry, gravity stability, penetration, support and
+        occupancy; reference view may be among inputs and physics checks use shared PyBullet.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Section 4.3, Table 2 and Appendix D.1
+        checked: '2026-12-24'
+    - task: Physical parameter estimation and motion prediction
+      role: used
+      verification_scope: >-
+        Seven single-RGB-video tasks assess friction, restitution and pendulum length; held-out trial
+        prediction and bound consistency are measured. Task coverage differs among methods.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Section 4.3, Table 3 and Appendix D.2
+        checked: '2026-12-24'
+    - task: World diversity scaling for Stack Cups
+      role: used
+      verification_scope: >-
+        10 to 1000 training worlds at a fixed 1000 demonstrations, evaluated on 100 unseen scenes; Diffusion
+        Policy is the common learner.
+      evidence:
+        source: https://arxiv.org/html/2611.31098v2
+        location: Section 4.2 and Figure 4
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://real2worlds2real.github.io/
-    provenance: https://arxiv.org/html/2611.31098v1
+    provenance: https://arxiv.org/html/2611.31098v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.31098v2
+      location: Abstract, project website link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/real2worlds2real/real2worlds2real
     provenance: https://real2worlds2real.github.io/
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/real2worlds2real/real2worlds2real
+      location: README, Code for the paper and Scope and limits
+      checked: '2026-12-24'
+components:
+  - id: harness-release
+    kind: environment
+    resource: code
+    note: >-
+      The repository describes task-independent reconstruction and policy-development harnesses, excluding
+      task specifications, simulator backends of hand-authored tasks and real-robot workers.
+    release:
+      released: true
+      coverage: partial
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/real2worlds2real/real2worlds2real
+        location: Public interfaces, Scope and limits, License
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv HTML; the project page links a code repository whose README
-  identifies the paper and authors. No code execution or independent reproduction.
+  Project links to a public code repository. Its task-independent harness is released; task specifications,
+  simulator backends of hand-authored tasks and real-robot workers are excluded. No weights or full experimental
+  data release was established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.31098
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.31098v2
+  reading_scope: >-
+    Main text and appendices A–D; arXiv v1 and v2 metadata and linked project and code repository.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.31098
+      location: Submission history and metadata
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31098v2
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/real2worlds2real/real2worlds2real
+      location: README and Scope and limits
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.31098v2
+        location: Sections 3–4 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31098v2
+        location: Sections 3.2.1–3.2.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31098v2
+        location: Section 3.2.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31098v2
+        location: Sections 4.1–4.2 and Appendix B
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31098v2
+      location: Sections 4.1–4.4 and Appendices A–D
+      checked: '2026-12-24'
 added: '2026-12-08'

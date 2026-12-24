@@ -10,8 +10,8 @@ publications:
     year: 2026
     date: '2026-11-09'
     updated: '2026-11-09'
-    version: v1
     arxiv: '2611.13114'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2611.13114
       location: Submission history; version 1
@@ -172,7 +172,8 @@ technical_details:
       location: Sections 4.3, 6.2 and 6.3
       checked: '2026-12-23'
   datasets:
-    - id: robot-measurements
+    - taxonomy: [understanding-physical-observation-data]
+      id: robot-measurements
       name: Mobile robot task measurements
       origin: new
       purpose: [training, evaluation]
@@ -180,11 +181,11 @@ technical_details:
         source: https://arxiv.org/html/2611.13114v1
         location: Section 5.1 and Table 3; repository README Experiments
         checked: '2026-12-23'
-      taxonomy: [understanding-physical-observation-data]
       note: >-
         Authors recorded five TurtleBot 2 trajectories of 150 samples at 0.2 seconds; three train and
         two are split into twelve test trajectories of 25 samples.
-    - id: friction-measurements
+    - taxonomy: [understanding-physical-observation-data]
+      id: friction-measurements
       name: Rotational dry-friction task measurements
       origin: new
       purpose: [training, validation, evaluation]
@@ -192,11 +193,11 @@ technical_details:
         source: https://arxiv.org/html/2611.13114v1
         location: Section 5.2 and Table 3; repository README Experiments
         checked: '2026-12-23'
-      taxonomy: [understanding-physical-observation-data]
       note: >-
         Author-recorded driven and free-decay trajectories contain measured angle, derived velocity and
         acceleration, and motor voltage.
-    - id: fermenter-measurements
+    - taxonomy: [understanding-physical-observation-data]
+      id: fermenter-measurements
       name: Fermenter pressure task measurements
       origin: existing
       purpose: [training, validation, evaluation]
@@ -204,7 +205,6 @@ technical_details:
         source: https://arxiv.org/html/2611.13114v1
         location: Section 5.3 and Table 3; repository README Experiments
         checked: '2026-12-23'
-      taxonomy: [understanding-physical-observation-data]
       note: >-
         Pressure, flow, valve position and derived pressure derivative; one trajectory each for training,
         validation and test. The repository cites van Can et al. 1995 DOI 10.1016/0009-2509(95)00083-H
@@ -253,8 +253,8 @@ resources:
   - id: official-repository
     kind: code
     url: https://github.com/erik-derner/aspire-sysid
-    role: official
     provenance: https://arxiv.org/html/2611.13114v1
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -294,41 +294,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources]
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.13114v1
-      location: Sections 4.4 and 5.7
-      checked: '2026-12-23'
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.13114v1
-      location: Sections 3, 4.5 and 5.1–5.3
-      checked: '2026-12-23'
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.13114v1
-      location: Sections 3–6, Appendix B
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.13114v1
-      location: Sections 4.1–4.5, 6.2
-      checked: '2026-12-23'
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2611.13114v1
-      location: Section 5; repository README, experiments
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, official_resources]
   evaluations:
     status: partial
     scope: [full_text]
@@ -336,12 +301,33 @@ module_coverage:
       source: https://arxiv.org/html/2611.13114v1
       location: Sections 4.5 and 5–7; Tables 3–7
       checked: '2026-12-23'
-  training:
+  technical_details:
     status: partial
-    scope: [full_text]
+    scope: [full_text, official_resources]
     evidence:
-      source: https://arxiv.org/html/2611.13114v1
-      location: >-
-        Sections 4.3, 5.7, 6.2–6.3; the paper does not disclose base LLM training data
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.13114v1
+        location: Sections 4.4 and 5.7
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2611.13114v1
+        location: Sections 3, 4.5 and 5.1–5.3
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2611.13114v1
+        location: Sections 3–6, Appendix B
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2611.13114v1
+        location: Sections 4.1–4.5, 6.2
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2611.13114v1
+        location: Section 5; repository README, experiments
+        checked: '2026-12-23'
+        note: datasets (full_text, official_resources)
+      - source: https://arxiv.org/html/2611.13114v1
+        location: >-
+          Sections 4.3, 5.7, 6.2–6.3; the paper does not disclose base LLM training data
+        checked: '2026-12-23'
+        note: training (full_text)
 added: '2026-11-24'

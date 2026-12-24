@@ -13,19 +13,25 @@ authors:
   - Yung-Yu Chuang
   - Kaipeng Zhang
   - Zhixiang Wang
+institutions: [Alaya Lab]
 
 publications:
   - type: preprint
     date: '2026-09-09'
     updated: '2026-10-13'
     arxiv: '2609.10540'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2609.10540
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-09-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An explicit global state includes off-screen entities and non-visual attributes. State-augmented 3D
-  boxes bridge programmable rules and visual observations.
-
+  A coding agent specifies executable entity states and rules for a lightweight engine, whose projected
+  3D box controls guide a pretrained video renderer; CombatStateBench evaluates rendered consistency with
+  engine states.
 abstract: >-
   Recent video world models generate increasingly realistic and interactive visual experiences, yet lack
   reliable mechanisms for maintaining persistent world state and enforcing programmable rules over extended
@@ -44,83 +50,283 @@ abstract: >-
   existing interactive video world models while supporting coherent long-horizon generation. These results
   demonstrate the effectiveness of separating explicit state evolution from generative rendering for building
   persistent, programmable worlds.
+contributions:
+  - >-
+    Agent-authored entity-level world programs and an engine maintain explicit state and transition rules
+    independently of video generation.
+  - >-
+    Deterministic box projection supplies identity, semantic and motion-direction controls to a generative
+    renderer with long-horizon temporal and geometric appearance memory.
+  - >-
+    An automated video annotation pipeline supports training, and CombatStateBench tests visual alignment
+    with engine-maintained counts and death states.
 
 track:
   primary: method
   secondary: [benchmark]
-tasks: [world_construction, state_execution, controlled_rendering]
-domains: [games, general]
+tasks:
+  - world_construction
+  - state_execution
+  - observation_rendering
+  - controlled_rendering
+domains: [games, video]
 taxonomy:
-  - node: persistent-state-rules
-    reason: >-
-      Explicit global state, including off-screen entities and non-visual attributes, decoupled from observation
-      generation
-    order: 1
+  - persistent-state-rules
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
 
 technical_details:
+  world_states:
+    - id: box-world
+      scope: >-
+        Canonical interactive state held by the lightweight engine, including entities, world-space OBBs,
+        attributes, relations and executable rules.
+      representation: [program_variables, geometry, executable_program]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, editable]
+      persistence:
+        - scope: observation_view
+          boundary: Outside the current camera view
+          offscreen_retained: true
+          note: >-
+            Off-screen retention is demonstrated; ongoing off-screen evolution is not independently established
+            for every situation.
+          evidence:
+            source: https://arxiv.org/html/2609.10540v2
+            location: Sections 1, 4.2 and 5.3; Figure 5(b)
+            checked: '2026-12-24'
+      writeback: none
+      evidence:
+        source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.1–4.3, equations 3–6
+        checked: '2026-12-24'
+  models:
+    - id: renderer
+      name: PWM generative renderer
+      roles: [renderer]
+      backbones: [LingBot-World-v1]
+      autoregressive: true
+      note: >-
+        Bidirectional denoising within each chunk and causal propagation between chunks; frozen original
+        backbone with trained spatial-control and cross-chunk components.
+      evidence:
+        source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.4.1–4.4.2
+        checked: '2026-12-24'
+  proxies:
+    - id: box-controls
+      source: engine
+      representation: >-
+        State-augmented 3D oriented boxes projected into identity, semantic and camera-relative direction
+        feature maps under the target camera.
+      rendering: rasterization
+      world_states: [box-world]
+      evidence:
+        source: https://arxiv.org/html/2609.10540v2
+        location: Section 4.3
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: state
+      stages: [inference]
+      timing: online
+      proxy: box-controls
+      injection: >-
+        Structured Spatial ControlNet encodes concatenated projected identity, semantic and object-motion
+        maps and injects layer-wise residual features into the backbone.
+      evidence:
+        source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.3–4.4.1
+        checked: '2026-12-24'
+    - target: renderer
+      signal: camera
+      stages: [training, inference]
+      injection: Pretrained camera-conditioning pathway receives the target trajectory.
+      evidence:
+        source: https://arxiv.org/html/2609.10540v2
+        location: Section 4.4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-program
+      role: transition
+      stages: [construction, interaction]
+      origin: generated
+      world_state: box-world
+      note: >-
+        Coding agent writes rules and an engine applies them to actions and events; the agent can revise
+        the world program.
+      evidence:
+        source: https://arxiv.org/html/2609.10540v2
+        location: Section 4.2
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      The pretrained main branch including camera conditioning is frozen while the new spatial-control
+      branch is optimized. Cross-chunk visual conditioning has trainable parameters, but the paper does
+      not establish complete training-stage chronology or a full dataset mixture.
+    evidence:
+      source: https://arxiv.org/html/2609.10540v2
+      location: Sections 4.4–4.5 and 5.1
+      checked: '2026-12-24'
+    stages:
+      - id: spatial-control-training
+        models: [renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [partial]
+            note: >-
+              Spatial-control branch optimized; original video backbone and its camera-conditioning path
+              frozen.
+        data:
+          - dataset: gameplay-footage
+        evidence:
+          source: https://arxiv.org/html/2609.10540v2
+          location: Sections 4.4.1, 4.5 and 5.1
+          checked: '2026-12-24'
+  datasets:
+    - id: gameplay-footage
+      name: Collected HUD-free gameplay videos
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.5 and 5.1, Training Data
+        checked: '2026-12-24'
+      note: >-
+        Cyberpunk 2077 first-person and Forza Horizon 6 and Grand Theft Auto V third-person gameplay,
+        automatically annotated into paired video and control data. Corpus size, release and sampling
+        proportions are not established.
   benchmarks:
-    - id: benchmark-combatstatebench
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-combatstatebench
       name: CombatStateBench
-      input: Programmable combat worlds
-      artifact: State-driven interactive visual world
-      checks: Entity count and state accuracy
+      input: >-
+        Initial observations and engine-generated combat transitions, camera motion and entity state sequences.
+      artifact: Generated videos showing the intended interaction.
+      checks: >-
+        VLM counts visibly alive characters and assesses whether at least one of three post-event frames
+        shows a dead character; separate VBench metrics evaluate visual quality and consistency.
       caveat: >-
-        Count/state fidelity does not exhaust general world intelligence or physical correctness.
-      source: https://arxiv.org/abs/2609.10540
-
-      taxonomy:
-        - node: benchmark-game-interaction
-          reason: >-
-            The protocol evaluates entity count and state fidelity in a generated interactive visual world.
-          order: 1
-
+        Coarse global metrics do not verify which specific character died or enforce instance-level spatial
+        correspondence. Baselines use prompt switching instead of explicit spatial controls.
+      source: https://arxiv.org/html/2609.10540v2
   evaluations:
     - suite: CombatStateBench
+      task: >-
+        Render engine-maintained combat scenarios and compare visible counts and death states.
       role: used
-      protocol:
-        paper: programmable-world-model
-        benchmark: benchmark-combatstatebench
+      models: [renderer]
+      verification_scope: >-
+        50 clips, eight sampled frames per clip for count and three frames for each of 50 death events;
+        Qwen3.6-27B sees only RGB frames. State accuracy checks any dead character, not correct identity
+        or location.
+      note: >-
+        Authors report 94% Count Accuracy and 98% State Accuracy; LingBot-World-V2 and YUME receive transitions
+        by prompt switching, so control interfaces differ.
       evidence:
-        source: https://arxiv.org/abs/2609.10540
-        location: Original abstract
-        checked: '2026-10-21'
-
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [training]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [visual, functional]
+        source: https://arxiv.org/html/2609.10540v2
+        location: Section 5.2 and Table 1
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
-    url: https://alaya-lab.github.io/pwm
+    url: https://alaya-lab.github.io/pwm/
     provenance: https://arxiv.org/abs/2609.10540
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/abs/2609.10540
+        location: Comments, Homepage
+        checked: '2026-12-24'
+      - source: https://alaya-lab.github.io/pwm/
+        location: Project page title and linked resources
+        checked: '2026-12-24'
   - id: code
     kind: code
-    url: https://github.com/AlayaLab/pwm
+    url: https://github.com/AlayaLab/PWM
     provenance: https://arxiv.org/abs/2609.10540
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AlayaLab/PWM/blob/main/README.md
+      location: Release Roadmap and root file listing
+      checked: '2026-12-24'
+    note: >-
+      README and assets are present; inference code and pretrained weights remain unchecked on the release
+      roadmap.
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2609.10540
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.10540v2
+  reading_scope: >-
+    Full report sections 1–6 and references, PDF pages 1–17; no appendix in report; project page and linked
+    repository README.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2609.10540
+      location: Metadata and submission history
+      checked: '2026-12-24'
+    note: >-
+      The official README lists a September 5 project page launch, but we could not verify the content
+      of that page on that date. The earliest confirmed public version is the September 9 arXiv submission.
   classification:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
-      source: https://arxiv.org/abs/2609.10540
-      location: Original abstract
-      checked: '2026-10-21'
+      source: https://arxiv.org/html/2609.10540v2
+      location: Sections 1, 4 and 5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/AlayaLab/PWM/blob/main/README.md
+      location: Repository files and Release Roadmap
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.1–4.3 and 5.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Section 4.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.2–4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.3–4.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Section 4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.4–4.5 and 5.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.10540v2
+        location: Sections 4.5 and 5.1
+        checked: '2026-12-24'
   evaluations:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
-      source: https://arxiv.org/abs/2609.10540
-      location: Original abstract
-      checked: '2026-10-21'
+      source: https://arxiv.org/html/2609.10540v2
+      location: Section 5 and Table 1
+      checked: '2026-12-24'
 added: '2026-10-21'

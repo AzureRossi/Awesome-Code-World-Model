@@ -1,8 +1,8 @@
 """Read-only feedback on human approval of a paper revision."""
 
-import os
 from datetime import datetime
 
+from cwm import actions
 from cwm.github import GitHub, GitHubError
 from cwm.review.pr_context import authorize, current_review, same_revision, snapshot
 
@@ -51,7 +51,7 @@ def strict_ci_passed(client, snap):
     return bool(run and run["conclusion"] == "success")
 
 
-def readiness(client, pr):
+def check_merge_ready(client, pr):
     snap = snapshot(client, pr, inspect=False)
     if not snap.paper_paths:
         return
@@ -71,15 +71,13 @@ def readiness(client, pr):
 
 def report(verdict):
     print(verdict)
-    if path := os.getenv("GITHUB_STEP_SUMMARY"):
-        with open(path, "a") as out:
-            print("### " + verdict, file=out)
+    actions.summary("### " + verdict)
 
 
 def run(*, repository: str, pr: int):
-    client = GitHub(repository, os.environ["GITHUB_TOKEN"])
+    client = GitHub(repository)
     try:
-        verdict = readiness(client, pr)
+        verdict = check_merge_ready(client, pr)
     except GitHubError as exc:
         report(f"Not ready to merge — {exc}")
         raise

@@ -170,7 +170,7 @@ def test_technical_facets_bind_rows_and_retain_negative_values(server_url, built
     )
     papers = payload["papers"][:2]
     payload["papers"] = papers
-    payload["curation"] = {"tabs": [], "reverse": {}, "cross_direction": {}}
+    payload["taxonomy"] = {"tabs": [], "reverse": {}, "cross_direction": {}}
     for paper in papers:
         paper["technical_details"] = {
             "world_states": [

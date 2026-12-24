@@ -28,21 +28,19 @@ jobs:
         with:
           profile: agent
       - name: Verify labeler and preserve any existing draft branch
-        id: preflight
+        id: check_issue
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.event.sender.login }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          cwm internal issue-preflight --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-      - run: cwm schema --check
-        if: steps.preflight.outputs.create == 'true'
+          cwm internal issue check --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA"
       - name: Prepare draft
         id: generate
-        if: steps.preflight.outputs.create == 'true'
+        if: steps.check_issue.outputs.create == 'true'
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        run: cwm internal issue --artifact-dir "$RUNNER_TEMP/cwm-issue-draft"
+        run: cwm internal issue generate --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: upload
         if: steps.generate.outputs.draft_available == 'true'
@@ -72,16 +70,16 @@ jobs:
           path: ${{ runner.temp }}/cwm-issue-draft
           merge-multiple: true
       - name: Recheck maintainer permission, live base and draft branch
-        id: preflight
+        id: check_issue
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.event.sender.login }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          cwm internal issue-preflight --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          cwm internal issue check --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA"
       - id: submit
         name: Validate and submit the proposed record
-        if: steps.preflight.outputs.create == 'true'
+        if: steps.check_issue.outputs.create == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: cwm internal issue --validate-artifact "$RUNNER_TEMP/cwm-issue-draft" --submit "$GITHUB_REPOSITORY"
+        run: cwm internal issue submit --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH" --repository "$GITHUB_REPOSITORY"

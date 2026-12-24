@@ -11,59 +11,257 @@ authors:
   - Noah Snavely
   - Jiajun Wu
   - William T. Freeman
+institutions:
+  - Massachusetts Institute of Technology
+  - Stanford University
+  - Columbia University
+  - Cornell University
 
 publications:
   - type: conference
-    venue: ECCV 2024
+    venue: ECCV
     year: 2024
-    recognition: [Oral]
+    recognition: [Oral presentation]
     resource: project
+    evidence:
+      source: https://physdreamer.github.io/
+      location: Header and citation
+      checked: '2026-12-24'
   - type: preprint
     date: '2024-04-19'
     updated: '2024-10-07'
     arxiv: '2404.13026'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2404.13026
+      location: Submission history
+      checked: '2026-12-24'
 published: '2024-04-19'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Video priors help infer material dynamics for interactive objects. This inverse-physics neighbor does
-  not generate symbolic world programs.
+  Estimates an elastic object’s spatial stiffness field by fitting differentiable particle simulations
+  to an image-to-video model’s generated motion, enabling simulated responses to new forces.
+contributions:
+  - >-
+    Fits a spatially varying Young’s modulus and an initial velocity field using a generated reference
+    video, differentiable material point simulation and rendering.
+  - >-
+    Uses clustered driving particles and local rigid transformations to reduce the cost of simulating
+    a dense 3D Gaussian representation.
+  - >-
+    Evaluates synthesized elastic object motion against real captures and baselines using human preferences
+    and video distribution metrics.
 
-abstract: >-
-  Realistic object interactions are crucial for creating immersive virtual experiences, yet synthesizing
-  realistic 3D object dynamics in response to novel interactions remains a significant challenge. Unlike
-  unconditional or text-conditioned dynamics generation, action-conditioned dynamics requires perceiving
-  the physical material properties of objects and grounding the 3D motion prediction on these properties,
-  such as object stiffness. However, estimating physical material properties is an open problem due to
-  the lack of material ground-truth data, as measuring these properties for real objects is highly difficult.
-  We present PhysDreamer, a physics-based approach that endows static 3D objects with interactive dynamics
-  by leveraging the object dynamics priors learned by video generation models. By distilling these priors,
-  PhysDreamer enables the synthesis of realistic object responses to novel interactions, such as external
-  forces or agent manipulations. We demonstrate our approach on diverse examples of elastic objects and
-  evaluate the realism of the synthesized interactions through a user study. PhysDreamer takes a step
-  towards more engaging and realistic virtual experiences by enabling static 3D objects to dynamically
-  respond to interactive stimuli in a physically plausible manner. See our project page at https://physdreamer.github.io/.
 
+track:
+  primary: method
+tasks: [physical_parameter_identification, system_identification]
 domains: [physical]
+taxonomy: [real-to-sim-identification]
 
 technical_details:
-  code_roles: [none]
-  world_representation:
-    representations: [neural_material]
-    dynamics: [physics]
-  refinement_signals: [training, trajectory]
-  interaction: [action]
-  evaluation_targets: [physical, visual]
+  world_states:
+    - id: particles
+      scope: >-
+        Foreground elastic object in the MPM simulation, including subsampled driving particles.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      note: >-
+        Particle position, velocity, deformation gradient and local velocity gradient are updated by the
+        particle-to-grid/grid-to-particle simulation; external forces can be applied.
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.1–4.3, equations 4–8
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [particles]
+      solvers: [Material Point Method]
+      mechanism: >-
+        Fixed corotated hyperelastic model; transfer particle momentum to grid and updated grid velocities
+        back to particles.
+      parameters: >-
+        Spatial Young’s modulus estimated; constant density and homogeneous Poisson ratio assumed.
+      constraints: Stationary grid cells use Dirichlet boundary conditions.
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 3, 4.1 and 5.2
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [particles]
+      observations: [video]
+      target: >-
+        Spatial Young’s modulus and initial velocity fields for an input static 3D Gaussian object.
+      parameter_estimation: >-
+        Fit rendered simulated motion to a generated reference; fix velocity while optimizing stiffness
+        after first fitting velocity on the first three frames.
+      optimization: >-
+        Differentiable MPM and rendering with L1, D-SSIM and spatial total variation losses.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.2–4.3, equations 7–11
+        checked: '2026-12-24'
+  models:
+    - id: video-prior
+      name: Stable Video Diffusion
+      roles: [generator]
+      paradigm: [diffusion]
+      generates: [video]
+      note: >-
+        Generates a fourteen-frame reference from a rendered object image; motion bucket is set small
+        to reduce camera motion.
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Section 5.2, Generating reference videos
+        checked: '2026-12-24'
+    - id: material-field
+      name: Neural material field
+      architecture: Triplanes followed by a three-layer MLP
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.2 and 5.2
+        checked: '2026-12-24'
+    - id: velocity-field
+      name: Initial velocity field
+      architecture: Triplanes followed by a three-layer MLP
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.2 and 5.2
+        checked: '2026-12-24'
+  acceleration:
+    - world_states: [particles]
+      techniques:
+        - K-means driving particle subsampling
+        - simulation checkpointing and recomputation
+      note: >-
+        Dense Gaussian motion is interpolated from eight nearest driving particles using local rigid transformations.
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.3 and 5.2; Appendix C
+        checked: '2026-12-24'
+  code_usage:
+    - id: mpm-solver
+      role: solver
+      stages: [construction, interaction]
+      world_state: particles
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.1–4.3 and 5.2
+        checked: '2026-12-24'
+  evaluations:
+    - task: >-
+        Motion realism and visual quality of synthesized elastic-object interactions
+      role: used
+      verification_scope: >-
+        Two-alternative forced choice on eight static scenes with 100 participants; compare sampled five-second
+        videos with PhysGaussian and DreamGaussian4D, and real captures for seven scenes. Appendix also
+        reports FVD and FID.
+      note: >-
+        Authors report mean motion-realism preference of 80.8% over PhysGaussian and 63.5% over DreamGaussian4D;
+        preference is not direct ground-truth material parameter accuracy.
+      evidence:
+        source: https://arxiv.org/html/2404.13026v2
+        location: Sections 5.1–5.3, Table 1 and Appendix A
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://physdreamer.github.io/
     provenance: https://arxiv.org/abs/2404.13026
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/abs/2404.13026
+        location: Abstract project link
+        checked: '2026-12-24'
+      - source: https://physdreamer.github.io/
+        location: Project homepage and citation
+        checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/a1600012888/PhysDreamer
+    provenance: https://physdreamer.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://physdreamer.github.io/
+        location: Code link
+        checked: '2026-12-24'
+      - source: https://github.com/a1600012888/PhysDreamer
+        location: Repository README
+        checked: '2026-12-24'
+  - id: assets
+    kind: data
+    url: https://huggingface.co/datasets/YunjinZhang/PhysDreamer/tree/main
+    provenance: https://github.com/a1600012888/PhysDreamer
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/a1600012888/PhysDreamer
+        location: README, Download the scenes and optimized models from Hugging Face
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/YunjinZhang/PhysDreamer/tree/main
+        location: Dataset file listing, models.zip and physics_dreamer.zip
+        checked: '2026-12-24'
+    note: >-
+      The linked listing contains models.zip and physics_dreamer.zip; extent relative to all eight paper
+      scenes is not established.
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2404.13026
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2404.13026v2
+  reading_scope: >-
+    Complete v2 main text and appendices A–C; arXiv v1 and v2 metadata, official project and linked code
+    and artifact listings.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2404.13026
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2404.13026v2
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/a1600012888/PhysDreamer
+      location: README and linked asset listing
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2404.13026v2
+        location: Sections 3–5 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.2 and 5.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2404.13026v2
+        location: Sections 4.1–4.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2404.13026v2
+      location: Section 5 and Appendix A
+      checked: '2026-12-24'
 added: '2026-10-21'

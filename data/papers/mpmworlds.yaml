@@ -3,19 +3,25 @@ title: >-
   MPMWorlds: Material-Point-Method Simulations for Inferring and Extrapolating Physical Dynamics
 short_title: MPMWorlds
 authors: [Žiga Kovačič, Kevin Ellis]
+institutions: [Cornell University]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-06-01'
     updated: '2026-06-11'
     arxiv: '2606.01538'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2606.01538
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-06-01'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  The code-versus-diffusion comparison separates inferring material parameters from extrapolating stable
-  dynamics in 2D MPM simulations.
-
+  A paired 2D material-point simulation dataset and physical inference protocol compare executable Taichi
+  program synthesis against video diffusion under varying scene information.
 abstract: >-
   To study the ability to infer physical dynamics from videos and extrapolate them forward in time, we
   assemble a dataset of 2D Material Point Method (MPM) physical simulations covering rich physical phenomena
@@ -26,71 +32,287 @@ abstract: >-
   parameters from visual input, but relative to video diffusion, produces physically and temporally stable
   extrapolations forward in time, while the video diffusion model more strongly identifies geometric properties
   from visual input but produces physically implausible extrapolations.
-contributions:
-  - >-
-    Assemble a dataset of 2D material point method simulations covering deformable objects, fluids, kinetic
-    objects and emitters.
-  - >-
-    Compare code generation and video diffusion for inferring and extrapolating dynamics under varying
-    amounts of physical side information.
 
 track:
   primary: dataset
-  secondary: [benchmark]
+  secondary: [benchmark, analysis]
 domains: [physical]
-taxonomy:
-  - node: real-to-sim-identification
-    reason: Code vs. video diffusion for inverse physics and stable extrapolation
-    order: 0
+taxonomy: [real-to-sim-identification, model-reliability]
 
 technical_details:
+  world_states:
+    - id: mpm-state
+      scope: >-
+        Executed 2D MPM simulation programs, including dataset scenes and successful generated programs.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [physics]
+      note: >-
+        Programs define initialization, MPM state update and time stepping; the visual rollout is rendered
+        from simulation. Some scenes have prescribed kinematic colliders and emitters.
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §3 Dataset Characteristics, §4.2 and Figure 2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [mpm-state]
+      engines: [Taichi]
+      solvers: [Material Point Method]
+      mechanism: >-
+        2D particle-based simulation with explicit state update and time stepping; supports deformable
+        materials, kinematic objects and emitters.
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §3 Dataset Characteristics and §3.1
+        checked: '2026-12-24'
+  models:
+    - id: vlm
+      name: Fine-tuned Qwen2.5-VL-7B-Instruct
+      roles: [generator]
+      base_models: [Qwen2.5-VL-7B-Instruct]
+      generates: [code]
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §4.2–4.3
+        checked: '2026-12-24'
+    - id: vdm
+      name: Adapted LongCat 14B video continuation
+      roles: [generator]
+      base_models: [LongCat 14B video continuation]
+      paradigm: [diffusion]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §4.2–4.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: dataset-programs
+      role: solver
+      stages: [construction, training, evaluation]
+      note: >-
+        Human seeds, LLM-generated and perturbed Taichi simulations pair executable code with scene configuration
+        and rendered video.
+      languages: [Python]
+      engines: [Taichi]
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §3.1–3.2
+        checked: '2026-12-24'
+    - id: predicted-programs
+      role: hypothesis
+      stages: [inference, evaluation]
+      origin: generated
+      model: vlm
+      world_state: mpm-state
+      languages: [Python]
+      engines: [Taichi]
+      note: >-
+        VLM generates simulation logic, initialization, material parameters and updates using a boilerplate
+        scaffold; 15 candidates are executed and ranked on the visible prefix.
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §4.2–4.4
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: vlm-finetune
+        models: [vlm]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: vlm
+            methods: [full]
+            evidence:
+              source: https://arxiv.org/html/2606.01538v2
+              location: §4.3
+              checked: '2026-12-24'
+        data:
+          - dataset: mpm-experimental-training
+            evidence:
+              source: https://arxiv.org/html/2606.01538v2
+              location: §4.3
+              checked: '2026-12-24'
+        evidence:
+          source: https://arxiv.org/html/2606.01538v2
+          location: §4.3
+          checked: '2026-12-24'
+      - id: vdm-finetune
+        models: [vdm]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: vdm
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2606.01538v2
+              location: §4.3
+              checked: '2026-12-24'
+        data:
+          - dataset: mpm-experimental-training
+            evidence:
+              source: https://arxiv.org/html/2606.01538v2
+              location: §4.3
+              checked: '2026-12-24'
+        evidence:
+          source: https://arxiv.org/html/2606.01538v2
+          location: §4.3
+          checked: '2026-12-24'
+    note: >-
+      Independent model branches; chronological ordering between branches is not asserted.
+    evidence:
+      source: https://arxiv.org/html/2606.01538v2
+      location: §4.3
+      checked: '2026-12-24'
   datasets:
-    - id: dataset-mpmworlds
-      name: MPMWorlds
-      origin: new
-      access: unknown
-      scale_note: null
-      resource: null
-
-      taxonomy:
+    - taxonomy:
+        - generation-executable-corpora
         - node: understanding-physical-observation-data
           reason: >-
             The documented corpus supports inverse parameter and geometry inference in the 2D MPM setting.
           order: 1
 
-  benchmarks:
-    - id: benchmark-mpmworlds
+      id: dataset-mpmworlds
       name: MPMWorlds
-      input: 2D MPM simulation videos with varying physical side information
-      artifact: Inferred simulation code or video-model continuation
-      checks: Parameter/geometry inference and future physical extrapolation
-      caveat: >-
-        Inference and extrapolation are distinct; the comparisons concern the stated 2D MPM setting.
-      source: https://arxiv.org/abs/2606.01538
-
-      taxonomy:
+      origin: new
+      purpose: [training, validation, evaluation]
+      modalities: [code, video, state]
+      evidence:
+        - source: https://arxiv.org/html/2606.01538v2
+          location: §3–3.2 and §4.3
+          checked: '2026-12-24'
+        - source: https://zzigak.github.io/mpmworlds/
+          location: Dataset button and Dataset Example
+          checked: '2026-12-24'
+      scale_note: >-
+        95,805 rendered simulations across 9,204 scene templates and perturbations; 10,000-example experimental
+        subset has increased base-scene weighting.
+      note: >-
+        Each scene pairs source code, YAML configuration and video. The project header says dataset coming
+        soon and offers email early access; its Dataset Example section says scenes are released and links
+        one example. Full-corpus availability remains unclear.
+    - id: mpm-experimental-training
+      name: MPMWorlds experimental training split
+      origin: new
+      parent: dataset-mpmworlds
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §4.3
+        checked: '2026-12-24'
+      note: >-
+        Training portion of a 10,000-example experiment subset; exact training count and release not stated.
+        Test families are held out at parent-simulation level.
+  benchmarks:
+    - taxonomy:
         - node: benchmark-physical-identification
           reason: >-
             The protocol separates parameter and geometry inference from future physical extrapolation.
           order: 1
 
-  code_roles: [hypothesis, solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [trajectory]
-  interaction: [offline]
-  evaluation_targets: [physical, visual, reasoning]
+      id: benchmark-mpmworlds
+      name: MPMWorlds physical dynamics inference and extrapolation
+      input: Approximately 2.5 seconds of video with full, masked or no scene YAML.
+      artifact: Executable Taichi MPM program or direct future video.
+      checks: >-
+        Foreground mIoU, color variation, motion activity and temporal anomalies against held-out reference
+        frames; collapse measures prediction-internal persistence. Best-of-15 programs selected on visible
+        prefix.
+      caveat: >-
+        2D simulated scenes and image-derived metrics; the paper says evaluation does not directly access
+        particle trajectories or physical state and may favor code approaches relative to natural video.
+      source: https://arxiv.org/html/2606.01538v2
+  evaluations:
+    - task: Physical dynamics inference and extrapolation
+      role: used
+      models: [vlm, vdm]
+      datasets: [dataset-mpmworlds]
+      split: >-
+        Parent-level held-out test and modified descendants of training scenes in modification validation.
+      verification_scope: >-
+        Compares four information regimes and image-based occupancy, motion, color, temporal anomalies
+        and collapse; not particle-state recovery. 15 program candidates vs one VDM sample.
+      note: >-
+        Authors report stronger program stability and better VDM mask overlap, subject to model, metric
+        and task conditions.
+      evidence:
+        source: https://arxiv.org/html/2606.01538v2
+        location: §4–5; Appendices A–C
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://zzigak.github.io/mpmworlds/
-    provenance: https://arxiv.org/abs/2606.01538
-resources_checked: '2026-10-21'
+    provenance: https://arxiv.org/html/2606.01538v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://zzigak.github.io/mpmworlds/
+      location: Project page link and official authors
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Project dataset button says coming soon and invites email for early access; it also links an example
+  program and scene YAML and describes scenes as released. Full corpus availability and access terms remain
+  unclear; full dataset, model weights and training code release were not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2606.01538
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2606.01538v2
+  reading_scope: >-
+    v2 main text and appendices A–F in HTML; v1 abstract and submission history; official project and
+    linked example HTTP status checked. Figure captions read; videos not independently analyzed.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2606.01538
+      location: Title and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2606.01538v2
+      location: §1 and §3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://zzigak.github.io/mpmworlds/
+      location: Dataset button and Dataset Example
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2606.01538v2
+        location: §3–5 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2606.01538v2
+        location: §3 Dataset Characteristics, §4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2606.01538v2
+        location: §3–3.2 and §4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2606.01538v2
+        location: §4.2–4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2606.01538v2
+        location: §4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2606.01538v2
+        location: §3.1 and §4.2–4.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2606.01538v2
+      location: §4–5 and Appendices A–D
+      checked: '2026-12-24'
 added: '2026-10-21'

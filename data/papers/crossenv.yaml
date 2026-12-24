@@ -18,15 +18,19 @@ authors:
 publications:
   - type: preprint
     date: '2026-11-17'
-    updated: '2026-11-17'
     arxiv: '2611.22777'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.22777
+      location: Submission history and abstract
+      checked: '2026-12-24'
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Synthesizes executable cross-service tasks with aligned shared entities and verifiable outcomes, then
-  studies a curriculum from single-environment use to longer coordinated workflows.
-
+  CrossEnv composes stateful service environments through entity–tool graphs, aligns task-specific data
+  and verifies cross-service workflows; a staged curriculum trains tool-using agents on the resulting
+  tasks.
 abstract: >-
   Executable synthetic environments provide scalable training tasks and verifiable feedback for long-horizon
   agents. Existing environment synthesis methods primarily generate tasks within individual environments.
@@ -41,25 +45,357 @@ abstract: >-
   competitive performance with fewer training examples. Further analyses support the benefits of cross-environment
   data and curriculum training, and provide evidence of transfer to new environment combinations, external
   tasks less similar to the training data, and longer workflows.
+contributions:
+  - >-
+    Composes graph-linked services and aligns initial data to generate executable cross-environment workflows
+    and checks.
+  - >-
+    Trains Qwen3 policies via single-environment SFT followed by a multi-environment curriculum with outcome-based
+    reinforcement learning.
 
+track:
+  primary: method
+tasks: [environment_construction, experience_generation, supervision]
 domains: [software]
+taxonomy:
+  - agent-environment-construction
+  - agent-environments-curricula
+  - program-derived-supervision
 
 technical_details:
-  code_roles: [environment]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional, execution]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  world_states:
+    - id: service-state
+      scope: >-
+        Task-specific joint state of synthetic service environments during reference execution and policy
+        rollouts.
+      representation: [explicit_state]
+      dynamics: [script]
+      interaction: [closed_loop]
+      note: >-
+        Initial databases hold component states; executable service tools read and change records, and
+        subsequent operations use those states. The policy receives instructions and interaction history
+        rather than underlying state or verification rules. Environments are reset before replay.
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §3.4–3.5; Appendix A.1–A.2, A.5–A.6 and C.3
+        checked: '2026-12-24'
+      ownership: [program]
+  models:
+    - id: crossenv-1-7b
+      name: CrossEnv-1.7B
+      roles: [policy]
+      base_models: [Qwen3-1.7B]
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.1, Table 3; Appendix D, Table 8
+        checked: '2026-12-24'
+    - id: crossenv-4b
+      name: CrossEnv-4B
+      roles: [policy]
+      base_models: [Qwen3-4B]
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.1, Table 3; Appendix D, Table 8
+        checked: '2026-12-24'
+    - id: crossenv-8b
+      name: CrossEnv-8B
+      roles: [policy]
+      base_models: [Qwen3-8B]
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.1, Table 3; Appendix D, Table 8
+        checked: '2026-12-24'
+  code_usage:
+    - id: tools
+      role: environment
+      stages: [construction, interaction, training]
+      origin: generated
+      world_state: service-state
+      note: >-
+        Coding agent implements missing tools; tested existing implementations are also reused, so generated
+        origin applies to newly implemented tools only.
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §3.4 and Appendix A.5
+        checked: '2026-12-24'
+    - id: checks
+      role: verifier
+      stages: [construction, training]
+      origin: generated
+      note: >-
+        Executable checks derived from objective and reference results check outputs, state changes and
+        consistency; used for task acceptance and training rewards.
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §3.5 and §4; Appendix A.6, C.3 and C.5
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution]
+    note: >-
+      Research and data construction agents coordinate to prepare environment databases; a coding agent
+      implements missing tools, which are tested, repaired and retested.
+    evidence:
+      source: https://arxiv.org/html/2611.22777v1
+      location: §3.1, §3.4 and Appendix A.2, A.5
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: l1
+        models: [crossenv-1-7b, crossenv-4b, crossenv-8b]
+        kind: finetuning
+        methods: [sft]
+        note: >-
+          L1: 800 training records; single-environment reference trajectories. Full-parameter SFT.
+        evidence:
+          source: https://arxiv.org/html/2611.22777v1
+          location: §4, §5.1 Table 2; Appendix C.1–C.5
+          checked: '2026-12-24'
+        parameter_updates_by_model:
+          - model: crossenv-1-7b
+            methods: [full]
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Training
+              checked: '2026-12-24'
+          - model: crossenv-4b
+            methods: [full]
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Training
+              checked: '2026-12-24'
+          - model: crossenv-8b
+            methods: [full]
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Training
+              checked: '2026-12-24'
+        data:
+          - dataset: training-tasks
+            note: >-
+              The L1 division of the generated training task set; see stage note for count and use.
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Table 2; Appendix C.1–C.3
+              checked: '2026-12-24'
+      - id: l2
+        models: [crossenv-1-7b, crossenv-4b, crossenv-8b]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        note: >-
+          L2: 579 training records; two environments within one domain. Trajectory-level outcome GRPO;
+          initialized from preceding stage checkpoint. Reward includes partial credit and penalties, rather
+          than only binary success.
+        evidence:
+          source: https://arxiv.org/html/2611.22777v1
+          location: §4, §5.1 Table 2; Appendix C.1–C.5
+          checked: '2026-12-24'
+        data:
+          - dataset: training-tasks
+            note: >-
+              The L2 division of the generated training task set; see stage note for count and use.
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Table 2; Appendix C.1–C.3
+              checked: '2026-12-24'
+      - id: l3
+        models: [crossenv-1-7b, crossenv-4b, crossenv-8b]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        note: >-
+          L3: 620 training records; three or more environments within one domain. Trajectory-level outcome
+          GRPO; initialized from preceding stage checkpoint.
+        evidence:
+          source: https://arxiv.org/html/2611.22777v1
+          location: §4, §5.1 Table 2; Appendix C.1–C.5
+          checked: '2026-12-24'
+        data:
+          - dataset: training-tasks
+            note: >-
+              The L3 division of the generated training task set; see stage note for count and use.
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Table 2; Appendix C.1–C.3
+              checked: '2026-12-24'
+      - id: l4
+        models: [crossenv-1-7b, crossenv-4b, crossenv-8b]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        note: >-
+          L4: 600 training records; three or more environments across domains. Trajectory-level outcome
+          GRPO; initialized from preceding stage checkpoint.
+        evidence:
+          source: https://arxiv.org/html/2611.22777v1
+          location: §4, §5.1 Table 2; Appendix C.1–C.5
+          checked: '2026-12-24'
+        data:
+          - dataset: training-tasks
+            note: >-
+              The L4 division of the generated training task set; see stage note for count and use.
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Table 2; Appendix C.1–C.3
+              checked: '2026-12-24'
+      - id: l5
+        models: [crossenv-1-7b, crossenv-4b, crossenv-8b]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        note: >-
+          L5: 355 training records; cross-domain tasks with user interaction. Trajectory-level outcome
+          GRPO; initialized from preceding stage checkpoint. User replies are generated by Qwen3.8-Flash;
+          no update to the user simulator is claimed.
+        evidence:
+          source: https://arxiv.org/html/2611.22777v1
+          location: §4, §5.1 Table 2; Appendix C.1–C.5
+          checked: '2026-12-24'
+        data:
+          - dataset: training-tasks
+            note: >-
+              The L5 division of the generated training task set; see stage note for count and use.
+            evidence:
+              source: https://arxiv.org/html/2611.22777v1
+              location: §5.1 Table 2; Appendix C.1–C.3
+              checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.22777v1
+      location: §4, §5.1; Appendix C
+      checked: '2026-12-24'
+  datasets:
+    - id: training-tasks
+      name: CrossEnv generated training tasks
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 2954
+          scope: 800 L1 reference trajectories and 2,154 L2–L5 training tasks
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2611.22777v1
+            location: §5.1 Table 2 and Training
+            checked: '2026-12-24'
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.1, Table 2; Appendix C.1
+        checked: '2026-12-24'
+      note: >-
+        Task set includes both single-environment SFT and cross-environment RL; do not equate with screened
+        candidate pool or assume public release.
+  evaluations:
+    - suite: Four external benchmarks
+      role: used
+      models: [crossenv-1-7b, crossenv-4b, crossenv-8b]
+      note: >-
+        τ²-bench 375, DeepPlanning-Shopping 120, VitaBench 100, adapted text-only Claw-Eval 195 tasks
+        per model; protocols and metrics differ. Main table reports L5 checkpoints. At 8B, CrossEnv exceeds
+        EnvScaler on three of four aggregate benchmarks and ties the in-house reproduced Agent-World on
+        VitaBench; results are author-reported.
+      verification_scope: >-
+        External agent performance using task-specific checks; metrics include pass@1 and average case
+        score.
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.1–5.2 Table 3; Appendix D–E
+        checked: '2026-12-24'
+    - suite: CrossEnv synthesis quality
+      role: used
+      verification_scope: >-
+        100 retained L5 reference workflows; subsets tested for reset replay, omitted required operations,
+        and equivalent query reorderings.
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.6; Appendix I.1
+        checked: '2026-12-24'
+    - suite: Combination and longer-workflow generalization
+      role: used
+      models: [crossenv-1-7b, crossenv-4b, crossenv-8b]
+      verification_scope: >-
+        Seen and unseen combinations of familiar environments; longer tasks measured by fraction of checks
+        passed for references of 16–18 and 24–28 tool calls, not strict completion.
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.4; Appendix G.1–G.2
+        checked: '2026-12-24'
+      note: >-
+        Longer-workflow tests use L4 checkpoints; performance gain varies by model size. Unseen pairs
+        combine environments familiar from training.
+    - suite: Curriculum versus mixed RL
+      role: used
+      models: [crossenv-8b]
+      note: >-
+        Both start from the same L1 SFT checkpoint and use L2–L4 pools at similar GPU-hours. Different
+        parallelism, batch configuration and reference-model settings prevent attributing differences
+        solely to curriculum order.
+      verification_scope: >-
+        Strict task success on the same 180 validation tasks and cumulative rollout counts at comparable
+        compute.
+      evidence:
+        source: https://arxiv.org/html/2611.22777v1
+        location: §5.3; Appendix F.3 and Limitations
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.22777
+  basis: full_text
+  source: https://arxiv.org/html/2611.22777v1
+  checked: '2026-12-24'
+  reading_scope: >-
+    Version 1 main text, limitations and appendices A–J; arXiv metadata and publication history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22777v1
+      location: Title page and abstract; arXiv submission history
+      checked: '2026-12-24'
+    note: Version 1 identity and first arXiv date.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22777v1
+      location: §1, §3–5; Appendix A and C
+      checked: '2026-12-24'
+    note: >-
+      Scope and research objectives, including operative service state and learning use.
+  technical_details:
+    note: >-
+      Scoped method, state, models, code, training, dataset and evaluation facts; partial extraction.
+      Task-specific databases and executed state changes; no exhaustive implementation audit. Three trained
+      policy backbones and final checkpoints. Five-stage mainline training; optimizer details and all
+      data objects not exhaustively modeled. Generated missing tools and executable checks; no code repository
+      inspected. Mainline training counts; public artifact access not established.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.22777v1
+        location: §3–5; Appendix A, C–I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22777v1
+        location: §3.4–3.5; Appendix A.2 and A.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22777v1
+        location: §5.1; Appendix D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22777v1
+        location: §4, §5.1 Table 2; Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22777v1
+        location: §3.4–3.5; Appendix A.5–A.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.22777v1
+        location: §5.1 Table 2; Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22777v1
+      location: §5; Appendices E–I
+      checked: '2026-12-24'
+    note: >-
+      External evaluation settings, synthesis quality and generalization; comparisons not exhaustively
+      encoded.
 added: '2026-11-24'

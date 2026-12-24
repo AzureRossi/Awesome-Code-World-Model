@@ -1,18 +1,21 @@
 """Prepare evidence-backed patches outside the checkout."""
 
+import json
 import time
+from collections import defaultdict
 from datetime import date
 from urllib.parse import urlencode
 
-from pydantic import MISSING, Field, PrivateAttr
+from pydantic import MISSING, Field
 
 from cwm.agents.source_tools import SourceReader, fetch_arxiv_atom, inspected_evidence
-from cwm.catalog.core import ValidationError, paper_file, validate_catalog
+from cwm.catalog import CatalogIssue, paper_file
 from cwm.catalog.coverage import transition_errors
-from cwm.catalog.curation import taxonomy_navigation
-from cwm.catalog.facts import technical
 from cwm.catalog.identifiers import new_paper_id, paper_keys
-from cwm.intake.sources import parse_atom
+from cwm.catalog.records import technical
+from cwm.catalog.taxonomy import taxonomy_navigation
+from cwm.catalog.validate import validate_catalog
+from cwm.intake.sources import changed_text, parse_atom
 from cwm.schema import PaperFacts, PaperPatch
 from cwm.schema.common import SourceModel, Unique
 from cwm.schema.identity import PublicationRecord
@@ -31,8 +34,10 @@ class PublicationFacts(SourceModel):
 class FactCheckResult[FactsT: SourceModel](SourceModel):
     """One proposal containing only the writable facts selected for its source."""
 
-    _draft: dict | None = PrivateAttr(default=None)
     facts: FactsT
+    out_of_scope: bool = Field(
+        default=False, description="Confirmed exclusion of a new work. Requires empty facts."
+    )
     evidence: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
 
@@ -58,14 +63,12 @@ def fact_check(
 
     from cwm.agents.llm import research
 
-    curation = catalog.get("curation", {})
+    taxonomy = catalog.get("taxonomy", {})
     output = FactCheckResult[patch_model(metadata)]
     context = dict(source=metadata, context=form)
     if not before:
-        context["taxonomy"] = taxonomy_navigation(curation)
+        context["taxonomy"] = taxonomy_navigation(taxonomy)
     elif form.get("arxiv"):
-        from cwm.maintenance.revisions import changed_text
-
         changes = changed_text(before, form)
         if changes:
             output = RevisionResult
@@ -94,7 +97,13 @@ def fact_check(
 
     reader = reader or SourceReader(max_calls=12, max_bytes=30 * 1024 * 1024, deadline=time.monotonic() + 180)
 
+    draft = None
+
     def validate(result):
+        nonlocal draft
+        draft = None
+        if result.out_of_scope and (before or result.facts.present_fields):
+            raise ValueError("Only mark a new work with empty facts as out of scope.")
         base = metadata
         if isinstance(result, RevisionResult):
             if not result.confirm_revision:
@@ -117,7 +126,7 @@ def fact_check(
             return
         if not inspected_evidence(result.evidence, reader.inspected_urls):
             raise ValueError("Cite exact URLs inspected with fetch_url, one per evidence line.")
-        result._draft = apply_proposal(
+        draft = apply_proposal(
             base,
             result.facts.model_dump(),
             catalog,
@@ -128,7 +137,7 @@ def fact_check(
         )
 
     try:
-        return research(
+        result = research(
             model,
             "classify",
             context,
@@ -137,8 +146,9 @@ def fact_check(
             usage=usage,
             reader=reader,
             validate=validate,
-            taxonomy=curation,
+            taxonomy=taxonomy,
         )
+        return result, draft
     except UsageLimitExceeded as exc:
         raise InvalidProposal(f"Research limit reached: {exc}") from exc
     except TimeoutError as exc:
@@ -174,7 +184,7 @@ def proposal_evidence_errors(paper, candidate):
         for index, entry in enumerate(entries):
             if not isinstance(entry, dict) or entry in paper.get(field, []) or entry.get("evidence"):
                 continue
-            yield ValidationError(
+            yield CatalogIssue(
                 paper_file(paper["id"]),
                 f"{field}.{index}",
                 "evidence",
@@ -185,98 +195,108 @@ def proposal_evidence_errors(paper, candidate):
 
 def check_replacement(prior, value, path):
     """Require existing facts and their bindings to survive an automated replacement."""
+    if reason := replacement_error(prior, value, path):
+        raise ValueError(reason)
+
+
+def replacement_error(prior, value, path):
     if path.endswith(".evidence"):
         old_sources = prior if isinstance(prior, list) else [prior]
         new_sources = value if isinstance(value, list) else [value]
         if any(source not in new_sources for source in old_sources):
-            raise ValueError(f"Removing evidence from {path} requires manual review")
-    elif isinstance(prior, list) and isinstance(value, list):
-        if path.startswith("technical_details.conditioning.") and path.endswith(".injection_methods"):
-            return  # A documented refinement of the same conditioning relation.
-        if len(value) < len(prior):
-            raise ValueError(f"Removing entries from {path} requires manual review")
-        if path == "technical_details.training.stages" or path.rsplit(".", 1)[-1] in {
-            "authors",
-            "contributions",
-        }:
-            remaining = iter(value)
-            for old in prior:
-                for new in remaining:
-                    try:
-                        check_replacement(old, new, path + ".item")
-                        break
-                    except ValueError:
-                        continue
-                else:
-                    raise ValueError(f"Removing or reordering entries from {path} requires manual review")
-            return
-        # Consume exact rows first. An ambiguous refinement needs a human,
-        # not a guess based on the previous array position.
-        remaining = list(value)
-        refinements = []
-        for old in prior:
-            if old in remaining:
-                remaining.remove(old)
-            elif isinstance(old, dict):
-                refinements.append(old)
-            else:
-                raise ValueError(f"Removing or changing entries from {path} requires manual review")
-        for old in refinements:
-            matches = []
-            failure = None
-            for index, new in enumerate(remaining):
-                if not isinstance(new, dict) or "id" in old and old["id"] != new.get("id"):
-                    continue
-                try:
-                    check_replacement(old, new, path + ".item")
-                except ValueError as exc:
-                    failure = exc
-                else:
-                    matches.append(index)
-            if len(matches) != 1:
-                if len(matches) > 1:
-                    raise ValueError(f"Ambiguous replacement in {path} requires manual review")
-                if path in ("technical_details.conditioning", "technical_details.code_usage"):
-                    label = path.split(".")[-1].replace("_", " ")
-                    reason = f": {failure}" if failure else ""
-                    raise ValueError(f"Removing a {label} relation requires manual review{reason}")
-                raise failure or ValueError(f"Removing an object from {path} requires manual review")
-            remaining.pop(matches[0])
-    elif isinstance(prior, dict) and isinstance(value, dict):
+            return f"Removing evidence from {path} requires manual review"
+        return
+    if isinstance(prior, list) and isinstance(value, list):
+        return list_error(prior, value, path)
+    if isinstance(prior, dict) and isinstance(value, dict):
         if prior.keys() - value.keys():
-            raise ValueError(f"Supply the complete object at {path}")
-        for key in prior:
-            if (
-                path.startswith("resources.")
-                and key in ("checked", "reachability")
-                and value.get("checked", "") >= prior.get("checked", "")
-            ):
+            return f"Supply the complete object at {path}"
+        refreshed = path.startswith("resources.") and value.get("checked", "") >= prior.get("checked", "")
+        documented = (
+            path.endswith((".release", ".releases.item"))
+            and value.get("evidence")
+            and value["evidence"] != prior.get("evidence")
+        )
+        for key, old in prior.items():
+            new = value[key]
+            if refreshed and key in ("checked", "reachability"):
                 continue
-            if (
-                path.endswith(".release")
-                and value.get("evidence")
-                and value["evidence"] != prior.get("evidence")
-            ):
-                if (
-                    key == "released"
-                    and (
-                        prior[key] is None
-                        and isinstance(value[key], bool)
-                        or prior[key] is False
-                        and value[key] is True
-                    )
-                    or key in ("coverage", "access", "plan")
-                    and prior[key] in ("unknown", "undisclosed")
-                    or key == "coverage"
-                    and prior[key] == "partial"
-                    and value[key] == "full"
+            if documented:
+                if key == "released" and (
+                    old is None and isinstance(new, bool) or old is False and new is True
                 ):
                     continue
-            check_replacement(prior[key], value[key], f"{path}.{key}")
-    elif path == "resources_checked" and isinstance(value, str) and value >= prior:
+                if key in ("coverage", "access", "plan") and old in ("unknown", "undisclosed"):
+                    continue
+                if key == "coverage" and old == "partial" and new == "full":
+                    continue
+            if reason := replacement_error(old, new, f"{path}.{key}"):
+                return reason
         return
-    elif prior != value or type(prior) is not type(value):
-        raise ValueError(f"Changing {path} requires manual review")
+    if path == "resources_checked" and isinstance(value, str) and value >= prior:
+        return
+    if prior != value or type(prior) is not type(value):
+        return f"Changing {path} requires manual review"
+
+
+def list_error(prior, value, path):
+    if not prior or path == "technical_details.conditioning.item.injection_methods":
+        return
+    if len(value) < len(prior):
+        return f"Removing entries from {path} requires manual review"
+    item = path + ".item"
+    if path == "technical_details.training.stages" or path.rsplit(".", 1)[-1] in {"authors", "contributions"}:
+        remaining = iter(value)
+        for old in prior:
+            if not any(replacement_error(old, new, item) is None for new in remaining):
+                return f"Removing or reordering entries from {path} requires manual review"
+        return
+
+    ambiguous = f"Ambiguous replacement in {path} requires manual review"
+    missing = f"Removing an object from {path} requires manual review"
+    # Bind named objects by their local key. Reserve exact anonymous occurrences
+    # before considering refinements, so an addition can't steal an unchanged row.
+    key = "subset" if path == "technical_details.datasets.item.releases" else "id"
+
+    def identity(row):
+        if isinstance(row, dict) and key in row:
+            return (key, row[key])
+        return json.dumps(row, sort_keys=True)
+
+    remaining = defaultdict(list)
+    for row in value:
+        bucket = remaining[identity(row)]
+        if bucket and isinstance(row, dict) and key in row:
+            return ambiguous
+        bucket.append(row)
+
+    refinements = []
+    for old in prior:
+        if bucket := remaining.get(identity(old)):
+            new = bucket.pop()
+            if isinstance(old, dict) and key in old and (reason := replacement_error(old, new, item)):
+                return reason
+        elif not isinstance(old, dict):
+            return f"Removing or changing entries from {path} requires manual review"
+        elif key in old:
+            return missing
+        else:
+            refinements.append(old)
+
+    if not refinements:
+        return
+    candidates = [row for bucket in remaining.values() for row in bucket if isinstance(row, dict)]
+    for old in refinements:
+        errors = [replacement_error(old, row, item) for row in candidates]
+        if None not in errors:
+            reason = errors[0] if len(errors) == 1 else missing
+            if path in ("technical_details.conditioning", "technical_details.code_usage"):
+                label = path.split(".")[-1].replace("_", " ")
+                return f"Removing a {label} relation requires manual review: {reason}"
+            return reason
+        if errors.count(None) > 1:
+            return ambiguous
+        candidates.pop(errors.index(None))
 
 
 def merge_facts(base, patch, path=""):

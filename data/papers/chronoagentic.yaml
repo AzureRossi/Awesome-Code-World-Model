@@ -9,19 +9,26 @@ authors:
   - Bocheng Zou
   - Radu Serban
   - Dan Negrut
+institutions: [University of Wisconsin–Madison]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-05-14'
     updated: '2026-08-20'
     arxiv: '2605.14398'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2605.14398
+      location: Submission history; version v3 title and authors
+      checked: '2026-12-23'
 published: '2026-05-14'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A structured scene plan is compiled into PyChrono code. The Chrono engine computes trajectories, while
-  visual review and deterministic contact and motion checks guide program repair.
-
+  A multi-agent workflow plans, generates, executes, and repairs PyChrono simulations using visual and
+  trajectory-based evidence, including an interactive ROS driving scene.
 abstract: >-
   Video-based world models generate visually plausible rollouts, but since they infer dynamics in latent
   states, they enforce no explicit physical constraints: contacts drift, shapes distort, and motion loses
@@ -39,30 +46,230 @@ abstract: >-
   to interactive use, including a live ROS driving environment in a generated city. The project page is
   available at https://uwsbel.github.io/chrono-agentic-website/.
 
-domains: [physical]
+track:
+  primary: method
+  secondary: [system]
+tasks:
+  - world_construction
+  - scene_construction
+  - simulation_authoring
+  - environment_construction
+domains: [physical, embodied]
+taxonomy: [physical-scene-simulation, scene-asset-programs, policy-evaluation]
 
 technical_details:
-  code_roles: [scene, solver, verifier]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, visual]
-  interaction: [editable]
-  evaluation_targets: [execution, physical, visual]
+  world_states:
+    - id: simulation-state
+      scope: >-
+        Generated PyChrono simulations: engine-maintained physical world state; interaction is demonstrated
+        separately in the ROS city.
+      representation: [physical_parameters, geometry, constraints]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [editable]
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Sections 2.1–2.4, 3.3; Appendix A.7
+        checked: '2026-12-23'
+    - id: ros-city-state
+      scope: >-
+        Live ROS city-driving demonstration: Chrono advances the city and vehicle state while an external
+        node sends steering, throttle and braking commands.
+      representation: [physical_parameters, geometry, constraints]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [editable, action]
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Section 3.3; Appendix A.7
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [simulation-state, ros-city-state]
+      engines: [Chrono, PyChrono]
+      mechanism: >-
+        The generated program configures physical bodies, sensors and numerical parameters; Chrono advances
+        state.
+      contact: >-
+        Collision shapes include convex hull decompositions or box fallback; placement helper settles
+        resting contacts with physics pre-roll.
+      joint_constraints: >-
+        Generated scenes can specify joints and articulated mechanisms; demolition demonstration changes
+        rigging constraints.
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Sections 2.1–2.2; Appendix A.3 and A.9
+        checked: '2026-12-23'
+  models:
+    - id: claude-agents
+      name: Claude Opus 5
+      roles: [planner, generator, critic]
+      note: >-
+        Table 2 reports this backend for plan, code and review; specific Claude-family backend varies
+        across campaign sessions.
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Appendix A.2, Table 2
+        checked: '2026-12-23'
+    - id: visual-analysis
+      name: Gemini 2.5 Pro
+      roles: [critic]
+      note: >-
+        Describes video evidence; the review agent makes the verdict. Gemini 2.5 Pro is also used separately
+        as benchmark judge.
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Sections 2.4, 3.1; Appendix A.2, Table 2
+        checked: '2026-12-23'
+  code_usage:
+    - id: simulation-program
+      role: scene
+      stages: [construction]
+      origin: generated
+      world_state: simulation-state
+      languages: [Python]
+      engines: [PyChrono]
+      note: Code agent writes and patches standalone simulation scripts.
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Sections 2.1–2.4, 3.3; Appendix A.7
+        checked: '2026-12-23'
+    - id: ros-city-program
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: ros-city-state
+      languages: [Python]
+      engines: [PyChrono]
+      note: >-
+        The generated city program accepts steering, throttle and braking through ROS in live mode.
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Section 3.3; Appendix A.7
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, trajectory]
+    planning: >-
+      Four context-isolated sequential agents exchange a committed user-reviewable plan, simulator program
+      and review artifacts.
+    tools: [PyChrono, chrono-rag, static linter]
+    execution_environment: >-
+      Staged headless physics, first-frame and full-video runs in a pinned simulator environment.
+    refinement: >-
+      Review triangulates plan, visual descriptions and numeric trajectory checks; code agent applies
+      a targeted patch and reruns, up to a fixed cap.
+    evidence:
+      source: https://arxiv.org/html/2605.14398v3
+      location: Sections 2.1–2.4; Appendix A.3
+      checked: '2026-12-23'
+  training:
+    status: training_free
+    note: >-
+      No task-specific training or fine-tuning of the framework; does not describe pretraining of its
+      component models.
+    evidence:
+      source: https://arxiv.org/html/2605.14398v3
+      location: Sections 1, 4
+      checked: '2026-12-23'
+  evaluations:
+    - suite: PhyWorldBench
+      task: >-
+        Construct simulations from 80 physics-level prompts and evaluate rendered rollout semantic adherence
+        and physical correctness.
+      role: used
+      verification_scope: >-
+        Eight selected categories, two demos per subcategory; Gemini 2.5 Pro judges full 24 fps video.
+        Internal review acceptance precedes external judgment; benchmark verdicts are not fed into repair.
+      note: >-
+        Authors report 82.5% joint semantic and physical correctness versus 52.5% for best of 10 released
+        baseline videos under the same judge. Results are not directly comparable to the official leaderboard:
+        chosen subset and full-video judge differ; judge shares a model family with visual reviewer and
+        clip lengths differ.
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Sections 3.1–3.2, Table 1; Appendix A.6
+        checked: '2026-12-23'
+    - task: >-
+        Demonstrate learned humanoid policy evaluation in a generated soccer scene.
+      role: used
+      verification_scope: >-
+        24 URDF-imported 23-DoF humanoids; released locomotion and tactical policies; 50 Hz batched inference
+        and per-robot trajectories over a 60-second match.
+      evidence:
+        source: https://arxiv.org/html/2605.14398v3
+        location: Appendix A.9, Parallel Evaluation of RL Policies
+        checked: '2026-12-23'
 
 resources:
   - id: project
     kind: project
     url: https://uwsbel.github.io/chrono-agentic-website/
-    provenance: https://arxiv.org/abs/2605.14398
-resources_checked: '2026-12-16'
+    provenance: https://arxiv.org/html/2605.14398v3
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://uwsbel.github.io/chrono-agentic-website/
+      location: >-
+        Project HTML and linked project JavaScript; official attribution in arXiv v3 abstract
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  The paper links the authors’ project site. The underlying Chrono engine is a separate resource.
+  Project site and linked JavaScript inspected; no direct framework repository, weights or dataset link
+  identified. Do not infer artifact release from manuscript claims alone.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2605.14398
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2605.14398v3
   reading_scope: >-
-    Abstract and selected passages in v3, the construction and simulation review pipeline on pp. 3–5.
+    arXiv v3 full text and appendices A.1–A.9; arXiv version history and v1 metadata; project page source.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2605.14398
+      location: Version history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2605.14398v3
+      location: Sections 1–3; Appendix A.7–A.9
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://uwsbel.github.io/chrono-agentic-website/
+      location: Project page and project JavaScript
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2605.14398v3
+        location: Sections 2–3; Appendices A.2–A.9
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2605.14398v3
+        location: Sections 2.1–2.4; Appendix A.7
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2605.14398v3
+        location: Appendix A.2, Table 2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2605.14398v3
+        location: Sections 2.1–2.4; Appendix A.3 and A.7
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2605.14398v3
+        location: Sections 1 and 4
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2605.14398v3
+      location: Sections 3.1–3.3; Appendix A.6–A.9
+      checked: '2026-12-23'
 added: '2026-12-16'

@@ -4,7 +4,17 @@ from typing import Annotated, Literal, Self
 
 from pydantic import MISSING, AfterValidator, ConfigDict, Field, WithJsonSchema, model_validator
 
-from cwm.schema.common import EvidenceRef, HttpsUrl, LocalId, Nonempty, SourceDate, SourceModel, Text, Unique
+from cwm.schema.common import (
+    EvidenceRef,
+    HttpsUrl,
+    LocalId,
+    Nonempty,
+    NonemptyRecord,
+    SourceDate,
+    SourceModel,
+    Text,
+    Unique,
+)
 
 type Identifier = Annotated[
     str, Field(min_length=1, description="Stable identifier, optionally a URL or namespaced value.")
@@ -25,33 +35,17 @@ type Year = Annotated[
 ]
 
 
-class IdentifierSet(SourceModel):
-    model_config = ConfigDict(json_schema_extra={"minProperties": 1})
-
+class IdentifierSet(NonemptyRecord):
     arxiv: Unique[Identifier] | MISSING = MISSING
     doi: Unique[Identifier] | MISSING = MISSING
     openreview: Unique[Identifier] | MISSING = MISSING
 
-    @model_validator(mode="after")
-    def nonempty(self) -> Self:
-        if not self.present_fields:
-            raise ValueError("Supply at least one external identifier")
-        return self
 
-
-class Reference(SourceModel):
-    model_config = ConfigDict(json_schema_extra={"minProperties": 1})
-
+class Reference(NonemptyRecord):
     arxiv: Identifier | MISSING = MISSING
     doi: Identifier | MISSING = MISSING
     openreview: Identifier | MISSING = MISSING
     identifiers: IdentifierSet | MISSING = MISSING
-
-    @model_validator(mode="after")
-    def nonempty(self) -> Self:
-        if not self.present_fields:
-            raise ValueError("Supply at least one external identifier")
-        return self
 
 
 class PublicationRecord(SourceModel):

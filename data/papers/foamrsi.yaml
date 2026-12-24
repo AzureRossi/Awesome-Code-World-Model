@@ -12,16 +12,22 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-15'
     updated: '2026-12-15'
     arxiv: '2612.23954'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.23954
+      location: Submission history; v1
+      checked: '2026-12-24'
 published: '2026-12-15'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  The agent refines reusable skills and tools from OpenFOAM case libraries and execution traces. It generates
-  simulation artifacts for the solver, with success judged by execution and field error against a reference.
-
+  FoamRSI evolves CFD agent skills and tools using reference cases and execution feedback, then guides
+  language models to configure and run OpenFOAM simulations.
 abstract: >-
   Computational Fluid Dynamics (CFD) simulations are central to numerous industrial applications, yet
   involve complex workflows that demand substantial domain expertise. To lower this barrier, large language
@@ -38,31 +44,188 @@ abstract: >-
   mechanism exploits execution experience to simultaneously refine skills and develop reusable tools through
   iterative reflection and consolidation. Extensive experiments demonstrate that FoamRSI outperforms existing
   general-purpose and specialized harnesses across different LLMs.
+contributions:
+  - Induces domain and general CFD skills from clustered reference cases.
+  - >-
+    Iteratively refines skills and reusable tools from success- and failure-conditioned trajectory reflections
+    and aligns their interfaces.
+  - >-
+    Evaluates the resulting fixed harness on FoamBench across five language models.
 
+track:
+  primary: method
+tasks: [simulation_authoring]
 domains: [physical]
+taxonomy: [scientific-engineering-simulation]
 
 technical_details:
-  code_roles: [solver, environment]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, task]
-  interaction: [offline]
-  evaluation_targets: [execution, physical]
+  simulation:
+    - engines: [OpenFOAM Foundation v10]
+      mechanism: >-
+        In Docker containers, agents configure and execute numerical CFD simulations against task specifications;
+        reference cases and OpenFOAM solvers provide the simulation machinery.
+      evidence:
+        source: https://arxiv.org/html/2612.23954v1
+        location: Sections 3.1, 4.1 and appendix A.1–A.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: cfd-config
+      role: solver
+      stages: [construction, evaluation]
+      origin: edited
+      engines: [OpenFOAM Foundation v10]
+      note: >-
+        Agents adapt case configuration and invoke existing solvers; no claim that FoamRSI creates a novel
+        numerical solver.
+      evidence:
+        source: https://arxiv.org/html/2612.23954v1
+        location: Sections 1, 3.1 and appendix A.1, A.5
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, trajectory, task]
+    tools: [Bash, evolved Python tools]
+    execution_environment: >-
+      OpenFOAM Foundation v10 in Docker containers; mini-SWE-agent is extended to call generated tools.
+    refinement: >-
+      Reference cases are captioned and clustered to induce domain and general skills. Evolution generates
+      trajectories for 36 expert-authored tasks, reflects separately on successes and failures, revises
+      skills and tools, then coordinates their interfaces over four iterations. Evaluation uses fixed
+      skills and tools.
+    evidence:
+      source: https://arxiv.org/html/2612.23954v1
+      location: Sections 3.2–3.3, 4.1 and appendices A.1, A.3–A.6, C
+      checked: '2026-12-24'
+  datasets:
+    - id: evolution-tasks
+      name: 36 expert-constructed CFD evolution tasks
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 36
+          scope: Harness evolution tasks
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2612.23954v1
+            location: Section 4.1; appendix A.3
+            checked: '2026-12-24'
+      purpose: [training]
+      evidence:
+        - source: https://arxiv.org/html/2612.23954v1
+          location: Section 4.1; appendix A.3
+          checked: '2026-12-24'
+        - source: https://github.com/XLearning-SCU/FoamRSI/blob/main/code/prepare.md
+          location: Evolution
+          checked: '2026-12-24'
+      note: >-
+        Training refers to harness evolution from execution trajectories, not established gradient-based
+        language-model parameter training. The tasks are based on the 248-case reference library; each
+        has a specification, reference case and configuration checks. The authors state that these 36
+        tasks are reserved for ongoing research; the public alternative is 33 FoamBench evaluation tasks,
+        not the original evolution set.
+  evaluations:
+    - suite: FoamBench
+      role: used
+      task: >-
+        Configure and execute end-to-end OpenFOAM simulations from task specifications.
+      split: 110 evaluation tasks; separate from the 36-task harness evolution set.
+      verification_scope: >-
+        Execution must succeed and resulting fields attain normalized mean squared error at most 10% relative
+        to reference fields.
+      note: >-
+        Across five LLMs, author-reported average FoamRSI success is 79.8%; general-harness baselines
+        report 60.4–61.8%, and CFD-oriented baselines 20.7% and 44.9%. Results averaged over three runs.
+        No physical-world experiment is established.
+      evidence:
+        source: https://arxiv.org/html/2612.23954v1
+        location: Sections 3.1, 4.1–4.2 and table 1; appendix A.2
+        checked: '2026-12-24'
+  note: >-
+    The 248-case reference library initializes skills; 36 expert-created tasks support harness evolution;
+    the 110 FoamBench tasks are reserved for evaluation. Qwen3.8-Max, GLM-5.3 and DeepSeek-V4.1-Flash
+    generate evolution trajectories; DeepSeek-V4.1-Flash in Claude Code performs reflection, evolution
+    and coordination. DeepSeek-V4.1-Flash captions cases and Qwen3-Embedding-0.6B embeds them. The paper
+    describes harness evolution rather than a demonstrated update to model parameters.
 
 resources:
   - id: code
     kind: code
     url: https://github.com/XLearning-SCU/FoamRSI
-    provenance: https://arxiv.org/pdf/2612.23954v1
-resources_checked: '2026-12-16'
-resources_note: >-
-  The paper links a repository containing code and agent tools. FoamBench is an existing benchmark.
+    provenance: https://arxiv.org/html/2612.23954v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.23954v1
+      location: Abstract; code availability
+      checked: '2026-12-24'
+components:
+  - id: harness-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/XLearning-SCU/FoamRSI
+        location: 'README: Quick Start, Harness and Evaluation'
+        checked: '2026-12-24'
+    note: >-
+      Public repository provides a ready-to-evaluate harness; extent of the full experimental release
+      is not independently established.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.23954
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.23954v1
   reading_scope: >-
-    Abstract and selected passages in v1, §3, Eq. 1 and the FoamBench evaluation setup.
+    arXiv v1, sections 1–5 and appendices A–C, including agent templates; official repository README also
+    inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.23954v1
+      location: Abstract, title and authors; submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.23954v1
+      location: Sections 1, 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2612.23954v1
+        location: Abstract; code link
+        checked: '2026-12-24'
+      - source: https://github.com/XLearning-SCU/FoamRSI
+        location: 'README: Quick Start, Harness, Evaluation and Acknowledgements'
+        checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.23954v1
+        location: Sections 3–4; appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.23954v1
+        location: Sections 3.1–3.3 and appendix A.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.23954v1
+        location: Section 4.1 and appendix A.2–A.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.23954v1
+      location: Sections 3.1, 4.1–4.3 and appendix A.1–A.4
+      checked: '2026-12-24'
 added: '2026-12-16'

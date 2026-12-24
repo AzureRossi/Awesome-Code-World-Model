@@ -2,68 +2,368 @@ id: proxyeditor
 title: >-
   ProxyEditor: Learning Task-Agnostic Video Editing via Edit-Local Executable 3D Proxies
 short_title: ProxyEditor
-authors: [Yuanhong Zheng]
+authors:
+  - Yuanhong Zheng
+  - Boyang Xia
+  - Rui Wang
+  - Ruichuan An
+  - Jungang Li
+  - Shujie Li
+  - Yifan Zhang
+  - Siyi Qian
+  - Yuanxing Zhang
+  - Wentao Zhang
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-07'
-    updated: '2026-12-07'
+    updated: '2026-12-21'
     arxiv: '2612.10888'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2612.10888
+      location: Submission history and metadata
+      checked: '2026-12-24'
 published: '2026-12-07'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A coding agent plans edit-local timing, motion, contacts and geometry as 3D code, renders a proxy video,
-  and a pretrained generator synthesizes the edited footage; verification-and-patch compilation avoids
-  full-scene reconstruction.
-
+  A coding agent builds and verifies an edit-local executable Three.js proxy, whose rendered video guides
+  a source-conditioned video editor adapted on temporal edits.
 abstract: >-
   While modern video editors reliably handle conventional spatial and appearance edits, even frontier
   closed-source systems struggle on harder tasks requiring temporal choreography, causal reasoning, or
-  reference-guided structural transfer. End-to-end text-to-pixel editors entangle spatio-temporal planning
-  with pixel synthesis, impeding multi-step motion and 3D physical changes from text alone. We present
-  ProxyEditor, which decouples planning from rendering via executable 3D visual proxies: a multimodal
-  coding agent plans timing, motion trajectories, physical contacts, and target geometry in explicit 3D
-  code, rendering a proxy video conditioning a pretrained video generator for photorealistic, source-consistent
-  synthesis. Rather than reconstructing full 3D scenes, which is redundant and cost-prohibitive for source-grounded
-  editing, we leverage the source video's invariant appearance to model only the edit-local structural
-  delta. We therefore design a structured Edit-Local Proxy Compiler via a plan-compile-verify-patch pipeline
-  cutting proxy cost over 20x below full-scene reconstruction, paired with a video generator adapted for
-  structural rendering. Trained solely on temporal corpus ProxyTemp-5K, ProxyEditor improves open-weight
-  INT8 MiniMax-H3 on OmniEdit-Bench by 27.2% overall, 93.2% on temporal, and zero-shot by 45.8% on reasoning
-  and 25.1% on reference, surpassing commercial editors including MiniMax-H3 (Proprietary), Wan 3.0, and
-  Seedance 2.5. Rather than scaling multi-domain corpora per task, our results point to a modular paradigm
-  where low-cost 3D programs handle open-world planning and a video generator learns general structural
-  rendering once.
+  reference-guided structural transfer. End-to-end editors entangle spatio-temporal planning with pixel
+  synthesis, making it difficult to coordinate multi-step motion, physical interactions, and 3D structural
+  changes directly in pixel space. We present ProxyEditor, which decouples planning from rendering via
+  executable 3D visual proxies: a multimodal coding agent plans timing, motion trajectories, physical
+  contacts, and target geometry in explicit 3D code, rendering a proxy video that conditions a pretrained
+  video generator for photorealistic, source-consistent synthesis. Because video editing is grounded in
+  a source video, full 3D scene reconstruction is redundant and cost-prohibitive, and we instead model
+  only the edit-local structural delta. We therefore design a structured Edit-Local Proxy Compiler via
+  a plan-compile-verify-patch pipeline that cuts proxy cost by over 20x relative to full-scene reconstruction,
+  paired with a video generator adapted for structural rendering. Trained solely on temporal corpus ProxyTemp-5K,
+  ProxyEditor improves open-weight INT8 MiniMax-H3 on OmniEdit-Bench by 27.2% overall, 93.2% on Temporal,
+  and zero-shot by 45.8% on Reasoning and 25.1% on Reference, surpassing commercial editors including
+  MiniMax-H3 (Proprietary), Wan 3.0, and Seedance 2.5. It further generalizes zero-shot, achieving state-of-the-art
+  performance on the physical benchmark PhyCoVE and competitive results against leading closed-source
+  models on CoVEBench. Rather than scaling paired editing data for every task, our results point to a
+  modular paradigm where lightweight edit-local 3D programs handle open-world planning and a video generator
+  learns source-grounded structural rendering once.
+contributions:
+  - >-
+    A plan–compile–verify–patch pipeline creates edit-local executable 3D proxies from source footage
+    and instructions.
+  - >-
+    A LoRA-adapted video generator learns source-grounded rendering from temporal proxy pairs and transfers
+    to other editing tracks.
 
-domains: [video]
-taxonomy: [programmatic-video-editing]
+track:
+  primary: method
+  secondary: [dataset]
+taxonomy: [programmatic-video-editing, proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [proxy]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [script]
-  refinement_signals: [execution, training]
-  interaction: [offline]
-  evaluation_targets: [visual]
+  models:
+    - id: h3-adapted
+      name: ProxyEditor structural renderer
+      roles: [renderer]
+      base_models: [MiniMax-H3 INT8]
+      architecture: Rank-32 LoRA on quantized video-audio DiT
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Sections 2.3, 3.1 and Appendix B.1
+        checked: '2026-12-24'
+    - id: planner
+      name: Kimi K3.1 Pro
+      roles: [planner]
+      note: >-
+        Default multimodal coding agent; Claude Opus 5.5 is also tested as a planner swap.
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Sections 3.1 and 3.4
+        checked: '2026-12-24'
+  proxies:
+    - id: edit-local-proxy
+      source: program
+      representation: >-
+        Deterministically rendered edit-local Three.js scene program with keyframed motion and neutral
+        backdrop
+      modalities: [video]
+      engine: Three.js
+      model: planner
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Section 2.2 and Appendix B.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: h3-adapted
+      signal: proxy_video
+      stages: [training, inference]
+      timing: precomputed
+      proxy: edit-local-proxy
+      purpose: >-
+        Guide edited geometry and motion; proxy is used for only the first five of 20 shifted denoising
+        steps, with source video retained throughout.
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Section 2.3 and Appendix B.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: proxy-program-code
+      role: proxy
+      stages: [training, inference]
+      origin: generated
+      model: planner
+      proxy: edit-local-proxy
+      languages: [JavaScript]
+      engines: [Three.js]
+      note: >-
+        Offline training curation has target-frame access; inference uses source, instruction and optional
+        reference only.
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Section 2.2 and Appendix B.2–B.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [planner]
+    planning: >-
+      Source frames with coordinate rulers, instruction and optional reference drive a structured edit
+      plan selecting objects, timing and checks.
+    tools: [Three.js, Playwright, Chromium]
+    refinement: >-
+      Deterministic format, scope and render audits precede paired-frame visual review; targeted exact
+      patches are capped at four repair rounds.
+    feedback: [execution, visual]
+    evidence:
+      source: https://arxiv.org/html/2612.10888v2
+      location: Section 2.2 and Appendix B.2, Table 7
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: h3-lora-adaptation
+        models: [h3-adapted]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: h3-adapted
+            methods: [lora]
+            note: Base INT8 DiT frozen; rank-32 LoRA trained in FP32.
+            evidence:
+              source: https://arxiv.org/html/2612.10888v2
+              location: Appendix B.1 and Table 6
+              checked: '2026-12-24'
+        data:
+          - dataset: proxytemp-train
+            evidence:
+              source: https://arxiv.org/html/2612.10888v2
+              location: Appendix B.3 and Figure 7
+              checked: '2026-12-24'
+        data_disclosure: complete
+        note: >-
+          One epoch on 5,352 training tuples; no Spatial, Reasoning or Reference training pairs in this
+          adaptation stage.
+        evidence:
+          source: https://arxiv.org/html/2612.10888v2
+          location: Sections 2.3, 3.1 and Appendix B
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.10888v2
+      location: Sections 2.3, 3.1 and Appendix B.1
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: proxytemp-train
+      name: ProxyTemp-5K training division
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 5352
+          purpose: training
+          scope: Target-aligned source, proxy, target and prompt tuples
+          evidence:
+            source: https://arxiv.org/html/2612.10888v2
+            location: Appendix B.3, Figure 7
+            checked: '2026-12-24'
+      purpose: [training]
+      modalities: [video, text]
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Section 3.1 and Appendix B.3
+        checked: '2026-12-24'
+      note: >-
+        5,929 initial in-house temporal pairs filtered to 5,352 training tuples and 100 hash-disjoint
+        validation clips. Target frames are available for offline proxy construction only. Dataset release
+        and rights not established.
+  evaluations:
+    - suite: OmniEdit-Bench
+      role: used
+      models: [h3-adapted]
+      verification_scope: >-
+        690 visual tasks across four tracks; automated 0–5 instruction accuracy, preservation, realism
+        and consistency; supplementary second judge and blinded human preference.
+      note: >-
+        Authors report 3.34 overall versus 2.62 unadapted H3; Temporal 2.51 versus 1.30. Spatial, Reasoning
+        and Reference were zero-shot relative to temporal adaptation data.
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Section 3.1–3.2, Table 1 and Appendix C.4–C.5
+        checked: '2026-12-24'
+    - suite: PhyCoVE
+      role: used
+      models: [h3-adapted]
+      verification_scope: >-
+        Zero-shot physical counterfactual editing on 533 cases, with adherence, physical commonsense and
+        other metrics.
+      note: >-
+        Authors report 14.1% joint pass versus 8.6% for H3-Open; video scores do not establish validated
+        physical dynamics.
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Section 3.2, Table 2 and Appendix C.6
+        checked: '2026-12-24'
+    - suite: CoVEBench
+      role: used
+      models: [h3-adapted]
+      verification_scope: >-
+        Zero-shot compositional editing on 626 tasks using official checklist evaluation.
+      note: Authors report 74.77 union accuracy versus 63.48 for H3-Open.
+      evidence:
+        source: https://arxiv.org/html/2612.10888v2
+        location: Section 3.2, Table 2 and Appendix C.7
+        checked: '2026-12-24'
+  performance_note: >-
+    On OmniEdit-Bench authors report $0.28 mean proxy compiler cost versus $5.65 for their unconstrained
+    full-scene comparison under identical stated API pricing; visual verification is not a guarantee of
+    physical validity.
 
 resources:
   - id: project
     kind: project
     url: https://yuanhong-zheng.github.io/proxyeditor/
     provenance: https://arxiv.org/abs/2612.10888
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://yuanhong-zheng.github.io/proxyeditor/
+      location: Method overview and citation
+      checked: '2026-12-24'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/Yuanhong-Zheng/proxyeditor
     provenance: https://arxiv.org/abs/2612.10888
-resources_checked: '2026-12-08'
-resources_note: >-
-  Project page and a repository linked from the arXiv comments; the repository holds project-page sources
-  and lists models as coming soon. No code execution or independent reproduction.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Yuanhong-Zheng/proxyeditor
+      location: README News and file listing
+      checked: '2026-12-24'
+  - id: official-weights
+    kind: weights
+    url: https://huggingface.co/zyh200727/ProxyEditor
+    provenance: https://arxiv.org/html/2612.10888v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/zyh200727/ProxyEditor
+      location: Model card, Files in This Repository
+      checked: '2026-12-24'
+components:
+  - id: compiler-release
+    kind: inference
+    resource: project-2
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/Yuanhong-Zheng/proxyeditor
+        location: README News and Stage 1 quick start
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Yuanhong-Zheng/proxyeditor
+      location: README News and Stage 1 quick start
+      checked: '2026-12-24'
+  - id: adapter-release
+    kind: weights
+    resource: official-weights
+    model: h3-adapted
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://huggingface.co/zyh200727/ProxyEditor
+        location: Model card, Files in This Repository
+        checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/zyh200727/ProxyEditor
+      location: Model card, Files in This Repository
+      checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.10888
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.10888v2
+  reading_scope: >-
+    v2 main paper and appendices A–C; v1 and v2 arXiv metadata; official repository, project page and
+    model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10888v2
+      location: Title page and arXiv metadata
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10888v2
+      location: Sections 1–3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2612.10888v2
+      location: Title page; project, repository and model card
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10888v2
+      location: Section 3 and Appendix C
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.10888v2
+        location: Sections 2–3 and Appendices B–C; selected objects
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10888v2
+        location: Sections 2–3 and Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10888v2
+        location: Section 2.2 and Appendix B.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10888v2
+        location: Section 2.3 and Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10888v2
+        location: Section 3.1 and Appendix B.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10888v2
+        location: Sections 2.3, 3.1 and Appendix B
+        checked: '2026-12-24'
 added: '2026-12-08'

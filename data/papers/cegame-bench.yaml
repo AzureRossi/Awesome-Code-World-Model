@@ -17,16 +17,23 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-19'
-    updated: '2026-10-19'
+    updated: '2026-11-20'
     arxiv: '2610.26098'
+    doi: 10.48550/arXiv.2610.26098
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.26098
+      location: Title, abstract, and submission history
+      checked: '2026-12-23'
 published: '2026-10-19'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Cross-engine game creation is judged by actual input-driven play, completion and persistence, distinguishing
-  successful builds from playable systems.
-
+  A five-engine benchmark evaluates agents building complete games from design contracts through real-input
+  play, lifecycle checks, and presentation scoring; a playtest-and-repair skill improves selected configurations
+  on difficult tasks.
 abstract: >-
   A game ships when a player can launch it, finish it, and return to a saved world, none of which a successful
   build guarantees, yet game-creation agents are mostly tested on one engine or on one-prompt browser
@@ -40,74 +47,263 @@ abstract: >-
   (Kendall's tau 0.14-0.62), and the same game usually scores higher on Unity and Unreal Engine, which
   check more before play. We release Game Completion Boost, an agent skill for requirement-driven playtesting
   and repair that raises the execution-based score of three models by 14.1-24.3 points.
+contributions:
+  - >-
+    Fifty long-horizon game-creation tasks across five engines, with design contracts and execution-based
+    evaluation.
+  - >-
+    An empirical study of agent game creation, engine variation, and a requirement-directed playtest-and-repair
+    skill.
 
 track:
   primary: benchmark
-tasks: [world_construction, executable_verification]
+  secondary: [dataset, method]
+tasks: [environment_construction, executable_verification]
 domains: [games]
-taxonomy:
-  - node: game-authoring-playability
-    reason: >-
-      Real-input play across five production engines separates successful builds from shippable games
-    order: 0
+taxonomy: [game-authoring-playability, executable-verification]
 
 technical_details:
+  code_usage:
+    - id: game-code
+      role: environment
+      stages: [construction, interaction, evaluation]
+      origin: generated
+      engines: [Defold, Godot, Roblox Studio, Unity, Unreal Engine]
+      note: >-
+        Agents construct runnable games from starter projects and contracts; submitted game artifacts
+        implement player-visible state and rules.
+      evidence:
+        source: https://arxiv.org/html/2610.26098v2
+        location: Sections 3.1–3.3; Appendices 7, 9–10
+        checked: '2026-12-23'
+    - id: evaluator-code
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      note: >-
+        Hidden engine-specific evaluator adapters issue real inputs and check declared state, logs, frames
+        and lifecycle behavior.
+      evidence:
+        source: https://arxiv.org/html/2610.26098v2
+        location: Section 3.3 and Appendix 10
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual, task]
+    planning: >-
+      Game Completion Boost maps public requirements to checkpoint dependencies and schedules playtest
+      observations.
+    tools:
+      - engine build and editor automation
+      - input and image capture
+      - checkpoint and file-monitoring helpers
+    execution_environment: >-
+      Five production engine toolchains; a 3600-second budget includes build, play, inspection and repair.
+    refinement: >-
+      The skill binds input and state observations to images, invalidates affected checkpoints after edits,
+      replays target and protected checks, and rolls back observed regressions.
+    evidence:
+      source: https://arxiv.org/html/2610.26098v2
+      location: Section 4; Appendix 14
+      checked: '2026-12-23'
+  datasets:
+    - id: cegame-tasks
+      name: CEGame-Bench tasks
+      origin: new
+      access: public
+      coverage: partial
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 50
+          scope: Paper's core task set
+          evidence:
+            source: https://arxiv.org/html/2610.26098v2
+            location: Section 3.4 and Appendix 13
+            checked: '2026-12-23'
+      purpose: [evaluation]
+      evidence:
+        - source: https://arxiv.org/html/2610.26098v2
+          location: Section 3.4 and Appendix 12–13
+          checked: '2026-12-23'
+        - source: https://github.com/ZexDong/CEGame
+          location: README, Game Creation Benchmark
+          checked: '2026-12-23'
+      note: >-
+        Paper reports 33 tasks adapted from permissively licensed open-source games and 17 original. Public
+        repository README and catalog list 45 task packages across 44 games, not a verified full release
+        of the 50-task study set; remaining packaging and asset clearance are ongoing. The exact mapping
+        between the 45 packages and the 50 study tasks has not been established.
   benchmarks:
-    - id: benchmark-cegame-bench
-      name: CEGame-Bench
-      input: Design document + empty project across five production engines
-      artifact: Complete executable game
-      checks: >-
-        Real-input play, gameplay completion, integration and saved-world behavior
-      caveat: >-
-        A successful build or high integration score is insufficient for completion.
-      source: https://arxiv.org/abs/2610.26098
-
-      taxonomy:
+    - taxonomy:
         - node: benchmark-game-interaction
           reason: >-
             The protocol supplies an empty project and design document and scores real-input play and
             persistence.
           order: 0
 
+      id: benchmark-cegame-bench
+      name: CEGame-Bench
+      input: >-
+        An engine-native starter, game design document specifying requirements and a state interface,
+        and tool manual; hidden evaluator and reference are withheld from the agent.
+      artifact: >-
+        A complete runnable single-player game with the required observation and lifecycle interfaces.
+      checks: >-
+        Static integration checks, real-input local probes and end-to-end player journeys, restart and
+        fresh-process reopening; D1–D5 are execution-scored and D6 uses a visual model against references.
+        Family weights and score dimensions are shared across engines.
+      caveat: >-
+        The study covers 50 tasks (10 per engine), offline single-player games, frozen toolchains, and
+        specified game designs. The public repository reports only 45 task packages; the paper's reference
+        implementations and mutants remain private. Visual judgment shares a model with one tested agent
+        configuration. Cross-engine swaps reissue frozen contracts but also change starters, manuals and
+        toolchains; they do not isolate the engine core.
+      source: https://arxiv.org/html/2610.26098v2
+      stages: [construction, state_transition, rendering]
+      reference_basis: >-
+        Task-specific contract and independently authored reference games; evaluator calibrated against
+        equivalent implementations, starters and four mutants per task.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 50
+          scope: Core study across five engines
+          evidence:
+            source: https://arxiv.org/html/2610.26098v2
+            location: Sections 3.1–3.4 and Appendix 13
+            checked: '2026-12-23'
   evaluations:
-    - suite: CEGame-Bench
+    - suite: CEGame-Bench native study
+      task: >-
+        Build complete games across five engines from the supplied task contract
       role: used
+      datasets: [cegame-tasks]
+      stages: [construction, state_transition, rendering]
+      verification_scope: >-
+        Seven model–scaffold configurations, three runs on each of 50 tasks (1,050 runs); D1–D5 functional
+        execution, D6 visual presentation, end-to-end journey and fresh-process lifecycle are separately
+        assessed.
+      note: >-
+        The authors report that 16% of runs reach the ending and 4% fully solve the game. Each configuration
+        has one hour per task; the 50-task study is not established as fully publicly downloadable.
+      evidence:
+        source: https://arxiv.org/html/2610.26098v2
+        location: Sections 5.1–5.2 and Appendices 10–11, 15
+        checked: '2026-12-23'
       protocol:
         paper: cegame-bench
         benchmark: benchmark-cegame-bench
+    - suite: Game Completion Boost study
+      task: Playtest and repair on 15 high-difficulty tasks, three per engine
+      role: used
+      datasets: [cegame-tasks]
+      stages: [construction, state_transition, rendering]
+      verification_scope: >-
+        Codex CLI with GPT-5.6 Sol, GPT-5.6 Terra, and DeepSeek-V4-Pro; compared with each game's highest-overall-score
+        native run under matched task, tools, and budget.
+      note: >-
+        Authors report functional gains of 14.1–24.3 points; this is not an evaluation of all scaffolds
+        or the strongest model.
       evidence:
-        source: https://arxiv.org/abs/2610.26098
-        location: Original abstract
-        checked: '2026-10-21'
+        source: https://arxiv.org/html/2610.26098v2
+        location: Section 5.5, Table 4, Appendix 14.4 and Limitations
+        checked: '2026-12-23'
+      protocol:
+        paper: cegame-bench
+        benchmark: benchmark-cegame-bench
+    - suite: Cross-group engine swaps
+      task: >-
+        Reissue frozen game contracts across heavyweight and script-centric engine toolchains
+      role: used
+      datasets: [cegame-tasks]
+      stages: [construction, state_transition]
+      verification_scope: >-
+        For each of six engine pairs, five difficult native games per engine are reissued on the other;
+        five configurations are evaluated. Game contracts, leaf families and budgets are held fixed; starters,
+        manuals and toolchains change.
+      note: >-
+        Authors report a higher functional score on the heavyweight toolchain in five of six pairs. This
+        comparison measures the whole toolchain, not the engine core alone.
+      evidence:
+        source: https://arxiv.org/html/2610.26098v2
+        location: Section 5.3, Table 3, Appendix 17 and Limitations
+        checked: '2026-12-24'
+      protocol:
+        paper: cegame-bench
+        benchmark: benchmark-cegame-bench
 
-  code_roles: [environment, verifier]
-  world_representation:
-    representations: [state_program]
-    dynamics: [hybrid]
-  refinement_signals: [execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [execution, functional]
-
-resources_checked: '2026-10-21'
+resources:
+  - id: cegame-repository
+    kind: code
+    url: https://github.com/ZexDong/CEGame
+    provenance: https://arxiv.org/html/2610.26098v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/ZexDong/CEGame
+      location: README, Game Creation Benchmark and repository root
+      checked: '2026-12-23'
+    note: >-
+      Paper-linked repository provides task input and evaluation packages; the README lists 45 task packages,
+      with further packaging pending.
+resources_checked: '2026-12-23'
+resources_note: >-
+  The paper claims a Game Completion Boost skill release, but the linked repository root and complete
+  recursive tree did not establish an accessible skill package. No exact separate official skill URL,
+  weights or project page was identified.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.26098
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.26098v2
+  reading_scope: >-
+    Full text, limitations, references, and appendices 7–18; arXiv version history and linked repository
+    also inspected.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.26098
+      location: Identity and submission history
+      checked: '2026-12-23'
   classification:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
-      source: https://arxiv.org/abs/2610.26098
-      location: Original abstract
-      checked: '2026-10-21'
+      source: https://arxiv.org/html/2610.26098v2
+      location: Sections 1, 3–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/ZexDong/CEGame
+      location: Root README and files
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
   evaluations:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
-      source: https://arxiv.org/abs/2610.26098
-      location: Original abstract
-      checked: '2026-10-21'
+      source: https://arxiv.org/html/2610.26098v2
+      location: Section 5 and Appendices 10–11, 14–18
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.26098v2
+        location: Sections 3–5 and Appendices 7–18
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.26098v2
+        location: Section 3.4 and Appendices 12–13
+        checked: '2026-12-23'
+      - source: https://github.com/ZexDong/CEGame
+        location: README and catalog.json
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.26098v2
+        location: Sections 3–4 and Appendices 7, 10, 14
+        checked: '2026-12-23'
 added: '2026-10-21'

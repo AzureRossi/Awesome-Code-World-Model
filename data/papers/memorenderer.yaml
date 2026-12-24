@@ -14,24 +14,32 @@ authors:
   - Hongxing Fan
   - Yan-Pei Cao
   - Lu Sheng
+institutions:
+  - Beihang University
+  - VAST
+  - University of Hong Kong
+  - Tsinghua University
+  - Central University of Finance and Economics
 
 publications:
   - type: preprint
     date: '2026-11-27'
-    updated: '2026-11-27'
     arxiv: '2611.37359'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.37359
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-27'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A streaming generative renderer for code-driven worlds that uses engine normal, instance and coordinate
-  maps to retrieve geometry-aligned historical patches from an instance-based memory bank, targeting appearance
-  consistency on revisits and object motion.
-
+  A streaming geometry-conditioned video renderer retrieves instance-aligned historical appearance from
+  a bounded KV memory bank, evaluated on CodeMemBench revisits in static and code-driven scenes.
 abstract: >-
   Code-driven world models use coding agents and engines to control world evolution, while video models
   synthesize appearance. However, persistent world state alone does not ensure consistent appearance beyond
-  a streaming renderer's recent context. We present MemoRenderer, a generative world renderer with geometry-aligned
+  a streaming renderer’s recent context. We present MemoRenderer, a generative world renderer with geometry-aligned
   visual memory. Engine-provided normal and instance maps constrain scene structure, while world coordinate
   maps (WCMs) and instance-level canonical coordinate maps (CCMs) establish surface correspondences across
   viewpoints and object motion. Code-driven retrieval uses these correspondences to select historical
@@ -42,52 +50,381 @@ abstract: >-
   to evaluate visual memory in static scenes and dynamic code-driven worlds. Experiments show improved
   contextual appearance consistency over recent generative renderers.
 
-domains: [video]
+track:
+  primary: method
+  secondary: [benchmark]
+taxonomy: [proxy-conditioned-rendering, appearance-persistence-revisits]
 
 technical_details:
-  acceleration:
-    - supported: null
+  world_states:
+    - id: engine-state
+      scope: >-
+        Code-driven worlds supplying renderer geometry and evaluation trajectories
+      representation: [explicit_state]
+      ownership: [simulator]
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
+        Engine executes scene programs, maintains world state and produces geometric maps. Paper does
+        not establish detailed state-transition implementations or runtime agent control for the recorded
+        benchmark. Visual memory is separate.
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 1, 3.1–3.2; Appendix C
+        checked: '2026-12-24'
+  models:
+    - id: renderer
+      name: MemoRenderer
+      roles: [renderer, generator, student]
+      base_models: [Wan2.1-T2V-1.3B]
+      architecture: >-
+        30-block video diffusion transformer, 1,536 hidden width and 12 attention heads; 16 to 80 input
+        channels for video and four condition latents
+      autoregressive: true
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.1–3.3, 4.1; Appendix A.1
+        checked: '2026-12-24'
+    - id: real-score
+      name: Real-score network
+      roles: [teacher]
+      note: >-
+        Geometry-conditioned bidirectional network, initialized from bidirectional SFT EMA and frozen
+        during SGF.
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Appendix A.2, SGF distillation
+        checked: '2026-12-24'
+    - id: fake-score
+      name: Fake-score network
+      roles: [critic]
+      note: >-
+        Initialized from bidirectional SFT EMA; optimized during SGF and long-memory adaptation.
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Appendix A.2, SGF distillation and long-memory adaptation
+        checked: '2026-12-24'
+  memory:
+    - models: [renderer]
+      representation: >-
+        Pre-RoPE clean attention keys and values for all 30 layers, source indices and geometric metadata,
+        organized by instance and canonical-grid cell.
+      content: Historical generated appearance features from finalized chunks
+      geometry_index: >-
+        Instance ID and canonical coordinates (64 bins per axis); WCM, visibility and footprint verification.
+      retrieval: >-
+        Before denoising, retrieve matched retained history; rigid transforms or deformable bind-pose
+        triangles and barycentric coordinates support matching. Up to 14,040 tokens; uniform filling is
+        not a certified match.
+      update: >-
+        After a chunk finishes, clean forward extracts KV; deduplicate and retain representative views
+        when per-instance 32,000 or global 256,000 token capacity is exceeded. Evicted entries are not
+        re-fetched.
+      persistence: >-
+        Bounded historical appearance bank across generated chunks; does not imply engine-state writeback.
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.4 and 4.1; Appendix B
+        checked: '2026-12-24'
+  proxies:
+    - id: maps
+      source: engine
+      representation: >-
+        Normal, instance, world-coordinate and instance-level canonical-coordinate map videos
+      world_states: [engine-state]
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: geometry
+      stages: [training, inference]
+      proxy: maps
+      injection_methods: [concatenation]
+      injection: >-
+        Frozen VAE encodes each of the four maps, whose latents are concatenated channel-wise with noisy
+        RGB latents before patch embedding.
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+    - target: renderer
+      signal: reference_image
+      stages: [training, inference]
+      note: Initial RGB image serves as anchor.
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+    - target: renderer
+      signal: text
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.1 and Appendix A.2
+        checked: '2026-12-24'
   video_generation:
+    models: [renderer]
     configurations:
-      - delivery: [streaming]
+      - id: quality-inference
+        models: [renderer]
+        streaming: true
+        granularity: >-
+          Three latent frames per regular chunk, four denoising steps; maximum 21 latent-frame equivalents
+          including current chunk
+        resolution: 832x480
+        frame_rate: 16
+        note: >-
+          Quality uses native Wan VAE. The measured 25.95 FPS is a different optimized runtime configuration.
+        evidence:
+          source: https://arxiv.org/html/2611.37359v1
+          location: Sections 4.1–4.2; Appendix G
+          checked: '2026-12-24'
+      - id: optimized-throughput
+        models: [renderer]
+        resolution: 832x480
+        generation_throughput: 25.95
+        note: >-
+          One NVIDIA H100, three-latent-frame chunk, BF16 DiT, TinyVAE, FlashAttention-4 and KV optimizations;
+          includes model-side condition processing through CPU RGB completion after warmup; excludes loading,
+          offline preparation, encoding and networking.
+        evidence:
+          source: https://arxiv.org/html/2611.37359v1
+          location: Appendix G and Table A7
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.37359v1
+      location: Sections 4.1–4.2; Appendix G
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: bidirectional-sft
+        models: [renderer]
+        kind: finetuning
+        methods: [sft]
+        data:
+          - dataset: short-training
+        note: >-
+          Full transformer trainable; VAE and text encoder frozen. EMA checkpoint at step 19,000.
+        evidence:
+          source: https://arxiv.org/html/2611.37359v1
+          location: Appendix A.1–A.2
+          checked: '2026-12-24'
+      - id: teacher-forcing-sft
+        models: [renderer]
+        kind: finetuning
+        methods: [sft]
+        data:
+          - dataset: short-training
+        note: >-
+          Initialized from bidirectional SFT EMA; three-latent-frame chunks with clean ground-truth history,
+          step 18,000 EMA initializes student.
+        evidence:
+          source: https://arxiv.org/html/2611.37359v1
+          location: Appendix A.2 supervised stages
+          checked: '2026-12-24'
+      - id: sgf
+        models: [renderer, real-score, fake-score]
+        kind: post_training
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [full]
+            note: >-
+              The full transformer is trainable; generator updates once per five outer iterations.
+          - model: real-score
+            methods: [frozen]
+          - model: fake-score
+            methods: [unknown]
+            note: >-
+              Optimized each outer iteration; exact parameter subset not established.
+        data:
+          - dataset: short-training
+        note: >-
+          SGF and distribution matching plus LPIPS. Student updates once per five iterations; 1,500-step
+          EMA initializes adaptation.
+        evidence:
+          source: https://arxiv.org/html/2611.37359v1
+          location: Section 3.3; Appendix A.2 SGF distillation
+          checked: '2026-12-24'
+      - id: long-memory-adaptation
+        models: [renderer, real-score, fake-score]
+        kind: adaptation
+        data:
+          - dataset: long-training
+        note: >-
+          DMD and LPIPS supervise only revisit query chunk; replay gradients reach retrieved historical
+          KV. Generator and fake score use fresh optimizers. Evaluation uses step-900 generator EMA.
+        evidence:
+          source: https://arxiv.org/html/2611.37359v1
+          location: Section 4.1 Training Details; Appendix A.2 Long-memory adaptation
+          checked: '2026-12-24'
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [full]
+            note: >-
+              Full transformer trainable; initialized from SGF EMA with fresh optimizer.
+          - model: real-score
+            methods: [frozen]
+            note: Adaptation follows SGF optimization except for deterministic sampling.
+          - model: fake-score
+            methods: [unknown]
+            note: >-
+              Optimized with a fresh optimizer; exact parameter subset not established.
+    evidence:
+      source: https://arxiv.org/html/2611.37359v1
+      location: Sections 3.3 and 4.1; Appendix A
+      checked: '2026-12-24'
+  datasets:
+    - id: short-training
+      name: Paired rendering corpus, short training division
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Section 4.1 Training Dataset; Appendix C Training and evaluation units
+        checked: '2026-12-24'
+      note: >-
+        19,000 81-frame clips from open-source Unreal Engine and Blender scenes, source-session split,
+        at 832x480 and 16 fps; paired RGB and four geometry map types. A further 1,000 clips are validation.
+        Release not established.
+    - id: long-training
+      name: Long-memory corpus, training division
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Section 4.1 Training Dataset and Training Details; Appendix C
+        checked: '2026-12-24'
+      note: >-
+        3,800 training sequences; 200 validation. 161, 241, 321 or 397 frames, from the same scene pool
+        and session split, excluding duplicate revisit events. No release established.
   benchmarks:
-    - id: benchmark-codemembench
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-codemembench
       name: CodeMemBench
-      input: Static scenes and dynamic code-driven worlds with revisited content
-      artifact: Chunk-wise rendered video
-      checks: Contextual appearance consistency across revisits and object motion
+      input: >-
+        Engine scene state, camera trajectories, timing, initial reference image and prompt; condition
+        representation depends on renderer.
+      artifact: Rendered RGB video
+      checks: >-
+        Visual quality and RGB alignment, structural depth/control alignment, and history-based appearance
+        consistency on geometry-matched revisit patches.
       caveat: >-
-        Evaluates visual memory, not correctness of the world-generating code; size not stated in the
-        abstract.
-      source: https://arxiv.org/abs/2611.37359
-
-  code_roles: [proxy]
-  world_representation:
-    representations: [proxy_video, video_latents]
-    dynamics: [script]
-  refinement_signals: [training]
-  interaction: [unknown]
-  evaluation_targets: [visual]
+        Fixed recordings rather than a demonstrated live action interface. Memory scores assess a renderer
+        against its own generated history on eligible geometry-supported surfaces; they do not verify
+        engine behavior.
+      source: https://arxiv.org/html/2611.37359v1
+      reference_basis: >-
+        Engine geometry and matching, paired RGB and own generated history; 27 static scenes and 16 dynamic
+        sequences, memory subsets 17 and 12.
+  evaluations:
+    - suite: CodeMemBench
+      role: used
+      models: [renderer]
+      task: Static and code-driven dynamic visual rendering and memory
+      verification_scope: >-
+        81-frame static prefixes, 401-frame static and 960-frame dynamic rollouts at 16 fps. Standard
+        metrics cover 27 static and 16 dynamic cases; memory metrics cover 17 and 12 eligible cases, equally
+        weighting static and dynamic benchmark means.
+      note: >-
+        Table 2 mixed long-rollout memory M.MSE 0.009954 and M.PSNR 22.7539; no-retrieval 0.016200 and
+        19.9162. Appendix A4 shows full-history beats bank on static M.MSE and M.PSNR, despite mixed average
+        advantage. Baselines use their supported controls; memory ablations share backbone and training
+        pipeline with separately trained weights.
+      evidence:
+        source: https://arxiv.org/html/2611.37359v1
+        location: Sections 4.2–4.4, Tables 1–2; Appendices C–F, Tables A2–A6
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://dantargaryen.github.io/memorenderer-project-page/
     provenance: https://arxiv.org/abs/2611.37359
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.37359
+      location: Title, authors and project link
+      checked: '2026-12-24'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/DanTargaryen/MemoRenderer
     provenance: https://dantargaryen.github.io/memorenderer-project-page/
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://dantargaryen.github.io/memorenderer-project-page/
+      location: GitHub link in project hero
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv page; the linked repository README states code release is
-  pending. No code execution or independent reproduction.
+  Project links to a repository containing a README and marking code release pending. No official model
+  weights or training or benchmark data release link was identified in inspected materials.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.37359
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.37359v1
+  reading_scope: >-
+    Version 1 main text and appendices A–H; official project and linked repository checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37359v1
+      location: Title page and abstract; arXiv version history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37359v1
+      location: Sections 1, 3–5; Appendix C
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3–5 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37359v1
+        location: Sections 1, 3.1 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3–4, Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37359v1
+        location: Section 3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37359v1
+        location: Sections 3.3, 4.1 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37359v1
+        location: Section 4.1 and Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37359v1
+      location: Section 4 and Appendices C–G
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/DanTargaryen/MemoRenderer
+      location: Project link and repository README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
 added: '2026-12-08'

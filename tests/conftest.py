@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from cwm.catalog.core import derive_catalog, load_catalog, validate_catalog
+from cwm.catalog.loader import derive_catalog, load_catalog
+from cwm.catalog.validate import validate_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,3 +62,10 @@ def server_url(built_site):
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def maintenance_config(**changes):
+    from cwm.automation import settings
+
+    config = settings()
+    return config.model_copy(update={"maintenance": config.maintenance.model_copy(update=changes)})

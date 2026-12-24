@@ -13,52 +13,223 @@ authors:
 publications:
   - type: preprint
     date: '2026-11-20'
-    updated: '2026-11-20'
     arxiv: '2611.27483'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.27483
+      location: Title, abstract, submission history, v1
+      checked: '2026-12-24'
 published: '2026-11-20'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A multi-agent framework on an open-weight model turns manufacturing event logs into executable SimPy
-  discrete-event simulations with human validation; accurate process parameters did not by themselves
-  yield system-level behavioral fidelity.
-
+  A local multi-agent pipeline extracts manufacturing topology and parameters from event logs and generates
+  SimPy simulations; activity-level accuracy did not guarantee system-level fidelity.
 abstract: >-
   High expertise and cost barriers exclude small and medium-sized enterprises from discrete-event simulation
   (DES). We introduce GenAI4SimPy, a multi-agent framework powered by Qwen 3.6 (27B), an open-weight large
   language model, that automates end-to-end DES generation from manufacturing event logs to executable
   SimPy models through tool-augmented reasoning and human-in-the-loop validation. Evaluated on three execution
   blocks from a public smart factory dataset, the framework achieved a mean absolute percentage error
-  of 7.9\% and coverage of failure rate for all three blocks and of throughput for two of three. A fidelity
+  of 7.9% and coverage of failure rate for all three blocks and of throughput for two of three. A fidelity
   paradox was observed: accurate process-level parameters did not ensure system-level behavioral fidelity,
   with flow-time and throughput errors driven by misinterpreted observation-window truncation and absent
   system-level calibration. These results demonstrate that local open-weight models can perform DES generation
   at accuracy comparable to cloud-based alternatives, while identifying parameter extraction as necessary
-  but insufficient for behavioral validity. Source code and results are available at https://github.com/RaikoPipe/genai4simpy
+  but insufficient for behavioral validity. Source code and results are available at https://github.com/RaikoPipe/genai4simpy.
 
-domains: [general]
+track:
+  primary: method
+  secondary: [system]
+tasks: [simulation_authoring, system_identification]
+domains: [physical]
+taxonomy: [scientific-engineering-simulation, real-to-sim-identification]
 
 technical_details:
-  code_roles: [solver]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script]
-  refinement_signals: [execution, trajectory]
-  interaction: [offline]
-  evaluation_targets: [functional]
+  world_states:
+    - id: simpy-state
+      scope: Author-released generated SimPy simulation for manufacturing block C
+      representation: [program_variables]
+      ownership: [simulator, program]
+      dynamics: [script]
+      note: >-
+        The inspected block C program instantiates an environment and resources; process generators request
+        resources, wait on timeouts and update the event log. The LLM constructs code offline and does
+        not maintain runtime simulation state.
+      evidence:
+        source: >-
+          https://github.com/RaikoPipe/genai4simpy/blob/main/output/fischertechnik_lab_C/elated-shellfish-of-attraction/reports/simulation/simulation.py
+        location: >-
+          do_activity, process_wf_* generators, arrival_process and run_single_replication
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [simpy-state]
+      engines: [SimPy]
+      mechanism: >-
+        Discrete-event resource contention and workflow routing, with fitted durations, arrivals and failures.
+      evidence:
+        source: https://arxiv.org/html/2611.27483v1
+        location: Sections 3.1, 4.1 and 4.2.1
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [simpy-state]
+      target: >-
+        Manufacturing process topology, routing and parameters inferred from event logs
+      parameter_estimation: >-
+        Tool-computed durations, arrival and failure rates, statistical distribution fitting and explicit
+        fallbacks.
+      evidence:
+        source: https://arxiv.org/html/2611.27483v1
+        location: Sections 3–3.2
+        checked: '2026-12-24'
+  models:
+    - id: qwen
+      name: Qwen 3.6 (27B)
+      roles: [generator]
+      note: >-
+        Locally served through Ollama at BF16; used for agentic data analysis and code generation, not
+        the simulator state owner.
+      evidence:
+        source: https://arxiv.org/html/2611.27483v1
+        location: Sections 3–3.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-simpy
+      role: hypothesis
+      stages: [construction, evaluation]
+      origin: generated
+      model: qwen
+      world_state: simpy-state
+      languages: [Python]
+      engines: [SimPy]
+      evidence:
+        source: https://arxiv.org/html/2611.27483v1
+        location: Sections 3.1 and 4.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [qwen]
+    strategy: [multi_agent]
+    feedback: [execution]
+    tools:
+      - Python data exploration and statistical computation
+      - distribution fitting
+      - report I/O
+    execution_environment: Local Ollama inference; generated SimPy code is tested by execution.
+    refinement: >-
+      Paper describes four phases with persistent reports and confirmation gates; an evaluator checks
+      structure and parameters and requests bounded coder repairs after discrepancies or runtime errors.
+      Paper also describes one mandatory gate; the scored runs used fixed contexts from human-assisted
+      pilots and ran autonomously.
+    evidence:
+      source: https://arxiv.org/html/2611.27483v1
+      location: Sections 3–3.2
+      checked: '2026-12-24'
+  datasets:
+    - id: fischertechnik-log
+      name: Fischertechnik Smart Factory event log
+      origin: existing
+      version: cleaned gold-standard version
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.27483v1
+        location: Section 4.1 and Table 2
+        checked: '2026-12-24'
+      note: >-
+        Three temporally contiguous blocks A, B and C from distinct days; the authors flattened MainProcess
+        events.
+  evaluations:
+    - task: Generated model fidelity on three execution blocks
+      role: used
+      datasets: [fischertechnik-log]
+      verification_scope: >-
+        Structural code walkthrough; activity-duration error, variant divergence, failure rate, throughput
+        and flow-time against observed ground truth; 30 simulation replications per generated model.
+      note: >-
+        One independent generation run per block, not 30 generation runs. Failure-rate coverage held for
+        all three, throughput for B and C, flow time only B; A throughput overestimated by 500%.
+      evidence:
+        source: https://arxiv.org/html/2611.27483v1
+        location: Sections 4–5, Tables 2–3 and Figure 2
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/RaikoPipe/genai4simpy
     provenance: https://arxiv.org/abs/2611.27483
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/RaikoPipe/genai4simpy
+      location: >-
+        Repository root and README, Overview, Research Context, Experiments & Evaluation
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Repository given in the arXiv abstract; README identifies it as the reference implementation. No code
-  execution or independent reproduction.
+  The linked public repository identifies itself as the reference implementation and describes code and
+  experiment outputs; exact paper-version completeness was not independently established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.27483
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.27483v1
+  reading_scope: >-
+    Version 1: abstract, sections 1–6, tables, figure captions, references and acknowledgments; official
+    repository README and license.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.27483
+      location: Title, abstract, submission history, v1
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.27483v1
+      location: Sections 3–3.2
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/RaikoPipe/genai4simpy
+      location: >-
+        Repository root and README, Overview, Research Context, Experiments & Evaluation
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.27483v1
+        location: Sections 3–3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.27483v1
+        location: Sections 4–5, Tables 2–3 and Figure 2
+        checked: '2026-12-24'
+      - source: https://github.com/RaikoPipe/genai4simpy
+        location: >-
+          Repository root and README, Overview, Research Context, Experiments & Evaluation
+        checked: '2026-12-24'
+      - source: >-
+          https://github.com/RaikoPipe/genai4simpy/blob/main/output/fischertechnik_lab_C/elated-shellfish-of-attraction/reports/simulation/simulation.py
+        location: >-
+          do_activity, process_wf_* generators, arrival_process and run_single_replication
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.27483v1
+        location: Sections 3.1 and 4.2.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.27483v1
+        location: Section 4.1 and Table 2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.27483v1
+      location: Sections 4–5, Tables 2–3 and Figure 2
+      checked: '2026-12-24'
 added: '2026-12-08'

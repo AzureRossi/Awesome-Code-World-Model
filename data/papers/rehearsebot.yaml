@@ -13,20 +13,24 @@ authors:
   - Ruohan Zhang
   - Manling Li
   - Qi Zhu
+institutions: [Northwestern University]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-12-15'
-    updated: '2026-12-15'
     arxiv: '2612.24939'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.24939
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-12-15'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A multi-agent manipulation framework whose coding-agent Reconstructor builds and fast–slow synchronizes
-  MuJoCo/RoboSimStudio physical sandboxes guided by formal BDDL task specifications, letting a Rehearser
-  synthesize and check robot programs against task and safety constraints before physical execution.
-
+  RehearseBot reconstructs and synchronizes task-relevant MuJoCo sandboxes so a coding agent can test
+  and revise robot programs against formal task and safety predicates before execution.
 abstract: >-
   Coding agents iterate rapidly by testing programs in cheap, resettable sandboxes. On a robot, trial
   and error in the real scene can be costly and irreversible. We introduce RehearseBot, a multi-agent
@@ -42,26 +46,209 @@ abstract: >-
   natural-language specifications in these experiments. On ManiGuard, RehearseBot achieves 68.3% safe
   success versus 11.7% for the best fine-tuned policy.
 
-domains: [embodied, physical]
+track:
+  primary: method
+tasks:
+  - scene_construction
+  - system_identification
+  - planning
+  - executable_verification
+domains: [physical, embodied]
+taxonomy:
+  - real-to-sim-identification
+  - physical-scene-simulation
+  - planning-world-models
 
 technical_details:
-  code_roles: [hypothesis, solver, verifier]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, visual, task]
-  interaction: [editable, closed_loop]
-  evaluation_targets: [physical, functional]
+  world_states:
+    - id: sandbox-state
+      scope: >-
+        Task-relevant MuJoCo sandbox and forked rehearsal copies, synchronized during an episode.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      note: >-
+        The sandbox replays robot commands; fast updates sync joints and moved-object poses from RGB-D,
+        and a slow loop refits physics parameters subject to full-history replay checks.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Sections 3.1 and 3.3; Figure 2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [sandbox-state]
+      engines: [MuJoCo]
+      mechanism: >-
+        Rehearsal executes candidate robot programs in forked sandbox copies, while the synchronized live
+        sandbox replays commands.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Sections 3.1, 3.3 and 3.4
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [sandbox-state]
+      observations: [rgb, depth]
+      target: >-
+        Task-relevant modular scene geometry, object poses, and physical properties.
+      geometry: >-
+        BDDL task predicates guide modeling of relevant affordances, including container cavities.
+      parameter_estimation: >-
+        Initial parameters from apparent size and material; asynchronous refits from observed contact-motion
+        mismatch are accepted only if full-history replay improves total error without per-object regression
+        or physical implausibility.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  models:
+    - id: agent-backbone
+      name: GPT-6 Astra
+      note: Agents run on Codex at medium reasoning effort in arXiv v1.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Section 4.1, Platforms
+        checked: '2026-12-24'
+  code_usage:
+    - id: robot-programs
+      role: target
+      stages: [inference, interaction]
+      origin: generated
+      note: >-
+        The Rehearser writes robot programs composing perception queries and motion primitives, rehearses
+        in sandbox copies, and revises from predicate transitions, logs and keyframes.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Sections 3.1 and 3.4, Table 1
+        checked: '2026-12-24'
+    - id: sandbox-construction
+      role: scene
+      stages: [construction]
+      origin: generated
+      world_state: sandbox-state
+      engines: [MuJoCo]
+      note: >-
+        The coding Reconstructor builds and repairs modular task-relevant geometry, physics and pose models.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, task]
+    planning: >-
+      Planner translates instruction and observations to BDDL, breaks down subtasks, and verifies progress
+      primarily using fresh frames.
+    tools: [MuJoCo, RoboSimStudio]
+    execution_environment: >-
+      Candidate programs run in isolated forks of the reconstructed sandbox before release to the robot
+      interface.
+    refinement: >-
+      Reconstructor repairs initial scenes against specification checks and updates physics from observed
+      motion; Rehearser revises programs using rehearsal feedback.
+    evidence:
+      source: https://arxiv.org/html/2612.24939v1
+      location: Sections 3.2–3.4, Algorithm 1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: RoboDojo and RoboLab
+      role: used
+      task: >-
+        Eight long-horizon manipulation tasks, five episodes per task; simulator environments treated
+        as black boxes.
+      verification_scope: >-
+        Task success, native score, executions per completed subtask, rehearsal outcomes, reconstruction
+        and synchronization quality; 20 separate held-out scenes for reconstruction and synchronization.
+      note: >-
+        Version 1 reports 75% overall task success versus 40% for the strongest overall baseline; 27%
+        fewer executions per completed subtask than the no-sandbox variant. On RoboLab AMP1 has 70% success
+        versus 60% for RehearseBot.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Sections 4.1–4.5, Tables 2 and 4
+        checked: '2026-12-24'
+    - suite: ManiGuard
+      role: used
+      task: >-
+        Twelve safety tasks, two in each of six families, five episodes per task.
+      verification_scope: >-
+        Safe success and counted violations after first task-object contact, alongside task success and
+        engagement.
+      note: >-
+        Version 1 reports 68.3% safe success versus 11.7% for the strongest fine-tuned policy and 58.3%
+        for the no-sandbox ablation; the no-sandbox variant performs better on the Stack family.
+      evidence:
+        source: https://arxiv.org/html/2612.24939v1
+        location: Sections 4.1, 4.3 and 4.5; Table 3
+        checked: '2026-12-24'
 
-resources_checked: '2026-12-18'
+resources:
+  - id: project-site
+    kind: project
+    url: https://rehearsebot.github.io/
+    provenance: https://arxiv.org/pdf/2612.24939
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://rehearsebot.github.io/
+      location: >-
+        Official project page, header and overview; URL linked from paper PDF page 1
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  No public code repository or project page link was found in the arXiv record or HTML text during review.
+  The official project page labels code as soon without a repository link. Its newer results and real
+  robot demonstration extend beyond arXiv v1.
+
 
 verification:
   basis: full_text
-  checked: '2026-12-18'
-  source: https://arxiv.org/abs/2612.24939
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2612.24939
   reading_scope: >-
-    Abstract and selected passages in v1, §§3, 3.3 and 3.4 on BDDL-grounded MuJoCo/RoboSimStudio sandbox
-    reconstruction and rehearsal.
+    Version 1, all 17 pages including references; no appendix in the PDF. Official project page separately
+    inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2612.24939
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.24939v1
+      location: Sections 1, 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://rehearsebot.github.io/
+      location: 'Header and paper overview: Code soon'
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.24939v1
+        location: Sections 3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24939v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24939v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24939v1
+        location: Sections 3.3–3.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.24939v1
+      location: Section 4, Tables 2–4
+      checked: '2026-12-24'
 added: '2026-12-18'

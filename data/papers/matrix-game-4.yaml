@@ -24,16 +24,21 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-20'
-    updated: '2026-10-20'
     arxiv: '2610.27999'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.27999
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-20'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Executable game mechanics and neural observations are separated; reported key-to-display latency makes
-  this a stronger interaction claim than video throughput alone.
-
+  A game engine owns executable state and rules while a coding agent modifies games and a distilled causal
+  video model renders engine-produced low-poly views in near real time.
 abstract: >-
   Moving from controllable videos to genuinely playable worlds requires persistent world state, executable
   game rules, and low-latency interaction. We outline a roadmap for the next generation of Matrix-Game
@@ -46,51 +51,464 @@ abstract: >-
   modification of scenes and gameplay. Our renderer is trained on aligned low-poly and high-fidelity video
   pairs and distilled into a causal generator that generates in four-frame chunks with one or two denoising
   steps. Together with targeted inference optimizations, Matrix-Game 4.0 enables 480p, 60 FPS gameplay
-  on a single NVIDIA RTX5090 with a key-press-to-display latency of 112ms. Single-step generation achieves
-  83FPS steady-state throughput with 18.2GiB of peak GPU memory usage. With fixed prompts, steady-state
-  throughput also reaches 67FPS on an RTX5080 and 58FPS on an RTX5070Ti. We demonstrate customizable shooter
-  and driving games with engine-enforced mechanics, and release code, model weights, and low-poly game
-  assets to support research and creation of playable game worlds.
+  on a single NVIDIA RTX 5090 with a key-press-to-display latency of 112 ms. Single-step generation achieves
+  83 FPS steady-state throughput with 18.2 GiB of peak GPU memory usage. With fixed prompts, steady-state
+  throughput also reaches 67 FPS on an RTX 5080 and 58 FPS on an RTX 5070 Ti. We demonstrate customizable
+  shooter and driving games with engine-enforced mechanics, and release code, model weights, and low-poly
+  game assets to support research and creation of playable game worlds.
 
-domains: [games]
+track:
+  primary: system
+  secondary: [method, dataset]
+domains: [games, video]
 taxonomy:
-  - node: persistent-state-rules
-    reason: >-
-      Executable game harness plus real-time video renderer, judged by key-to-display latency rather than
-      throughput alone
-    order: 2
+  - persistent-state-rules
+  - game-authoring-playability
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
 
 technical_details:
-  acceleration:
-    - supported: null
+  world_states:
+    - id: game-state
+      scope: >-
+        Interactive engine-managed state and rules, including health, inventory, gravity, collision and
+        quest progress.
+      representation: [program_variables, geometry]
+      ownership: [simulator]
+      dynamics: [script, physics]
+      persistence:
+        - scope: observation_view
+          offscreen_retained: true
+          note: >-
+            Paper states the engine maintains off-view objects according to game rules; it does not establish
+            continued evolution in every case.
+          evidence:
+            source: https://arxiv.org/html/2610.27999v1
+            location: Sections 2.1–2.3 and Figure 2
+            checked: '2026-12-24'
+      writeback: none
+      interaction: [editable, action]
+      evidence:
+        - source: https://arxiv.org/html/2610.27999v1
+          location: Sections 2.1–2.3 and Figure 2
+          checked: '2026-12-24'
+        - source: https://huggingface.co/Skywork/Matrix-Game-4.0
+          location: Contents, Inference Contract and Limitations
+          checked: '2026-12-24'
+  models:
+    - id: renderer
+      name: Matrix-Game 4.0 scene renderer
+      roles: [renderer, student]
+      base_models: [Wan2.2-Fun-5B-Control]
+      architecture: >-
+        5B causal DiT; one model per game; umT5-xxl and TAEHV provide text encoding and decoding.
+      paradigm: [flow_matching, autoregressive]
+      autoregressive: true
+      causal: true
+      streaming: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 3–4 and Table 1
+        checked: '2026-12-24'
+    - id: bidirectional-teacher
+      name: Fine-tuned bidirectional rendering model
+      roles: [teacher, renderer]
+      base_models: [Wan2.2-Fun-5B-Control]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 3–4 and Table 1
+        checked: '2026-12-24'
+    - id: causal-teacher
+      name: Causal teacher
+      roles: [teacher]
+      causal: true
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Section 4.3, stages 1–2
+        checked: '2026-12-24'
+    - id: fake-score
+      name: Online fake score model
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Section 4.3, stage 3
+        checked: '2026-12-24'
+  proxies:
+    - id: engine-proxy
+      source: engine
+      representation: Low-poly structural RGB render aligned with engine state and camera.
+      modalities: [rgb, video]
+      world_states: [game-state]
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 2.1–2.3 and Figure 2
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      proxy: engine-proxy
+      injection: >-
+        Proxy is encoded as a control latent and concatenated with the noisy video latent.
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 4.1–4.2
+        checked: '2026-12-24'
+    - target: renderer
+      signal: text
+      stages: [training, inference]
+      injection_methods: [cross_attention]
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
+        Dynamic captions in the paper; released shooter profiles use fixed prompts and racing supports
+        dynamic captions.
+      evidence:
+        - source: https://arxiv.org/html/2610.27999v1
+          location: Sections 3.2 and 4.1
+          checked: '2026-12-24'
+        - source: https://huggingface.co/Skywork/Matrix-Game-4.0
+          location: Contents, Inference Contract and Limitations
+          checked: '2026-12-24'
+    - target: renderer
+      signal: reference_image
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      note: >-
+        First-frame and pose-retrieved spatial-memory references in the paper. Released sink policy is
+        version-sensitive: model card and repository README differ for racing.
+      evidence:
+        - source: https://arxiv.org/html/2610.27999v1
+          location: Sections 4.1–4.3
+          checked: '2026-12-24'
+        - source: https://huggingface.co/Skywork/Matrix-Game-4.0
+          location: Contents, Inference Contract and Limitations
+          checked: '2026-12-24'
   video_generation:
+    models: [renderer]
     configurations:
-      - delivery: [streaming]
+      - id: rtx5090
+        models: [renderer]
+        delivery: [streaming_generation]
+        streaming: true
+        real_time: true
+        chunk_frames: 4
+        resolution: 480 x 864
+        generation_throughput: 83.4
+        context: >-
+          Single RTX 5090, one denoising step; measured steady-state generation, not display FPS. 112
+          ms keypress to first responding frame with game at 60 FPS.
+        evidence:
+          source: https://arxiv.org/html/2610.27999v1
+          location: Sections 5–6 and Tables 2–3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.27999v1
+      location: Sections 5–6 and Tables 2–3
+      checked: '2026-12-24'
+  code_usage:
+    - id: rules
+      role: environment
+      stages: [interaction]
+      world_state: game-state
+      note: >-
+        Engine executes rules and action consequences; the coding agent edits game code and configurations.
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 2.1–2.3 and Figure 2
+        checked: '2026-12-24'
+    - id: proxy-code
+      role: proxy
+      stages: [inference]
+      proxy: engine-proxy
+      world_state: game-state
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 2.1–2.3 and Figure 2
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: sft
+        models: [bidirectional-teacher]
+        kind: finetuning
+        methods: [sft]
+        data:
+          - dataset: ue5-train
+        note: >-
+          Per game, 81-frame aligned windows, 704 x 1280, 64 GPUs, 4,000 steps. First-frame, prompt, and
+          proxy dropout are input dropout, not dataset sampling ratios.
+        evidence:
+          source: https://arxiv.org/html/2610.27999v1
+          location: Section 4.2
+          checked: '2026-12-24'
+      - id: causal-adaptation
+        models: [causal-teacher]
+        kind: adaptation
+        note: >-
+          Initialized from fine-tuned bidirectional model; teacher-forced autoregressive flow matching,
+          20,000 steps.
+        evidence:
+          source: https://arxiv.org/html/2610.27999v1
+          location: Section 4.3, stage 1
+          checked: '2026-12-24'
+      - id: consistency
+        models: [causal-teacher, renderer]
+        kind: post_training
+        methods: [distillation, step_distillation]
+        parameter_updates_by_model:
+          - model: causal-teacher
+            methods: [frozen]
+        note: >-
+          Frozen causal teacher; online student is trained and EMA student evolves through exponential
+          averaging, both initialized from the teacher; 5,000 steps. Updated parameter scope is not specified.
+        evidence:
+          source: https://arxiv.org/html/2610.27999v1
+          location: Section 4.3, stage 2
+          checked: '2026-12-24'
+      - id: distribution-matching
+        models: [bidirectional-teacher, renderer, fake-score]
+        kind: post_training
+        methods: [distillation, step_distillation]
+        parameter_updates_by_model:
+          - model: bidirectional-teacher
+            methods: [frozen]
+        note: >-
+          Frozen bidirectional real score; fake score updated each step, student every five; parameter
+          scope is not specified. Student control uses TAEHV encoding on 80% of steps and Wan VAE otherwise;
+          this is an encoding mixture, not a dataset mixture.
+        evidence:
+          source: https://arxiv.org/html/2610.27999v1
+          location: Section 4.3, stage 3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.27999v1
+      location: Sections 3–4 and Table 1
+      checked: '2026-12-24'
+  datasets:
+    - id: ue5-train
+      name: UE5 paired low-poly and high-fidelity training captures
+      origin: new
+      purpose: [training]
+      modalities: [video, rgb, depth, camera, text]
+      evidence:
+        - source: https://arxiv.org/html/2610.27999v1
+          location: Section 3.1 and Table 1
+          checked: '2026-12-24'
+        - source: https://huggingface.co/Skywork/Matrix-Game-4.0
+          location: Contents, Inference Contract and Limitations
+          checked: '2026-12-24'
+      scale_note: >-
+        114,334 training clips, 1,712 hours across castle, desert, air combat and CitySample; 1280 x 720.
+        Three held-out sessions for castle, desert and city; whole batches for air combat.
+      note: >-
+        Each per-game model uses its own game data; full training corpus is not included in official model
+        release.
+  evaluations:
+    - task: Held-out proxy-conditioned rendering
+      role: used
+      models: [renderer]
+      split: >-
+        Held-out capture sessions or batches; castle shooter, desert shooter and city driving
+      verification_scope: >-
+        961-frame autoregressive rollouts at 480 x 864 conditioned on proxy and captions, initialized
+        with held-out first frame; two denoising steps per chunk. Qualitative layout and appearance inspection.
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 6.1 and 6.3, Figure 7
+        checked: '2026-12-24'
+    - task: Real-time latency and throughput
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        480 x 864 one RTX 5090; four-frame chunk; 83.4 FPS steady-state model throughput and 112 ms key-to-first-reacting
+        frame with game at 60 FPS. Other system figures use different hardware and measurement methods.
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Sections 5–6 and Tables 2–3
+        checked: '2026-12-24'
+    - task: Game customization
+      role: used
+      verification_scope: >-
+        Illustrative agent-created shooter, driving time-trial and pursuit modifications execute in game
+        engine; no aggregate success rate reported.
+      evidence:
+        source: https://arxiv.org/html/2610.27999v1
+        location: Section 6.4 and Figure 8
+        checked: '2026-12-24'
   performance_note: >-
-    Paper abstract: 480p / 60 FPS gameplay; 112 ms key-press-to-display latency on one RTX 5090. 83 FPS
-    refers to single-step steady-state throughput, not input latency.
-
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [training]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [visual, functional, latency]
+    Paper treats 83 FPS as steady-state model throughput and 112 ms as key-to-frame latency; these are
+    different metrics.
 
 resources:
   - id: project
     kind: project
     url: https://matrix-game-v4-0.github.io/page/
-    provenance: https://arxiv.org/abs/2610.27999
-resources_checked: '2026-10-21'
+    provenance: https://github.com/SkyworkAI/Matrix-Game
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://matrix-game-v4-0.github.io/page/
+      location: Project overview and linked technical report, code and model buttons
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/SkyworkAI/Matrix-Game
+    provenance: https://arxiv.org/html/2610.27999v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/SkyworkAI/Matrix-Game
+      location: News and Matrix-Game 4.0 sections
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/Skywork/Matrix-Game-4.0
+    provenance: https://arxiv.org/html/2610.27999v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/Skywork/Matrix-Game-4.0
+      location: Contents, Inference Contract and Limitations
+      checked: '2026-12-24'
+  - id: asset-manifest
+    kind: data
+    url: >-
+      https://huggingface.co/Skywork/Matrix-Game-4.0/resolve/main/releases/game-assets.json
+    provenance: >-
+      https://huggingface.co/Skywork/Matrix-Game-4.0/resolve/main/GAME_ASSETS.md
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: >-
+        https://huggingface.co/Skywork/Matrix-Game-4.0/resolve/main/releases/game-assets.json
+      location: Matrix-Game 4.0.0rc1 release manifest, game-assets and bundles
+      checked: '2026-12-24'
+    note: Runtime game asset manifest with four bundles.
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      released_on: '2026-10-15'
+      evidence:
+        source: https://github.com/SkyworkAI/Matrix-Game
+        location: News and Matrix-Game 4.0 sections
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/SkyworkAI/Matrix-Game
+      location: News and Matrix-Game 4.0 sections
+      checked: '2026-12-24'
+  - id: scene-weights
+    kind: weights
+    resource: weights
+    model: renderer
+    release:
+      released: true
+      coverage: partial
+      access: public
+      released_on: '2026-10-15'
+      evidence:
+        source: https://github.com/SkyworkAI/Matrix-Game
+        location: News and Matrix-Game 4.0 sections
+        checked: '2026-12-24'
+    note: Three named scene models; no air-combat checkpoint established.
+    evidence:
+      source: https://huggingface.co/Skywork/Matrix-Game-4.0
+      location: Contents, Inference Contract and Limitations
+      checked: '2026-12-24'
+  - id: game-assets
+    kind: assets
+    resource: asset-manifest
+    release:
+      released: true
+      coverage: partial
+      access: unknown
+      released_on: '2026-10-15'
+      evidence:
+        source: https://github.com/SkyworkAI/Matrix-Game
+        location: News and Matrix-Game 4.0 sections
+        checked: '2026-12-24'
+    evidence:
+      source: >-
+        https://huggingface.co/Skywork/Matrix-Game-4.0/resolve/main/releases/game-assets.json
+      location: >-
+        Game assets manifest and four bundles; see GAME_ASSETS.md for three scene scopes
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Author model card states training data and code are not included. The game assets are distinct from
+  paired training data. Official repository dates the system release October 15 and reports the technical
+  report available October 16, preceding the October 20 arXiv submission. The report version and contemporaneous
+  public availability are not independently established; first-public paper date remains provisional.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.27999
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.27999v1
+  reading_scope: >-
+    arXiv v1 complete body, figures and references; project-hosted 19-page PDF has no appendix; official
+    project, repository, model card and three scene checkpoint directory listings.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/abs/2610.27999
+        location: Submission history
+        checked: '2026-12-24'
+      - source: https://github.com/SkyworkAI/Matrix-Game
+        location: News and Matrix-Game 4.0 sections
+        checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.27999v1
+      location: Sections 2.1–2.3 and Figure 2
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://github.com/SkyworkAI/Matrix-Game
+        location: News and Matrix-Game 4.0 sections
+        checked: '2026-12-24'
+      - source: https://huggingface.co/Skywork/Matrix-Game-4.0
+        location: Contents, Inference Contract and Limitations
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, model_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.27999v1
+        location: Sections 2.1–2.3 and Figure 2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.27999v1
+        location: Sections 3–4 and Table 1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.27999v1
+        location: Sections 5–6 and Tables 2–3
+        checked: '2026-12-24'
+      - source: https://huggingface.co/Skywork/Matrix-Game-4.0
+        location: Contents, Inference Contract and Limitations
+        checked: '2026-12-24'
+      - source: https://github.com/SkyworkAI/Matrix-Game
+        location: News and Matrix-Game 4.0 sections
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.27999v1
+      location: Sections 5–6 and Tables 2–3
+      checked: '2026-12-24'
 added: '2026-10-21'

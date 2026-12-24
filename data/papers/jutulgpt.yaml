@@ -3,20 +3,26 @@ title: >-
   Agentic Scientific Simulation: Execution-Grounded Model Construction and Reconstruction
 short_title: JutulGPT
 authors: [Knut-Andreas Lie, Olav Møyner, Elling Svee, Jakob Torben]
+institutions: [SINTEF Digital, Norwegian University of Science and Technology]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-02-27'
-    updated: '2026-02-27'
     arxiv: '2603.00214'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2603.00214
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-02-27'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An agent writes and revises Julia configurations for the JutulDarcy reservoir simulator. Solver diagnostics
-  check physical consistency, while unresolved modeling choices are tracked because several valid configurations
-  can fit an underspecified request.
-
+  JutulGPT uses an LLM agent and solver feedback to construct executable reservoir simulations; reconstruction
+  from differently detailed descriptions reveals consequential assumptions that successful execution cannot
+  resolve.
 abstract: >-
   LLM agents are increasingly used for code generation, but physics-based simulation poses a deeper challenge:
   natural-language descriptions of simulation models are inherently underspecified, and different admissible
@@ -36,33 +42,159 @@ abstract: >-
   textual descriptions shows that reconstruction variability exposes latent degrees of freedom in simulation
   descriptions and provides a practical methodology for auditing reproducibility. All code, prompts, and
   agent logs are publicly available.
+contributions:
+  - >-
+    An interpret–act–validate agent combines retrieval, Julia code synthesis, static analysis, simulator
+    execution, diagnostics and clarification or assumption logging.
+  - >-
+    Case studies include quarter five-spot simulations and a 300,000-cell heterogeneous waterflood, followed
+    by three reconstructions from textual descriptions at different levels of detail.
+  - >-
+    Successful reconstructions can diverge materially from the reference because descriptions and logs
+    omit choices such as simulator defaults and stochastic sampling order.
 
+track:
+  primary: system
+  secondary: [analysis]
+tasks: [simulation_authoring, state_execution]
 domains: [physical]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      The agent constructs and executes numerical reservoir simulations, using solver diagnostics and
+      physical constraints for validation.
 
 technical_details:
-  code_roles: [solver, verifier]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical]
-  interaction: [editable]
-  evaluation_targets: [execution, physical]
+  simulation:
+    - engines: [JutulDarcy]
+      mechanism: >-
+        Finite-volume spatial discretization and implicit time integration of balance and closure equations,
+        solved with Newton-type nonlinear methods and sparse linear solvers.
+      parameters: >-
+        Experiments use Julia 1.12.4, Jutul 0.4.16 and JutulDarcy 0.3.3; the heterogeneous example has
+        300,000 cells and a ten-year injection schedule.
+      constraints: >-
+        Solver completion is reported to enforce mass-conservation tolerances and nonlinear convergence;
+        the heterogeneous case also checks the total one-pore-volume injection target.
+      evidence:
+        source: https://arxiv.org/html/2603.00214v1
+        location: Sections 3.1, 4.2, 5 and 5.3
+        checked: '2026-12-24'
+  reconstruction:
+    - models: [gpt-5-2]
+      observations: [text]
+      target: >-
+        Executable 3D reservoir reference configuration reconstructed independently from a detailed reproduction
+        prompt, a technical report, or a journal-style description.
+      note: >-
+        All three scripts ran, but the paper reports differences in sampling order and constitutive, well-placement
+        and geometry choices; successful runs do not establish faithful reconstruction.
+      evidence:
+        source: https://arxiv.org/html/2603.00214v1
+        location: Section 5.4 and Figures 6–9
+        checked: '2026-12-24'
+  models:
+    - id: gpt-5-2
+      name: OpenAI GPT-5.2
+      roles: [generator]
+      note: >-
+        All reported case studies use reasoning enabled and temperature 0.0; the LLM interprets intent
+        and diagnostics and generates or revises Julia code, while JutulDarcy performs the simulation.
+      evidence:
+        source: https://arxiv.org/html/2603.00214v1
+        location: Sections 4.1–4.2 and 5, experimental setup
+        checked: '2026-12-24'
+  code_usage:
+    - id: simulation-code
+      role: solver
+      stages: [construction, evaluation]
+      origin: generated
+      model: gpt-5-2
+      languages: [Julia]
+      engines: [JutulDarcy]
+      note: >-
+        The agent generates simulation setup scripts using the existing JutulDarcy solver; it does not
+        generate the underlying numerical solver from scratch.
+      evidence:
+        source: https://arxiv.org/html/2603.00214v1
+        location: Sections 4.1–4.2 and 5.2–5.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gpt-5-2]
+    tools:
+      - Documentation and example retrieval
+      - Static analysis
+      - Julia code execution
+      - File operations
+    execution_environment: >-
+      Local Julia environment with JutulDarcy; indexed documentation, docstrings and examples match the
+      installed simulator version.
+    feedback: [execution, physical]
+    refinement: >-
+      The agent interprets solver errors and diagnostics, revises scripts, and either records assumptions
+      or asks the user about important ambiguities. It does not yet perform structured output comparison.
+    evidence:
+      source: https://arxiv.org/html/2603.00214v1
+      location: Sections 4.1–4.2, 5.3 and 6.1
+      checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/SINTEF-agentlab/JutulGPT
-    provenance: https://arxiv.org/pdf/2603.00214v1
-resources_checked: '2026-12-16'
+    provenance: https://arxiv.org/html/2603.00214v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/SINTEF-agentlab/JutulGPT
+      location: Repository root and README; paper section 4 links this repository
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The authors link their JutulGPT implementation in the paper. The repository contains examples, documentation
-  and tests.
+  Official repository README and paper-linked arXiv ancillary logs inspected; no independently established
+  model weights or training dataset release.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2603.00214
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2603.00214v1
   reading_scope: >-
-    Abstract and selected passages in v1, the JutulGPT implementation and model construction examples
-    on pp. 5–12.
+    Full v1 main text and references, pages 1–22; inspected four ancillary log landing pages and the official
+    repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2603.00214
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2603.00214v1
+      location: Sections 4–6
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/SINTEF-agentlab/JutulGPT
+      location: Repository root and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2603.00214v1
+        location: Sections 3–6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2603.00214v1
+        location: Section 5, experimental setup
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2603.00214v1
+        location: Sections 4–5
+        checked: '2026-12-24'
 added: '2026-12-16'

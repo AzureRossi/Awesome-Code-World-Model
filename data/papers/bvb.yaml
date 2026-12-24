@@ -1,7 +1,7 @@
 id: bvb
 title: >-
   BVB: Benchmarking Agentic Video Understanding via Programmatic Reconstruction in Blender
-short_title: BVB / Blender-VideoBench
+short_title: BVB
 authors:
   - Yolo Y. Tang
   - Daiki Shimada
@@ -20,20 +20,30 @@ authors:
   - Mingqian Feng
   - Melika Filvantorkaman
   - Chenliang Xu
+institutions:
+  - University of Rochester
+  - Sony Group Corporation
+  - Carnegie Mellon University
+  - University of Washington
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-09-14'
     updated: '2026-09-26'
     arxiv: '2609.15478'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2609.15478
+      location: Submission history and abstract
+      checked: '2026-12-23'
 published: '2026-09-14'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Reconstructs 288 indoor videos as animated Blender scenes under a shared Mini-BVB harness. Dual VQA
-  separates retained spatiotemporal facts from perceptual similarity; camera motion need not imply recovered
-  physical dynamics.
-
+  BVB benchmarks video understanding by requiring agents to reconstruct indoor videos as executable, editable
+  Blender scenes, scored by source-conditioned question retention and frozen video-feature similarity.
 abstract: >-
   Multimodal agents can create complex videos in software such as Blender by writing code instead of using
   diffusion models. Yet video understanding benchmarks still evaluate models mainly through question answering.
@@ -50,59 +60,212 @@ abstract: >-
   but does not close this gap. In a blind study with 15 raters and five configurations, Latent Similarity
   correlates strongly with human preference. These results show that programmatic reconstruction is a
   viable test of agentic video understanding, and that semantic retention remains the main challenge.
+contributions:
+  - >-
+    A shared cost-limited agent protocol reconstructs 288 real indoor videos as animated Blender scenes
+    without external assets.
+  - >-
+    Dual VQA and frozen video-feature similarity assess complementary aspects of rendered reconstructions;
+    a blind human study assesses alignment.
 
 track:
   primary: benchmark
+tasks: [visual_reconstruction, executable_verification]
 domains: [video]
-taxonomy:
-  - node: inverse-graphics
-    reason: >-
-      Tests video understanding by programmatic reconstruction as animated Blender scenes
-    order: 0
+taxonomy: [world-reconstruction, inverse-graphics, executable-verification]
 
 technical_details:
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Editable animated Blender scene and camera trajectory reconstructed from source video frames.
+      geometry: >-
+        Primitive geometry and basic Blender operations; external assets prohibited.
+      methods: [inverse_graphics, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2609.15478v3
+        location: Sections 2.1, 3.1 and Appendix A
+        checked: '2026-12-23'
+  models:
+    - id: vjepa-encoder
+      name: V-JEPA 2.1 ViT-G
+      roles: [encoder]
+      frozen: true
+      note: >-
+        Scores source and reconstruction video similarity; not the evaluated reconstruction agent.
+      evidence:
+        source: https://arxiv.org/html/2609.15478v3
+        location: Sections 2.2 and 3.1; Appendix F
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender 4.2]
+      note: >-
+        Each tested agent writes Blender Python to construct an animated scene, then saves a renderable
+        .blend file.
+      evidence:
+        source: https://arxiv.org/html/2609.15478v3
+        location: Section 2.1 and Appendix A
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [single_agent]
+    tools: [bash, frames]
+    execution_environment: >-
+      Fresh Blender 4.2 Docker sandbox per scene; $3 scene cap in reported experiments.
+    refinement: >-
+      Agent requests source frames and can execute and revise code; final scoring is separate and never
+      feeds back into the agent loop.
+    evidence:
+      source: https://arxiv.org/html/2609.15478v3
+      location: Sections 2.1 and 3.1; Appendix A
+      checked: '2026-12-23'
+  training:
+    status: training_free
+    note: >-
+      The evaluated reconstruction agents are used zero-shot without fine-tuning; the V-JEPA scoring encoder
+      is also not fine-tuned on BVB. This does not describe their original pretraining.
+    evidence:
+      source: https://arxiv.org/html/2609.15478v3
+      location: Sections 2.2 and 3.1; Appendix F
+      checked: '2026-12-23'
   benchmarks:
-    - id: benchmark-bvb-blender-videobench
-      name: BVB / Blender-VideoBench
-      input: 288 indoor videos; agent sees video frames only
-      artifact: Animated Blender scene + camera
-      checks: >-
-        Dual VQA for retained facts; V-JEPA latent similarity for layout/motion
-      caveat: >-
-        Video reconstruction scores do not establish contact physics or embodied task success.
-      source: https://yoloytang.me/BVB/
-
-      taxonomy:
+    - taxonomy:
         - node: benchmark-inverse-graphics
           reason: >-
             Video frames are converted into animated scenes and scored for retained spatiotemporal facts.
           order: 0
 
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [script]
-  refinement_signals: [execution, visual]
-  interaction: [editable, offline]
-  evaluation_targets: [visual, reasoning]
+      id: benchmark-bvb-blender-videobench
+      name: BVB (Blender-VideoBench)
+      input: >-
+        Real indoor egocentric source videos, accessed as frames; 288 scenes and 5,130 existing VSI-Bench
+        questions.
+      artifact: >-
+        Renderable, editable Blender scene with animated camera, generated by the agent from primitives.
+      checks: >-
+        Dual VQA retention conditional on source-correct questions, and frozen V-JEPA 2.1 layout/motion
+        similarity of source and camera-rendered videos; failed scenes score zero. Overall is the square-root
+        mean of the axes.
+      caveat: >-
+        Both metrics evaluate rendered video rather than aligned underlying geometry; scope is indoor
+        egocentric videos and the semantic score depends on a VLM judge.
+      source: https://arxiv.org/html/2609.15478v3
+      stages: [construction, rendering]
+      reference_basis: Source video and VSI-Bench question-answer pairs.
+  evaluations:
+    - suite: BVB
+      task: >-
+        Zero-shot agentic reconstruction of 288 indoor video scenes by 51 configurations from ten model
+        families.
+      role: used
+      stages: [construction, rendering]
+      verification_scope: >-
+        Valid renderable output; source-correct spatial and temporal answer retention and V-JEPA similarity;
+        blind ranking of five configurations by 15 human raters.
+      note: >-
+        The best paper configuration reports 53.7% source-correct answer retention and 88.6 latent similarity;
+        judge answered 1,827 of 5,130 source questions correctly. Human correlation is descriptive and
+        clustered.
+      evidence:
+        source: https://arxiv.org/html/2609.15478v3
+        location: Sections 3.1–3.2, 4.3 and Appendices E, F, I and K
+        checked: '2026-12-23'
 
 resources:
+  - id: project
+    kind: project
+    url: https://yoloytang.me/BVB/
+    provenance: https://arxiv.org/abs/2609.15478
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://yoloytang.me/BVB/
+      location: Overview and benchmark
+      checked: '2026-12-23'
   - id: code
     kind: code
     url: https://github.com/yoloytang/BVB
     provenance: https://yoloytang.me/BVB/
-  - id: project
-    kind: project
-    url: https://yoloytang.me/BVB/
-    provenance: https://yoloytang.me/BVB/
-resources_checked: '2026-12-19'
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/yoloytang/BVB
+      location: >-
+        README: benchmark protocol, source videos, run artifacts, license and updates
+      checked: '2026-12-23'
+  - id: results
+    kind: data
+    url: https://huggingface.co/datasets/yoloytang/BVB-results
+    provenance: https://github.com/yoloytang/BVB
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/yoloytang/BVB-results
+      location: 'Dataset card: access gated behind login and agreement'
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Public-resource convention of the reference list: code, weights, data or official project. A paper alone
-  does not qualify. 2026-12-19 recheck: https://github.com/yunlong10/BVB resolves to https://github.com/yoloytang/BVB;
-  use the reachable canonical resource.
+  Official repository provides harness and evaluation code and tracked question manifest; source videos
+  are obtained upstream. The separate results repository requires login and agreement.
 
 verification:
-  basis: official_project
-  checked: '2026-10-21'
-  source: https://yoloytang.me/BVB/
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2609.15478v3
+  reading_scope: >-
+    arXiv v3 full main text and appendices A–L; official project and repository README checked separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2609.15478
+      location: Submission history and abstract
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.15478v3
+      location: Sections 2–4 and Appendices A–L
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/yoloytang/BVB
+      location: >-
+        README: benchmark protocol, source videos, run artifacts, license and updates
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2609.15478v3
+        location: Sections 2–4 and Appendices A–L
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2609.15478v3
+        location: Section 2.1 and Appendix A
+        checked: '2026-12-23'
+      - source: https://github.com/yoloytang/BVB
+        location: >-
+          README: benchmark protocol, source videos, run artifacts, license and updates
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2609.15478v3
+        location: Sections 2.2 and 3.1; Appendix F
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.15478v3
+      location: Sections 2–4 and Appendices A–K
+      checked: '2026-12-23'
 added: '2026-10-21'

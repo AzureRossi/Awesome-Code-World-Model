@@ -21,20 +21,22 @@ def cli(*args):
         "format",
         "schema",
         "sync-readme",
-        "query",
-        "query-input",
         "identify",
         "coverage",
+        "check-proposal",
+        "internal check-transitions",
+        "internal issue generate",
+        "internal issue submit",
         "audit",
         "review",
         "serve",
         "preview",
         "metrics",
         "internal issue",
-        "internal review",
-        "internal issue-preflight",
+        "internal pr-review",
+        "internal issue check",
         "maintain",
-        "internal maintenance",
+        "internal maintain",
         "internal approval",
         "internal submit-metrics",
     ],
@@ -47,20 +49,18 @@ def test_help(command):
 def test_invalid_options():
     for args in [
         ("check", "--out", "dist"),
-        ("format", "--write", "--check"),
+        ("format", "--check"),
+        ("schema", "--check"),
+        ("coverage", "--proposal", "unused.yaml"),
+        ("review", "--base", "HEAD", "--check-transitions"),
     ]:
         result = cli(*args)
         assert result.returncode and not result.stdout and result.stderr and "Traceback" not in result.stderr
 
 
-def test_json_output(built_site):
+def test_json_output():
     check = cli("check", "--format", "json")
     assert check.returncode == 0 and json.loads(check.stdout) == []
-    live = cli("query", "code.linked == True", "--ids")
-    snapshot = cli("query", "--catalog", str(built_site / "papers.json"), "code.linked == True", "--ids")
-    assert live.returncode == snapshot.returncode == 0
-    assert json.loads(live.stdout) == json.loads(snapshot.stdout)
-    assert not (built_site / "query.cjs").exists()
 
 
 def test_identifier():
@@ -77,20 +77,6 @@ def test_operation_error_is_the_final_json_result(tmp_path):
     assert (tmp_path / "notes").read_text() == "protected"
 
 
-@pytest.mark.parametrize(
-    "args",
-    [
-        ("--curation", "stale.json"),
-        ("--vocabularies", "unused.json"),
-        ("--stdin", "--catalog", "unused.json"),
-        ("--direct",),
-    ],
-)
-def test_query_rejects_ambiguous_sources(args):
-    result = cli("query", *args)
-    assert result.returncode and not result.stdout and "Traceback" not in result.stderr
-
-
 def test_stale_readme_json_is_not_success(monkeypatch, capsys):
     from cwm import build
     from cwm import cli as commands
@@ -100,18 +86,46 @@ def test_stale_readme_json_is_not_success(monkeypatch, capsys):
     assert "README.md" in json.loads(capsys.readouterr().out)[0]["message"]
 
 
-@pytest.mark.parametrize("phase", ["start", "review", "publish"])
+@pytest.mark.parametrize("phase", ["start", "assess", "publish"])
 def test_internal_review_phases(monkeypatch, phase):
+    from types import SimpleNamespace
+
     from cwm.cli import app
     from cwm.review import pr_review
 
     calls = []
-    monkeypatch.setattr(pr_review, "run", lambda *args: calls.append(args))
-    args = ["internal", "review"]
-    if phase != "review":
-        args.append(phase)
+    monkeypatch.setattr(pr_review, "GitHub", lambda repo: repo)
+
+    def snapshot(client, pr, *, inspect):
+        calls.append((client, pr, inspect))
+        return SimpleNamespace(paper_paths=[])
+
+    monkeypatch.setattr(pr_review, "snapshot", snapshot)
+    args = ["internal", "pr-review", phase, "--repository", "org/repo", "--pr", "7"]
     app(
-        [*args, "--repository", "org/repo", "--pr", "7", "--file", "review.json"],
+        args + (["--approved-ci", "123"] if phase == "start" else ["--file", "review.json", "--head", "abc"]),
         result_action="return_value",
     )
-    assert calls[0][:3] == (phase, "org/repo", 7)
+    assert calls == [("org/repo", 7, phase != "start")]
+    with pytest.raises(SystemExit):
+        app(args + (["--file", "review.json"] if phase == "start" else ["--head", "abc"]))
+
+
+def test_schema_and_format_check_by_default(tmp_path):
+    schema = tmp_path / "schema.json"
+    assert cli("schema").returncode == 0
+    assert cli("schema", "--out", str(schema)).returncode == 0
+    assert "properties" in json.loads(schema.read_text())
+    paper = tmp_path / "paper.yaml"
+    paper.write_text("id:    sample\n")
+    assert cli("format", str(paper)).returncode == 1
+    assert paper.read_text() == "id:    sample\n"
+    assert cli("format", "--write", str(paper)).returncode == 0
+    assert cli("format", str(paper)).returncode == 0
+
+
+def test_missing_github_token_is_an_operational_error(monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    result = cli("internal", "approval", "--repository", "org/repo", "--pr", "1")
+    assert result.returncode == 1
+    assert "GitHub token is unavailable" in result.stderr and "Traceback" not in result.stderr

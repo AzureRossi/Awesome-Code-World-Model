@@ -19,17 +19,21 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-26'
-    updated: '2026-11-26'
     arxiv: '2611.36327'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.36327
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-26'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Treats 4D world creation as a multi-role engineering loop: a manager keeps a testable specification,
-  an engineer builds candidate executable worlds, and a researcher probes them with observations and interventions
-  to expose hidden failures before delivery.
-
+  A three-role agent framework constructs and revises executable simulated worlds from multimodal inputs,
+  using independently designed physical probes and reusable experience across tasks.
 abstract: >-
   Interactive 4D worlds provide controllable environments for Physical AI, but visual realism and successful
   demonstration replay do not ensure reliable behavior under sustained interaction or external intervention.
@@ -46,33 +50,238 @@ abstract: >-
   while accumulated experience transfers across tasks and agents, indicating its potential for scalable
   4D world creation. The project page is available at https://zihanguo1024.github.io/EnRealWorld/.
 
+track:
+  primary: method
+  secondary: [system]
+tasks:
+  - world_construction
+  - scene_construction
+  - simulation_authoring
+  - visual_reconstruction
 domains: [physical, embodied]
+taxonomy: [physical-scene-simulation, scene-asset-programs, inverse-graphics]
 
 technical_details:
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [unknown]
-  refinement_signals: [execution, physical]
-  interaction: [action]
-  evaluation_targets: [functional, physical, visual]
+  world_states:
+    - id: simulated-world
+      scope: >-
+        Executable worlds during physics-simulator rollouts; formulation across supported backends, not
+        a single engine-specific implementation.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [editable, action]
+      note: >-
+        The paper distinguishes the construction state from runtime simulator state. Runtime state is
+        queried and advanced by the world and backend under interventions; not all produced scenes have
+        identical mechanisms.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Sections 2.1–2.2 and Appendix A.2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [simulated-world]
+      engines: [Blender, MuJoCo, SAPIEN, Isaac Sim]
+      mechanism: >-
+        Task-dependent simulator execution of generated worlds. Demonstrations include release, gravity
+        changes, support removal, collision, friction, and articulated doors.
+      contact: >-
+        Collision and support tested in selected scenes; rack and cushion cases have specialized settings.
+      joint_constraints: >-
+        Door joints and obstacle blocking tested in the Jack Yates House scene.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Sections 4.4 and Appendix C.2, F
+        checked: '2026-12-24'
+  memory:
+    - content: >-
+        Role-specific Manager decision memory, Engineer construction tools, and Researcher runtime cases.
+      mechanism: >-
+        Experience extracted from task artifacts and internal test records conditions later tasks; external
+        benchmark scores do not enter the update.
+      update: Retain, extend, revise or discard entries after each task.
+      persistence: >-
+        Across fresh project workspaces and agent sessions; frozen after round ten for transfer evaluation.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Sections 2.4, 3.5, 4.5 and Appendix A.4
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-code
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: simulated-world
+      note: >-
+        Engineer writes and revises a runnable world with dependent assets and execution entry points.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Sections 2.1 and 3.3; Appendix A.1
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, trajectory, task]
+    planning: >-
+      Manager maintains Must/Can/May propositions; Engineer builds and self-tests; Researcher independently
+      derives scene graphs and physical probes.
+    tools: [Z3]
+    refinement: >-
+      Roles co-design, cross-check frozen candidates and deliberate. Failed checks guide repair and affected
+      tests are repeated; unchecked conditions remain unverified.
+    evidence:
+      source: https://arxiv.org/html/2611.36327v1
+      location: Sections 3.1–3.5 and Appendix B
+      checked: '2026-12-24'
+  evaluations:
+    - suite: Video2World
+      role: used
+      task: Video-conditioned executable manipulation world construction
+      verification_scope: >-
+        Official evaluation reports overall, function, geometry and dynamics scores across seven task
+        families. Compared methods are adapted to shared agent frameworks and models, not necessarily
+        their original implementation.
+      note: >-
+        Across three models overall score improves over Base Agent, with mixed family- and metric-level
+        changes. See Table S1 for decreases.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Sections 4.1–4.2 and Appendix C.1–C.3, D.1
+        checked: '2026-12-24'
+      protocol:
+        paper: video2world
+        benchmark: benchmark-video2world
+      split: 39 tasks across seven families in the protocol used by EnRealWorld
+    - suite: PhysCodeGym
+      role: used
+      task: Physical reconstruction
+      verification_scope: >-
+        Frozen scene code is rebuilt in an isolated network-disabled official verifier, with separate
+        visual and physical checks, including counterfactual probes.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Sections 4.1–4.2 and Appendix C.1, C.3
+        checked: '2026-12-24'
+      note: >-
+        Evaluated on the 43 counterfactual tasks in the fixed 156-task release.
+      protocol:
+        paper: physcodegym
+        benchmark: benchmark-physcodegym
+      split: 43 counterfactual tasks in the fixed 156-task release
+    - task: >-
+        Open-ended world construction from text, paintings and architectural drawings
+      role: used
+      verification_scope: >-
+        Agent-as-judge and human inspection of delivered scenes; selected intervention checks include
+        bowl drop, door collision, gravity, roof support and friction. These are simulated interventions,
+        not real-world hardware experiments.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Sections 4.4, 4.6 and Appendix C.3, E–F
+        checked: '2026-12-24'
+    - task: Experience accumulation and transfer
+      role: used
+      verification_scope: >-
+        Ten fresh-session square-table assembly rounds with fixed model parameters; frozen library assessed
+        on a new square-table instance and round-table task, three runs per condition, for EnRealWorld
+        and a general coding agent.
+      note: >-
+        Transfer is within related table assembly tasks; performance across ten rounds is non-monotonic.
+      evidence:
+        source: https://arxiv.org/html/2611.36327v1
+        location: Section 4.5, Figures 6–7 and Appendix C.1
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://zihanguo1024.github.io/EnRealWorld/
     provenance: https://arxiv.org/abs/2611.36327
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.36327
+      location: Abstract and project link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/ZihanGuo1024/EnRealWorld
     provenance: https://zihanguo1024.github.io/EnRealWorld/
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://zihanguo1024.github.io/EnRealWorld/
+      location: Resources and GitHub link
+      checked: '2026-12-24'
+components:
+  - id: framework-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/ZihanGuo1024/EnRealWorld
+        location: 'README: Install, repository layout, license'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ZihanGuo1024/EnRealWorld
+      location: 'README: Install and repository layout'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Project page given in the arXiv abstract; repository with quickstart linked from the project page. No
-  code execution or independent reproduction.
+  Official project and directly linked public repository inspected; separate weights and full dataset
+  release not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.36327
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.36327v1
+  reading_scope: >-
+    arXiv v1 main text and supplementary sections A–F; official project page and linked repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.36327
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36327v1
+      location: Sections 1–4 and Appendices A, C–F
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://zihanguo1024.github.io/EnRealWorld/
+      location: Project Resources and linked repository README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.36327v1
+        location: Sections 2–4 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36327v1
+        location: Sections 2.1 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36327v1
+        location: Sections 2.1, 3.3 and Appendix B.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36327v1
+      location: Sections 4.1–4.6 and Appendices C–F
+      checked: '2026-12-24'
 added: '2026-12-08'

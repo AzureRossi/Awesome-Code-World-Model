@@ -14,15 +14,18 @@ authors:
 publications:
   - type: preprint
     date: '2026-10-13'
-    updated: '2026-10-13'
     arxiv: '2610.17630'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.17630
+      location: Submission history; abstract
+      checked: '2026-12-24'
 published: '2026-10-13'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Calibrates terrain geometry and contact properties in a fixed simulator, using predicted robot motion
-  to guide video-based action-consequence prediction rather than synthesizing new dynamics code.
-
+  DR-WM calibrates image-predicted terrain contact priors against real robot responses, simulates candidate
+  actions, and uses simulated motion to guide video prediction and iterative terrain updates.
 abstract: >-
   In outdoor environments, varying terrain and contact conditions can cause identical action commands
   to produce different motion outcomes for quadruped robots. Predicting these outcomes is essential for
@@ -43,24 +46,331 @@ abstract: >-
   vision-language model augmented with DR-WM outperforms an unassisted 32B vision-language model on five
   of six evaluation metrics.
 
-domains: [embodied, physical]
+track:
+  primary: method
+  secondary: [dataset]
+tasks: [system_identification, planning, physical_parameter_identification]
+domains: [physical, embodied, video]
+taxonomy:
+  - real-to-sim-identification
+  - planning-world-models
+  - proxy-conditioned-rendering
 
 technical_details:
-  code_roles: [none]
-  world_representation:
-    representations: [physics_program, video_latents]
-    dynamics: [hybrid]
-  refinement_signals: [trajectory, training]
-  interaction: [action]
-  evaluation_targets: [physical, visual]
+  world_states:
+    - id: robot-simulator
+      scope: >-
+        Robot state during Genesis candidate action rollout; checkpointed across chunks.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      stochasticity: deterministic
+      note: >-
+        Robot state contains base pose and velocity and joints; controller and simulation state are serialized
+        across chunks. Terrain is updated from generated observations by PhyMap.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.1, 3.5; Appendix H protocol
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [robot-simulator]
+      engines: [Genesis]
+      mechanism: >-
+        Recorded action commands and policy drive quadruped simulation on a calibrated executable 2.5D
+        terrain; simulator checkpoint resumes at each chunk.
+      contact: >-
+        Spatial friction, contact impedance width and contact constraint time constant; height field is
+        held fixed in the executable prior ablation.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.3, 3.5; Appendices B.1–B.4, D
+        checked: '2026-12-24'
+  reconstruction:
+    - models: [phymap]
+      observations: [rgb]
+      target: >-
+        Geometry and dense normalized friction, roughness, stiffness priors for executable terrain.
+      geometry: >-
+        2.5D terrain from point cloud with reachable ground component, nearest-cell completion and height
+        smoothing.
+      parameter_estimation: >-
+        Monotone mapping anchored by training-scene robot response calibration; effective parameters need
+        not uniquely identify material constants.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.2–3.3; Appendices B.1–B.2
+        checked: '2026-12-24'
+  models:
+    - id: phymap
+      name: PhyMap
+      roles: [world_model]
+      backbones: [MapAnything]
+      architecture: >-
+        Frozen MapAnything geometry backbone with a trainable dense three-channel physical decoder.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Section 3.2; Appendix B.1
+        checked: '2026-12-24'
+    - id: video
+      name: DR-WM video generator
+      roles: [generator]
+      backbones: [Wan]
+      paradigm: [flow_matching]
+      causal: true
+      autoregressive: true
+      generates: [video]
+      architecture: Spatial VACE and action ControlNet with LoRA adapters; frozen Wan VAE.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.4–3.5; Appendix B.3–B.4
+        checked: '2026-12-24'
+  proxies:
+    - id: rendered-map
+      source: model
+      representation: >-
+        Causal point-map rendered RGB and geometric confidence at simulated camera poses.
+      model: phymap
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Section 3.4; Appendix B.3
+        checked: '2026-12-24'
+  conditioning:
+    - target: video
+      signal: rgb
+      role: input
+      stages: [training, inference]
+      proxy: rendered-map
+      injection: >-
+        Frozen Wan VAE encodes rendered RGB; VACE injects control residuals into DiT blocks.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.4–3.5; Appendix B.3
+        checked: '2026-12-24'
+    - target: video
+      signal: camera
+      role: input
+      stages: [training, inference]
+      injection: Action ControlNet takes robot-motion-derived camera poses.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.4–3.5; Appendix B.3
+        checked: '2026-12-24'
+  code_usage:
+    - role: solver
+      stages: [inference]
+      origin: existing
+      engines: [Genesis]
+      world_state: robot-simulator
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.1, 3.5; Appendix H
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      PhyMap learning and video-model adaptation are distinct branches; relative chronology and exact
+      video training data are not specified. Separately, synchronized real robot action-response snippets
+      from a calibration scene anchor an effective Genesis contact mapping, completed by monotone endpoint
+      priors and fixed at test; calibrated parameters need not uniquely identify material constants.
+    stages:
+      - id: phy-decoder
+        models: [phymap]
+        methods: [supervised_learning]
+        parameter_updates_by_model:
+          - model: phymap
+            methods: [partial]
+            note: Only the physical decoder is trained; MapAnything backbone frozen.
+        data:
+          - dataset: physcene-image
+        data_disclosure: partial
+        evidence:
+          source: https://arxiv.org/pdf/2610.17630
+          location: Section 3.2; Appendix B.1
+          checked: '2026-12-24'
+      - id: video-spatial
+        models: [video]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: video
+            methods: [partial, lora]
+            note: Spatial VACE branch, input projection and LoRA adapters optimized.
+        evidence:
+          source: https://arxiv.org/pdf/2610.17630
+          location: Section 3.4; Appendix B.3
+          checked: '2026-12-24'
+      - id: video-action
+        models: [video]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: video
+            methods: [partial, lora]
+            note: >-
+              Action ControlNet and LoRA optimized jointly while preserving spatial control.
+        evidence:
+          source: https://arxiv.org/pdf/2610.17630
+          location: Section 3.4
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2610.17630
+      location: Sections 3.2–3.4; Appendix B
+      checked: '2026-12-24'
+  datasets:
+    - id: physcene-image
+      name: Physcene–Image
+      origin: new
+      purpose: [training]
+      modalities: [rgb, segmentation]
+      annotations:
+        - >-
+          32 semantic classes and three dense normalized property targets derived from class lookup
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Section 3.2; Appendix C, Figure 8
+        checked: '2026-12-24'
+      scale_note: >-
+        2.58M unique RGB-mask pairs, including 1.5M on-robot, 690K indoor, 44.6K off-road, and 350K web;
+        counts are approximate.
+    - taxonomy: [understanding-physical-observation-data]
+      id: physcene-robot
+      name: Physcene–Robot
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [rgb, state, action]
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Section 4.1; Appendix A.1–A.2
+        checked: '2026-12-24'
+      scale_note: More than 100,000 synchronized real-robot clips.
+      note: >-
+        M20/Lite3, with LiDAR and sensor calibration; phased public data release planned.
+  evaluations:
+    - task: Held-out executable-prior ablation
+      role: used
+      datasets: [physcene-robot]
+      split: 34 clips from 22 held-out scenes
+      verification_scope: >-
+        Common geometry, initial state, actions and controller; compare default geometry-only parameters,
+        valid-terrain mean parameters, and full spatial variation.
+      note: >-
+        Full PhyMap improves all four reported mean trajectory, vertical, orientation and velocity errors;
+        effective contact properties are not uniquely identified material constants.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Section 4.3 Table 4; Appendices B.2, D
+        checked: '2026-12-24'
+    - task: Strict Genesis-in-the-loop long-horizon motion prediction
+      role: used
+      datasets: [physcene-robot]
+      split: 50 independent held-out scenes, three fixed generation seeds per scene
+      verification_scope: >-
+        Four 2.4-second chunks under recorded controls, only initial real RGB, simulated checkpoint continuity
+        and generated history. Future real frames, poses, LiDAR and state isolated for evaluation.
+      note: >-
+        Full DR-WM had 9.6 s base ATE 1.242 m versus 1.345 m for frozen initial map and 1.267 m for online
+        uniform PhyMap; all outcomes author-reported.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Appendix H, Table 13
+        checked: '2026-12-24'
+    - task: VLM candidate action selection
+      role: used
+      split: 90 challenging scenes
+      verification_scope: >-
+        Compare selected branch outcomes across no future, generic model and DR-WM rollout context for
+        Qwen3-VL 8B and 32B; six metrics.
+      note: >-
+        DR-WM-assisted 8B exceeds unassisted 32B on five of six mean metrics; path efficiency is the exception.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Section 4.4, Table 5
+        checked: '2026-12-24'
+    - task: Visual rollout consistency under observed trajectory
+      role: used
+      datasets: [physcene-robot]
+      split: 50 scenes, horizons 4.8 and 9.6 seconds
+      verification_scope: >-
+        Recorded camera poses condition all variants; Genesis is not executed, unlike Appendix H. Oracle
+        future-history conditions reported separately.
+      evidence:
+        source: https://arxiv.org/pdf/2610.17630
+        location: Appendix G, Table 12
+        checked: '2026-12-24'
 
-resources_checked: '2026-11-24'
+resources:
+  - id: project
+    kind: project
+    url: https://developer.deeprobotics.cn/research/articles/dr-wm/index.html
+    provenance: https://arxiv.org/pdf/2610.17630
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://developer.deeprobotics.cn/research/articles/dr-wm/index.html
+      location: Reachable project HTML shell; official link attributed by paper p. 1
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The paper reports planned data and code release, including phased Physcene–Robot release. The review
+  accessed the project HTML shell but could not independently verify artifact links or weights; earlier
+  extractor reports project buttons for code, dataset and supplementary material as coming soon. No release
+  or license is established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.17630
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2610.17630
+  reading_scope: >-
+    arXiv v1 pages 1–20 including appendices A–H; project HTML shell checked in review. Earlier extractor
+    also reports inspecting the linked compiled page resource.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.17630
+      location: Page 1 and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.17630
+      location: Sections 1, 3–4
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3–4 and Appendices A–H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.17630
+        location: Section 3.2; Appendix A and C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.2–3.5; Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.2–3.4; Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.17630
+        location: Section 3.4; Appendix B.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.17630
+        location: Sections 3.1, 3.5; Appendix H
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.17630
+      location: Sections 4.1–4.4; Appendices D–H
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://developer.deeprobotics.cn/research/articles/dr-wm/index.html
+      location: HTML shell; paper Appendix A.1–A.2 for planned release
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
 added: '2026-11-24'

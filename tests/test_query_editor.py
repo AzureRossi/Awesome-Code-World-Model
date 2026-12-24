@@ -10,9 +10,9 @@ def url_query(page):
 
 
 def test_query_help_overlaps_trending(tmp_path):
-    from cwm.build import load, publish
+    from cwm.build import build_site_files, load
 
-    publish(load(), tmp_path / "site", mock=True)
+    build_site_files(load(), tmp_path / "site", mock=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for width in (1280, 390):
@@ -153,6 +153,8 @@ def test_editor_wrap_and_ime(server_url):
             long_query = " and ".join(["code.linked == True"] * 55)
             search.fill(long_query)
             expect(search).to_have_text(long_query)
+            # Measure after the debounced query has updated the toolbar.
+            expect(page.locator("#filter-count")).to_have_text("55")
             grown = box.bounding_box()
             assert normal and grown and grown["height"] > normal["height"]
             assert grown["width"] == normal["width"]

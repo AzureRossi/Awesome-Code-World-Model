@@ -15,8 +15,8 @@ publications:
   - type: preprint
     year: 2026
     date: '2026-05-31'
-    version: v1
     arxiv: '2606.01057'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2606.01057
       location: Submission history and authors
@@ -78,11 +78,10 @@ technical_details:
         Historical object retained at the broad linked data-package scope; the author dataset card separately
         describes an evaluation folder, a broader corpus and model logs. Exact historical intended extent
         is unresolved.
-    - id: benchmark-eval-data
+    - taxonomy: [generation-executable-corpora, understanding-scene-observation-data]
+      id: benchmark-eval-data
       name: 3DCodeBench evaluation set
       origin: new
-      purpose: [evaluation]
-      modalities: [text, code, geometry, image]
       scale:
         - unit: samples
           qualifier: exact
@@ -93,6 +92,8 @@ technical_details:
             source: https://arxiv.org/html/2606.01057v1
             location: Section 3.3
             checked: '2026-12-23'
+      purpose: [evaluation]
+      modalities: [text, code, geometry, image]
       resource: data
       evidence:
         - source: https://arxiv.org/html/2606.01057v1
@@ -101,40 +102,39 @@ technical_details:
         - source: https://huggingface.co/datasets/YipengGao/3DCodeBench
           location: 3DCodeBench and 3DCodeBench_ModelLogs folder layouts
           checked: '2026-12-23'
-      taxonomy: [generation-executable-corpora, understanding-scene-observation-data]
       note: >-
         The released evaluation folder is described as one factory script and two text prompts per category;
         reference images must be rendered separately, or are present under the model-log inputs folder.
-    - id: paper-curated-3d-code-data
+    - taxonomy: [generation-executable-corpora]
+      id: paper-curated-3d-code-data
       name: Paper-reported curated 3D Code Data
       origin: new
       purpose: [training]
       modalities: [text, image, code, geometry]
-      scale_note: >-
-        Paper section 3.3 reports 12,963 triplets with two scripts each (approximately 26K scripts), four
-        images, and three caption styles. Relationship to the later card-described corpus is unresolved.
       evidence:
         source: https://arxiv.org/html/2606.01057v1
         location: Sections 3.2–3.3
         checked: '2026-12-23'
-      taxonomy: [generation-executable-corpora]
+      scale_note: >-
+        Paper section 3.3 reports 12,963 triplets with two scripts each (approximately 26K scripts), four
+        images, and three caption styles. Relationship to the later card-described corpus is unresolved.
       note: >-
         Intended for supervised fine-tuning and procedural code research; no training use by evaluated
         models is established. Paper reports human-in-the-loop verification.
-    - id: 3dcode-data
+    - taxonomy: [generation-executable-corpora]
+      id: 3dcode-data
       name: 3DCodeData (author-hosted package)
       origin: new
       purpose: [training]
       modalities: [text, image, code, geometry]
-      scale_note: >-
-        Dataset card describes 12,720 instances (212 factories × 60 seeds), two scripts and two caption
-        variants per instance. Relationship to paper-reported 12,963 instances is not established.
       resource: data
       evidence:
         source: https://huggingface.co/datasets/YipengGao/3DCodeBench
         location: Note, 3DCodeData folder, and How the data was built
         checked: '2026-12-23'
-      taxonomy: [generation-executable-corpora]
+      scale_note: >-
+        Dataset card describes 12,720 instances (212 factories × 60 seeds), two scripts and two caption
+        variants per instance. Relationship to paper-reported 12,963 instances is not established.
       note: >-
         The card describes intended SFT use, not demonstrated training of the evaluated models, and warns
         the dataset is undergoing final quality review and can contain errors.
@@ -153,7 +153,8 @@ technical_details:
       note: >-
         Historical combined protocol ID retained for its original combined scope; the separately scoped
         text, image, and arena records make the individual protocols explicit.
-    - id: text-to-3d
+    - taxonomy: [benchmarks-generation]
+      id: text-to-3d
       name: 3DCodeBench text-to-3D
       input: A natural-language object description.
       artifact: >-
@@ -165,10 +166,10 @@ technical_details:
         Execution and similarity do not establish physical dynamics or actual functional behavior; arena
         comparisons exclude failed scripts.
       source: https://arxiv.org/html/2606.01057v1
-      taxonomy: [benchmarks-generation]
       reference_basis: >-
         212 canonical object categories, with reference factories and reference meshes.
-    - id: image-to-3d
+    - taxonomy: [benchmark-inverse-graphics]
+      id: image-to-3d
       name: 3DCodeBench image-to-3D
       input: Reference views of one object, typically four canonical views.
       artifact: >-
@@ -179,7 +180,6 @@ technical_details:
         Synthetic object views and shape similarity do not establish real-world identification or functional
         physics.
       source: https://arxiv.org/html/2606.01057v1
-      taxonomy: [benchmark-inverse-graphics]
       reference_basis: 212 canonical procedural object instances.
     - id: arena-preference
       name: 3DCodeArena
@@ -261,8 +261,8 @@ resources:
   - id: project
     kind: project
     url: https://www.3dcodebench.com/
-    role: official
     provenance: https://arxiv.org/abs/2606.01057
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -272,8 +272,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/gaoypeng/3dcodebench
-    role: official
     provenance: https://www.3dcodebench.com/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -283,8 +283,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/YipengGao/3DCodeBench
-    role: official
     provenance: https://www.3dcodebench.com/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -294,8 +294,8 @@ resources:
   - id: arena
     kind: demo
     url: https://www.3dcodebench.com/arena
-    role: official
     provenance: https://www.3dcodebench.com/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -327,16 +327,6 @@ module_coverage:
       checked: '2026-12-23'
     note: >-
       Executable procedural asset construction and image-conditioned reconstruction.
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2606.01057v1
-      location: Sections 3.1–3.4, 4, and Appendices A–G
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-    note: >-
-      Paper corpus, current author-hosted package, and evaluation set treated as distinct scopes; no complete
-      download audit.
   evaluations:
     status: partial
     scope: [full_text]
@@ -346,20 +336,27 @@ module_coverage:
       checked: '2026-12-23'
     note: >-
       Protocol and author-reported experiments, not independent reproduction.
-  code:
-    status: partial
-    scope: [full_text, official_resources]
-    evidence:
-      source: https://arxiv.org/html/2606.01057v1
-      location: Sections 3.1–3.4, 4, and Appendices A–G
-      checked: '2026-12-23'
-    note: Submitted scripts and published repository description.
   resources:
-    note: Official project, repository, dataset card and arena pages.
     evidence:
       source: https://arxiv.org/html/2606.01057v1
       location: Sections 3.1–3.4, 4, and Appendices A–G
       checked: '2026-12-23'
+    note: Official project, repository, dataset card and arena pages.
     status: partial
     scope: [official_resources, data_card]
+  technical_details:
+    note: |-
+      datasets: Paper corpus, current author-hosted package, and evaluation set treated as distinct scopes; no complete download audit.
+      code: Submitted scripts and published repository description.
+    status: partial
+    scope: [full_text, data_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2606.01057v1
+        location: Sections 3.1–3.4, 4, and Appendices A–G
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2606.01057v1
+        location: Sections 3.1–3.4, 4, and Appendices A–G
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
 added: '2026-10-21'

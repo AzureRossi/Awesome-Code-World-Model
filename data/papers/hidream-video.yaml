@@ -2,7 +2,7 @@ id: hidream-video
 title: >-
   HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable,
   and Interactive Worlds
-short_title: HiDream Video / HiDream-A1
+short_title: HiDream Video
 authors:
   - Hao Ai
   - Qi Cai
@@ -27,75 +27,522 @@ authors:
   - Kai Yu
   - Yiheng Zhang
   - Rui Zheng
+institutions: [HiDream.ai]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-12-14'
-    updated: '2026-12-14'
     arxiv: '2612.22396'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.22396
+      location: Submission history and author metadata
+      checked: '2026-12-24'
 published: '2026-12-14'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  In HiDream-A1, each instruction edits the world left by the previous turn. The engine advances the simulation,
-  including objects outside the camera view. The renderer uses semantic rollouts and retrieves appearance
-  references by entity ID.
-
+  HiDream-A1 uses agent-generated executable engine worlds and persistent state to guide video rendering
+  through semantic rollouts and appearance memory; the report also introduces the API World Bench and
+  a separate native audiovisual generation model.
 abstract: >-
   Video-generation intelligence depends not only on visual fidelity, but on faithful physical dynamics
-  and causal consequences. This report introduces a series of HiDream Video models, namely \textbf{HiDream-O1-Video}
-  and \textbf{HiDream-A1}, as complementary paths toward this objective. HiDream-O1-Video develops learned
-  event coherence through multi-level causal binding at the levels of structure, distribution, and preference:
-  event orchestration, native text--video--audio generation under synchronized audiovisual supervision,
-  and diffusion reinforcement learning with multimodal rewards. It supports content-adaptive 5--20-second
+  and causal consequences. This report introduces a series of HiDream Video models, namely HiDream-O1-Video
+  and HiDream-A1, as complementary paths toward this objective. HiDream-O1-Video develops learned event
+  coherence through multi-level causal binding at the levels of structure, distribution, and preference:
+  event orchestration, native text–video–audio generation under synchronized audiovisual supervision,
+  and diffusion reinforcement learning with multimodal rewards. It supports content-adaptive 5–20-second
   generation at 1080p and ranks first on the VBench leaderboard with a Total Score of 89.74. In Artificial
-  Analysis's Image-to-Video arena, HiDream-O1-Video-1.1 ranks fourth without audio (1131 Elo) and ninth
+  Analysis’s Image-to-Video arena, HiDream-O1-Video-1.1 ranks fourth without audio (1131 Elo) and ninth
   with audio (1129 Elo). HiDream-A1 extends the same objective to agentic, programmable, and interactive
   worlds. A coding agent constructs executable environments, and modify entity states, physical parameters,
   and behavior rules. Successive interventions update a persistent world state. Semantic rollouts guide
   video diffusion, while entity-grounded World Memory supports visual continuity. We specifically construct
-  a new \textbf{API World Bench} to evaluate physical consistency, causal response, and counterfactual
-  behavior in video generation across 38 task families and 1,064 episodes.
+  a new API World Bench to evaluate physical consistency, causal response, and counterfactual behavior
+  in video generation across 38 task families and 1,064 episodes. On this benchmark, HiDream-O1-Video
+  achieves 62.4 overall, the highest among the listed pure-video generators, while HiDream-A1 reaches
+  82.7. This clear performance gap connects strong native generation to the further capability afforded
+  by explicit mechanisms and retained world state. Together, the families advance video-generation intelligence
+  by strengthening the correspondence between physical causes, evolving consequences, and generated observations.
+  We release the API World Bench and HiDream-A1 to facilitate future research: https://github.com/HiDream-ai/API-World.
+contributions:
+  - >-
+    HiDream-A1 turns successive language instructions into executable changes to retained engine worlds
+    and renders semantic rollouts with reference-conditioned diffusion and appearance memory.
+  - >-
+    API World Bench evaluates generated video against spatial, temporal, physical, causal, planning, cross-view,
+    and counterfactual requirements.
+  - >-
+    HiDream-O1-Video pursues native audiovisual physical and causal coherence using event orchestration,
+    synchronized audiovisual modeling, and reward-based post-training.
 
-domains: [video]
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+  - physical-scene-simulation
 
 technical_details:
+  world_states:
+    - id: engine-world
+      scope: HiDream-A1 engine world across successive instructions
+      representation: [geometry, physical_parameters, program_variables]
+      ownership: [simulator]
+      dynamics: [script, physics]
+      interaction: [editable, action]
+      persistence:
+        - scope: observation_view
+          boundary: >-
+            outside the observation camera field of view while active in the engine
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2612.22396v1
+            location: >-
+              §4.1 Observation-independent evolution and configured rules; §5.6 and Figure 9
+            checked: '2026-12-24'
+      note: >-
+        Engine maintains entity IDs, geometry, physical parameters, internal variables and behavior scripts.
+        Generated observations update appearance memory; the paper describes engine metadata as authoritative
+        state.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §§4.1, 4.3 Executable persistence versus visual memory
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [engine-world]
+      engines: [Godot]
+      mechanism: >-
+        Agent-generated programs create and modify engine entities and behaviors; engine physics and behavior
+        scripts govern subsequent transitions.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: >-
+          §4.1 Constructing the executable substrate and Intervening in a retained world
+        checked: '2026-12-24'
+  models:
+    - id: a1-system
+      name: HiDream-A1 (HiDream-API-World)
+      roles: [world_model]
+      note: >-
+        System comprising coding agent, persistent executable engine, semantic-guided renderer and appearance
+        memory.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4 and Figure 6
+        checked: '2026-12-24'
+    - id: a1-renderer
+      name: HiDream-A1 semantic-guided renderer
+      roles: [renderer]
+      paradigm: [diffusion]
+      note: >-
+        Reference-conditioned pretrained video backbone with an added ControlNet; backbone name and released
+        weights are not specified.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.2 Conditioning pathways and Renderer adaptation
+        checked: '2026-12-24'
+    - id: o1-video
+      name: HiDream-O1-Video
+      roles: [generator]
+      architecture: >-
+        HiDream Unified Transformer (UiT), native joint text-video-audio modeling
+      generates: [video, audio]
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §§3, 3.2–3.3
+        checked: '2026-12-24'
+  memory:
+    - world_states: [engine-world]
+      content: >-
+        Entity-indexed generated object appearance references and visible change records; historical background
+        frames with camera parameters and times.
+      update: >-
+        Engine ID and location guide segmentation; discard incompatible object references and retain at
+        most four per entity. Background frames stored after each interaction.
+      retrieval: >-
+        Moving visible entities by persistent ID; background frames filtered by upcoming field-of-view
+        overlap, recency and representative coverage.
+      note: >-
+        Visual continuity memory is separate from authoritative engine state; begins empty.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.3 World Memory across Interaction Rounds
+        checked: '2026-12-24'
+  proxies:
+    - id: semantic-rollout
+      source: engine
+      representation: >-
+        Camera-rendered category-level semantic label sequence, preserving projected layout, occlusion
+        and motion; categories are not instance IDs.
+      modalities: [segmentation, video]
+      world_states: [engine-world]
+      engine: Godot
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.2 Semantic observations of executed dynamics
+        checked: '2026-12-24'
+  conditioning:
+    - target: a1-renderer
+      signal: segmentation
+      stages: [inference]
+      injection_methods: [control_branch]
+      proxy: semantic-rollout
+      purpose: Spatial and temporal guidance from the executed world
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.2 Conditioning pathways
+        checked: '2026-12-24'
+    - target: a1-renderer
+      signal: reference_image
+      stages: [inference]
+      injection_methods: [context_reference]
+      purpose: >-
+        Object and background appearance references via the backbone reference pathway
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.2 Conditioning pathways and §4.3
+        checked: '2026-12-24'
+    - target: a1-renderer
+      signal: text
+      stages: [inference]
+      purpose: >-
+        Rendering prompt associates references with entities by category, position and action
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.2 Conditioning pathways
+        checked: '2026-12-24'
+  code_usage:
+    - id: agent-world-code
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: engine-world
+      engines: [Godot]
+      note: >-
+        A coding agent creates executable environment programs and changes entity state, parameters and
+        scripts across instructions.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.1
+        checked: '2026-12-24'
+  agentic_construction:
+    tools: [Godot]
+    execution_environment: Virtual engine such as Godot
+    note: >-
+      Coding agent constructs an engine scene from instruction and reference image; later programs edit
+      retained entities and behaviors.
+    evidence:
+      source: https://arxiv.org/html/2612.22396v1
+      location: §4.1
+      checked: '2026-12-24'
+  training:
+    stages:
+      - id: a1-control-adaptation
+        models: [a1-renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: a1-renderer
+            methods: [partial]
+            note: >-
+              Only added ControlNet parameters updated; pretrained backbone and other parameters frozen.
+            evidence:
+              source: https://arxiv.org/html/2612.22396v1
+              location: §4.2 Renderer adaptation
+              checked: '2026-12-24'
+        data:
+          - dataset: semantic-training-pairs
+            evidence:
+              source: https://arxiv.org/html/2612.22396v1
+              location: §4.2 Renderer adaptation
+              checked: '2026-12-24'
+        note: 124-frame clips at 832 × 480, learning rate 1e-5.
+        evidence:
+          source: https://arxiv.org/html/2612.22396v1
+          location: §4.2 Renderer adaptation
+          checked: '2026-12-24'
+      - id: o1-reward
+        models: [o1-video]
+        kind: post_training
+        methods: [reinforcement_learning]
+        note: >-
+          Diffusion RL uses multimodal rewards for visual quality, semantics, motion, physical plausibility
+          and sound; separate from A1 renderer adaptation.
+        evidence:
+          source: https://arxiv.org/html/2612.22396v1
+          location: §3.3 Preference-Level Binding
+          checked: '2026-12-24'
+    note: >-
+      The report does not identify native O1 training datasets or provide a complete training mixture.
+    evidence:
+      source: https://arxiv.org/html/2612.22396v1
+      location: §§3.2–3.3, 4.2
+      checked: '2026-12-24'
+  datasets:
+    - id: api-world-bench-data
+      name: API World Bench
+      origin: new
+      access: public
+      coverage: full
+      scale:
+        - unit: episodes
+          qualifier: exact
+          value: 1064
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.22396v1
+            location: §4.4.1
+            checked: '2026-12-24'
+        - unit: tasks
+          qualifier: exact
+          value: 38
+          scope: task families
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.22396v1
+            location: §4.4.1
+            checked: '2026-12-24'
+        - unit: images
+          qualifier: exact
+          value: 304
+          scope: initial images
+          purpose: evaluation
+          evidence:
+            source: https://github.com/HiDream-ai/API-World/blob/main/bench/README.md
+            location: Benchmark Design
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      modalities: [image, text]
+      license: MIT
+      resource: bench-data
+      evidence:
+        source: https://github.com/HiDream-ai/API-World/blob/main/bench/README.md
+        location: Benchmark Design and Contents
+        checked: '2026-12-24'
+    - id: semantic-training-pairs
+      name: HiDream-A1 semantic-to-real pairs
+      origin: new
+      scale:
+        - unit: pairs
+          qualifier: approximate
+          value: 200000
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2612.22396v1
+            location: §4.2 Renderer adaptation
+            checked: '2026-12-24'
+      purpose: [training]
+      modalities: [video, segmentation, text]
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §4.2 Renderer adaptation
+        checked: '2026-12-24'
+      note: >-
+        Constructed from SpatialVID and Sekai; prompt generation uses Qwen3-VL-32B-Instruct. Release not
+        established.
   benchmarks:
     - id: benchmark-api-world-bench
       name: API World Bench
-      input: >-
-        Initial image and instructions across 38 task families (1,064 episodes)
-      artifact: One generated video per episode
+      input: Realistic initial image and instruction
+      artifact: Continuous generated video
       checks: >-
-        Score the requested events and, where applicable, measure physical quantities and responses to
-        changes in the instructions.
+        VLM semantic checks for prerequisites, actions and state changes; segmentation/tracking with first-frame
+        spatial calibration and video timestamps; matched physical variants.
       caveat: >-
-        Reported leaderboard results use refined generation prompts. The evaluator uses the original task
-        specifications.
-      source: https://github.com/HiDream-ai/API-World/tree/main/bench
-
-  code_roles: [scene, transition, proxy]
-  world_representation:
-    representations: [state_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [execution, training]
-  interaction: [editable, action]
-  evaluation_targets: [functional, physical, visual]
+        Automatic evaluator measures observed generated video, not direct access to the model’s engine
+        state; common inputs do not imply identical compute. The repository says reported leaderboard
+        generation used refined prompts with explicit scene details and step-by-step outcomes, while original
+        prompts are evaluator-contract task specifications.
+      source: https://arxiv.org/html/2612.22396v1
+      outputs: [video]
+      scale:
+        - unit: episodes
+          qualifier: exact
+          value: 1064
+          evidence:
+            source: https://arxiv.org/html/2612.22396v1
+            location: §4.4.1
+            checked: '2026-12-24'
+        - unit: tasks
+          qualifier: exact
+          value: 38
+          scope: task families
+          evidence:
+            source: https://arxiv.org/html/2612.22396v1
+            location: §4.4.1
+            checked: '2026-12-24'
+  evaluations:
+    - suite: API World Bench
+      role: used
+      models: [a1-system, o1-video]
+      datasets: [api-world-bench-data]
+      verification_scope: >-
+        Seven equally weighted categories, 38 task families and 1,064 episodes; common initial image and
+        instruction. A1 system 82.7 and native O1 62.4 overall, author-reported.
+      note: >-
+        The A1 system result reflects agent, engine, semantic guidance and rendering jointly, not the
+        renderer alone. The reported leaderboard uses refined generation prompts; original task prompts
+        are recorded in the evaluator contract (official benchmark README, Benchmark Design).
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §5.3 and Table 4
+        checked: '2026-12-24'
+    - suite: Physics-IQ Verified
+      role: used
+      models: [a1-system]
+      verification_scope: >-
+        Image-to-video; author reports HiDream-A1 56.09 ± 0.44 and best-of-eight 57.29.
+      note: >-
+        A1 is a full system; table reproduces other official leaderboard entries.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §5.4 and Table 5
+        checked: '2026-12-24'
+    - suite: World Memory qualitative ablation
+      role: used
+      models: [a1-renderer]
+      verification_scope: >-
+        Remove object and historical background references while fixing initial input, engine trajectory,
+        camera and semantic control.
+      note: >-
+        Qualitative comparison, not numerical gain or independent engine and ControlNet ablations.
+      evidence:
+        source: https://arxiv.org/html/2612.22396v1
+        location: §5.6 and Figure 10
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/HiDream-ai/API-World
-    provenance: https://arxiv.org/abs/2612.22396
-resources_checked: '2026-12-16'
+    provenance: https://arxiv.org/html/2612.22396v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/HiDream-ai/API-World
+      location: README introduction, API World Bench and license
+      checked: '2026-12-24'
+  - id: bench-data
+    kind: data
+    url: >-
+      https://raw.githubusercontent.com/HiDream-ai/API-World/main/bench/benchmark/public.json
+    provenance: https://github.com/HiDream-ai/API-World/blob/main/bench/README.md
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: >-
+        https://raw.githubusercontent.com/HiDream-ai/API-World/main/bench/benchmark/public.json
+      location: >-
+        Public benchmark manifest, 1,064 episodes; representative initial frames anonymously accessible
+      checked: '2026-12-24'
+    note: >-
+      Frozen evaluation manifest and links to API World Bench data in the author repository.
+components:
+  - id: world-harness
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/HiDream-ai/API-World
+        location: README introduction, quickstart and license
+        checked: '2026-12-24'
+    note: >-
+      Public modeling harness; the quickstart asks for a separately supplied semantic-conditioned video
+      model.
+    evidence:
+      source: https://github.com/HiDream-ai/API-World
+      location: README introduction and quickstart
+      checked: '2026-12-24'
+  - id: bench-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/HiDream-ai/API-World/blob/main/bench/README.md
+        location: Benchmark Design and CLI Commands
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/HiDream-ai/API-World/blob/main/bench/README.md
+      location: Benchmark Design and CLI Commands
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The repository provides the Godot harness and API World Bench evaluation tools.
+  The public repository contains the modeling harness and benchmark assets; its quickstart asks users
+  to supply their own semantic-conditioned video model. Full renderer weights, native O1 weights and exact
+  release coverage were not established.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.22396
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.22396v1
   reading_scope: >-
-    v1, §§4.1–4.4 on HiDream-A1 and API World Bench. Reviewed the benchmark README for prompt and scoring
-    conventions.
+    arXiv v1 full text §§1–6, references and Appendix A; bibliographic author list from arXiv abstract
+    page; official repository root and benchmark README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.22396
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.22396v1
+      location: §§3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/HiDream-ai/API-World
+      location: README and license
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.22396v1
+        location: §§3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.22396v1
+        location: §§4.1, 4.3, 5.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.22396v1
+        location: §4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.22396v1
+        location: §§3–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.22396v1
+        location: §4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.22396v1
+        location: §§3.2–3.3, 4.2
+        checked: '2026-12-24'
+      - source: https://github.com/HiDream-ai/API-World/blob/main/bench/README.md
+        location: Benchmark Design
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.22396v1
+      location: §§4.4, 5.3–5.6
+      checked: '2026-12-24'
 added: '2026-12-16'

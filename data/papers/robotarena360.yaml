@@ -17,8 +17,8 @@ publications:
     year: 2026
     date: '2026-12-09'
     updated: '2026-12-09'
-    version: v1
     arxiv: '2612.15479'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2612.15479
       location: Submission history and abstract
@@ -231,13 +231,13 @@ technical_details:
     - id: droid
       name: DROID reference scenes
       origin: existing
-      purpose: [evaluation]
-      modalities: [image, state, text]
       scale:
         - unit: scenes
           value: 20
           qualifier: exact
           scope: selected reference scenes
+      purpose: [evaluation]
+      modalities: [image, state, text]
       evidence:
         source: https://arxiv.org/pdf/2612.15479v1
         location: §4.1; Appendix B
@@ -245,12 +245,12 @@ technical_details:
     - id: twins
       name: RobotArena∞ 360 reconstructed scenes
       origin: new
-      purpose: [evaluation]
-      modalities: [geometry, state, text]
       scale:
         - unit: environments
           value: 20
           qualifier: exact
+      purpose: [evaluation]
+      modalities: [geometry, state, text]
       evidence:
         source: https://arxiv.org/pdf/2612.15479v1
         location: §4.1 and Appendix B
@@ -261,12 +261,12 @@ technical_details:
         unverified.
     - id: twins-asset-release
       name: RobotArena360 Assets
+      origin: new
       version: >-
         Hugging Face main revision a00862e1b0dcb7883588eb010b28e75ada06feee (dataset API)
-      origin: new
       purpose: [evaluation]
       modalities: [geometry, pose, trajectory, text, camera]
-      resource: data
+      license: CC BY 4.0 (dataset card)
       releases:
         - subset: Current digital-twin asset dataset
           released: true
@@ -295,7 +295,7 @@ technical_details:
               location: >-
                 Unauthenticated HTTP 200 on one instruction file; entire package not downloaded
               checked: '2026-12-23'
-      license: CC BY 4.0 (dataset card)
+      resource: data
       evidence:
         - source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
           location: >-
@@ -316,7 +316,8 @@ technical_details:
         but the full package was not downloaded or verified. The card describes approximately 4.3 GB;
         the two additional scenes are not established as benchmarked in the paper.
   benchmarks:
-    - id: benchmark-robotarena-360
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-robotarena-360
       name: RobotArena∞ 360 policy benchmark
       input: >-
         Task instruction, exterior and wrist camera images and proprioception, with an additional exterior
@@ -333,7 +334,6 @@ technical_details:
         affect results. Main text and Appendix D.4 Table 9 disagree on scoring; the current repository
         uses a different documented time base and its relation to paper runs is unresolved.
       source: https://arxiv.org/html/2612.15479v1
-      taxonomy: [benchmarks-applications]
       scale:
         - unit: environments
           qualifier: exact
@@ -414,8 +414,8 @@ resources:
   - id: project
     kind: project
     url: https://robotarena360.github.io/
-    role: official
     provenance: https://arxiv.org/abs/2612.15479
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -425,8 +425,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/pcseanlo/RobotArena360
-    role: official
     provenance: https://robotarena360.github.io/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -436,8 +436,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
-    role: official
     provenance: https://github.com/pcseanlo/RobotArena360
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -491,36 +491,6 @@ module_coverage:
         checked: '2026-12-23'
     status: partial
     scope: [official_resources, data_card]
-  datasets:
-    evidence:
-      source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
-      location: Layout and scenes and tasks
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.15479v1
-      location: Sections 3.1, 4.1 and Appendices A.7, B.2
-      checked: '2026-12-23'
-  technical_details:
-    note: >-
-      Appendices A–D read from extracted PDF text; full module review remains partial.
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.15479v1
-      location: Sections 3–4 and Appendices A–D
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text, official_resources]
-    evidence:
-      source: https://arxiv.org/html/2612.15479v1
-      location: Section 3.2 and Appendix D
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -528,11 +498,30 @@ module_coverage:
       source: https://arxiv.org/html/2612.15479v1
       location: Sections 4.1–4.4 and Appendices B–D
       checked: '2026-12-23'
-  models:
+  technical_details:
+    note: >-
+      technical_details: Appendices A–D read from extracted PDF text; full module review remains partial.
     status: partial
-    scope: [full_text]
+    scope: [full_text, data_card, official_resources]
     evidence:
-      source: https://arxiv.org/pdf/2612.15479v1
-      location: §3.1, §4.1
-      checked: '2026-12-23'
+      - source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+        location: Layout and scenes and tasks
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2612.15479v1
+        location: Sections 3.1, 4.1 and Appendices A.7, B.2
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2612.15479v1
+        location: Sections 3–4 and Appendices A–D
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.15479v1
+        location: Section 3.2 and Appendix D
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
+      - source: https://arxiv.org/pdf/2612.15479v1
+        location: §3.1, §4.1
+        checked: '2026-12-23'
+        note: models (full_text)
 added: '2026-12-19'

@@ -16,8 +16,8 @@ publications:
     year: 2026
     date: '2026-10-11'
     updated: '2026-10-11'
-    version: v1
     arxiv: '2610.15722'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2610.15722
       location: Submission history and bibliographic metadata
@@ -312,16 +312,17 @@ technical_details:
       location: §3.1
       checked: '2026-12-23'
   datasets:
-    - id: dataset-physimcode-generated-corpus
+    - taxonomy: [understanding-physical-observation-data]
+      id: dataset-physimcode-generated-corpus
       name: PhySimCode full corpus
       origin: new
-      purpose: [evaluation]
-      modalities: [video, code, text]
       scale:
         - unit: samples
           qualifier: exact
           value: 160614
           scope: Full corpus; 64,759 SciPy and 95,855 PyBullet samples
+      purpose: [evaluation]
+      modalities: [video, code, text]
       annotations:
         - >-
           Physical parameters, laws, equations, derivations and validation information
@@ -329,25 +330,25 @@ technical_details:
         source: https://arxiv.org/html/2610.15722v1
         location: Sections 3.1–3.2; Appendix A.12
         checked: '2026-12-23'
-      taxonomy: [understanding-physical-observation-data]
       note: >-
         Procedurally generated corpus of 162 experiments. Only the evaluation subset is confirmed released;
         no model training on this corpus is established.
-    - id: dataset-physimcode-public-evaluation-release
+    - taxonomy: [understanding-physical-observation-data]
+      id: dataset-physimcode-public-evaluation-release
       name: PhySimCode evaluation set
-      parent: dataset-physimcode-generated-corpus
       origin: new
-      purpose: [evaluation]
-      modalities: [video, code, text]
-      coverage: full
       access: public
+      coverage: full
       scale:
         - unit: videos
           qualifier: exact
           value: 2430
           scope: 15 samples per experiment; 1,305 SciPy, 1,125 PyBullet
-      resource: data
+      parent: dataset-physimcode-generated-corpus
+      purpose: [evaluation]
+      modalities: [video, code, text]
       license: MIT
+      resource: data
       evidence:
         - source: https://arxiv.org/html/2610.15722v1
           location: Sections 4.2 and A.3
@@ -355,13 +356,13 @@ technical_details:
         - source: https://huggingface.co/datasets/SourajaKundu123/PhySimCode
           location: Overview, Structure and license metadata
           checked: '2026-12-23'
-      taxonomy: [understanding-physical-observation-data]
       note: >-
         Author card describes the 2,430-item evaluation package. Public card and file listings were accessible,
         but individual items were not all counted or downloaded; viewer fails with CastError. Its train
         split label does not establish training use.
   benchmarks:
-    - id: benchmark-physimcode
+    - taxonomy: [benchmark-physical-identification]
+      id: benchmark-physimcode
       name: PhySimCode
       input: >-
         Synthetic physics video or sampled frames, engine name and experiment-agnostic engine-specific
@@ -377,7 +378,6 @@ technical_details:
         Synthetic short single-scene videos; visual similarity is not physical equivalence, and parameter
         identifiability is not generally guaranteed.
       source: https://arxiv.org/html/2610.15722v1
-      taxonomy: [benchmark-physical-identification]
   evaluations:
     - suite: PhySimCode
       role: used
@@ -503,8 +503,8 @@ resources:
   - id: project
     kind: project
     url: https://sourajakundu.github.io/PhySimCode/
-    role: official
     provenance: https://arxiv.org/abs/2610.15722
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -517,8 +517,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/SourajaKundu/PhySimCode
-    role: official
     provenance: https://arxiv.org/abs/2610.15722
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -531,8 +531,8 @@ resources:
   - id: data
     kind: data
     url: https://huggingface.co/datasets/SourajaKundu123/PhySimCode
-    role: official
     provenance: https://arxiv.org/abs/2610.15722
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -596,37 +596,6 @@ module_coverage:
         checked: '2026-12-23'
     status: partial
     scope: [official_resources, data_card]
-  datasets:
-    evidence:
-      - source: https://arxiv.org/html/2610.15722v1
-        location: Sections 3–4 and Appendix A.12
-        checked: '2026-12-23'
-      - source: https://huggingface.co/datasets/SourajaKundu123/PhySimCode
-        location: Dataset card overview and structure
-        checked: '2026-12-23'
-    status: partial
-    scope: [full_text, data_card]
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.15722v1
-      location: Sections 3–4; Appendix A.4
-      checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.15722v1
-      location: Sections 3–4; no training of evaluated models reported
-      checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text, official_resources]
-    evidence:
-      source: https://arxiv.org/html/2610.15722v1
-      location: Sections 4–5; Appendix A.4
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -634,18 +603,36 @@ module_coverage:
       source: https://arxiv.org/html/2610.15722v1
       location: Sections 4–5 and Appendices A.1, A.2, A.6, A.14
       checked: '2026-12-23'
-  models:
+  technical_details:
     status: partial
-    scope: [full_text]
+    scope: [full_text, data_card, official_resources]
     evidence:
-      source: https://arxiv.org/html/2610.15722v1
-      location: §3.1, §4.1–4.2
-      checked: '2026-12-23'
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2610.15722v1
-      location: §3.1, A.12
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.15722v1
+        location: Sections 3–4 and Appendix A.12
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://huggingface.co/datasets/SourajaKundu123/PhySimCode
+        location: Dataset card overview and structure
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2610.15722v1
+        location: Sections 3–4; Appendix A.4
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2610.15722v1
+        location: Sections 3–4; no training of evaluated models reported
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2610.15722v1
+        location: Sections 4–5; Appendix A.4
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
+      - source: https://arxiv.org/html/2610.15722v1
+        location: §3.1, §4.1–4.2
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2610.15722v1
+        location: §3.1, A.12
+        checked: '2026-12-23'
+        note: world_states (full_text)
 added: '2026-10-21'

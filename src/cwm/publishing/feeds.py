@@ -7,7 +7,6 @@ from email.utils import format_datetime
 from xml.etree import ElementTree as ET
 
 from cwm.catalog.identifiers import primary_url
-from cwm.publishing.news import NewsEvent
 
 TITLE = "Awesome Code World Model"
 LIMIT = 100
@@ -17,25 +16,17 @@ def events(papers, news):
     """Manual updates use immutable keys, independent of mutable titles and URLs."""
     records = {p["id"]: p for p in papers}
     rows = [(p["added"], "added/" + key, "paper_added", p, "") for key, p in records.items()]
-    known = set()
     for entry in news:
-        if "event" not in entry:
-            continue
-        event = NewsEvent.model_validate(entry["event"])
-        key = event.id
-        paper = records.get(event.paper)
-        if (
-            not paper
-            or key in known
-            or not isinstance(entry.get("date"), str)
-            or entry["date"] < paper["added"]
-        ):
-            raise ValueError(f"news.yaml: invalid, duplicate or unverified paper event {key}")
-        if not isinstance(entry.get("body"), str) or not entry["body"].strip():
-            raise ValueError("news.yaml: missing event summary")
-        datetime.strptime(entry["date"], "%Y-%m-%d")
-        known.add(key)
-        rows.append((entry["date"], "update/" + key, event.type, paper, entry["body"]))
+        if event := entry.get("event"):
+            rows.append(
+                (
+                    entry["date"],
+                    "update/" + event["id"],
+                    event["type"],
+                    records[event["paper"]],
+                    entry["body"],
+                )
+            )
     return sorted(rows, reverse=True)
 
 
@@ -91,5 +82,4 @@ def feeds(view):
         "items": items,
     }
     xml = ET.tostring(rss, encoding="utf-8", xml_declaration=True).decode()
-    ET.fromstring(xml)
     return {"feed.xml": xml + "\n", "feed.json": json.dumps(payload, ensure_ascii=False, indent=2) + "\n"}

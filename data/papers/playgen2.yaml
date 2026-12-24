@@ -14,8 +14,8 @@ publications:
     year: 2026
     date: '2026-11-05'
     updated: '2026-11-05'
-    version: v1
     arxiv: '2611.07867'
+    version: v1
 published: '2026-11-05'
 date_basis: arxiv_first_submission
 
@@ -445,28 +445,28 @@ technical_details:
     - id: freedoom-train
       name: Freedoom2 MAP01 recorded gameplay
       origin: new
-      purpose: [training]
-      modalities: [state, action, rgb]
       scale:
         - unit: hours
           value: 500
           qualifier: approximate
-      scale_note: Approximately 500 hours and 500 GB.
+      purpose: [training]
+      modalities: [state, action, rgb]
       evidence:
         source: https://arxiv.org/pdf/2611.07867v1
         location: §4 Training data
         checked: '2026-12-23'
+      scale_note: Approximately 500 hours and 500 GB.
       note: >-
         ~500h collected on MAP01 by ViZDoom rule-based controller; ~500 GB; exact training corpus release
         unverified.
     - id: scythe
       name: Scythe held-out maps
       origin: existing
-      purpose: [evaluation]
       scale:
         - unit: scenes
           value: 7
           qualifier: exact
+      purpose: [evaluation]
       evidence:
         source: https://arxiv.org/pdf/2611.07867v1
         location: §4 Evaluation setting
@@ -516,23 +516,21 @@ resources:
   - id: code
     kind: code
     url: https://github.com/MajorDavidZhang/PlayGen-2
-    role: official
     provenance: https://arxiv.org/abs/2611.07867
-    note: Standalone inference code and scene bundle; not training reproduction.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
       source: https://github.com/MajorDavidZhang/PlayGen-2
       location: Official repository root and README; inference package and scene scope
       checked: '2026-12-23'
+    note: Standalone inference code and scene bundle; not training reproduction.
   - id: weights
     kind: weights
     url: >-
       https://github.com/MajorDavidZhang/PlayGen-2/releases/download/v0.1.0/playgen2-weights.zip
-    role: official
     provenance: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
-    note: >-
-      Anonymous download matched the SHA-256 published for playgen2-weights.zip.
+    role: official
     reachability: reachable
     checked: '2026-12-24'
     evidence:
@@ -544,6 +542,8 @@ resources:
         location: >-
           ZIP directory, weights/world.safetensors, renderer.safetensors and vae.safetensors
         checked: '2026-12-24'
+    note: >-
+      Anonymous download matched the SHA-256 published for playgen2-weights.zip.
 components:
   - id: demo-inference
     kind: inference
@@ -607,41 +607,6 @@ module_coverage:
       checked: '2026-12-23'
     status: partial
     scope: [official_resources, model_card]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.07867v1
-      location: Sections 3.1–3.2 and Appendix A.6
-      checked: '2026-12-23'
-  models:
-    status: partial
-    scope: [full_text, model_card]
-    evidence:
-      source: https://arxiv.org/html/2611.07867v1
-      location: Sections 3–4 and Appendices A–B
-      checked: '2026-12-23'
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.07867v1
-      location: Section 4 and Appendices A.5 and B.3
-      checked: '2026-12-23'
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2611.07867v1
-      location: Section 4, Training data and compute
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text, model_card]
-  conditioning:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.07867v1
-      location: Section 3.3 and Appendices B.1–B.2
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -649,26 +614,41 @@ module_coverage:
       source: https://arxiv.org/html/2611.07867v1
       location: Section 4 and Appendices C–D
       checked: '2026-12-23'
-  code:
-    status: partial
-    scope: [full_text, official_resources]
-    evidence:
-      source: https://arxiv.org/html/2611.07867v1
-      location: Sections 3.2 and 4.3
-      checked: '2026-12-23'
-  proxies:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.07867v1
-      location: Section 3.3 and Appendix B.1
-      checked: '2026-12-23'
   technical_details:
     status: partial
-    scope: [full_text]
+    scope: [full_text, model_card, official_resources]
     evidence:
-      source: https://arxiv.org/pdf/2611.07867v1
-      location: >-
-        Section 3.3 and Appendices B.1–B.4; measured latency configurations in Appendix C.3, Table 8
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.07867v1
+        location: Sections 3.1–3.2 and Appendix A.6
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2611.07867v1
+        location: Sections 3–4 and Appendices A–B
+        checked: '2026-12-23'
+        note: models (full_text, model_card)
+      - source: https://arxiv.org/html/2611.07867v1
+        location: Section 4 and Appendices A.5 and B.3
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2611.07867v1
+        location: Section 4, Training data and compute
+        checked: '2026-12-23'
+        note: datasets (full_text, model_card)
+      - source: https://arxiv.org/html/2611.07867v1
+        location: Section 3.3 and Appendices B.1–B.2
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/html/2611.07867v1
+        location: Sections 3.2 and 4.3
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
+      - source: https://arxiv.org/html/2611.07867v1
+        location: Section 3.3 and Appendix B.1
+        checked: '2026-12-23'
+        note: proxies (full_text)
+      - source: https://arxiv.org/pdf/2611.07867v1
+        location: >-
+          Section 3.3 and Appendices B.1–B.4; measured latency configurations in Appendix C.3, Table 8
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-11-24'

@@ -15,6 +15,7 @@ def collect(catalog, tmp_path):
 
 def reply(data, status=200):
     result = io.BytesIO(data)
+    result.headers = {}
     result.status = status
     return result
 
@@ -50,7 +51,7 @@ def test_batch_request_deduplicates_and_preserves_unknown(monkeypatch, tmp_path)
         }
     }
     opener = Mock(return_value=reply(json.dumps(response).encode()))
-    monkeypatch.setattr(stars.urllib3, "request", opener)
+    monkeypatch.setattr(stars.urllib3.PoolManager, "request", opener)
     catalog = {"papers": papers}
     enriched = collect(catalog, tmp_path)
     assert opener.call_count == 1
@@ -76,7 +77,7 @@ def test_batch_request_deduplicates_and_preserves_unknown(monkeypatch, tmp_path)
 
 def test_missing_token_never_requests(monkeypatch):
     opener = Mock()
-    monkeypatch.setattr(stars.urllib3, "request", opener)
+    monkeypatch.setattr(stars.urllib3.PoolManager, "request", opener)
     assert not stars.fetch_stars([{"resources": [{"url": "https://github.com/owner/repo"}]}], None)
     opener.assert_not_called()
 
@@ -104,14 +105,14 @@ def test_repository_roles_and_hf_identity(monkeypatch, tmp_path):
     }
     monkeypatch.setattr(stars, "fetch_stars", Mock(return_value={}))
 
-    def open_response(method, url, **kwargs):
+    def open_response(url, **kwargs):
         aid = url.rsplit("/", 1)[1]
         if aid == "2510.02388":
             return reply(b"", 404)
         return reply(json.dumps({"id": "2510.02387", "upvotes": 0, "rank": 1}).encode())
 
     opener = Mock(side_effect=open_response)
-    monkeypatch.setattr(stars.urllib3, "request", opener)
+    monkeypatch.setattr(stars, "public_response", opener)
     result = collect(catalog, tmp_path)["papers"]
     assert result[0]["github_star_basis"] == "official"
     assert result[0]["hf_upvotes"]["upvotes"] == 0
@@ -161,7 +162,8 @@ def test_metrics_fallback_and_private_invalidation(tmp_path, monkeypatch):
         )
     )
     opener = Mock(side_effect=lambda *a, **kw: reply(b"", 429))
-    monkeypatch.setattr(stars.urllib3, "request", opener)
+    monkeypatch.setattr(stars.urllib3.PoolManager, "request", opener)
+    monkeypatch.setattr(stars, "public_response", opener)
     with pytest.raises(ValueError, match="No successful"):
         metrics.refresh(catalog["papers"], "test", path)
     result = metrics.project(catalog, metrics.load(path))["papers"][0]
@@ -208,7 +210,7 @@ def test_malformed_metrics_and_api_results(tmp_path, monkeypatch):
             ).encode()
         )
     )
-    monkeypatch.setattr(stars.urllib3, "request", opener)
+    monkeypatch.setattr(stars.urllib3.PoolManager, "request", opener)
     assert not stars.fetch_stars([{"resources": [{"url": "https://github.com/owner/repo"}]}], "token")
 
 
@@ -218,7 +220,7 @@ def test_hf_throttle_and_unavailable_service_stop_bounded_refresh(monkeypatch):
     ]
     for error in (lambda *a, **kw: reply(b"", 429), TimeoutError()):
         opener = Mock(side_effect=error)
-        monkeypatch.setattr(stars.urllib3, "request", opener)
+        monkeypatch.setattr(stars, "public_response", opener)
         assert not stars.fetch_upvotes(papers)
         assert 0 < opener.call_count <= 4
 
@@ -356,3 +358,18 @@ def test_trending_repository_attribution(tmp_path):
     projected = metrics.project(catalog, data)
     assert all(paper["github_stars"] for paper in projected["papers"])
     assert set(projected["metrics_history"]["papers"]) == {"direct"}
+
+
+def test_star_batches_survive_http_errors(monkeypatch, capsys):
+    papers = [{"resources": [{"url": f"https://github.com/org/r{i:03}"} for i in range(51)]}]
+    row = {
+        "nameWithOwner": "org/r050",
+        "isPrivate": False,
+        "url": "https://github.com/org/r050",
+        "stargazerCount": 7,
+    }
+    request = Mock(side_effect=[reply(b"", 503), reply(json.dumps({"data": {"r0": row}}).encode())])
+    monkeypatch.setattr(stars.urllib3.PoolManager, "request", request)
+    assert stars.fetch_stars(papers, "offline")[("org", "r050")]["stars"] == 7
+    assert request.call_count == 2
+    assert "HTTP 503" in capsys.readouterr().err

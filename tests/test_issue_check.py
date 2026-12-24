@@ -1,6 +1,6 @@
 import pytest
 
-from cwm.intake.preflight import issue_preflight
+from cwm.intake.issue_check import check_issue_draft
 
 
 class BranchGitHub:
@@ -33,16 +33,16 @@ class BranchGitHub:
 
 
 @pytest.mark.parametrize("labels", [(), ("paper",), ("to-pr",), ("bug", "to-pr"), ("enhancement", "to-pr")])
-def test_issue_preflight_requires_both_live_labels(labels):
+def test_check_issue_draft_requires_both_live_labels(labels):
     github = BranchGitHub()
     github.labels = labels
-    assert issue_preflight(github, 23, "maintainer", "b" * 40) == {"create": "false"}
+    assert check_issue_draft(github, 23, "maintainer", "b" * 40) is False
 
 
-def test_issue_preflight_preserves_existing_branch_and_requires_live_base():
-    assert issue_preflight(BranchGitHub(exists=True), 23, "maintainer", "b" * 40) == {"create": "false"}
-    assert issue_preflight(BranchGitHub(), 23, "maintainer", "b" * 40) == {"create": "true"}
+def test_check_issue_draft_preserves_existing_branch_and_requires_live_base():
+    assert check_issue_draft(BranchGitHub(exists=True), 23, "maintainer", "b" * 40) is False
+    assert check_issue_draft(BranchGitHub(), 23, "maintainer", "b" * 40) is True
     with pytest.raises(ValueError, match="stale"):
-        issue_preflight(BranchGitHub(stale=True), 23, "maintainer", "b" * 40)
+        check_issue_draft(BranchGitHub(stale=True), 23, "maintainer", "b" * 40)
     with pytest.raises(ValueError, match="live write access"):
-        issue_preflight(BranchGitHub(denied=True), 23, "maintainer", "b" * 40)
+        check_issue_draft(BranchGitHub(denied=True), 23, "maintainer", "b" * 40)

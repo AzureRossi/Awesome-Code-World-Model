@@ -11,22 +11,31 @@ authors:
   - Xiaoxiao Ma
   - Yiting Lu
   - Lin Chen
-  - Zehui Che
+  - Zehui Chen
+  - Jie Huang
   - Feng Zhao
+institutions:
+  - University of Science and Technology of China
+  - The Chinese University of Hong Kong
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-10'
-    updated: '2026-10-10'
+    updated: '2026-10-31'
     arxiv: '2610.15166'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.15166
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-10'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Benchmarks Blender-code worlds through mechanism executability, compositional executability and intent-driven
-  synthesis. Reports execution success, visual structure, motion/causal mechanisms and goal satisfaction,
-  including a constrained execution-error repair stage for API outputs.
-
+  A benchmark tests whether models can construct executable Blender mechanisms and multi-stage 3D worlds
+  from images or textual intent, using execution and visual-model judgments of structure, motion and causal
+  goals.
 abstract: >-
   Coding agents are increasingly evolving beyond reproducing what a world looks like toward constructing
   executable worlds that capture how a world works. This shift calls for executable world modeling, which
@@ -43,49 +52,234 @@ abstract: >-
   executable worlds from high-level goals and physical requirements. Extensive experiments on frontier
   models reveal substantial limitations in executable world modeling, offering insights into the development
   of more physically grounded and causally coherent world construction systems.
+contributions:
+  - >-
+    Introduces three tasks spanning individual mechanism reconstruction, multi-stage composition, and
+    component- or goal-constrained synthesis.
+  - >-
+    Evaluates runnable Blender programs for visual structure, mechanical motion, causal handoffs and goal
+    satisfaction.
 
 track:
   primary: benchmark
-
+  secondary: [dataset]
+tasks:
+  - world_construction
+  - simulation_authoring
+  - visual_reconstruction
+  - executable_verification
 domains: [physical]
 
 technical_details:
+  code_usage:
+    - id: generated-program
+      role: scene
+      stages: [evaluation]
+      origin: generated
+      engines: [Blender]
+      note: >-
+        Models generate executable 3D mechanisms or worlds as evaluated artifacts; behavior correctness
+        is judged visually.
+      evidence:
+        source: https://arxiv.org/pdf/2610.15166v2
+        location: sections 3.1 and 4.1
+        checked: '2026-12-24'
+  datasets:
+    - id: benchmark-data
+      name: ExeWorldBench task data
+      origin: new
+      coverage: unknown
+      purpose: [evaluation]
+      modalities: [image, text]
+      license: CC-BY-4.0
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/HelenPeng/ExeWorldBench
+        location: dataset card, usage and viewer
+        checked: '2026-12-24'
+      note: >-
+        The dataset card describes t1, t2 and t3 task assets and prompts; the viewer shows 1,249 rows,
+        which cannot be equated to the number of benchmark tasks.
   benchmarks:
     - id: benchmark-exeworldbench
       name: ExeWorldBench
-      input: Visual mechanisms, composed systems and high-level physical goals
-      artifact: Code-based executable 3D world
-      checks: Mechanism, compositional and intent-driven executability
+      input: >-
+        Visual references to mechanical mechanisms and multi-stage systems, or textual component constraints
+        and physical goals.
+      artifact: Executable Blender programs constructing 3D mechanisms and worlds.
+      checks: >-
+        Code executability and VLM visual structure judgments across tasks; mechanical motion on T1, segment-averaged
+        causal mechanism on T2 and T3, and goal-condition satisfaction on T3-2.
       caveat: >-
-        These three task levels assess more than render similarity; detailed scoring must follow the source
-        protocol.
-      source: https://arxiv.org/abs/2610.15166
-
-  code_roles: [scene, solver, hypothesis]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution]
-  interaction: [editable, closed_loop]
-  evaluation_targets: [execution, visual, physical, functional]
+        Visual judgments from sampled frames do not independently prove the underlying physical causation.
+        Main scores include execution failures; appendix results condition on executable cases.
+      source: https://arxiv.org/pdf/2610.15166v2
+    - taxonomy: [benchmark-inverse-graphics]
+      id: mechanism
+      name: Mechanism Executability (T1)
+      input: >-
+        A static reference image of a mechanical mechanism; a motion-frame input is also studied as an
+        ablation.
+      artifact: >-
+        Blender program constructing a mechanism and executing its complete motion.
+      checks: >-
+        Execution success; VLM judgment of visual structure and mechanical motion against reference frames.
+      caveat: >-
+        Motion is judged from sampled rendered frames, not independently instrumented ground-truth mechanical
+        causes.
+      source: https://arxiv.org/pdf/2610.15166v2
+    - taxonomy: [benchmark-inverse-graphics]
+      id: compositional
+      name: Compositional Executability (T2)
+      input: >-
+        A reference image of a multi-stage mechanical system; motion frames are also studied in an ablation.
+      artifact: Executable Blender code constructing the multi-stage system.
+      checks: >-
+        Execution success, VLM visual structure score and segment-averaged executable causal mechanism
+        score for component behavior and causal handoffs.
+      caveat: >-
+        Causal correctness is inferred by a visual judge from rendered execution; reference animations
+        assemble predefined component implementations.
+      source: https://arxiv.org/pdf/2610.15166v2
+    - id: component-synthesis
+      name: Component-Constrained Synthesis (T3-1)
+      input: Textual specification of 4–12 physical components.
+      artifact: >-
+        Executable Blender world organizing the specified components into a causal chain.
+      checks: >-
+        Code executability, visual structure and segment-averaged executable causal mechanism judged from
+        rendered execution.
+      caveat: >-
+        Feasibility is model-checked and human-reviewed; visual judgment does not prove underlying physical
+        causation.
+      source: https://arxiv.org/pdf/2610.15166v2
+    - id: goal-synthesis
+      name: Goal-Constrained Synthesis (T3-2)
+      input: >-
+        Textual goal, objects, states, events, initial and final conditions, physical rules and dependencies.
+      artifact: >-
+        Executable Blender world realizing a mechanism consistent with the goals.
+      checks: >-
+        Code executability, visual structure, executable causal mechanism and initial, intermediate and
+        final goal-condition satisfaction.
+      caveat: >-
+        Goal conditions and causal interaction are judged from sampled frames by a VLM; this is not direct
+        state instrumentation.
+      source: https://arxiv.org/pdf/2610.15166v2
+  evaluations:
+    - suite: ExeWorldBench
+      task: T1, T2, T3-1 and T3-2
+      role: used
+      verification_scope: >-
+        Execution success and Opus 5.5 visual judgments of structure, motion, causal segments and task-specific
+        goal conditions; API outputs have constrained execution-error repair, harness-based results also
+        reported.
+      note: >-
+        Default metrics penalize execution failures; Appendix A.2 reports conditioned metrics on executable
+        cases. Results are author-reported.
+      evidence:
+        source: https://arxiv.org/pdf/2610.15166v2
+        location: sections 4.1–4.7, tables 1–4 and Appendix A.2
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://helen1p.github.io/ExeWorldBench/
-    provenance: https://github.com/Helen1p/ExeWorldBench
+    provenance: https://arxiv.org/pdf/2610.15166v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2610.15166v2
+      location: p. 1 project URL
+      checked: '2026-12-24'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/Helen1p/ExeWorldBench
-    provenance: https://github.com/Helen1p/ExeWorldBench
+    provenance: https://helen1p.github.io/ExeWorldBench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://helen1p.github.io/ExeWorldBench/
+      location: navigation GitHub link
+      checked: '2026-12-24'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/HelenPeng/ExeWorldBench
-    provenance: https://github.com/Helen1p/ExeWorldBench
-resources_checked: '2026-10-21'
+    provenance: https://helen1p.github.io/ExeWorldBench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/HelenPeng/ExeWorldBench
+      location: dataset card and viewer
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The public repository root contains a website, workflow and README; it does not establish release of
+  benchmark evaluation code. Dataset card describes task assets and judge prompts; completeness and direct
+  download entitlement were not established.
 
 verification:
   basis: full_text
-  checked: '2026-10-25'
-  source: https://arxiv.org/html/2610.15166v1
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2610.15166v2
+  reading_scope: >-
+    Full v2 paper and appendix pp. 1–21; arXiv v1/v2 metadata and official project, repository and dataset
+    card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.15166
+      location: metadata and submission history
+      checked: '2026-12-24'
+    note: >-
+      Checked v1 and v2 arXiv metadata; official project and repository claim ICLR 2027 acceptance, but
+      no proceedings record independently identified.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.15166v2
+      location: sections 3–4
+      checked: '2026-12-24'
+    note: Benchmark objectives and experimental use.
+  resources:
+    evidence:
+      source: https://huggingface.co/datasets/HelenPeng/ExeWorldBench
+      location: dataset card and viewer
+      checked: '2026-12-24'
+    note: >-
+      Project, repository root and exact linked data card inspected; artifact completeness not independently
+      established.
+    status: partial
+    scope: [official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.15166v2
+      location: sections 4.1–4.7 and Appendix A.2
+      checked: '2026-12-24'
+    note: Four task settings and author-reported judging and repair.
+  technical_details:
+    note: >-
+      Task protocols, dataset and evaluation evidence; no exhaustive model-level extraction. Task data
+      and card, with unknown release completeness. Generated Blender artifacts and execution evaluation.
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/pdf/2610.15166v2
+        location: sections 3–4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/HelenPeng/ExeWorldBench
+        location: usage and viewer
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.15166v2
+        location: sections 3.1 and 4.1
+        checked: '2026-12-24'
 added: '2026-10-21'

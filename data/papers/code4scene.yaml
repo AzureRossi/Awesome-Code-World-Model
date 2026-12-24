@@ -12,79 +12,324 @@ authors:
   - Yizhao Chen
   - Tianyang Huang
   - Lianhui Qin
+institutions: [UC San Diego, UC Berkeley]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-09-29'
-    updated: '2026-09-29'
+    updated: '2026-11-17'
     arxiv: '2609.36777'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2609.36777
+      location: Submission history and abstract
+      checked: '2026-12-23'
 published: '2026-09-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Evaluates saved Unreal Engine scenes for task fulfillment, integrity, static physical validity and unintended
-  edits. The paper covers 190 construction/editing cases; the repository currently describes an earlier
-  160-task construction release.
-
+  Code4Scene benchmarks coding agents on constructing and repairing persistent Unreal scenes, checking
+  artifact integrity, semantic alignment, scene preservation and static physical validity.
 abstract: >-
   Frontier coding agents can now write and execute code that authors 3D environments, but whether they
   reliably understand 3D structure and precisely control scene state remains unclear. The generated 3D
   scene is a persistent, executable artifact: a convincing render can hide incorrect spatial relations,
-  intersecting objects, or unintended modifications. We introduce Code4Scene, a benchmark of 190 Unreal
+  intersecting objects, or unintended modifications. We introduce Code4Scene, a benchmark of 170 Unreal
   Engine cases built from human-assembled scenes that evaluates coding agents on two complementary settings
   under a shared execution interface. Construction tests scene-level spatial reasoning from open-ended
   language specifications, where many realizations are valid; editing tests precise control of scene state,
   where the agent must recover the target scene from reference images while preserving everything else.
   Rather than scoring code or rendered views, Code4Scene evaluates the generated engine-native scene for
   task fulfillment, artifact integrity, and static physical validity, with edits additionally compared
-  against withheld ground truth. Across 14 coding-agent configurations on the 95-case public set, construction
-  and editing performance are strongly correlated but not interchangeable (Spearman $ρ= 0.78$): Claude
-  Fable 5.1 leads construction, Gemini 3.8 Flash leads editing, and GPT-6 Astra narrowly leads overall.
-  Spatial Composition is the weakest construction category for every agent, while editing remains imprecise:
-  the best Repair F1 is only 0.527, and 35.8% of edits that fully recover the target still introduce unintended
-  changes elsewhere in the scene. These results expose a gap between plausible 3D generation and reliable
-  spatial reasoning and state control.
+  against withheld ground truth. Across 14 coding-agent systems on the 83-case public set, construction
+  and editing performance are strongly correlated but not interchangeable (Spearman ρ = 0.67): Claude
+  Fable 5.1 leads construction, Gemini 3.8 Flash leads editing. Spatial Composition is the weakest construction
+  category for every agent, while editing remains imprecise: the best Repair F1 is only 0.562, and 34.2%
+  of edits that fully recover the target still introduce unintended changes elsewhere in the scene. These
+  results expose a gap between plausible 3D generation and reliable spatial reasoning and state control.
+  The project webpage is at https://simworld.org/code4scene.
+contributions:
+  - >-
+    A curated Unreal Engine benchmark of open-ended text-to-scene construction and reference-image scene
+    repair with held-out state.
+  - >-
+    A scene-state evaluator combining artifact integrity, static physical safety, semantic alignment and
+    actor-level repair/preservation checks.
+  - >-
+    A study of coding-agent configurations and a separate fixed-walker navigation analysis of scene usability.
 
 track:
   primary: benchmark
-
-domains: [general]
+  secondary: [dataset, analysis]
+tasks: [scene_construction, visual_reconstruction, executable_verification]
+taxonomy:
+  - node: executable-verification
+    reason: >-
+      Uses controlled engine-native scene checks to evaluate external coding-agent systems.
 
 technical_details:
+  world_states:
+    - id: unreal-scene
+      scope: >-
+        Engine-native authored scene during construction or editing and after saving as a .umap
+      representation: [geometry]
+      ownership: [simulator]
+      interaction: [editable]
+      evidence:
+        source: https://arxiv.org/html/2609.36777v2
+        location: Sections 2.1–2.3; Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        Scene actors, assets and transforms are inspectable and modified in the Unreal editor; authored
+        dynamics are not evaluated.
+  code_usage:
+    - id: author-scene
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Unreal Engine 5.8]
+      evidence:
+        source: https://arxiv.org/html/2609.36777v2
+        location: Section 2.1; Appendix A.1 and Table 3
+        checked: '2026-12-23'
+      note: >-
+        Evaluated coding agents may execute editor Python and use direct scene-editing tools; the resulting
+        scene, not code, is scored.
+    - id: scene-verification
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      engines: [Unreal Engine 5.8]
+      evidence:
+        source: https://arxiv.org/html/2609.36777v2
+        location: Sections 2.3–2.4 and Appendices C.1–C.5
+        checked: '2026-12-23'
+  agentic_construction:
+    tools:
+      - Unreal Engine scene editing and state inspection tools
+      - Editor Python
+      - Optional scene-graph planner
+      - Screenshots and geometric checks
+    execution_environment: Unreal Engine 5.8.0; common 25-tool interface and skill text.
+    refinement: >-
+      Agents may inspect and revise during authoring; the benchmark does not prescribe a scene-specific
+      plan.
+    feedback: [execution, visual, physical]
+    evidence:
+      source: https://arxiv.org/html/2609.36777v2
+      location: Section 2.1 and Appendix A.1, Table 3
+      checked: '2026-12-23'
+  datasets:
+    - id: retained-cases
+      name: Code4Scene retained benchmark cases
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 170
+          scope: 26 construction and 144 editing cases; public 83, private 87
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2609.36777v2
+            location: Section 2.2; Appendix A.3
+            checked: '2026-12-23'
+      version: arXiv v2
+      purpose: [evaluation]
+      modalities: [text, image, geometry, state]
+      evidence:
+        source: https://arxiv.org/html/2609.36777v2
+        location: Section 2.2 and Appendix A.3
+        checked: '2026-12-23'
+      note: >-
+        Derived from human-assembled licensed content; 18 source scenes for 144 editing cases. Paper v1
+        reports 190 cases (30 construction, 160 editing), including 95 public; v2 removed 20 asset-use
+        cases. No access status asserted for the complete v2 suite.
   benchmarks:
-    - id: benchmark-code4scene
+    - taxonomy: [benchmarks-generation, benchmark-inverse-graphics]
+      id: benchmark-code4scene
       name: Code4Scene
       input: >-
-        Paper: 190 construction/editing cases, 95 public; repository: 160 construction tasks
-      artifact: Engine-native Unreal scene (.umap)
+        For construction, open-ended text and a case-specific asset catalog from an empty scene; for editing,
+        a corrupted scene, asset catalog and original-scene reference views.
+      artifact: Saved Unreal Engine .umap scene.
       checks: >-
-        Task fulfillment, artifact integrity, static physical validity, repair and preservation
+        Integrity, static support and collision; construction semantic and spatial alignment; editing
+        actor-level repair precision, recall, F1 and preservation against withheld scene state.
       caveat: >-
-        Paper and repository currently describe different releases; do not mix their sizes or leaderboard
-        scores.
-      source: https://arxiv.org/html/2609.36777v1
-
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [execution, visual, physical, functional]
+        Static scene authoring, not authored dynamics; image editing is not human-alignment validated;
+        T2S judge validation is retrospective and internal.
+      source: https://arxiv.org/html/2609.36777v2
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 170
+          scope: Retained v2 suite, 83 public and 87 private cases
+          evidence:
+            source: https://arxiv.org/html/2609.36777v2
+            location: Section 2.2; Appendix A.3
+            checked: '2026-12-23'
+  evaluations:
+    - suite: Code4Scene
+      task: Compare coding agents on construction and repair
+      split: >-
+        83 public cases, 14 configurations; 87 private cases, ten configurations
+      role: used
+      protocol:
+        paper: code4scene
+        benchmark: benchmark-code4scene
+      datasets: [retained-cases]
+      verification_scope: >-
+        Task fulfillment, engine-native artifact integrity, static support and penetration, and edit recovery
+        with scene preservation.
+      note: >-
+        Public T2S combines 12 rerun configurations with two earlier configurations; repair and private
+        scenes use the earlier cohort. The overall top two are not resolved by the source-cluster interval.
+      evidence:
+        source: https://arxiv.org/html/2609.36777v2
+        location: Sections 3.1–3.4; Table 2; Appendices A.1 and D.1
+        checked: '2026-12-23'
+    - task: Auxiliary navigation usability of generated scenes
+      role: used
+      verification_scope: >-
+        Fixed person-sized route follower; approachability and walk completion in reopened scenes. Historical
+        auxiliary cohorts differ from the retained benchmark.
+      evidence:
+        source: https://arxiv.org/html/2609.36777v2
+        location: Appendices C.8 and D.6
+        checked: '2026-12-23'
 
 resources:
-  - id: code
-    kind: code
-    url: https://github.com/SimWorld-AI/Code4Scene
-    provenance: https://arxiv.org/html/2609.36777v1
   - id: project
     kind: project
     url: https://simworld-ai-code4scene.static.hf.space
-    provenance: https://arxiv.org/html/2609.36777v1
-resources_checked: '2026-10-21'
+    provenance: https://github.com/SimWorld-AI/Code4Scene
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/SimWorld-AI/Code4Scene
+      location: README project page link
+      checked: '2026-12-23'
+  - id: project-entry
+    kind: project
+    url: https://simworld.org/code4scene/
+    provenance: https://arxiv.org/abs/2609.36777
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2609.36777
+      location: Abstract project link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/SimWorld-AI/Code4Scene
+    provenance: https://simworld-ai-code4scene.static.hf.space/index.html
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/SimWorld-AI/Code4Scene
+      location: README, overview and repository contents
+      checked: '2026-12-23'
+components:
+  - id: evaluation-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/SimWorld-AI/Code4Scene
+        location: 'README: What is in this repository and License'
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/SimWorld-AI/Code4Scene
+      location: 'README: verifiers and scoring'
+      checked: '2026-12-23'
+    note: >-
+      Public repository has verifiers; scope relative to the entire v2 evaluation is unresolved.
+resources_checked: '2026-12-23'
+resources_note: >-
+  The original project URL remains reachable; the paper project entry redirects to it. Repository README
+  describes a 160-task text construction target and 20-scene Research Track, with 150 task definitions
+  currently included. Exact overlap with the paper v2 170-case suite is unestablished. The repository
+  distributes no third-party content packs; users acquire them under separate licenses. The website also
+  describes a 160-case editing target and 72 public editing cases, which differ from paper v2.
 
 verification:
   basis: full_text
-  checked: '2026-10-21'
-  source: https://arxiv.org/html/2609.36777v1
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2609.36777v2
+  reading_scope: >-
+    arXiv v2 full text, sections 1–3 and appendices A–F; v1 task counts and publication history; official
+    project and repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2609.36777
+      location: Abstract and submission history
+      checked: '2026-12-23'
+    note: Version history and author metadata checked.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.36777v2
+      location: Sections 2–3 and Appendix F
+      checked: '2026-12-23'
+    note: >-
+      Benchmark of editable executable engine scenes; no authored-dynamics claim.
+  resources:
+    evidence:
+      source: https://github.com/SimWorld-AI/Code4Scene
+      location: 'README: contents and license'
+      checked: '2026-12-23'
+    note: >-
+      Project and exact linked repository checked; unresolved suite/version discrepancy.
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.36777v2
+      location: Sections 2–3; Appendices C and D
+      checked: '2026-12-23'
+    note: Main protocol, evaluations, limits and separate navigation cohort.
+  technical_details:
+    note: >-
+      Inspected scene, code, cases and evaluation; not a complete model or training survey. Paper suite
+      and repository tasks distinguished. Agent interface and verifier; code release scope partial. Engine
+      scene editing and persistent artifact only.
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2609.36777v2
+        location: Sections 2–3; Appendices A–F
+        checked: '2026-12-23'
+      - source: https://github.com/SimWorld-AI/Code4Scene
+        location: README
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2609.36777v2
+        location: Section 2.2 and Appendix A.3
+        checked: '2026-12-23'
+      - source: https://github.com/SimWorld-AI/Code4Scene
+        location: 'README: What is in this repository'
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2609.36777v2
+        location: Appendix A.1 and C.1–C.5
+        checked: '2026-12-23'
+      - source: https://github.com/SimWorld-AI/Code4Scene
+        location: 'README: repository contents'
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2609.36777v2
+        location: Sections 2.1–2.3; Appendix A.1
+        checked: '2026-12-23'
 added: '2026-10-21'

@@ -2,19 +2,18 @@
 
 import copy
 import json
-import subprocess
-import sys
 
 import pytest
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
-from cwm.catalog.core import decode_paper_yaml, validate_catalog
 from cwm.catalog.coverage import changed_module_fields, transition_errors
-from cwm.catalog.facts import vocabulary_issues
 from cwm.catalog.fields import field_catalog, source_fields
 from cwm.catalog.format_papers import format_paper
+from cwm.catalog.loader import decode_paper_yaml
+from cwm.catalog.records import vocabulary_issues
 from cwm.catalog.schema import load_schema
+from cwm.catalog.validate import validate_catalog
 from cwm.catalog.vocabularies import vocabularies
 from cwm.intake.proposals import check_replacement
 from cwm.schema import Paper, PaperFacts
@@ -129,13 +128,7 @@ def technical_fixture(identifier="positive"):
             module: copy.deepcopy(PARTIAL)
             for module in (
                 "classification",
-                "code",
-                "models",
-                "world_states",
-                "proxies",
-                "conditioning",
-                "training",
-                "datasets",
+                "technical_details",
                 "evaluations",
             )
         },
@@ -198,17 +191,16 @@ def test_scoped_fact_validation_and_approval_dependency():
     codes = {e.code for e in validate_catalog({"papers": [p]}, vocab)}
     assert {"contradiction", "reference"} <= codes
     before = technical_fixture()
-    before["module_coverage"]["conditioning"]["status"] = "reviewed"
+    before["module_coverage"]["technical_details"]["status"] = "reviewed"
     before["module_coverage"]["classification"]["status"] = "reviewed"
-    before["module_coverage"]["proxies"]["status"] = "reviewed"
     after = copy.deepcopy(before)
     after["domains"] = ["video"]
     after["technical_details"]["world_states"][0]["writeback"] = "direct"
     after["technical_details"]["proxies"][0]["representation"] = "Modified"
     assert changed_module_fields(before, after, "classification") == ["domains"]
-    assert "technical_details.world_states" in changed_module_fields(before, after, "proxies")
-    assert "technical_details.proxies" in changed_module_fields(before, after, "conditioning")
-    assert len(transition_errors(before, after)) == 3
+    assert "technical_details.world_states" in changed_module_fields(before, after, "technical_details")
+    assert "technical_details.proxies" in changed_module_fields(before, after, "technical_details")
+    assert len(transition_errors(before, after)) == 2
 
 
 QUERIES = {
@@ -249,7 +241,7 @@ QUERIES = {
 }
 
 
-def test_real_cli_and_shared_query_binding(tmp_path, server_url, built_site):
+def test_browser_query_binding(server_url, built_site):
     p = technical_fixture()
     split = technical_fixture("split")
     split["technical_details"]["world_states"] = [
@@ -282,32 +274,6 @@ def test_real_cli_and_shared_query_binding(tmp_path, server_url, built_site):
     unknown["technical_details"] = {"world_states": [{"id": "uncertain", "writeback": "unknown"}]}
     # Keep this raw fixture separate from validation tests; it includes intentionally sparse rows.
     data = {"papers": [p, split, unknown]}
-    for filename, value in (
-        ("papers.json", data),
-        ("vocabularies.json", vocabularies()),
-        ("fields.json", field_catalog()),
-    ):
-        (tmp_path / filename).write_text(json.dumps(value))
-    for expression, expected in QUERIES.items():
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "cwm",
-                "query",
-                "--catalog",
-                str(tmp_path / "papers.json"),
-                "--ids",
-                expression,
-            ],
-            text=True,
-            capture_output=True,
-            check=True,
-        )
-        response = json.loads(result.stdout)
-        assert response["papers"] == expected, expression
-        if expression == next(iter(QUERIES)):
-            assert [(row["paper"], row["id"]) for row in response["matched_facts"]] == [("positive", "world")]
     from urllib.parse import urlencode
 
     from playwright.sync_api import expect, sync_playwright
@@ -330,22 +296,14 @@ def test_real_cli_and_shared_query_binding(tmp_path, server_url, built_site):
         page.goto(server_url + "/?" + urlencode({"q": command}))
         expect(page.locator(".paper-card")).to_have_count(1)
         expect(page.locator(".paper-card")).to_have_attribute("data-paper", "positive")
-        results = page.evaluate(
-            """expressions=>Object.fromEntries(expressions.map(text=>{
-          const {papers,vocabularies,curation}=CWM_CATALOG;
-          const parsed=CWM_QUERY.parse(text,vocabularies,papers,curation);
-          return [text,CWM_QUERY.select(papers,vocabularies,parsed,{entity:'papers',curation,papers}).papers.map(p=>p.id)];
-        }))""",
-            list(QUERIES),
-        )
-        assert results == QUERIES
-        assert page.evaluate(
-            """text=>{
-          const {papers,vocabularies,curation}=CWM_CATALOG;
-          return CWM_QUERY.paperWitnesses(papers[0],CWM_QUERY.parse(text,vocabularies,papers,curation).state,{curation,papers}).map(x=>x.row.id)
-        }""",
-            command,
-        ) == ["world"]
+        for expression, expected in QUERIES.items():
+            page.goto(server_url + "/?" + urlencode({"q": expression}))
+            expect(page.locator(".paper-card")).to_have_count(len(expected))
+            assert (
+                page.locator(".paper-card").evaluate_all("rows=>rows.map(row=>row.dataset.paper)") == expected
+            )
+        page.goto(server_url + "/?" + urlencode({"q": command}))
+        expect(page.locator(".paper-card .matched-facts")).to_contain_text("world")
         page.locator(".paper-card a[data-detail]").click()
         for group in TECHNICAL_GROUPS:
             expect(page.locator("#detail-content")).to_contain_text(group)
@@ -378,16 +336,6 @@ def test_real_cli_and_shared_query_binding(tmp_path, server_url, built_site):
         assert "online · Depth · Inference · Online · Proxy depth-map" in compare
         assert "offline · Depth · Inference · Precomputed · Proxy depth-map" in compare
         browser.close()
-    alias = 'any(c.signal == "optical_flow" for c in technical_details.conditioning)'
-    p["technical_details"]["conditioning"][0]["signal"] = "flow"
-    (tmp_path / "papers.json").write_text(json.dumps(data))
-    result = subprocess.run(
-        [sys.executable, "-m", "cwm", "query", "--catalog", str(tmp_path / "papers.json"), "--ids", alias],
-        text=True,
-        capture_output=True,
-        check=True,
-    )
-    assert json.loads(result.stdout)["papers"] == ["positive"]
 
 
 def test_condition_patch_preserves_relation_and_evidence():
@@ -412,7 +360,7 @@ def test_inherited_configuration_review_and_specific_fact_coverage():
     }
     before["module_coverage"]["technical_details"] = copy.deepcopy(PARTIAL)
     before["technical_details"]["conditioning"][0]["configuration"] = "render"
-    before["module_coverage"]["conditioning"]["status"] = "reviewed"
+    before["module_coverage"]["technical_details"]["status"] = "reviewed"
     assert not validate_catalog({"papers": [before]}, vocabularies())
     after = copy.deepcopy(before)
     after["technical_details"]["video_generation"]["models"] = ["offline"]
@@ -420,10 +368,11 @@ def test_inherited_configuration_review_and_specific_fact_coverage():
         e.code == "reference" and "configuration" in e.field
         for e in validate_catalog({"papers": [after]}, vocabularies())
     )
-    assert "technical_details.video_generation.models" in changed_module_fields(before, after, "conditioning")
+    assert "technical_details.video_generation" in changed_module_fields(before, after, "technical_details")
     assert transition_errors(before, after)
 
     p = technical_fixture()
+    del p["module_coverage"]["technical_details"]
     del p["module_coverage"]["evaluations"]
     p["technical_details"].pop("evaluations")
     p["technical_details"]["benchmarks"] = [

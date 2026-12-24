@@ -6,12 +6,13 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from cwm import ROOT
-from cwm.catalog.core import load_catalog, resource_status, validate_catalog
 from cwm.catalog.coverage import COVERAGE_STATUSES, MODULE_FIELDS, coverage_counts
-from cwm.catalog.facts import descendants, resolve_term
 from cwm.catalog.format_papers import format_paper
 from cwm.catalog.identifiers import preferred_identifier
+from cwm.catalog.loader import load_catalog, read_sources, resource_status
+from cwm.catalog.records import resolve_term
 from cwm.catalog.schema import load_schema
+from cwm.catalog.validate import validate_catalog
 
 EVIDENCE = {
     "source": "https://example.com/paper/v1",
@@ -28,7 +29,7 @@ def facts(catalog_data):
     p = next(
         p
         for p in catalog["papers"]
-        if p["id"] not in catalog["curation"]["reverse"]
+        if p["id"] not in catalog["taxonomy"]["reverse"]
         and p.get("publications")
         and p.get("resources")
         and p["verification"]["checked"] >= EVIDENCE["checked"]
@@ -141,10 +142,7 @@ def facts(catalog_data):
     p["module_coverage"] = {
         key: {"status": "partial", "scope": ["full_text"], "evidence": EVIDENCE}
         for key in (
-            "models",
-            "conditioning",
-            "datasets",
-            "training",
+            "technical_details",
             "resources",
             "evaluations",
             "classification",
@@ -184,10 +182,10 @@ def test_schema_and_coverage_are_independent(catalog_data, facts):
     )
     c, t, p = facts
     assert not validate_catalog(c, t)
-    assert coverage_counts([p])["models"]["partial"] == 1
-    assert coverage_counts([p])["world_states"]["unrecorded"] == 1
+    assert coverage_counts([p])["technical_details"]["partial"] == 1
+    assert coverage_counts([p])["bibliography"]["unrecorded"] == 1
     # A scoped partial review does not give other modules positive coverage.
-    assert coverage_counts([p])["world_states"]["reviewed"] == 0
+    assert coverage_counts([p])["bibliography"]["reviewed"] == 0
 
 
 @pytest.mark.parametrize(
@@ -367,6 +365,21 @@ def test_comparison_reference_cannot_point_to_two_papers_or_itself(facts):
     assert any(e.code == "reference" and "source paper itself" in e.message for e in validate_catalog(c, t))
 
 
+@pytest.mark.parametrize("target", ["dataset", "release", "benchmark"])
+def test_invalid_scale_evidence_uses_yaml_path(facts, target):
+    c, t, p = facts
+    details = p["technical_details"]
+    datasets = details["datasets"]
+    if target == "benchmark":
+        details["benchmarks"] = [{"scale": [{"unit": "clips", "qualifier": "exact", "value": 1}]}]
+        obj = details["benchmarks"][0]
+    else:
+        obj = datasets[1] if target == "dataset" else datasets[0]["releases"][0]
+    obj["scale"][0]["evidence"] = {"source": "not-a-url"}
+    errors = validate_catalog(c, t)
+    assert any(".scale.0.evidence" in e.field for e in errors)
+
+
 def test_scale_range_scope_and_numeric_validity(facts):
     c, t, p = facts
     measures = p["technical_details"]["datasets"][1]["scale"]
@@ -386,7 +399,7 @@ def test_scale_range_scope_and_numeric_validity(facts):
 
 def test_draft_coverage_and_primary_source_requirements(facts):
     c, t, p = facts
-    p["module_coverage"]["conditioning"] = {"status": "not_checked"}
+    p["module_coverage"]["technical_details"] = {"status": "not_checked"}
     p["components"][1]["release"].pop("evidence")
     errors = validate_catalog(c, t)
     assert any(e.code == "coverage" and e.field == "technical_details.conditioning.0" for e in errors)
@@ -452,8 +465,6 @@ def test_vocabulary_hierarchy_and_aliases(facts):
     v = t["vocabularies"]["training_method"]
     v["aliases"] = {"step_distill": "step_distillation", "step_distill_alias": "step_distill"}
     assert resolve_term(v, "step_distill_alias") == "step_distillation"
-    assert descendants(v, "distillation") == {"distillation", "step_distillation"}
-    assert descendants(v, "step_distill_alias") == {"step_distillation"}
     assert not validate_catalog(c, t)
     v["parents"]["distillation"] = "step_distillation"
     v["aliases"]["step_distill_alias"] = "step_distill_alias"
@@ -470,14 +481,17 @@ def test_nested_yaml_dates_are_normalized_without_modifying_source(tmp_path, fac
     from datetime import date
 
     raw = {k: v for k, v in p.items() if k != "resource_status"}
-    raw["module_coverage"]["models"]["evidence"] = {**EVIDENCE, "checked": date.fromisoformat("2026-12-19")}
+    raw["module_coverage"]["technical_details"]["evidence"] = {
+        **EVIDENCE,
+        "checked": date.fromisoformat("2026-12-19"),
+    }
     source = root / "data/papers" / f"{p['id']}.yaml"
 
     content = format_paper(raw)
     source.write_text(content)
     loaded, _ = load_catalog(root)
     assert source.read_text() == content
-    assert loaded["papers"][0]["module_coverage"]["models"]["evidence"]["checked"] == "2026-12-19"
+    assert loaded["papers"][0]["module_coverage"]["technical_details"]["evidence"]["checked"] == "2026-12-19"
 
 
 def test_duplicate_yaml_keys_are_rejected_without_losing_facts(tmp_path):
@@ -485,8 +499,7 @@ def test_duplicate_yaml_keys_are_rejected_without_losing_facts(tmp_path):
     (tmp_path / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     source = tmp_path / "data/papers/example.yaml"
     source.write_text("id: example\nrelease: {released: true, released: false}\n")
-    catalog, vocabularies = load_catalog(tmp_path)
-    errors = validate_catalog(catalog, vocabularies)
+    catalog, vocabularies, errors = read_sources(tmp_path)
     assert any(e.code == "yaml" and 'duplicate key "released"' in e.message for e in errors)
 
 

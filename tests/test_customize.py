@@ -32,7 +32,9 @@ def test_card_and_table_customize_preferences(server_url, catalog_data):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(server_url)
-        card = page.locator('.paper-card[data-paper="drivemirror"]')
+        card = page.locator(".paper-card:has(.card-tag:nth-child(4))").first
+        paper_id = card.get_attribute("data-paper")
+        card = page.locator(f'.paper-card[data-paper="{paper_id}"]')
         tags = card.locator(".card-tag:visible")
         assert 1 <= tags.count() <= 3
         more = card.locator(".tag-more")
@@ -274,7 +276,9 @@ def test_table_missing_zero_and_title_fallback(server_url, built_site):
     first["title"] = "An unusually long full paper title " * 8
     for publication in first["publications"]:
         publication.pop("title", None)
-    first["github_stars"] = [{"repository": "org/zero", "url": "https://github.com/org/zero", "stars": 0}]
+    first["github_stars"] = [
+        {"role": "official", "repository": "org/zero", "url": "https://github.com/org/zero", "stars": 0}
+    ]
     first.pop("hf_upvotes", None)
     second.pop("github_stars", None)
     second["hf_upvotes"] = {"upvotes": 0, "url": "https://huggingface.co/papers/fixture"}
@@ -463,8 +467,8 @@ def test_detail_specialized_records_keep_remaining_facts(server_url, built_site)
         detail = page.locator("#detail-dialog")
         expect(detail).to_be_visible()
         dataset = detail.locator(".detail-datasets .fact-group").first
-        details = dataset.locator("details").filter(has_text="Dataset-specific note").first
-        details.locator("summary").first.click()
+        details = dataset.locator(".fact-block").filter(has_text="Dataset-specific note").first
+        expect(details).to_be_visible()
         for fact in (
             "Fixture licence",
             "Fixture segmentation",
@@ -475,12 +479,12 @@ def test_detail_specialized_records_keep_remaining_facts(server_url, built_site)
             expect(details).to_contain_text(fact)
         expect(details.locator(".fact-evidence")).to_have_attribute("href", evidence["source"])
         expect(details).to_contain_text(evidence["note"])
-        release = dataset.locator("details").filter(has_text="Release-specific note").first
-        release.locator("summary").first.click()
+        release = dataset.locator(".fact-block").filter(has_text="Release-specific note").first
+        expect(release).to_be_visible()
         expect(release).to_contain_text("2026-12-01")
         expect(release).to_contain_text("Release-specific note")
-        protocol = detail.locator(".detail-benchmarks details").first
-        protocol.locator("summary").click()
+        protocol = detail.locator(".detail-benchmarks .fact-block").first
+        expect(protocol).to_be_visible()
         expect(protocol).to_contain_text("Protocol-specific note")
         expect(protocol).to_contain_text("fixture-protocol")
         browser.close()
@@ -488,7 +492,7 @@ def test_detail_specialized_records_keep_remaining_facts(server_url, built_site)
 
 def test_card_topic_overflow_discloses_unique_destinations(server_url, built_site):
     public = json.loads((built_site / "papers.json").read_text())
-    memberships = public["curation"]["reverse"]["3dscenebench"]
+    memberships = public["taxonomy"]["reverse"]["3dscenebench"]
     destinations = list(dict.fromkeys((member["tab"], member["node"]) for member in memberships))
     assert len(destinations) > 1
     with sync_playwright() as playwright:

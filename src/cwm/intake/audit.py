@@ -8,10 +8,11 @@ from typing import Literal
 import urllib3
 
 from cwm import ROOT
-from cwm.agents.source_tools import public_response
-from cwm.catalog.core import load_catalog, validate_catalog
 from cwm.catalog.identifiers import publication_links
+from cwm.catalog.loader import read_sources
+from cwm.catalog.validate import validate_records
 from cwm.errors import fail
+from cwm.net import public_response
 
 
 def check_url(url):
@@ -23,7 +24,9 @@ def check_url(url):
                 return response.status
     except (TimeoutError, urllib3.exceptions.TimeoutError):
         return "timeout"
-    except (ValueError, OSError, urllib3.exceptions.HTTPError):
+    except ValueError:
+        return "invalid_or_blocked"
+    except (OSError, urllib3.exceptions.HTTPError):
         return "unreachable"
 
 
@@ -88,8 +91,8 @@ def markdown(report):
 
 def run(*, format: Literal["json", "markdown"] = "markdown"):
 
-    catalog, vocabularies = load_catalog(ROOT)
-    errors = validate_catalog(catalog, vocabularies)
+    catalog, vocabularies, errors = read_sources(ROOT)
+    errors.extend(validate_records(catalog["papers"], vocabularies))
     if errors:
         fail(f"Invalid catalog: {errors[0].file}: {errors[0].field}: {errors[0].message}")
     report = audit(catalog["papers"])

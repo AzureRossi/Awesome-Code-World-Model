@@ -21,8 +21,8 @@ publications:
     venue: arXiv
     year: 2026
     date: '2026-12-16'
-    version: v1
     arxiv: '2612.25847'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2612.25847
       location: Submission history
@@ -62,10 +62,10 @@ taxonomy: [world-reconstruction, inverse-graphics]
 
 technical_details:
   datasets:
-    - id: dataset-3dscenebench-full-benchmark
+    - taxonomy: [understanding-scene-observation-data]
+      id: dataset-3dscenebench-full-benchmark
       name: 3DSceneBench reference rooms
       origin: new
-      purpose: [evaluation]
       scale:
         - unit: scenes
           qualifier: exact
@@ -84,8 +84,7 @@ technical_details:
             source: https://arxiv.org/html/2612.25847v1
             location: Section 3.1
             checked: '2026-12-23'
-      scale_note: >-
-        14,219 named objects and 36,871 admitted object tests, across seven categories.
+      purpose: [evaluation]
       releases:
         - subset: 3DSceneBench-mini
           released: true
@@ -100,13 +99,12 @@ technical_details:
         source: https://arxiv.org/html/2612.25847v1
         location: Sections 3–5 and Appendices A–D
         checked: '2026-12-23'
-      taxonomy: [understanding-scene-observation-data]
-    - id: dataset-3dscenebench-mini
+      scale_note: >-
+        14,219 named objects and 36,871 admitted object tests, across seven categories.
+    - taxonomy: [understanding-scene-observation-data]
+      id: dataset-3dscenebench-mini
       name: 3DSceneBench-mini
-      parent: dataset-3dscenebench-full-benchmark
-      version: v4.0.0
       origin: new
-      purpose: [evaluation]
       scale:
         - unit: scenes
           qualifier: exact
@@ -116,17 +114,20 @@ technical_details:
             source: https://github.com/PranaLabs/3DSceneBench
             location: 'README: News, Getting started and Licence'
             checked: '2026-12-23'
+      parent: dataset-3dscenebench-full-benchmark
+      version: v4.0.0
+      purpose: [evaluation]
       resource: data
       evidence:
         source: https://github.com/PranaLabs/3DSceneBench
         location: 'README: News, Getting started and Licence'
         checked: '2026-12-23'
-      taxonomy: [understanding-scene-observation-data]
       note: >-
         Seven complete reference rooms, one per category, with task packages. README requires Harbor login;
         rights and download entitlement not independently verified.
   benchmarks:
-    - id: benchmark-3dscenebench
+    - taxonomy: [benchmarks-understanding, benchmark-inverse-graphics]
+      id: benchmark-3dscenebench
       name: 3DSceneBench
       input: >-
         L0: eight posed main views and up to 16 detail views of each reference room, public task descriptions
@@ -143,7 +144,6 @@ technical_details:
         not exact mass or friction recovery. L1 and parameter replacement are diagnostic; mini contains
         seven of 49 rooms.
       source: https://arxiv.org/html/2612.25847v1
-      taxonomy: [benchmarks-understanding, benchmark-inverse-graphics]
       reference_basis: >-
         Human-reviewed, simulated reference rooms, with calibrated tests retained for stability under
         perturbation.
@@ -205,8 +205,8 @@ resources:
   - id: project
     kind: project
     url: https://pranalabs.github.io/3DSceneBench/
-    role: official
     provenance: https://arxiv.org/abs/2612.25847
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -216,8 +216,8 @@ resources:
   - id: code
     kind: code
     url: https://github.com/PranaLabs/3DSceneBench
-    role: official
     provenance: https://pranalabs.github.io/3DSceneBench/
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -228,8 +228,8 @@ resources:
     kind: data
     url: >-
       https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini
-    role: official
     provenance: https://arxiv.org/html/2612.25847v1
+    role: official
     evidence:
       source: https://arxiv.org/html/2612.25847v1
       location: 'Author links: Datasets'
@@ -275,23 +275,6 @@ module_coverage:
         checked: '2026-12-23'
     status: partial
     scope: [official_resources]
-  datasets:
-    evidence:
-      - source: https://arxiv.org/html/2612.25847v1
-        location: Sections 3–5 and Appendices A–D
-        checked: '2026-12-23'
-      - source: https://github.com/PranaLabs/3DSceneBench
-        location: 'README: News, Getting started and Licence'
-        checked: '2026-12-23'
-    status: partial
-    scope: [full_text, official_resources]
-  technical_details:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2612.25847v1
-      location: Sections 3–5 and Appendices A–D
-      checked: '2026-12-23'
   evaluations:
     status: partial
     scope: [full_text]
@@ -299,4 +282,20 @@ module_coverage:
       source: https://arxiv.org/html/2612.25847v1
       location: Sections 3–5 and Appendices A–D
       checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.25847v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-23'
+        note: datasets (full_text, official_resources)
+      - source: https://github.com/PranaLabs/3DSceneBench
+        location: 'README: News, Getting started and Licence'
+        checked: '2026-12-23'
+        note: datasets (full_text, official_resources)
+      - source: https://arxiv.org/html/2612.25847v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-12-18'

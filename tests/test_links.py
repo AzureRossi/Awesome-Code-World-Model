@@ -1,6 +1,6 @@
 """Examples from historical Weekly checkpoints."""
 
-from cwm.maintenance.links import filter_changes, release_links
+from cwm.maintenance.release_links import filter_changes, release_links
 
 
 def test_noise_only_checkpoint_does_not_trigger_research():

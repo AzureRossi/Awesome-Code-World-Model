@@ -17,8 +17,8 @@ publications:
     year: 2026
     date: '2026-11-19'
     updated: '2026-11-19'
-    version: v1
     arxiv: '2611.25543'
+    version: v1
     evidence:
       source: https://arxiv.org/abs/2611.25543
       location: Submission history
@@ -149,8 +149,6 @@ technical_details:
     - id: verified-trajectories
       name: Engine-verified teacher audit trajectories
       origin: new
-      purpose: [training]
-      modalities: [rgb, trajectory, action, text]
       scale:
         - qualifier: exact
           unit: trajectories
@@ -161,12 +159,14 @@ technical_details:
             source: https://arxiv.org/html/2611.25543v1
             location: Section 3.3; Appendix B Table 5
             checked: '2026-12-23'
-      scale_note: >-
-        2,599 accepted trajectories: 1,798 Three.js and 801 UE5, covering 44 anomaly types.
+      purpose: [training]
+      modalities: [rgb, trajectory, action, text]
       evidence:
         source: https://arxiv.org/html/2611.25543v1
         location: Section 3.3; Appendix B Table 5
         checked: '2026-12-23'
+      scale_note: >-
+        2,599 accepted trajectories: 1,798 Three.js and 801 UE5, covering 44 anomaly types.
       note: >-
         The paper does not name a released dataset or establish public download access.
   benchmarks:
@@ -242,11 +242,8 @@ resources:
   - id: official-repository
     kind: code
     url: https://github.com/UCSB-NLP-Chang/WorldAuditor
-    role: official
     provenance: https://arxiv.org/html/2611.25543v1
-    note: >-
-      The linked repository landing page is empty; availability of implementation, training data and weights
-      is not established.
+    role: official
     reachability: reachable
     checked: '2026-12-23'
     evidence:
@@ -256,6 +253,9 @@ resources:
       - source: https://github.com/UCSB-NLP-Chang/WorldAuditor
         location: 'Repository landing page: empty repository'
         checked: '2026-12-23'
+    note: >-
+      The linked repository landing page is empty; availability of implementation, training data and weights
+      is not established.
 resources_checked: '2026-12-23'
 resources_note: >-
   The paper links an empty repository. No actual code, weights, or training data release was confirmed.
@@ -287,7 +287,6 @@ module_coverage:
       checked: '2026-12-23'
     note: World auditing and engine-grounded checks independently assessed.
   resources:
-    note: Linked repository is empty; no artifacts verified.
     evidence:
       - source: https://arxiv.org/html/2611.25543v1
         location: Abstract code link
@@ -295,48 +294,9 @@ module_coverage:
       - source: https://github.com/UCSB-NLP-Chang/WorldAuditor
         location: Repository landing page
         checked: '2026-12-23'
+    note: Linked repository is empty; no artifacts verified.
     status: partial
     scope: [full_text, official_resources]
-  world_states:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.25543v1
-      location: Appendices A–B
-      checked: '2026-12-23'
-    note: Three.js training-world navigation and anomaly examples only.
-  models:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.25543v1
-      location: Sections 3.3–3.5 and 4.1
-      checked: '2026-12-23'
-    note: Explorer, teacher and reviewer roles only.
-  code:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.25543v1
-      location: Section 3.3; Appendices A–C
-      checked: '2026-12-23'
-    note: Training-world construction and demonstration verification.
-  training:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.25543v1
-      location: Sections 3.3 and 4.1; Appendix C
-      checked: '2026-12-23'
-    note: Verified trajectory filtering and student fine-tuning.
-  datasets:
-    evidence:
-      source: https://arxiv.org/html/2611.25543v1
-      location: Section 3.3 and Appendix B
-      checked: '2026-12-23'
-    status: partial
-    scope: [full_text]
-    note: Training trajectory counts; release unverified.
   evaluations:
     status: partial
     scope: [full_text]
@@ -346,10 +306,37 @@ module_coverage:
       checked: '2026-12-23'
     note: Auditing and zero-shot embodied QA; paper-reported results.
   technical_details:
+    note: |-
+      world_states: Three.js training-world navigation and anomaly examples only.
+      models: Explorer, teacher and reviewer roles only.
+      code: Training-world construction and demonstration verification.
+      training: Verified trajectory filtering and student fine-tuning.
+      datasets: Training trajectory counts; release unverified.
     status: partial
     scope: [full_text]
     evidence:
-      source: https://arxiv.org/html/2611.25543v1
-      location: Appendix A, Rendering and episodes; Appendix B, Table 5
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.25543v1
+        location: Appendices A–B
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2611.25543v1
+        location: Sections 3.3–3.5 and 4.1
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2611.25543v1
+        location: Section 3.3; Appendices A–C
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2611.25543v1
+        location: Sections 3.3 and 4.1; Appendix C
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2611.25543v1
+        location: Section 3.3 and Appendix B
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2611.25543v1
+        location: Appendix A, Rendering and episodes; Appendix B, Table 5
+        checked: '2026-12-23'
+        note: technical_details (full_text)
 added: '2026-11-24'

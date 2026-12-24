@@ -17,64 +17,272 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-30'
-    updated: '2026-12-03'
+    updated: '2026-12-07'
     arxiv: '2611.41729'
+    version: v4
+    evidence:
+      source: https://arxiv.org/abs/2611.41729
+      location: Submission history and current metadata
+      checked: '2026-12-24'
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Synthesizes and verifies a metric 3D scene program from egocentric views, plans a collision-free path
-  in it, then renders future views through frozen video generators steered by untextured proxies or via
-  3DGS; training-free.
-
+  A training-free agent synthesizes and verifies layered Three.js scene programs from partial observations
+  or 3DGS scans, plans collision-aware navigation and supplies untextured proxies to frozen video renderers.
 abstract: >-
-  Embodied navigation requires grounded spatial reasoning to reach semantic goals, motivating world models
-  that simulate future observations for planning. Yet current video world models often couple spatial
-  state with visual appearance in pixel or latent rollouts, where mode collapse and limited cross-domain
-  generalization remain persistent challenges. We introduce Navigation Code World Model (NavCWM), a training-free
-  framework that decouples semantic path planning from visual rendering through executable 3D scene code.
-  Given causal egocentric observations and a language instruction, its front end synthesizes, visually
-  refines, and verifies a metric scene program against observed views before planning a collision-free
-  path toward the instructed target. This front end drives two interchangeable back ends: frozen video
-  generators steered by untextured 3D proxies and 3D Gaussian Splatting (3DGS) for direct novel-view synthesis.
-  On Target-Bench, NavCWM lifts frozen MiniMax-H3 from 0.277 to 0.503 in weighted overall (WO) score,
-  leading all zero-shot baselines and surpassing the fine-tuned reference (0.478 WO). The same scene code
-  and proxies transfer zero-shot to SolarRenderer (0.496 WO) and EdenLive (0.494 WO). Proxy ablations
-  trace these gains to complete untextured 3D geometry rather than sparse landmarks, single-plane motion,
-  or colored meshes. In real-world indoor and outdoor 3DGS scans, executable spatial memory outperforms
-  episodic memory in long-horizon arrival and enables instruction-driven data generation. To our knowledge,
-  NavCWM is the first code world model for navigation, pointing toward interpretable, verifiable, and
-  renderer-agnostic world representations for mobile robots.
+  Language-guided mobile navigation benefits from world models that forecast future egocentric views before
+  acting. However, mode collapse and weak cross-domain generalization persist in navigation video world
+  models built on pixel or latent representations. Rethinking world modeling from the perspective of robot
+  simulation, we introduce Navigation Code World Model (NavCWM). Just as simulation separates programmatic
+  scene modeling from sensor rendering, this training-free architecture decouples semantic path planning
+  from visual rendering via executable 3D code. From partial egocentric observations, our agent harness
+  synthesizes scene code with separate visual and collision layers. Closed-loop verification iteratively
+  refines this code against visual, geometric, semantic, and reachability constraints before path planning.
+  The verified program drives two rendering back ends: proxy-conditioned video generation and 3D Gaussian
+  Splatting (3DGS). On Target-Bench, NavCWM raises a frozen video generator's weighted overall trajectory
+  score from 0.277 to 0.503, surpassing the fine-tuned reference. The same scene proxies transfer zero-shot
+  to two other renderers with comparable performance. In real-world 3DGS scans, this executable spatial
+  memory improves semantic navigation success rate over episodic retrieval with fewer LLM tokens. To our
+  knowledge, NavCWM is the first navigation code world model, pointing toward interpretable, verifiable,
+  and generalizable world modeling for mobile robots.
 
-domains: [embodied]
-taxonomy: [planning-world-models]
+track:
+  primary: method
+taxonomy: [inverse-graphics, planning-world-models, proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [none]
-  refinement_signals: [visual]
-  interaction: [action]
-  evaluation_targets: [functional, visual]
+  world_states:
+    - id: scene-program
+      scope: >-
+        Per-episode scene program from causal RGB history, or a scan lifted once for later query-time
+        grounding.
+      representation: [executable_program, geometry, symbolic_state]
+      ownership: [program]
+      note: >-
+        Three.js program records semantic landmarks, visual geometry and distinct collision geometry;
+        planning uses an occupancy grid and clearance field. The paper does not establish dynamic world
+        evolution or operational writeback from generated video.
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: III-A–B, Figure 4
+        checked: '2026-12-24'
+  models:
+    - id: gemini
+      name: Gemini 4
+      note: >-
+        Coding agent for Target-Bench; Gemini 4 backbone for scan-memory comparison.
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: IV-A and IV-F
+        checked: '2026-12-24'
+    - id: minimax
+      name: MiniMax-H3
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: III-C and IV-A
+        checked: '2026-12-24'
+    - id: solar
+      name: SolarRenderer
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: III-C and IV-A
+        checked: '2026-12-24'
+    - id: eden
+      name: EdenLive
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: III-C and IV-A
+        checked: '2026-12-24'
+  proxies:
+    - id: proxy-video
+      source: program
+      representation: >-
+        Untextured 3D geometry rendered as a video along the planned trajectory with calibrated camera
+        intrinsics.
+      world_states: [scene-program]
+      engine: Three.js
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: III-C, Structural Proxy Rendering
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      world_state: scene-program
+      engines: [Three.js]
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: III-A–B and Figure 4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gemini]
+    refinement: >-
+      Render-and-compare and five gates check target grounding, floor continuity, point-cloud support,
+      A* reachability and mesh/render alignment, producing diagnostics for targeted patches.
+    evidence:
+      source: https://arxiv.org/html/2611.41729v4
+      location: III-A and IV-A
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      NavCWM harness and tested renderers are used without weight updates; this does not imply underlying
+      models were never pretrained.
+    evidence:
+      source: https://arxiv.org/html/2611.41729v4
+      location: Abstract, III and IV-B
+      checked: '2026-12-24'
+  datasets:
+    - id: navcwm-evaluation-outputs
+      name: NavCWM Target-Bench evaluation outputs
+      origin: new
+      purpose: [evaluation]
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/chenhongjin811/NavCWM
+        location: Protocol & Scope and Contents (target_bench/)
+        checked: '2026-12-24'
+      note: >-
+        Author card lists 125 generated untextured proxies, generated video rollouts and evaluation summaries;
+        upstream Target-Bench source data are excluded.
+  evaluations:
+    - suite: Target-Bench
+      task: >-
+        Semantic path planning from causal egocentric histories and language instructions
+      role: used
+      models: [minimax, solar, eden]
+      verification_scope: >-
+        125 benchmark segments; evaluated generated trajectories using weighted overall score, displacement
+        errors, miss rate, soft endpoint and approach consistency. The proxy ablation uses a stratified
+        20-segment subset.
+      note: >-
+        Authors report MiniMax-H3 base 0.277 WO versus NavCWM 0.503; SolarRenderer 0.496 and EdenLive
+        0.494. Fine-tuned Wan2.2-5B result 0.478 is cited from Target-Bench, with lower ADE and miss rate
+        than NavCWM.
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: IV-A–D, Tables I–II
+        checked: '2026-12-24'
+    - task: Semantic goal navigation using executable memory from real 3DGS scans
+      role: used
+      models: [gemini]
+      verification_scope: >-
+        100 language queries per scan, one indoor lab and one outdoor park; 1 m success, SPL and tokens,
+        excluding one-time lifting.
+      note: >-
+        Under matched scans, Gemini backbone and point-cloud A*, authors report 81% versus 77% success
+        indoors and 73% versus 51% outdoors against ReMEmbR.
+      evidence:
+        source: https://arxiv.org/html/2611.41729v4
+        location: IV-F, Table III
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://chenhongjin811.github.io/NavCWM/
     provenance: https://arxiv.org/abs/2611.41729
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.41729
+      location: Comments project page
+      checked: '2026-12-24'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/chenhongjin811/NavCWM-Code
     provenance: https://chenhongjin811.github.io/NavCWM/
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/chenhongjin811/NavCWM-Code
+      location: README, Quickstart and Release Plan
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/chenhongjin811/NavCWM
+    provenance: https://github.com/chenhongjin811/NavCWM-Code
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/chenhongjin811/NavCWM
+      location: 'Dataset card: Contents and Protocol & Scope'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv page; the linked repository currently holds only README/assets/license
-  and is recorded as a project placeholder. No code execution or independent reproduction.
+  The public repository describes proxy-to-RGB inference and Target-Bench verification; scope of the scene
+  synthesis and planning pipeline should be independently checked. The dataset card lists generated proxies,
+  rollouts and result summaries, and excludes upstream Target-Bench source data.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.41729
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.41729v4
+  reading_scope: >-
+    Version 4 full paper, sections I–VI, figures and tables, references; no appendix in the 10-page PDF.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2611.41729
+      location: Submission history and metadata
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41729v4
+      location: Abstract, III and IV
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/chenhongjin811/NavCWM-Code
+      location: README Quickstart and Release Plan
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.41729v4
+        location: III–IV, Figures 2–9, Tables I–III
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41729v4
+        location: III-A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41729v4
+        location: III-C and IV-A, IV-F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41729v4
+        location: III-C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41729v4
+        location: Abstract and IV-B
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/chenhongjin811/NavCWM
+        location: Dataset card, Protocol & Scope and Contents
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41729v4
+      location: IV-A–F and Tables I–III
+      checked: '2026-12-24'
 added: '2026-12-08'

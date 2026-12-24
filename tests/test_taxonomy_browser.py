@@ -12,7 +12,7 @@ from cwm.catalog.taxonomy_markdown import render_markdown
 def test_taxonomy_real_links_and_responsive_markdown(server_url, built_site, tmp_path):
     source = (built_site / "catalog.js").read_text()
     payload = json.loads(source.removeprefix("window.CWM_CATALOG = ").removesuffix(";\n"))
-    member = payload["curation"]["tabs"][0]["nodes"][0]["children"][0]["members"][0]
+    member = payload["taxonomy"]["tabs"][0]["nodes"][0]["children"][0]["members"][0]
     paper = next(p for p in payload["papers"] if p["id"] == member["paper"])
     paper["publications"].insert(
         0, {"type": "conference", "venue": "Example 2026", "year": 2026, "recognition": ["Oral"]}

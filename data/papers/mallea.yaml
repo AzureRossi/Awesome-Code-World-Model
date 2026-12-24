@@ -2,19 +2,26 @@ id: mallea
 title: 'Mallea: Building, Steering, and Memorizing Worlds with Coding Agent'
 short_title: Mallea
 authors: [Xuanyi Liu, Ruiqi Li, Siwei Ma]
+institutions: [Peking University]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-15'
-    updated: '2026-10-15'
     arxiv: '2610.21283'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.21283
+      location: Submission history and identifier
+      checked: '2026-12-24'
 published: '2026-10-15'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Object structure, behavioral edits and texture memory share an object identity, connecting persistent
-  executable state with reusable visual appearance.
-
+  A coding agent constructs and revises explicit object state and rules, while state-aware per-object
+  texture memory conditions a generative renderer; the available paper reports qualitative examples and
+  defers quantitative evaluation.
 abstract: >-
   Code world models represent world dynamics through explicit state and executable rules. We investigate
   how to coordinate object representations, behavioral revisions, and visual memory within this formulation.
@@ -28,26 +35,225 @@ abstract: >-
   intervention, and memory around the same objects, Mallea conditions subsequent observations on the latest
   state and compatible appearance. Project page: https://lxycopper.github.io/Mallea.
 
-domains: [general]
+track:
+  primary: system
+tasks: [world_construction, state_execution, observation_rendering]
+domains: [physical]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
 
 technical_details:
-  code_roles: [scene, transition, proxy]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [visual]
-  interaction: [action, editable]
-  evaluation_targets: [visual, functional]
+  world_states:
+    - id: object-state
+      scope: >-
+        Executable world between user edits; object values and relations, geometry, typed attributes and
+        rules
+      representation: [program_variables, geometry]
+      ownership: [program]
+      dynamics: [script]
+      observations: [rgb]
+      persistence:
+        - scope: observation_view
+          boundary: camera view
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2610.21283v1
+            location: §3.1 and Fig. 5 caption
+            checked: '2026-12-24'
+      writeback: none
+      interaction: [action, editable]
+      note: >-
+        Runtime executes a fixed-step transition even without actions; edits are validated on a copy and
+        committed at step boundaries. Texture observations update a separate visual store, not physical
+        state.
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §§3.1, 3.3.2–3.4
+        checked: '2026-12-24'
+  models:
+    - id: renderer
+      roles: [renderer]
+      note: Generative renderer; underlying model and training not identified.
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §3.4, equation 3
+        checked: '2026-12-24'
+    - id: coding-agent
+      roles: [planner, generator]
+      note: >-
+        Coding agent selects representations and authors or revises rules and memory policies; underlying
+        model not identified.
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §§3.2–3.4
+        checked: '2026-12-24'
+  memory:
+    - models: [renderer]
+      world_states: [object-state]
+      representation: Per-object texture on box faces, articulated parts or mesh surfaces
+      content: >-
+        Reusable appearance, surface coverage, representation and appearance-related state at registration;
+        whitebox-defined objects only
+      retrieval: >-
+        Visible objects over the committed segment camera trajectory; project compatible regions at current
+        pose into masked color condition
+      update: >-
+        Reliable object-ID, depth and camera correspondences register generated observations; edits invalidate
+        incompatible regions; representation changes require verified mapping or invalidation
+      persistence: Off-screen entries remain stored; separate from world state
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §3.4 and Fig. 5
+        checked: '2026-12-24'
+  proxies:
+    - id: whitebox
+      source: program
+      representation: Whitebox view with selected depth or edge controls
+      world_states: [object-state]
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §3.4, equations 1 and 3
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: geometry
+      stages: [inference]
+      proxy: whitebox
+      note: >-
+        Whitebox view with selected depth or edge controls; paper does not specify implementation or exact
+        selected channels per scene.
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §3.4, equation 3
+        checked: '2026-12-24'
+    - target: renderer
+      signal: rgb
+      stages: [inference]
+      purpose: Masked color projected from compatible object textures
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §3.4, retrieve and generate subsections
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-rules
+      role: transition
+      stages: [construction, interaction]
+      origin: generated
+      world_state: object-state
+      note: Agent builds and revises object-specific rules; runtime executes them.
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: §§3.1–3.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-agent]
+    planning: >-
+      Jointly selects object geometry, attributes and rules based on interactions implied by the prompt.
+    refinement: >-
+      Failed contact/motion checks trigger refinement. Edits are checked on a state copy for types, dependencies,
+      preserved facts and local behavior before commitment.
+    evidence:
+      source: https://arxiv.org/html/2610.21283v1
+      location: §§3.2–3.3
+      checked: '2026-12-24'
+  evaluations:
+    - task: >-
+        Qualitative illustration of adaptive representations, programmable attributes, and texture-memory
+        motivation
+      role: used
+      verification_scope: >-
+        Twelve scenes shown as sampled video and whitebox frames. The short clips do not isolate memory
+        contribution; some display whiteboxes were adjusted after generation.
+      evidence:
+        source: https://arxiv.org/html/2610.21283v1
+        location: Fig. 6 caption and §4.1
+        checked: '2026-12-24'
+  performance_note: >-
+    Quantitative results, memory ablations and long-horizon revisit benchmarks are promised, not reported
+    in v1.
 
 resources:
   - id: project
     kind: project
-    url: https://lxycopper.github.io/Mallea
+    url: https://lxycopper.github.io/Mallea/
     provenance: https://arxiv.org/abs/2610.21283
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://lxycopper.github.io/Mallea/
+      location: Project page, directly linked from arXiv abstract; served HTML
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Linked GitHub repository is a website repository, not demonstrated system implementation. No model weights
+  or data release was established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.21283
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.21283v1
+  reading_scope: >-
+    All available v1 sections 1–5, figure captions and references; no appendix in HTML. Official project
+    page and linked website repository inspected separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.21283
+      location: Title, authors, abstract, submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.21283v1
+      location: §§1, 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://lxycopper.github.io/Mallea/
+      location: Project page and footer linked website repository
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      No identifiable model names, training stages, or datasets supplied in inspected text.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.21283v1
+        location: §§3–4 and Fig. 6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.21283v1
+        location: §§3.1–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.21283v1
+        location: §§3.1, 3.3–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.21283v1
+        location: §§3.1–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.21283v1
+        location: §3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.21283v1
+        location: §3.4, equation 3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.21283v1
+        location: §§3–4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.21283v1
+      location: §4.1 and Fig. 6
+      checked: '2026-12-24'
 added: '2026-10-21'

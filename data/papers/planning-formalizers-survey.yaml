@@ -4,20 +4,36 @@ title: >-
   Models
 short_title: LLMs as Planning Formalizers
 authors: [Marcus Tantakoun, Christian Muise, Xiaodan Zhu]
+institutions: [Queen’s University]
 
 publications:
+  - type: conference
+    venue: 'Findings of the Association for Computational Linguistics: ACL 2025'
+    year: 2025
+    doi: 10.18653/v1/2025.findings-acl.1291
+    evidence:
+      source: https://aclanthology.org/2025.findings-acl.1291/
+      location: Citation and bibliographic metadata
+      checked: '2026-12-24'
   - type: preprint
+    title: >-
+      LLMs as Planning Modelers: A Survey for Leveraging Large Language Models to Construct Automated
+      Planning Models
+    authors: [Marcus Tantakoun, Xiaodan Zhu, Christian Muise]
+    year: 2025
     date: '2025-03-22'
     updated: '2025-10-25'
     arxiv: '2503.18971'
+    evidence:
+      source: https://arxiv.org/abs/2503.18971
+      location: Submission history and versioned abstracts
+      checked: '2026-12-24'
 published: '2025-03-22'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Surveys how language models construct and repair formal planning models. In a PDDL domain, preconditions
-  specify when an action is legal and effects specify how it changes the state. A planner can test the
-  resulting rules against action sequences.
-
+  A survey of LLM-assisted generation and editing of symbolic planning specifications, and their benchmarks,
+  accompanied by the Language-to-Plan library for building and refining PDDL models.
 abstract: >-
   Large Language Models (LLMs) excel in various natural language tasks but often struggle with long-horizon
   planning problems requiring structured reasoning. This limitation has drawn interest in integrating
@@ -28,35 +44,71 @@ abstract: >-
   AP planners. By systematically reviewing the current state of research, we highlight methodologies,
   and identify critical challenges and future directions, hoping to contribute to the joint research on
   NLP and Automated Planning.
+contributions:
+  - >-
+    Organizes planning model construction into task, domain and hybrid generation, editing, and benchmark
+    approaches.
+  - >-
+    Discusses semantic alignment, feedback and prompt granularity as challenges in translating language
+    into planning specifications.
+  - >-
+    Presents Language-to-Plan, a modular Python library with examples reconstructing selected surveyed
+    approaches.
 
 track:
   primary: survey
-domains: [general]
-taxonomy:
-  - node: survey-planning-formalizers-survey
-    reason: >-
-      Provides a formal-model perspective on learning, repairing and testing planning representations.
-    order: 0
+  secondary: [system]
+taxonomy: [survey-planning-formalizers-survey]
 
-technical_details:
-  code_roles: [transition, hypothesis]
-  world_representation:
-    representations: [state_program, program_model]
-    dynamics: [script]
-  refinement_signals: [none]
-  interaction: [unknown]
-  evaluation_targets: [functional, reasoning]
-
-resources_checked: '2026-12-16'
-resources_note: >-
-  No separate survey resources identified on the arXiv or ACL Anthology pages. The paper also cites tools
-  developed for the methods it reviews.
+resources:
+  - id: l2p-code
+    kind: code
+    url: https://github.com/AI-Planning/l2p
+    provenance: https://arxiv.org/html/2503.18971v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2503.18971v2
+        location: Section 4, footnote 1
+        checked: '2026-12-24'
+      - source: https://github.com/AI-Planning/l2p
+        location: Repository README and public repository listing
+        checked: '2026-12-24'
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2503.18971
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2503.18971v2
   reading_scope: >-
-    Abstract and selected sections of v2, especially §§3.1.2 and 3.2. Author order follows the PDF and
-    ACL Anthology (2025.findings-acl.1291).
+    Main text and appendices A–C; ACL publisher citation and first page; arXiv v1 and v2 metadata; linked
+    L2P repository overview.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      - source: https://aclanthology.org/2025.findings-acl.1291/
+        location: Citation and metadata
+        checked: '2026-12-24'
+      - source: https://arxiv.org/abs/2503.18971
+        location: Submission history
+        checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2503.18971v2
+      location: Sections 2–4 and appendices A–C
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2503.18971v2
+        location: Section 4, footnote 1
+        checked: '2026-12-24'
+      - source: https://github.com/AI-Planning/l2p
+        location: Repository overview and README
+        checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
 added: '2026-12-16'

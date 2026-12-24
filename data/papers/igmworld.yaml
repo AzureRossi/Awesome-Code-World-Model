@@ -1,6 +1,6 @@
 id: igmworld
 title: 'World Editing: Intervening on Executable Worlds at Increasing Depth'
-short_title: IGMWorld / IGMBench
+short_title: IGMWorld
 authors:
   - Max Ku
   - Nok-Kan Law
@@ -20,20 +20,45 @@ authors:
   - Edisy Kin Wai Chan
   - Min-Hung Chen
   - Ho Kei Cheng
+institutions:
+  - University of Waterloo
+  - G-G-G
+  - Comfy Org Research
+  - University of Illinois Urbana-Champaign
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-01'
-    updated: '2026-10-01'
     arxiv: '2610.02331'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.02331
+      location: Submission history and abstract
+      checked: '2026-12-24'
 published: '2026-10-01'
 date_basis: arxiv_first_submission
+relations:
+  - kind: citation
+    label: Code World Model
+    reference:
+      arxiv: '2608.25927'
+    evidence:
+      source: https://arxiv.org/html/2610.02331v1
+      location: Section 6, related work and references
+      checked: '2026-12-24'
+  - kind: citation
+    label: Code World Models for General Game Playing
+    reference:
+      arxiv: '2510.04542'
+    evidence:
+      source: https://arxiv.org/html/2610.02331v1
+      location: Section 6, related work and references
+      checked: '2026-12-24'
 
 tldr: >-
-  110 Minecraft and Terraria modding tasks evaluate property, entity, dynamics and system interventions.
-  Executability, requested behavior, preservation and visual checks distinguish a working edit from a
-  build that merely loads.
-
+  IGMWorld evaluates agents editing executable game worlds; IGMBench supplies 110 Minecraft and Terraria
+  modding tasks with runtime state, behavior, preservation and visual checks.
 abstract: >-
   Interactive world models are increasingly capable of generating environments and acting within them,
   yet deliberately editing an existing executable world remains underexplored. We formulate world editing
@@ -54,42 +79,262 @@ abstract: >-
 
 track:
   primary: benchmark
-
+  secondary: [system, analysis]
+tasks: [world_construction, executable_verification]
 domains: [games]
 
 technical_details:
+  world_states:
+    - id: game-runtime
+      scope: >-
+        Minecraft and Terraria executable game worlds as tested through native modding ecosystems; individual
+        edits vary by task.
+      representation: [explicit_state]
+      ownership: [program]
+      interaction: [editable, action]
+      observability:
+        - observer: evaluator
+          access: partial
+          scope: >-
+            Task-specific runtime state queries and controlled actions; regression checks cover selected
+            unrelated properties rather than complete state.
+          evidence:
+            source: https://arxiv.org/html/2610.02331v1
+            location: Section 3.1; Appendix E.3
+            checked: '2026-12-24'
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Sections 2–3.1 and Appendix E.3
+        checked: '2026-12-24'
+  models:
+    - id: sol
+      name: GPT-5.6 Sol
+      roles: [generator]
+      frameworks: [Codex-CLI]
+      note: >-
+        Evaluated agent configuration backbone for authoring edits; not a world-state owner.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: luna
+      name: GPT-5.6 Luna
+      roles: [generator]
+      frameworks: [Codex-CLI]
+      note: >-
+        Evaluated agent configuration backbone for authoring edits; not a world-state owner.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: gemini
+      name: Gemini 3.5 Flash
+      roles: [generator]
+      frameworks: [Gemini-CLI]
+      note: >-
+        Evaluated agent configuration backbone for authoring edits; not a world-state owner.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: opus
+      name: Claude Opus 4.8
+      roles: [generator]
+      frameworks: [Claude Code]
+      note: >-
+        Evaluated agent configuration backbone for authoring edits; not a world-state owner.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: deepseek
+      name: DeepSeek-V4-Pro
+      roles: [generator]
+      frameworks: [Hermes Agent]
+      note: >-
+        Evaluated agent configuration backbone for authoring edits; not a world-state owner.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: kimi
+      name: Kimi-K3
+      roles: [generator]
+      frameworks: [Hermes Agent]
+      note: >-
+        Evaluated agent configuration backbone for authoring edits; not a world-state owner.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: glm
+      name: GLM-5.3
+      roles: [generator]
+      frameworks: [Hermes Agent]
+      note: >-
+        Evaluated agent configuration backbone for authoring edits; not a world-state owner.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: edited-mods
+      role: environment
+      stages: [construction, interaction]
+      origin: edited
+      world_state: game-runtime
+      note: >-
+        Agent edits mod scaffold source code and assets; resulting mod runs within the existing game.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Sections 2–3; Figure 1
+        checked: '2026-12-24'
+    - id: validators
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      world_state: game-runtime
+      note: >-
+        Independent task-specific runtime state and action checks, with selected paired regression checks.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Section 3.1 and Appendix E.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sol, luna, gemini, opus, deepseek, kimi, glm]
+    feedback: [execution]
+    tools:
+      - Native build tools
+      - Game server and logs
+      - Internet search
+      - Optional image-generation tool
+    execution_environment: >-
+      Mod scaffold and native Minecraft/Fabric or Terraria/tModLoader runtime; one-hour per task.
+    refinement: >-
+      Agents may edit, build, run, inspect logs and revise; hidden task-specific validators are reserved
+      for separate evaluation.
+    evidence:
+      source: https://arxiv.org/html/2610.02331v1
+      location: Sections 3 and 4.1; Appendix E.1
+      checked: '2026-12-24'
   benchmarks:
-    - id: benchmark-igmbench
+    - taxonomy: [benchmark-game-interaction]
+      id: benchmark-igmbench
       name: IGMBench
-      input: 110 Minecraft/Terraria editing tasks at four intervention depths
-      artifact: Executable game modification
+      input: >-
+        Natural-language world-edit request, requirements and prepared mod scaffold for Minecraft or Terraria.
+      artifact: Edited executable mod repository.
       checks: >-
-        Build/load, behavior, preservation and visual checks; over 1.1K criteria
+        Build and load gates, runtime state and behavioral checks; selected paired regressions and separate
+        semantic/style checks on generated or edited visual assets.
       caveat: >-
-        Successful loading does not imply correct behavior or preservation of unaffected state.
-      source: https://vinesmsuic.github.io/IGMWorld/
-
-  code_roles: [transition, scene]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [execution, task]
-  interaction: [editable, closed_loop]
-  evaluation_targets: [execution, functional, visual]
+        225 regression checks cover only 30 tasks and are concentrated at L1; one run per model–task pair;
+        visual calibration uses a small human sample. Other games are qualitative examples only.
+      source: https://arxiv.org/html/2610.02331v1
+      note: >-
+        110 tasks (57 Minecraft, 53 Terraria) and 1,161 state and behavioral criteria across property,
+        entity, dynamics and system interventions.
+  evaluations:
+    - suite: IGMBench
+      role: used
+      models: [sol, luna, gemini, opus, deepseek, kimi, glm]
+      task: World-editing agent evaluation across 110 tasks and two games
+      verification_scope: >-
+        Build and load; task-specific state and behavioral criteria; targeted paired regressions for 30
+        tasks; separate visual quality for applicable assets.
+      note: >-
+        Seven complete model-and-harness configurations, one run per model–task pair, 3600-second budget.
+        GPT-5.6 Sol achieves 78.2% task-level WSR and 94.8% criterion pass rate.
+      evidence:
+        source: https://arxiv.org/html/2610.02331v1
+        location: Sections 3.1, 4.1 and Table 3; Appendix E.4
+        checked: '2026-12-24'
+      protocol:
+        paper: igmworld
+        benchmark: benchmark-igmbench
+  performance_note: >-
+    Visual joint pass rate is below 0.50 for every evaluated configuration; visual checks are separate
+    from functional WSR. Reported results are single trials, not success-probability estimates.
 
 resources:
+  - id: project
+    kind: project
+    url: https://vinesmsuic.github.io/IGMWorld/
+    provenance: https://arxiv.org/abs/2610.02331
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2610.02331
+      location: Comments and project link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/vinesmsuic/IGMWorld/
     provenance: https://vinesmsuic.github.io/IGMWorld/
-  - id: project
-    kind: project
-    url: https://vinesmsuic.github.io/IGMWorld/
-    provenance: https://vinesmsuic.github.io/IGMWorld/
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://vinesmsuic.github.io/IGMWorld/
+      location: Code link
+      checked: '2026-12-24'
+    note: >-
+      Repository README says code will be released soon; only README visible at inspection.
+resources_checked: '2026-12-24'
+resources_note: >-
+  No benchmark implementation or task files were visible in the linked repository; no weights or data
+  release identified.
 
 verification:
-  basis: official_project
-  checked: '2026-10-21'
-  source: https://vinesmsuic.github.io/IGMWorld/
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.02331v1
+  reading_scope: >-
+    arXiv v1 main text, limitations and appendices A–F; official project page and linked repository
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2610.02331
+      location: Submission history and metadata
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02331v1
+      location: Sections 1–4 and limitations
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://vinesmsuic.github.io/IGMWorld/
+      location: Project Code link and linked repository README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.02331v1
+        location: Sections 2–4; Appendix E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02331v1
+        location: Sections 2–3.1; Appendix E.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02331v1
+        location: Section 4.1, Appendix E.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02331v1
+        location: Sections 2–3.1, 4.1 and Appendix E.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02331v1
+      location: Sections 3–4; Appendices B–F
+      checked: '2026-12-24'
 added: '2026-10-21'

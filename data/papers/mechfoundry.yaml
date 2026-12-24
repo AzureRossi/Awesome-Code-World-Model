@@ -4,58 +4,302 @@ title: >-
   objects
 short_title: MechFoundry
 authors: [Xue-Ling Luo, Marco Conte, Peter Yichen Chen, Nikolaos Bouklas]
+institutions: [Cornell University, University of British Columbia]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-09'
-    updated: '2026-11-09'
+    updated: '2026-12-22'
     arxiv: '2611.14571'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.14571
+      location: Submission history
+      checked: '2026-12-23'
 published: '2026-11-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Automates shape preparation, load-case formulation, material assignment and structural optimization
-  through an agent coupled to a differentiable finite-element solver.
+  An agent-operated workflow turns object descriptions into geometry, loading and material assignments,
+  solves static nonlinear deformation on an adaptive octree, and uses solver sensitivities to improve
+  designs.
+abstract: |-
+  AI agents can automate software engineering because a compiler or a test suite checks that the code does what the user or the agent intended. In engineering analysis, however, the steps that precede the computation have few easily verifiable checks: modeling a design or an object, deciding how it is used, where supports and loads are applied, and what material each part is made of. A human expert therefore makes these decisions, carries out the steps, and judges the result, one object at a time.
 
-abstract: >-
-  AI agents can automate software engineering because a compiler or a test suite checks that the code
-  does what the user or the agent intended. In engineering analysis, however, the steps that precede the
-  computation have few easily verifiable checks: modeling a design or an object, deciding how it is used,
-  where supports and loads are applied, and what material each part is made of. A human expert therefore
-  makes these decisions, carries out the steps, and judges the result, one object at a time. We present
-  MechFoundry, an agentic loop coupled with bespoke software that automates structural analyses of real-world
-  objects without a human in the loop. From an object's lexical description, it generates a shape, poses
-  a loading case relevant to how the object is used, assigns a material to each part, solves the nonlinear
-  structural response, and improves the design against the loads it carries. A differentiable GPU solver
-  built on an adaptive octree that need not conform to the surface enables the transition from shape generation
-  to simulation and optimization. Across 50 everyday and engineering objects, the agent posed and solved
-  a loading case in 6.5 minutes and for US$1.3 per object on average. Without a test suite to check against,
-  we had language-model reviewers grade each session, as a first indication of where the agent's engineering
-  judgment holds and where it fails.
+  We present MechFoundry, an agentic loop coupled with bespoke software in which multimodal large language model (LLM) agents automate structural finite element analyses of real-world objects without a human in the loop. From an object's lexical description, it generates a 3D shape, poses a loading case relevant to how the object is used, assigns a material to each part, solves the nonlinear structural response, and improves the design against the loads it carries.
 
+  A differentiable GPU finite element solver built on an adaptive octree that need not conform to the surface enables the transition from shape generation to simulation and optimization. Across 50 everyday and engineering objects, the agent posed and solved a loading case in 6.5 minutes and for US$1.3 per object on average. Without a test suite to check against, we had language-model reviewers grade each session, as a first indication of where the agent's engineering judgment holds and where it fails.
+
+track:
+  primary: system
+tasks: [simulation_authoring, world_construction]
 domains: [physical]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      Builds and executes nonlinear elastostatic analyses of generated objects and optimizes the designs.
+  - node: executable-reasoning
+    reason: >-
+      Executes structural analysis to assess and optimize material distribution under posed loads, producing
+      quantitative strain-energy comparisons.
 
 technical_details:
-  code_roles: [solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical]
-  interaction: [editable]
-  evaluation_targets: [execution, physical]
+  simulation:
+    - solvers: [diffuse Nitsche finite element method]
+      mechanism: >-
+        Static nonlinear elastostatic equilibrium on an adaptive nonconforming octree with signed distance
+        geometry and a diffuse boundary; compressible neo-Hookean material.
+      contact: No contact or motion modeled; dead loads.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: >-
+          Results: Mesh and solve; Discussion; Methods: Diffuse Nitsche finite element analysis
+        checked: '2026-12-23'
+  models:
+    - id: opus
+      name: Claude Opus 5.5
+      roles: [planner]
+      note: >-
+        Claude Code operator in the 50-object sessions; selects routes, poses case and reviews approval
+        gates.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: >-
+          Results: Operation of the workflow and From an object’s name to a solved loading case
+        checked: '2026-12-23'
+    - id: deepseek
+      name: DeepSeek-V4.1-Flash
+      roles: [generator]
+      note: >-
+        Default workflow subagent proposes boundary selectors and values, scale and material constants;
+        operator or person approves or edits.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: 'Methods: Language-model-assisted workflow'
+        checked: '2026-12-23'
+    - id: triposg
+      name: TripoSG
+      roles: [generator]
+      note: >-
+        Default pretrained 3D shape generation route; image and other input routes differ.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: 'Results: Shape; Supplementary Methods S1.2'
+        checked: '2026-12-23'
+    - id: partfield
+      name: PartField
+      roles: [encoder]
+      note: Pretrained per-facet features are clustered into surface parts.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: 'Methods: Boundary-region identification'
+        checked: '2026-12-23'
+  code_usage:
+    - id: fem-solver
+      role: solver
+      stages: [inference]
+      origin: authored
+      note: >-
+        Differentiable GPU solver evaluates generated geometry and loads and supplies adjoint sensitivities
+        for optimization.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: 'Results: Mesh and solve; Design'
+        checked: '2026-12-23'
+    - id: selectors
+      role: scene
+      stages: [construction]
+      origin: generated
+      model: deepseek
+      note: >-
+        Subagent writes a selector program for each support or load region, using primitive geometric
+        and part operations.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: >-
+          Methods: Boundary-region identification; Language-model-assisted workflow
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [opus, deepseek]
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical]
+    planning: >-
+      Operator writes case brief and cantilever estimates, selects shape generation route, and approves
+      or edits proposals at six gates.
+    tools: [Claude Code, LangGraph, NVIDIA Warp]
+    refinement: >-
+      Rendered geometry, selected regions and solution reviewed by operator; driver checks size, balance
+      and estimates. Solver gradients then optimize shape or topology.
+    evidence:
+      source: https://arxiv.org/html/2611.14571v2
+      location: >-
+        Methods: Language-model-assisted workflow and Operation by a coding agent; Supplementary Methods
+        S1.8–S1.9
+      checked: '2026-12-23'
+  training:
+    status: training_free
+    note: >-
+      Pretrained models are used as released; no model is trained or fine-tuned in this work. This does
+      not describe their prior training data.
+    evidence:
+      source: https://arxiv.org/html/2611.14571v2
+      location: 'Results: Operation of the workflow'
+      checked: '2026-12-23'
+  evaluations:
+    - task: Autonomous structural analysis of 50 objects in 10 categories
+      role: used
+      models: [opus]
+      verification_scope: >-
+        Two three-model panels graded geometry, supports and loads, and materials; agreement was slight
+        to fair, without human expert grading. Same prompts also tested Sonnet and Haiku operators.
+      note: >-
+        Opus completed 50 sessions in 5 h 23 min, mean 6.5 min and $1.3 operator calls per object; subagent
+        calls excluded. Haiku did not complete four sessions.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: >-
+          Results: From an object’s name to a solved loading case; Supplementary S3–S5
+        checked: '2026-12-23'
+    - task: Numerical comparison to body-fitted linear tetrahedral finite elements
+      role: used
+      verification_scope: >-
+        Three tetrahedral meshes per generated object under matched posed loads and volume-averaged material;
+        three self-intersecting objects could not be meshed.
+      note: >-
+        At level 7 median relative displacement L2 discrepancy was 4.6–6.6%; at level 8 it was 2.7–3.0%,
+        with one failed tight-tolerance diffuse solve excluded from level-8 accuracy. Neither discretization
+        is exact.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: >-
+          Results: From an object’s name to a solved loading case; Supplementary S6
+        checked: '2026-12-23'
+    - task: Shape and topology optimization under posed loads
+      role: used
+      verification_scope: >-
+        Table volume reduction and short refinement of generated objects; one averaged material in refinement.
+      note: >-
+        For 17 shown bodies final-to-initial strain energy ranged 0.38–0.99 at fixed load.
+      evidence:
+        source: https://arxiv.org/html/2611.14571v2
+        location: 'Results: Shape and topology optimization; Supplementary S1.6–S1.7'
+        checked: '2026-12-23'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/LuoXueling/MechFoundry
+    provenance: https://arxiv.org/html/2611.14571v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/LuoXueling/MechFoundry
+      location: Repository files and README identifying this paper
+      checked: '2026-12-23'
+  - id: project
+    kind: project
+    url: https://xuelingluo.com/mechfoundry/
     provenance: https://github.com/LuoXueling/MechFoundry
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://xuelingluo.com/mechfoundry/
+      location: Project title, author list and Code link
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://zenodo.org/records/23511564
+    provenance: https://arxiv.org/html/2611.14571v2
+    role: official
+    reachability: unknown
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2611.14571v2
+      location: 'Statements and Declarations: Data availability'
+      checked: '2026-12-23'
+components:
+  - id: software
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/LuoXueling/MechFoundry
+        location: Repository files and README
+        checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2611.14571v2
+      location: 'Statements and Declarations: Code availability'
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Zenodo record and API were inaccessible during this check; release contents and access are not independently
+  confirmed.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.14571
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.14571v2
+  reading_scope: >-
+    v2 main paper and supplementary methods, experiments, tables and figure captions; official repository
+    and project page
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.14571v2
+      location: Title, abstract and Statements; arXiv submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.14571v2
+      location: Results and Discussion
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2611.14571v2
+        location: Statements and Declarations
+        checked: '2026-12-23'
+      - source: https://github.com/LuoXueling/MechFoundry
+        location: README and repository files
+        checked: '2026-12-23'
+      - source: https://xuelingluo.com/mechfoundry/
+        location: Project page
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.14571v2
+        location: Results, Methods and Supplementary S1–S6
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.14571v2
+        location: >-
+          Results: Shape and Operation; Methods: Language-model-assisted workflow
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.14571v2
+        location: 'Results: Operation of the workflow'
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.14571v2
+        location: 'Results: Mesh and solve; Methods: Boundary-region identification'
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.14571v2
+      location: Results; Supplementary S3–S6
+      checked: '2026-12-23'
 added: '2026-11-24'

@@ -2,13 +2,11 @@
 
 import json
 import subprocess
-import sys
 from copy import deepcopy
 
 import pytest
 
 from cwm import ROOT
-from cwm.catalog.core import validate_catalog
 from cwm.catalog.coverage import coverage_counts
 from cwm.catalog.identifiers import (
     identifier_index,
@@ -17,7 +15,8 @@ from cwm.catalog.identifiers import (
     paper_keys,
     preferred_identifier,
 )
-from cwm.publishing.projection import machine_files
+from cwm.catalog.validate import validate_catalog
+from cwm.publishing.export import build_json_indexes
 
 EVIDENCE = {"source": "https://example.org/paper", "location": "Table 2", "checked": "2026-12-19"}
 
@@ -26,7 +25,7 @@ EVIDENCE = {"source": "https://example.org/paper", "location": "Table 2", "check
 def works(catalog_data):
     catalog, vocabularies = deepcopy(catalog_data)
     catalog["papers"] = []
-    catalog["curation"] = {"tabs": []}
+    catalog["taxonomy"] = {"tabs": []}
     catalog["module_coverage"] = coverage_counts([])
 
     def record(identifier, **fields):
@@ -195,14 +194,14 @@ def test_unindexed_reference_resolves_through_all_aliases_after_intake(works):
     catalog["papers"].append(source)
     catalog["module_coverage"] = coverage_counts(catalog["papers"])
     assert not validate_catalog(catalog, vocabularies)
-    initial = machine_files(catalog, vocabularies)["comparisons.json"]
+    initial = build_json_indexes(catalog, vocabularies)["comparisons.json"]
     assert "target_id" not in initial["entries"][0]
     assert initial["by_reference"]["arxiv:2601.99999"] == [0]
     assert "doi:10.1234/formal" not in initial["by_reference"]
     catalog["papers"].append(target)
     catalog["module_coverage"] = coverage_counts(catalog["papers"])
     assert not validate_catalog(catalog, vocabularies)
-    files = machine_files(catalog, vocabularies)
+    files = build_json_indexes(catalog, vocabularies)
     reverse = files["comparisons.json"]
     assert reverse["entries"][0]["target_id"] == target["id"]
     assert reverse["entries"][0]["reference"] == {"arxiv": "2601.99999v1"}
@@ -215,7 +214,7 @@ def test_unindexed_reference_resolves_through_all_aliases_after_intake(works):
     }
     source["identifiers"] = {"doi": ["10.1234/source-variant"]}
     assert not validate_catalog(catalog, vocabularies)
-    ablation = machine_files(catalog, vocabularies)["comparisons.json"]["entries"][1]
+    ablation = build_json_indexes(catalog, vocabularies)["comparisons.json"]["entries"][1]
     assert "target_id" not in ablation
     source["technical_details"]["evaluations"][0]["comparisons"][1]["reference"] = {"arxiv": "2601.99999"}
     source.pop("identifiers")
@@ -227,14 +226,14 @@ def test_unindexed_reference_resolves_through_all_aliases_after_intake(works):
     assert index["benchmark_usage"]["Example benchmark"]["evaluated_by"] == [source["id"]]
     assert index["relations"][0]["target_id"] == target["id"]
     assert index["relations"][1]["kind"] == "dependency" and "target_id" not in index["relations"][1]
-    assert files == machine_files(catalog, vocabularies)
+    assert files == build_json_indexes(catalog, vocabularies)
     assert files["papers/fixture-target.json"]["paper"]["publications"][0]["venue"] == "ExampleConf"
     assert "arxiv" not in files["papers/fixture-target.json"]["paper"]
     assert preferred_identifier(target, "arxiv") == "2601.99999"
     assert target["published"] == "2026-01-01"
     assert "publication" not in target
     target["publications"].reverse()
-    other = machine_files(catalog, vocabularies)
+    other = build_json_indexes(catalog, vocabularies)
     assert other["papers/fixture-target.json"]["paper"]["publications"][0]["venue"] == "arXiv"
     assert other["papers/fixture-target.json"]["paper"]["published"] == "2026-01-01"
     assert other["comparisons.json"] == reverse
@@ -252,7 +251,7 @@ def test_conflicts_and_duplicate_alias_rows_are_reported(works):
         for e in validate_catalog(catalog, vocabularies)
     )
     with pytest.raises(ValueError, match="different indexed papers"):
-        machine_files(catalog, vocabularies)
+        build_json_indexes(catalog, vocabularies)
     comparison["reference"].pop("doi")
     source["technical_details"]["evaluations"][0]["comparisons"].append(
         {"label": "Prior variant", "reference": {"openreview": "AbCd_99"}}
@@ -268,7 +267,7 @@ def test_conflicts_and_duplicate_alias_rows_are_reported(works):
         for e in validate_catalog(catalog, vocabularies)
     )
     with pytest.raises(ValueError, match="Duplicate external identifier"):
-        machine_files(catalog, vocabularies)
+        build_json_indexes(catalog, vocabularies)
     other["identifiers"]["doi"] = ["10.1234/other"]
     source["relations"].append(
         {"kind": "citation", "label": "Self", "reference": {"doi": "10.1234/source"}, "evidence": EVIDENCE}
@@ -351,7 +350,7 @@ def test_publication_alternate_version_url_keeps_declared_identity(works):
     )
 
 
-def test_browser_cli_and_publication_priority(works, server_url, tmp_path):
+def test_browser_and_publication_priority(works, server_url, tmp_path):
     from urllib.parse import urlencode
 
     from playwright.sync_api import sync_playwright
@@ -399,22 +398,6 @@ def test_browser_cli_and_publication_priority(works, server_url, tmp_path):
             ),
         )
         for command, identifier in cases:
-            cli = subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "cwm",
-                    "query",
-                    "--catalog",
-                    str(tmp_path / "papers.json"),
-                    "--ids",
-                    command,
-                ],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            assert json.loads(cli.stdout)["papers"] == [identifier]
             page.goto(server_url + "/?" + urlencode({"q": command}))
             page.wait_for_selector(".paper-card")
             assert page.locator(".paper-card").evaluate_all("nodes=>nodes.map(node=>node.dataset.paper)") == [

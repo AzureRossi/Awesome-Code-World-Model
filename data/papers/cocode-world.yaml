@@ -13,19 +13,28 @@ authors:
   - Yin Chen
   - Ran Yi
   - Chi Zhang
+institutions:
+  - Shanghai Jiao Tong University
+  - Institute of Artificial Intelligence, China Telecom (TeleAI)
+  - Cardiff University
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-11'
-    updated: '2026-11-11'
     arxiv: '2611.15602'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.15602
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-11'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Uses shared programmable 3D proxies and joint two-view generation to align player identities and scene
-  appearance across synchronized multiplayer observations.
-
+  A shared 3D proxy and joint reference-conditioned video renderer synthesize two player views from recorded
+  GTA V gameplay, with a paired training corpus and appearance-transfer evaluation; action-driven state
+  transitions and sustained interaction remain future work.
 abstract: >-
   Multiplayer generative world models must produce observations that agree on shared entities despite
   different camera motions and occlusions. Explicit world representations provide spatial control, but
@@ -37,57 +46,320 @@ abstract: >-
   and target views in a consistent spatial layout and generate both views jointly with a pretrained video
   model. This formulation uses the model's native attention for cross-view communication within a single
   generation branch, with LoRA adaptation learning proxy adherence and appearance correspondence from
-  paired observations. We construct a two-player GTA~V dataset that pairs synchronized RGB observations
+  paired observations. We construct a two-player GTA V dataset that pairs synchronized RGB observations
   with proxy videos derived from shared map geometry and game-engine state. Experiments demonstrate appearance
   transfer to characters and scene styles unseen during training, with improvements in video quality and
   cross-view player identity over the evaluated baseline. Ablations further examine how proxy construction
   and cross-view communication affect generation. Project page: https://iapple233.github.io/CCW/.
 
+track:
+  primary: method
+  secondary: [dataset, benchmark]
+tasks: [controlled_rendering, observation_rendering]
 domains: [games, video]
+taxonomy: [proxy-conditioned-rendering]
 
 technical_details:
+  models:
+    - id: renderer
+      name: CoCode-World renderer
+      roles: [renderer]
+      backbones: [MiniMax-H3 33B Ref2VA]
+      architecture: >-
+        Single-branch video transformer; two views concatenated horizontally with full bidirectional attention.
+      paradigm: [flow_matching]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2611.15602v1
+        location: Sections 1 and 3.2–3.3
+        checked: '2026-12-24'
+  proxies:
+    - id: shared-proxy
+      source: engine
+      representation: >-
+        Per-camera textureless videos rendered from exported shared map geometry and recorded per-client
+        entity and camera observations; simplified geometry and category colors encode layout, motion
+        and occlusion. Client observations are subject to local streaming and network updates.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.15602v1
+        location: Section 3.1
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      timing: precomputed
+      injection_methods: [context_reference]
+      injection: >-
+        Two proxy views aligned using estimated server timestamps, concatenated horizontally and encoded
+        by the native image-and-video reference interface.
+      proxy: shared-proxy
+      evidence:
+        source: https://arxiv.org/html/2611.15602v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+    - target: renderer
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      purpose: >-
+        Paired RGB appearance reference for character and scene appearance across views.
+      evidence:
+        source: https://arxiv.org/html/2611.15602v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+    - target: renderer
+      signal: text
+      role: input
+      stages: [training, inference]
+      purpose: Caption describes scene, identities, actions and visibility.
+      evidence:
+        source: https://arxiv.org/html/2611.15602v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: paired-adaptation
+        models: [renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [lora]
+            note: >-
+              Frozen pretrained backbone; trained LoRA adapters in attention projections and feed-forward
+              layers.
+            evidence:
+              source: https://arxiv.org/html/2611.15602v1
+              location: Sections 1, 3.2–3.3
+              checked: '2026-12-24'
+        data:
+          - dataset: gta-paired
+            evidence:
+              source: https://arxiv.org/html/2611.15602v1
+              location: Sections 1 and 3.1–3.3
+              checked: '2026-12-24'
+        note: >-
+          Flow-matching loss on jointly generated RGB latents; reference segments excluded from loss.
+        evidence:
+          source: https://arxiv.org/html/2611.15602v1
+          location: Sections 3.2–3.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.15602v1
+      location: Sections 3.1–3.3
+      checked: '2026-12-24'
   datasets:
-    - id: dataset-cocode-world-data
-      name: CoCode World Data
+    - taxonomy: [paired-multiview-data]
+      id: gta-paired
+      name: Two-player GTA V paired dataset
       origin: new
-      access: public
-      scale_note: 5,000 paired dual-view proxy and target training clips
-      resource: data
-
-
-      taxonomy:
+      scale:
+        - unit: clips
+          qualifier: exact
+          value: 7846
+          scope: paired approximately five-second training clips
+          evidence:
+            source: https://arxiv.org/html/2611.15602v1
+            location: Sections 1 and 3.1, Figure 3
+            checked: '2026-12-24'
+      purpose: [training]
+      modalities: [video, text]
+      annotations:
+        - >-
+          synchronized camera and entity observations, proxy clips, RGB clips and captions
+      evidence:
+        source: https://arxiv.org/html/2611.15602v1
+        location: Sections 1 and 3.1
+        checked: '2026-12-24'
+    - taxonomy:
         - node: paired-multiview-data
           reason: >-
             The dataset documents 5,000 paired dual-view proxy and target training clips.
           order: 0
 
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [training]
-  interaction: [action]
-  evaluation_targets: [visual]
+      id: dataset-cocode-world-data
+      name: 'CoCode World Data: 5,000-clip public release'
+      origin: new
+      access: public
+      scale:
+        - unit: clips
+          qualifier: exact
+          value: 5000
+          scope: quality-screened aligned training clips
+          evidence:
+            source: https://huggingface.co/datasets/iapple1/mv-sim-clips-5k
+            location: Training data and Selection and caption identity
+            checked: '2026-12-24'
+      purpose: [training]
+      modalities: [video, text, camera, state, action, geometry, code]
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/iapple1/mv-sim-clips-5k
+        location: >-
+          Dataset card, Training data, Selection and caption identity, Metadata and reconstruction
+        checked: '2026-12-24'
+      note: >-
+        Release card describes 5,000 training clips and broader 21-session metadata. Exact containment
+        in the paper’s 7,846-clip corpus requires confirmation. Download availability does not establish
+        rights to third-party GTA assets.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: appearance-transfer
+      name: Two-player appearance-transfer benchmark
+      input: >-
+        150 cases of paired GTA V proxy trajectories and stylized joint appearance references in four
+        gameplay categories.
+      artifact: Two generated player-view videos for each case.
+      checks: >-
+        Visual quality, frame aesthetics, adjacent-frame appearance stability, proxy edge agreement, reference
+        preservation, and model-judged cross-view player identity and action consistency.
+      caveat: >-
+        Recorded gameplay trajectories; no evaluation of action-driven state transitions or sustained
+        interactive response. Identity and action agreement use model judgments.
+      source: https://arxiv.org/html/2611.15602v1
+  evaluations:
+    - protocol:
+        paper: cocode-world
+        benchmark: appearance-transfer
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        150 recorded-trajectory appearance-transfer cases across exploration, riding, fighting and interaction;
+        the same protocol compares video quality, structure, reference preservation and cross-view consistency.
+      note: >-
+        Table 1 reports higher DOVER, LAION, Edge F1 and cross-view identity than Seedance 2.5; Seedance
+        is higher on DINO Adjacent and first-frame preservation. MetaWorld-inspired dual-branch architecture
+        is adapted separately.
+      evidence:
+        source: https://arxiv.org/html/2611.15602v1
+        location: Sections 4.1–4.4 and Table 1
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://iapple233.github.io/CCW/
     provenance: https://arxiv.org/abs/2611.15602
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://iapple233.github.io/CCW/
+      location: Project resource links
+      checked: '2026-12-24'
   - id: data
     kind: data
-    url: https://huggingface.co/datasets/iapple1/CoCode-World-Data
+    url: https://huggingface.co/datasets/iapple1/mv-sim-clips-5k
     provenance: https://iapple233.github.io/CCW/
-resources_checked: '2026-12-19'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/iapple1/mv-sim-clips-5k
+      location: Dataset card, Training data and Selection and caption identity
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/IApple233/CoCode-World
+    provenance: https://iapple233.github.io/CCW/
+    role: official
+    reachability: unreachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://iapple233.github.io/CCW/
+      location: Code link; GitHub API returns 404
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/iapple1/CoCode-World-Model
+    provenance: https://iapple233.github.io/CCW/
+    role: official
+    reachability: unknown
+    checked: '2026-12-24'
+    evidence:
+      source: https://iapple233.github.io/CCW/
+      location: Weights link; model API returns 401
+      checked: '2026-12-24'
+  - id: proxy-compiler
+    kind: code
+    url: >-
+      https://huggingface.co/datasets/iapple1/mv-sim-clips-5k/blob/main/metadata/renderer/proxy_source_5_5_1.zip
+    provenance: https://huggingface.co/datasets/iapple1/mv-sim-clips-5k
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: >-
+        https://huggingface.co/datasets/iapple1/mv-sim-clips-5k/blob/main/metadata/README.md
+      location: 'Files and extraction: minimal renderer source package'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  2026-11-24: repository content was temporarily offline for review; the URL was retained as a project
-  reference. 2026-12-19 recheck: The previously linked GitHub repository returns 404; the official project
-  remains reachable. The linked CoCode-World-Data dataset is public, contains training archives and index
-  files, and its card documents 5,000 paired clips with state and compiler provenance. The linked model
-  API returned 401; no public model release was confirmed.
+  2026-11-24: repository content was temporarily offline for review. 2026-12-19: project and dataset card
+  reachable; GitHub repository returned 404 and model API returned 401. 2026-12-24: linked repository
+  still returned 404 and weights endpoint returned 401; neither proves unreleased. The linked data URL
+  redirects to the public dataset card. GTA asset rights are not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.15602
+  basis: full_text
+  source: https://arxiv.org/html/2611.15602v1
+  checked: '2026-12-24'
+  reading_scope: >-
+    arXiv v1 complete paper, sections 1–6 and references, 13 pages; no appendix present; official project
+    and data card also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.15602
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.15602v1
+      location: Sections 1, 3.1–3.3, 4–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://iapple233.github.io/CCW/
+        location: Project resource links
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/iapple1/mv-sim-clips-5k
+        location: Dataset card, Training data and Selection and caption identity
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.15602v1
+        location: Sections 1, 3.1–3.3, 4–5
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/iapple1/mv-sim-clips-5k
+        location: Dataset card, Training data and Selection and caption identity
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.15602v1
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.15602v1
+        location: Sections 1 and 3.2–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.15602v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.15602v1
+      location: Sections 4.1–4.4
+      checked: '2026-12-24'
 added: '2026-11-24'
