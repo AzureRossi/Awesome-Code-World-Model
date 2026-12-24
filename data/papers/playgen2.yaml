@@ -527,18 +527,23 @@ resources:
       checked: '2026-12-23'
   - id: weights
     kind: weights
-    url: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
+    url: >-
+      https://github.com/MajorDavidZhang/PlayGen-2/releases/download/v0.1.0/playgen2-weights.zip
     role: official
-    provenance: https://github.com/MajorDavidZhang/PlayGen-2
+    provenance: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
     note: >-
-      Release page describes a separate archive of the three inference models; release asset list failed
-      to load in browser.
+      Anonymous download matched the SHA-256 published for playgen2-weights.zip.
     reachability: reachable
-    checked: '2026-12-23'
+    checked: '2026-12-24'
     evidence:
-      source: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
-      location: v0.1.0 release page text; archive listed, asset widget failed to load
-      checked: '2026-12-23'
+      - source: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
+        location: v0.1.0 release page text; archive listed, asset widget failed to load
+        checked: '2026-12-23'
+      - source: >-
+          https://github.com/MajorDavidZhang/PlayGen-2/releases/download/v0.1.0/playgen2-weights.zip
+        location: >-
+          ZIP directory, weights/world.safetensors, renderer.safetensors and vae.safetensors
+        checked: '2026-12-24'
 components:
   - id: demo-inference
     kind: inference
@@ -548,27 +553,30 @@ components:
       coverage: partial
       access: public
       evidence:
-        source: https://github.com/MajorDavidZhang/PlayGen-2
-        location: README, Install and Run
-        checked: '2026-12-23'
-    note: Public single-player inference, not a training reproduction package.
+        - source: https://github.com/MajorDavidZhang/PlayGen-2
+          location: README, Install and Run
+          checked: '2026-12-23'
+        - source: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
+          location: Standalone single-player inference, Freedoom2 MAP01
+          checked: '2026-12-24'
+    note: Single-player inference on Freedoom2 MAP01.
   - id: pretrained-weights
     kind: weights
     resource: weights
     release:
       released: true
       coverage: unknown
-      access: unknown
+      access: public
       evidence:
         source: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
-        location: Standalone single-player inference and SHA256
-        checked: '2026-12-23'
+        location: >-
+          Standalone single-player inference, release assets and SHA256 for playgen2-weights.zip
+        checked: '2026-12-24'
     note: >-
-      World-state model, renderer and VAE weights reported in v0.1.0; archive download was not verified.
-resources_checked: '2026-12-23'
+      The archive includes weights for the world-state model, RGB renderer and VAE.
+resources_checked: '2026-12-24'
 resources_note: >-
-  The release page is reachable and describes the weights archive; actual archive download, access and
-  contents were not verified. Inference code is public; training code and corpus release were not established.
+  Inference code and weights are public. Training code and corpus release were not established.
 
 verification:
   basis: full_text
