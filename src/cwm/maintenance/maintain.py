@@ -3,8 +3,8 @@
 import json
 import sqlite3
 import sys
-import time
 from contextlib import closing
+from threading import Event
 from typing import Literal
 from xml.etree.ElementTree import ParseError
 
@@ -15,7 +15,7 @@ from cwm.catalog.identifiers import identifier_index
 from cwm.catalog.json_source import digest
 from cwm.maintenance import revisions
 from cwm.maintenance.links import filter_changes
-from cwm.maintenance.queue import connect, move, runtime, start_work
+from cwm.maintenance.queue import connect, move, run_parallel, runtime, start_work
 from cwm.maintenance.screen import (
     ScreeningResult,
     client,
@@ -206,6 +206,24 @@ def run(
     return int(any("error" in row for row in report.get("sync", {}).values()))
 
 
+def research_result(proposal, before, base, source):
+    draft = proposal._draft
+    result = proposal.model_dump(exclude={"facts"})
+    if before and ("changes" in source or "arxiv" in source):
+        if "arxiv" in source and base != before:
+            result["evidence"].append(revisions.evidence(source))
+        leads = lead_disposition(source, before, draft or before)
+        result["leads"] = leads
+        if not leads["applied"]:
+            stage = "manual" if leads["unresolved"] else "rejected"
+            return (stage, "No detected change addressed", result)
+    if not draft or draft == before:
+        stage = "manual" if proposal.uncertainties else "rejected"
+        return (stage, "No substantiated change", result)
+    result.update(draft=draft, source_digest=digest(before) if before else None)
+    return ("ready", "Independent review required", result)
+
+
 def prepare(db, config, catalog, vocab, limit=None, *, task=None):
     from pydantic_ai.usage import RunUsage
 
@@ -224,7 +242,12 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
             (task, task == "weekly", limit if limit is not None else -1),
         )
     )
-    for row in rows:
+
+    stopped = Event()
+
+    def submit(row):
+        if stopped.is_set():
+            return None
         stats["attempted"] += 1
         key = row["id"]
         source = json.loads(row["source"])
@@ -233,7 +256,7 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
         if not before and ("arxiv:" + aid in index or "paper" in source):
             with db:
                 move(db, key, "manual", "Reconcile changed identity")
-            continue
+            return None
         if before and "changes" in source:
             source["changes"] = filter_changes(before, source["changes"])
             if not source["changes"] and not source.get("arxiv"):
@@ -241,15 +264,8 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
                     db.execute(
                         "UPDATE work SET stage='rejected', reason='No new resource leads' WHERE id=?", (key,)
                     )
-                continue
-        try:
-            if not before:
-                time.sleep(3.2)
-            base = before or bibliography(aid, set(records))
-        except (ValueError, OSError, ParseError) as exc:
-            with db:
-                move(db, key, "retry", "research", {"error": str(exc)})
-            continue
+                return None
+        base = before
         is_revision = before is not None and "arxiv" in source
         if is_revision:
             try:
@@ -258,7 +274,7 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
                     if base == before:
                         with db:
                             move(db, key, "rejected", "Already current")
-                        continue
+                        return None
                     validate_draft(catalog, vocab, base, before)
                     result = dict(
                         draft=base,
@@ -270,61 +286,62 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
                     with db:
                         move(db, key, "ready", "Verified arXiv metadata", result)
                     stats["prepared"] += 1
-                    continue
+                    return None
             except ValueError as exc:
                 with db:
                     move(db, key, "manual", "Revision conflict", {"error": str(exc)})
-                continue
+                return None
         if not api_key():
             raise ValueError("Set LLM_API_KEY before paid research")
         start_work(db, [row], "research")
-        usage = RunUsage()
-        try:
-            proposal = fact_check(
-                base,
-                source if before else {},
-                vocab,
-                get_model(),
-                catalog,
-                usage=usage,
-                before=before,
-                allow_draft=before is None,
-            )
-        except InvalidProposal as exc:
-            with db:
-                record_usage(db, config, "research", usage)
-                move(db, key, "manual", str(exc), {"uncertainties": [str(exc)]})
-            continue
-        except Exception:
-            if usage.input_tokens or usage.output_tokens:
-                with db:
-                    record_usage(db, config, "research", usage)
-            raise
-        with db:
-            record_usage(db, config, "research", usage)
-            draft = proposal._draft
-            result = proposal.model_dump(exclude={"facts"})
-            if before and ("changes" in source or "arxiv" in source):
-                if is_revision and base != before:
-                    result["evidence"].append(revisions.evidence(source))
-                leads = lead_disposition(source, before, draft or before)
-                result["leads"] = leads
-                if not leads["applied"]:
-                    stage = "manual" if leads["unresolved"] else "rejected"
-                    move(db, key, stage, "No detected change addressed", result)
-                    continue
-            if not draft or draft == before:
-                move(
-                    db,
-                    key,
-                    "manual" if proposal.uncertainties else "rejected",
-                    "No substantiated change",
-                    result,
+
+        def investigate():
+            try:
+                metadata = base or bibliography(aid, set(records))
+            except (ValueError, OSError, ParseError) as exc:
+                return None, ("retry", "research", {"error": str(exc)})
+            # A peer may have hit a provider failure while this worker fetched metadata.
+            if stopped.is_set():
+                return None, None
+            counts = RunUsage()
+            try:
+                proposal = fact_check(
+                    metadata,
+                    source if before else {},
+                    vocab,
+                    get_model(),
+                    catalog,
+                    usage=counts,
+                    before=before,
+                    allow_draft=before is None,
                 )
-                continue
-            result.update(draft=draft, source_digest=digest(before) if before else None)
-            move(db, key, "ready", "Independent review required", result)
-            stats["prepared"] += 1
+                return counts, research_result(proposal, before, base, source)
+            except InvalidProposal as exc:
+                return counts, ("manual", str(exc), {"uncertainties": [str(exc)]})
+            except Exception as exc:
+                stopped.set()
+                return counts, exc
+
+        return investigate
+
+    def finish(row, outcome):
+        counts, decision = outcome
+        with db:
+            if counts and (counts.input_tokens or counts.output_tokens):
+                record_usage(db, config, "research", counts)
+            if decision is None:
+                # No paid request started. Keep the original source, priority and result.
+                db.execute(
+                    "UPDATE work SET stage='research', reason=? WHERE id=?", (row["reason"], row["id"])
+                )
+            elif not isinstance(decision, Exception):
+                move(db, row["id"], *decision)
+                stats["prepared"] += decision[0] == "ready"
+        if isinstance(decision, Exception):
+            # Commit reported usage and retain the ambiguous waiting state before stopping.
+            raise decision
+
+    run_parallel(rows, submit, finish)
     return stats
 
 

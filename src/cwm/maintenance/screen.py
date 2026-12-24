@@ -1,4 +1,4 @@
-"""One synchronous screening pass."""
+"""Screen independent batches while keeping checkpoint writes on the calling thread."""
 
 import json
 from itertools import batched
@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from cwm.agents.llm import api_key, collection_scope, endpoint
-from cwm.maintenance.queue import move, start_work
+from cwm.maintenance.queue import move, run_parallel, start_work
 from cwm.schema.common import SourceModel
 
 
@@ -99,15 +99,25 @@ def screen(db, api, config, limit):
            ORDER BY json_extract(source,'$.published') DESC, received DESC, id DESC LIMIT ?""",
         (limit,),
     ).fetchall()
-    for group in batched(rows, config["batch_size"]):
+
+    def submit(group):
         body = request(config, "initial", group)
         start_work(db, group, "initial")
-        response = api.responses.parse(**body, text_format=ScreeningResult)
+        return lambda: api.responses.parse(**body, text_format=ScreeningResult)
+
+    def finish(group, response):
         if response.usage is not None:
             with db:
                 record_usage(db, config, "initial", TokenUsage.model_validate(response.usage.model_dump()))
-        if response.status == "failed":
-            raise ProviderRejected("Provider rejected screening")
+        if response.status not in ("completed", "incomplete"):
+            raise ProviderRejected(f"Provider rejected screening ({response.status})")
+        if any(
+            part.type == "refusal"
+            for message in getattr(response, "output", ())
+            if message.type == "message"
+            for part in message.content
+        ):
+            raise ProviderRejected("Provider rejected screening (refusal)")
         parsed = response.output_parsed if response.status == "completed" else None
         items = parsed.items if parsed else []
         decisions = {item.id: item.decision for item in items}
@@ -121,4 +131,6 @@ def screen(db, api, config, limit):
                 else:
                     label = decisions[key]
                     move(db, key, "rejected" if label == "unrelated" else "research", label)
+
+    run_parallel(batched(rows, config["batch_size"]), submit, finish)
     return len(rows)

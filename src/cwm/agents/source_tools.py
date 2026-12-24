@@ -29,6 +29,8 @@ MAX_OUTPUT_BYTES = 12_000
 MAX_PDF_PAGES = 80
 MAX_REDIRECTS = 4
 MAX_URL_LENGTH = 2048
+_ARXIV_LOCK = Lock()
+_next_arxiv = 0.0
 
 
 def source_url(value):
@@ -317,6 +319,30 @@ def worker(request):
 
 def run_child(request, timeout):
     """Kill the trusted read worker on DNS, network or parser timeout."""
+    global _next_arxiv
+    if urlsplit(request.get("url", "")).hostname not in {"arxiv.org", "www.arxiv.org", "export.arxiv.org"}:
+        return _run_child(request, timeout)
+
+    # Atom and paper reads share a single connection slot within their existing deadlines.
+    deadline = time.monotonic() + timeout
+    if not _ARXIV_LOCK.acquire(timeout=timeout):
+        raise subprocess.TimeoutExpired("arXiv", timeout)
+    try:
+        if _next_arxiv >= deadline:
+            raise subprocess.TimeoutExpired("arXiv", timeout)
+        delay = _next_arxiv - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        now = time.monotonic()
+        if now >= deadline:
+            raise subprocess.TimeoutExpired("arXiv", timeout)
+        _next_arxiv = now + 3.2
+        return _run_child(request, deadline - now)
+    finally:
+        _ARXIV_LOCK.release()
+
+
+def _run_child(request, timeout):
     env = {"LANG": "C.UTF-8"}
     env.update({f"{key}_proxy": value for key, value in source_proxies().items()})
     result = subprocess.run(

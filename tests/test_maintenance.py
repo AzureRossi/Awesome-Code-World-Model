@@ -516,7 +516,6 @@ def test_screen_prioritizes_recent_publications(db, config):
 
 
 def test_daily_continues_after_manual_and_ignores_weekly_ready(db, config, monkeypatch):
-    monkeypatch.setattr(maintain.time, "sleep", lambda _: None)
     monkeypatch.setattr("cwm.agents.llm.api_key", lambda: "offline")
     monkeypatch.setattr("cwm.agents.llm.get_model", object)
     monkeypatch.setattr(proposals, "bibliography", lambda aid, _: {"id": aid})
@@ -603,6 +602,8 @@ def test_weekly_detected_doi_requires_a_matching_update(db, monkeypatch):
 def test_provider_rejection_stops_before_next_batch(tmp_path, monkeypatch):
     from contextlib import nullcontext
 
+    monkeypatch.setattr("cwm.maintenance.queue.MAX_WORKERS", 1)
+
     monkeypatch.setenv("CWM_RUNTIME", str(tmp_path))
     monkeypatch.setattr(maintain, "load_catalog", lambda: ({"papers": []}, {}))
     monkeypatch.setattr(maintain, "validate_catalog", lambda *_: [])
@@ -664,7 +665,8 @@ def test_process_ready_backlog_without_model(tmp_path, monkeypatch, capsys):
     assert result["resume"] == "Submit the prepared batch"
 
 
-def test_failed_response_halts_screening(db, config):
+def test_failed_response_halts_screening(db, config, monkeypatch):
+    monkeypatch.setattr("cwm.maintenance.queue.MAX_WORKERS", 1)
     config["batch_size"] = 1
     with db:
         for key in "ab":
