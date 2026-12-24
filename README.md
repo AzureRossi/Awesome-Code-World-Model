@@ -7,32 +7,15 @@
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></p>
 </div>
 
-## Research and submit with an agent
+Awesome Code World Model tracks papers, benchmarks, and datasets where code builds, simulates, or explains worlds. Every entry lives as a structured YAML record in this repository and is published to the [web library](https://azurerossi.github.io/Awesome-Code-World-Model/).
 
-[Agent guide](https://azurerossi.github.io/Awesome-Code-World-Model/llms.txt) · [Data index](https://azurerossi.github.io/Awesome-Code-World-Model/index.json) · [Full catalog](https://azurerossi.github.io/Awesome-Code-World-Model/papers.json) · [Query examples](.agents/skills/query-papers/SKILL.md)
+## Browsing the library
 
-```text
-Read https://azurerossi.github.io/Awesome-Code-World-Model/llms.txt.
-Which papers define a benchmark and link to code?
-Search `exists(technical_details.benchmarks) and code.linked == True`.
-Check whether the linked code implements the evaluation protocol. Return
-paper and protocol IDs, source links and any gaps in the evidence.
-```
+The site has two views of the collection.
 
-**Submitting a work?** Start with the [add-paper skill](.agents/skills/add-paper/SKILL.md).
+The **[Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/)** holds every indexed paper and project. It is the main workspace for searching, filtering, and comparing work: you can switch between list and table layouts, jump along the publication timeline, or check the Trending rail for papers gaining GitHub stars and Hugging Face upvotes over a chosen window. Search accepts plain text, arXiv IDs, and links alongside structured queries with autocomplete (`Ctrl+Space`), boolean logic (`and`, `or`, `not`), and field checks (`exists(...)`, `missing(...)`). If you prefer clicking over writing expressions, the filter dialog covers tracks, domains, linked code/data/weights, and recorded technical details. From any result set you can customize visible fields, add papers to the comparison tray to inspect them side by side (with a differences-only toggle), copy a shareable link or Markdown summary, or export BibTeX, CSV, and JSON.
 
-```text
-Paper: [paper URL]
-
-Use a trusted checkout of https://github.com/AzureRossi/Awesome-Code-World-Model and follow
-https://github.com/AzureRossi/Awesome-Code-World-Model/blob/main/.agents/skills/add-paper/SKILL.md
-Check for duplicates and verify facts against primary sources. Prepare a new
-record or correction. Show me the tracks, optional topic placements, sources,
-uncertainties, validation results and diff. Wait for my authorization before
-pushing to my fork or opening a PR. Keep incomplete work in draft.
-```
-
-[Suggest a paper with one link](https://github.com/AzureRossi/Awesome-Code-World-Model/issues/new?template=quick.yml) · [Independent review](.agents/skills/review-paper/SKILL.md) · [Contribution guide](CONTRIBUTING.md)
+The **[Taxonomy](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy)** is a reading guide. It groups papers, benchmark protocols, and datasets by research question across six tabs (Generation, Understanding, Applications, Benchmarks, Datasets, and Surveys), pairing each topic with short editorial notes so you can get your bearings in a subfield before reading individual records.
 
 ## News & updates
 
@@ -46,9 +29,40 @@ pushing to my fork or opening a PR. Keep incomplete work in draft.
 
 🎬 **[2026-12-01]** We released [PrevisWorld](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=previsworld), a benchmark for agentic video creation through **multi-level 3D previsualization**. · [arXiv](https://arxiv.org/abs/2612.02018) · [HF paper](https://huggingface.co/papers/2612.02018) · [GitHub](https://github.com/PrevisWorld/PrevisWorld) · [Project](https://previsworld.github.io/) · [Data](https://github.com/PrevisWorld/PrevisWorld/tree/main/data)
 
+## Using with an agent
+
+> [!TIP]
+> The site publishes machine-readable endpoints so coding and research agents can query the same catalog you see in the browser: [Agent guide](https://azurerossi.github.io/Awesome-Code-World-Model/llms.txt) · [Data index](https://azurerossi.github.io/Awesome-Code-World-Model/index.json) · [Full catalog](https://azurerossi.github.io/Awesome-Code-World-Model/papers.json) · [Query examples](.agents/skills/query-papers/SKILL.md).
+
+To have an agent search and verify papers, point it at `llms.txt`:
+
+```text
+Read https://azurerossi.github.io/Awesome-Code-World-Model/llms.txt.
+Which papers define a benchmark and link to code?
+Search `exists(technical_details.benchmarks) and code.linked == True`.
+Check whether the linked code implements the evaluation protocol. Return
+paper and protocol IDs, source links and any gaps in the evidence.
+```
+
+To add a paper or fix an existing record, use the [add-paper skill](.agents/skills/add-paper/SKILL.md) with your agent:
+
+```text
+Paper: [paper URL]
+
+Use a trusted checkout of https://github.com/AzureRossi/Awesome-Code-World-Model and follow
+https://github.com/AzureRossi/Awesome-Code-World-Model/blob/main/.agents/skills/add-paper/SKILL.md
+Check for duplicates and verify facts against primary sources. Prepare a new
+record or correction. Show me the tracks, optional topic placements, sources,
+uncertainties, validation results and diff. Wait for my authorization before
+pushing to my fork or opening a PR. Keep incomplete work in draft.
+```
+
+You can also [suggest a paper with one link](https://github.com/AzureRossi/Awesome-Code-World-Model/issues/new?template=quick.yml), read the [independent review workflow](.agents/skills/review-paper/SKILL.md), or check the [contribution guide](CONTRIBUTING.md).
+
 ## Taxonomy
 
-Topics overlap. Counts include subtopics and refer to papers, except in Benchmarks and Datasets, where they count individual protocols and datasets.
+> [!NOTE]
+> Papers can belong to multiple topics, and each count includes its subtopics (counting papers in most tabs, and individual protocols or datasets under Benchmarks and Datasets).
 
 ### [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) (51)
 
@@ -73,9 +87,9 @@ the world to be specified in code.
 
 ### [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) (29)
 
-Understanding seeks an executable explanation of observations, trajectories or described
-rules. Evidence comes from reconstruction, prediction and interventions that test the inferred
-mechanism.
+Understanding goes in the opposite direction from generation: starting from observations,
+trajectories, or stated rules, the goal is to recover an executable explanation and test it
+through reconstruction, prediction, and intervention.
 
 - [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (19)
   - [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (10)
@@ -88,9 +102,9 @@ mechanism.
 
 ### [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) (31)
 
-Applications group demonstrated uses of world models by the downstream question: reasoning,
-decisions, learning or verification. The model's own construction and validation remain
-research objectives in Generation and Understanding.
+Here, world models are put to work on a downstream task: answering questions, choosing actions,
+training agents, or checking other systems. Building or validating the world model itself sits
+under Generation and Understanding.
 
 - [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (2)
 - [Planning & Decision Making](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=planning-world-models) (7)
@@ -102,8 +116,8 @@ research objectives in Generation and Understanding.
 
 ### [Benchmarks](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks) (40)
 
-A benchmark belongs to a direction according to its inputs, required output and criteria for
-success. A single paper can introduce several protocols with different research objectives.
+Benchmarks are grouped by what they take as input, what they ask a system to produce, and how
+they score success. One paper can define several protocols that test different capabilities.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-generation) (23)
   - [Playable Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-game-interaction) (5)
@@ -116,8 +130,8 @@ success. A single paper can introduce several protocols with different research 
 
 ### [Datasets](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets) (42)
 
-Dataset membership follows the purpose and extent of each documented corpus or subset. A
-publicly released evaluation subset does not establish access to the entire training corpus.
+Datasets are organized by how each corpus or subset is actually used and what part of it is
+released. A public evaluation split does not mean the full training corpus is publicly available.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=datasets-generation) (25)
   - [Paired Proxy and Observation Data](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=generation-paired-data) (14)
@@ -132,9 +146,9 @@ publicly released evaluation subset does not establish access to the entire trai
 
 ### [Surveys](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=surveys) (8)
 
-Surveys organize literature according to their own frameworks, coverage and time ranges.
-Compare their stated premises and boundaries; claims about an implementation still require its
-original sources.
+Each survey frames the literature through its own taxonomy, scope, and cutoff date. They are
+useful for comparing perspectives, though details about any specific system should still be
+checked against its original paper.
 
 - [Code Responsibilities](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=surveys&node=survey-cwm-survey) (1)
 - [Upstream Specifications and Rendering](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=surveys&node=survey-generative-renderers-survey) (1)
@@ -147,7 +161,7 @@ original sources.
 
 ## Citation
 
-[Cite this collection](CITATION.cff) and the original papers you use.
+If this collection helps your research, please cite [CITATION.cff](CITATION.cff) alongside the original papers you use.
 
 ## Acknowledgements
 
@@ -155,4 +169,4 @@ original sources.
 
 ## License
 
-[MIT](LICENSE) covers the code and original editorial content. Papers and external resources belong to their authors and providers.
+[MITNC-1.0](LICENSE) covers the code and original editorial content. Papers and external resources belong to their authors and providers.
