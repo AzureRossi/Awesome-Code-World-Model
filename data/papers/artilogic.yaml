@@ -3,19 +3,25 @@ title: >-
   ArtiLogic: Manual-Grounded Generation of 3D Appliances with Physically Executable Logic
 short_title: ArtiLogic
 authors: [Jinze Wu, Yurun Chen, Minchao Jiang, Xun Zhang, Chengtai Li, Wentao Zhu]
+institutions:
+  - ShanghaiTech University
+  - Eastern Institute of Technology, Ningbo
+  - Shanghai Jiao Tong University
+  - The University of Nottingham Ningbo China
 
 publications:
   - type: preprint
     date: '2026-12-13'
     updated: '2026-12-13'
+    version: v1
     arxiv: '2612.20635'
 published: '2026-12-13'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Appliance manuals and images become articulated assets with executable control logic. A behavior program
-  reads part states and issues actuator commands. The physics engine computes the motion, allowing tests
-  of both operating rules and physical effects.
+  Constructs interactive 3D appliance assets from manuals and product images by jointly generating their
+  physical parts, assembly relations, and executable control logic, then checks operation sequences and
+  evaluates embodied agents on TINKER.
 
 abstract: >-
   Existing 3D generation methods model geometry, articulation, and physical properties to provide interactive
@@ -33,21 +39,411 @@ abstract: >-
   ability to predict device behavior and execute tasks. This evaluation demonstrates the value of generated
   assets for analyzing the gap between prediction and execution in embodied agents.
 
-domains: [embodied, physical]
+contributions:
+  - >-
+    Behavior Description Language (BDL) binds event/condition/effect rules and timers to physical parts,
+    actuators and displays.
+  - >-
+    A builder constructs assets from independently extracted requirements and repairs them using frozen
+    hidden functional tests and physical checks.
+  - >-
+    TINKER pairs prerequisite-sensitive prediction with full-trace execution on 30 appliances.
+
+track:
+  primary: method
+  secondary: [dataset, benchmark]
+tasks:
+  - scene_construction
+  - simulation_authoring
+  - environment_construction
+  - executable_verification
+domains: [physical, embodied]
+taxonomy:
+  - node: scene-asset-programs
+    reason: Builds editable geometry, assembly interfaces and behavior programs.
+  - node: persistent-state-rules
+    reason: >-
+      Device modes, continuous variables and timers govern action-dependent state transitions.
+  - node: interactive-worlds
+    reason: >-
+      Generated appliances respond to agent actions through coupled device logic and physical motion.
+  - node: agent-environment-construction
+    reason: >-
+      Generated appliances provide interactive state and action effects for simulated embodied tasks.
+  - node: physical-scene-simulation
+    reason: Checks contact, actuation and assembly-dependent behavior.
+  - node: policy-evaluation
+    reason: >-
+      Evaluates external embodied agents on matched prediction and execution tasks.
 
 technical_details:
+  world_states:
+    - id: device-logic
+      scope: >-
+        BDL controller modes, variables and timers; assembly conditions read from physical asset
+      representation: [program_variables, symbolic_state]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      feedback:
+        - signal: physical
+          target: BDL event and condition reads based on actual part states
+          evidence:
+            source: https://arxiv.org/pdf/2612.20635v1
+            location: §3.1–3.2
+            checked: '2026-12-23'
+      note: >-
+        BDL updates logical state and outputs permitted actuator/display commands; it does not teleport
+        physical parts.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §3.1–3.3; Eq. 1
+        checked: '2026-12-23'
+    - id: physical-parts
+      scope: >-
+        Simulated poses, velocities, joints, attachable accessories and physical connections
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action, closed_loop]
+      observations: [rgb]
+      observability:
+        - observer: policy
+          access: partial
+          scope: >-
+            TINKER execution RGB and, in RP, current-view localized part name/coordinate hints
+          evidence:
+            source: https://arxiv.org/pdf/2612.20635v1
+            location: §5.3
+            checked: '2026-12-23'
+        - observer: evaluator
+          access: partial
+          scope: >-
+            Reads device state, display and measured relevant parts/trace, not established complete simulator
+            state
+          evidence:
+            source: https://arxiv.org/pdf/2612.20635v1
+            location: §5.2–5.3
+            checked: '2026-12-23'
+      note: >-
+        Physical effect is computed by Isaac Sim in response to user manipulation and logic-issued commands.
+        BDL and physics update each other through explicit interfaces; no rendered RGB-driven writeback
+        established.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §3.1–3.3; Fig. 2; §4.2
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [physical-parts, device-logic]
+      engines: [Isaac Sim]
+      mechanism: >-
+        Fixed logic timestep alongside physics; BDL reads part state, issues commands; simulator determines
+        motion
+      joint_constraints: >-
+        Joints, detachable assemblies, lockable attachment relations and role bindings
+      contact: >-
+        Joint range and collision, functional fits/holding behavior, force-limited manipulation
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §3.1–3.3; §4.2–4.3
+        checked: '2026-12-23'
+  models:
+    - id: astra-builder
+      name: GPT-6 Astra
+      roles: [generator, policy]
+      evidence:
+        source: https://arxiv.org/html/2612.20635v1
+        location: §5.2–5.3; Tables 2–3
+        checked: '2026-12-23'
+    - id: sol61-builder
+      name: GPT-6.1 Sol
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.2; LLM usage statement
+        checked: '2026-12-23'
+    - id: sol-policy
+      name: GPT-6 Sol
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2612.20635v1
+        location: §5.3; Table 3
+        checked: '2026-12-23'
+  code_usage:
+    - id: asset-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      world_state: physical-parts
+      engines: [Isaac Sim]
+      note: >-
+        Generated parts, joints, assembly relations and interface SDK components.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §4.2
+        checked: '2026-12-23'
+    - id: device-program
+      role: transition
+      stages: [interaction, evaluation]
+      origin: generated
+      world_state: device-logic
+      languages: [BDL]
+      note: >-
+        State machine and control effects with functional roles bound to physical parts.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §3.1–3.3; §4.2
+        checked: '2026-12-23'
+    - role: verifier
+      stages: [construction]
+      origin: generated
+      world_state: device-logic
+      note: >-
+        Proposer-generated, manual-derived functional tests are frozen and hidden from the builder; check
+        logical outputs and reached-state invariants during construction.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §4.1–4.3
+        checked: '2026-12-23'
+    - role: verifier
+      stages: [construction, evaluation]
+      world_state: physical-parts
+      engines: [Isaac Sim]
+      note: >-
+        Checks physical effects and joint/assembly behavior in reached use states.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §4.3; §5.2
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [astra-builder, sol61-builder]
+    strategy: [multi_agent]
+    feedback: [execution, physical, visual]
+    planning: >-
+      Proposer extracts requirements; reviewer checks requirements for omissions and contradictions. The
+      same proposer generates separate tests, frozen before construction and hidden from the builder.
+      The builder generates assets and BDL bindings; the checker reports failed steps.
+    execution_environment: Isaac Sim and sandboxed modeling code
+    refinement: >-
+      Replay hidden test operation sequences, check invariants and physical/visual results; geometric
+      conflicts across functions resolved by constrained minimum dimension adjustment.
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: §4.1–4.3; Fig. 3; Appendix A
+      checked: '2026-12-23'
+  frameworks: [BDL, Isaac Sim, Physical interface SDK]
+  datasets:
+    - id: appliance-assets
+      name: ArtiLogic functional appliance assets
+      origin: new
+      purpose: [evaluation, demonstration]
+      modalities: [geometry, code, state]
+      access: unknown
+      scale:
+        - unit: samples
+          value: 200
+          qualifier: exact
+          scope: functional appliance assets
+      scale_note: >-
+        33 device types; 596 detachable parts; 978 part–mounting-position combinations, not interchangeable
+        with asset count.
+      releases:
+        - subset: Generated appliance asset dataset
+          released: false
+          plan: announced
+          evidence:
+            source: >-
+              https://github.com/JZ-Wu/ArtiLogic/blob/94b82e235844938f51caadb6bc037dc3b453cbe9/README.md
+            location: README TODO list
+            checked: '2026-12-23'
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.1 (contents and scale)
+        checked: '2026-12-23'
+      note: >-
+        Includes geometry, joints, assembly interfaces, BDL program and bindings. Average 8.1 joints,
+        14.8 controls, 89.1 rules and 6.6 timers per asset; 78% have detachable parts.
+      taxonomy:
+        - node: generation-executable-corpora
+          reason: >-
+            The paper describes a corpus of generated functional assets with executable device programs.
+    - id: realappliance-25
+      name: RealAppliance selected appliances
+      origin: existing
+      purpose: [evaluation]
+      modalities: [image, text]
+      scale:
+        - unit: samples
+          value: 25
+          qualifier: exact
+          scope: selected devices
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.2; Table 2
+        checked: '2026-12-23'
+      note: >-
+        Manuals and product images are inputs to construction comparison; test conditions extracted by
+        human annotators and LLM from operation tasks/manuals.
+    - id: tinker-tasks
+      name: TINKER embodied task and prediction set
+      origin: new
+      purpose: [evaluation]
+      modalities: [image, text, action, state, trajectory]
+      access: unknown
+      scale:
+        - unit: tasks
+          value: 205
+          qualifier: exact
+          scope: execution tasks with paired prediction questions
+        - unit: environments
+          value: 30
+          qualifier: exact
+          scope: appliances
+      releases:
+        - subset: TINKER benchmark
+          released: false
+          plan: announced
+          evidence:
+            source: >-
+              https://github.com/JZ-Wu/ArtiLogic/blob/94b82e235844938f51caadb6bc037dc3b453cbe9/README.md
+            location: README TODO list
+            checked: '2026-12-23'
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.3; Table 3
+        checked: '2026-12-23'
+      note: >-
+        Thirty validated ArtiLogic appliances; 205 tasks each with two prediction questions. Extent relationship
+        of released files unconfirmed; repository release not yet complete.
   benchmarks:
     - id: benchmark-tinker
       name: TINKER
       input: >-
-        205 tasks on 30 appliances, each with paired prediction questions and an operation goal
-      artifact: Predictions and an action sequence on the same simulated appliance
+        Device prerequisite-sensitive prediction choices and goal-conditioned RGB manipulation
+      artifact: Paired answers and executed full trace in Isaac Sim
       checks: >-
-        Change one prerequisite between questions and check execution order, constraints and physical
-        effects from state traces.
-      caveat: A correct prediction alone does not establish successful operation.
-      source: https://arxiv.org/abs/2612.20635
-
+        PairAcc and TSR; ordered required stages, prohibitions, timing and physical effects
+      caveat: >-
+        G receives goals/question, R adds device-specific rules, RP adds visible part location hints only
+        in execution; endpoint-only checks miss process failures.
+      source: https://arxiv.org/pdf/2612.20635v1
+      stages: [downstream]
+      reference_basis: BDL state trajectories and measured physical motion
+      scale:
+        - unit: tasks
+          value: 205
+          qualifier: exact
+        - unit: environments
+          value: 30
+          qualifier: exact
+      taxonomy:
+        - node: benchmarks-applications
+          reason: >-
+            External embodied agents evaluated on physical and logic-dependent tasks.
+  evaluations:
+    - suite: RealAppliance
+      task: Functional asset generation
+      role: used
+      datasets: [realappliance-25]
+      models: [astra-builder, sol61-builder]
+      stages: [construction, state_transition]
+      comparisons:
+        - label: Articulate-Anything
+          result_source: rerun
+        - label: Articraft
+          result_source: rerun
+        - label: Artisan
+          result_source: rerun
+        - label: Coding agent (GPT-6 Astra)
+          result_source: rerun
+        - label: Coding agent (GPT-6.1 Sol)
+          result_source: rerun
+      verification_scope: >-
+        On 25 devices, coding agents share product images and manuals with ArtiLogic and use matching
+        budgets and reasoning settings per base model. Other generators use prescribed inputs and lack
+        device logic, so functional metrics are not applicable. Human and LLM-assisted mapping supports
+        simulation tests.
+      note: >-
+        GPT-6 Astra ArtiLogic reports 81.5% executable function rate versus 49.9% for the same-base-model
+        coding agent; rates are averaged over applicable devices. These are author-reported results.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.2; Table 2; Appendix B
+        checked: '2026-12-23'
+    - suite: RealAppliance
+      task: Construction verification ablation
+      role: used
+      datasets: [realappliance-25]
+      models: [astra-builder]
+      stages: [construction, state_transition]
+      comparisons:
+        - label: w/o verification during use
+          kind: ablation
+        - label: w/o physical checks
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: Appendix A; Table S1
+        checked: '2026-12-23'
+    - suite: TINKER
+      task: Paired prediction and execution under G/R
+      role: used
+      protocol:
+        paper: artilogic
+        benchmark: benchmark-tinker
+      datasets: [tinker-tasks, appliance-assets]
+      models: [astra-builder, sol-policy]
+      stages: [downstream]
+      verification_scope: >-
+        205 tasks per model and G/R condition; 30 validated ArtiLogic appliances. Of 676 paired correct
+        predictions, 308 matched executions failed over 155 distinct tasks.
+      comparisons:
+        - label: 'G: goal only'
+          kind: ablation
+        - label: 'R: device-specific rules'
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.3; Table 3; Appendix C
+        checked: '2026-12-23'
+    - suite: TINKER
+      task: Execution with visible part-location hints (RP)
+      role: used
+      protocol:
+        paper: artilogic
+        benchmark: benchmark-tinker
+      datasets: [tinker-tasks, appliance-assets]
+      models: [astra-builder, sol-policy]
+      stages: [downstream]
+      comparisons:
+        - label: 'R: rules without part location'
+          kind: ablation
+      verification_scope: >-
+        RP adds current-view simulator-localizable component name and coordinates to R for execution only,
+        not prediction questions.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.3; Table 3(b)
+        checked: '2026-12-23'
+    - suite: TINKER
+      task: Endpoint vs full-trace scoring on same execution traces
+      role: used
+      protocol:
+        paper: artilogic
+        benchmark: benchmark-tinker
+      datasets: [tinker-tasks, appliance-assets]
+      models: [astra-builder, sol-policy]
+      stages: [downstream]
+      comparisons:
+        - label: Endpoint-only scoring
+          kind: ablation
+      verification_scope: >-
+        Same 820 G/R execution runs; 572 endpoint passes versus 424 full-trace passes, 148 endpoint passes
+        fail full trace. Checks stage order, timing, prohibitions and physical effects.
+      evidence:
+        source: https://arxiv.org/pdf/2612.20635v1
+        location: §5.3; Table 3(a)
+        checked: '2026-12-23'
   code_roles: [scene, transition, solver]
   world_representation:
     representations: [state_program, physics_program]
@@ -60,15 +456,127 @@ resources:
   - id: project
     kind: project
     url: https://jz-wu.github.io/artilogic/
+    role: official
     provenance: https://arxiv.org/abs/2612.20635
-resources_checked: '2026-12-16'
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2612.20635
+      location: Project link on arXiv abstract page
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/JZ-Wu/ArtiLogic
+    role: official
+    provenance: https://jz-wu.github.io/artilogic/
+    note: >-
+      Official repository tree 94b82e... contains README, license and teaser image only; code, assets,
+      benchmark and viewer release checklist unchecked.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/JZ-Wu/ArtiLogic
+      location: Repository root and README TODO list
+      checked: '2026-12-23'
+components:
+  - id: bdl-pipeline
+    kind: inference
+    resource: code
+    release:
+      released: false
+      plan: announced
+      evidence:
+        source: >-
+          https://github.com/JZ-Wu/ArtiLogic/blob/94b82e235844938f51caadb6bc037dc3b453cbe9/README.md
+        location: README TODO Release BDL and asset generation code
+        checked: '2026-12-23'
+    evidence:
+      source: >-
+        https://github.com/JZ-Wu/ArtiLogic/blob/94b82e235844938f51caadb6bc037dc3b453cbe9/README.md
+      location: README TODO list for BDL and asset generation code
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  The project page is public. Links marked as forthcoming do not count as released code or assets.
+  Official project and repository inspected; README release checklist and tree confirm no BDL/asset-generation
+  source, generated asset dataset or TINKER benchmark in this repository snapshot. Repository Apache-2.0
+  label does not establish availability or asset license.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.20635
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.20635v1
   reading_scope: >-
-    Abstract and selected passages in v1, §3 and the TINKER evaluation protocol.
+    Full HTML text, sections 1–6 and appendices A–E, including tables and figure captions, and official
+    project and repository were inspected in the independent extraction and review. Figure images and
+    videos were not independently examined; author-reported experiments were not reproduced.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: Title page and arXiv version history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: Abstract, method and experiments
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: Publication and inspected source resources
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.20635v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
 added: '2026-12-16'

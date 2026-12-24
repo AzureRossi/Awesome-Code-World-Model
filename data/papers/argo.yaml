@@ -1,70 +1,351 @@
-id: argo
-title: >-
-  ARGO: Agentic Reconstruction of Physics-Grounded Growing Orchards from Videos
-short_title: ARGO
-authors:
-  - Ruiming Du
-  - Yiyuan Lin
-  - Rundong Luo
-  - Yuekun Dai
-  - Kaiwen Sheng
-  - Tian Qiu
-  - Daoyuan Jin
-  - Yu Jiang
-
-publications:
-  - type: preprint
-    date: '2026-12-01'
-    updated: '2026-12-01'
-    arxiv: '2612.01946'
-published: '2026-12-01'
-date_basis: arxiv_first_submission
-
-tldr: >-
-  Vision-language agents fit a procedural axial-tree model to orchard video, from which the same structure
-  compiles into visual meshes, beam-theory physics assets and seasonal growth; evaluated on layout localization
-  and 3D geometry recovery.
-
-abstract: >-
-  Autonomous orchard robotics is bottlenecked by crop seasonality and complex branch geometry and topology
-  that evolve as plants grow. Real-to-sim digital twins promise a repeatable year-round testbed, yet existing
-  pipelines primarily target structured indoor environments and struggle to recover intricate orchard
-  geometry. To serve as a viable substitute for field trials, an orchard digital twin must jointly capture
-  thin, self-occluding branch geometry, biomaterial physics under contact and load, and phenological growth
-  across the season. However, no existing approach reconstructs observed trees from field data to drive
-  both physical interaction and seasonal evolution. We present ARGO (Agentic Reconstruction of Physics-Grounded
-  Growing Orchards), an agentic real-to-sim framework that reconstructs an orchard row from field video
-  into a simulation-ready scene. ARGO couples vision-language agents with L-TreeSim, a procedural model
-  that represents each observed tree as a parametric axial tree encoding organ topology, geometry, and
-  lifespans. Three agents parse the row layout and initialize each axial tree for refinement, assemble
-  the background, and tune the materials and lighting. From each reconstructed axial tree, L-TreeSim compiles
-  both the visual mesh and a sag-free articulated physics asset governed by Euler-Bernoulli beam theory,
-  while evolving the same structure from dormancy to harvest. On the benchmark orchard video, ARGO substantially
-  outperforms state-of-the-art real-to-sim baselines in layout localization and 3D geometry recovery.
-
-domains: [embodied, physical]
-
-technical_details:
-  code_roles: [scene, solver]
-  world_representation:
-    representations: [physics_program, scene_program]
-    dynamics: [physics, script]
-  refinement_signals: [visual]
-  interaction: [unknown]
-  evaluation_targets: [visual]
-
-resources:
-  - id: project
-    kind: project
-    url: https://perrydoremi.github.io/ARGO/
-    provenance: https://arxiv.org/abs/2612.01946
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page linked from the arXiv page; no code or data link found on it. No code execution
-  or independent reproduction.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.01946
-added: '2026-12-08'
+"id": "argo"
+"title": "ARGO: Agentic Reconstruction of Physics-Grounded Growing Orchards from Videos"
+"short_title": "ARGO"
+"authors":
+  - "Ruiming Du"
+  - "Yiyuan Lin"
+  - "Rundong Luo"
+  - "Yuekun Dai"
+  - "Kaiwen Sheng"
+  - "Tian Qiu"
+  - "Daoyuan Jin"
+  - "Yu Jiang"
+"institutions": ["Cornell University", "Nanyang Technological University", "Stanford University"]
+"publications":
+  - "type": "preprint"
+    "year": 2026
+    "date": "2026-12-01"
+    "version": "v1"
+    "arxiv": "2612.01946"
+"published": "2026-12-01"
+"date_basis": "arxiv_first_submission"
+"tldr": "ARGO reconstructs orchard rows from video into procedural, articulated apple trees that can be
+  simulated under load and grown across seasonal stages; synthetic-geometry gains do not establish field-validated
+  physics or growth."
+"abstract": "Autonomous orchard robotics is bottlenecked by crop seasonality and complex branch geometry
+  and topology that evolve as plants grow. Real-to-sim digital twins promise a repeatable year-round testbed,
+  yet existing pipelines primarily target structured indoor environments and struggle to recover intricate
+  orchard geometry. To serve as a viable substitute for field trials, an orchard digital twin must jointly
+  capture thin, self-occluding branch geometry, biomaterial physics under contact and load, and phenological
+  growth across the season. However, no existing approach reconstructs observed trees from field data
+  to drive both physical interaction and seasonal evolution. We present ARGO (Agentic Reconstruction of
+  Physics-Grounded Growing Orchards), an agentic real-to-sim framework that reconstructs an orchard row
+  from field video into a simulation-ready scene. ARGO couples vision-language agents with L-TreeSim,
+  a procedural model that represents each observed tree as a parametric axial tree encoding organ topology,
+  geometry, and lifespans. Three agents parse the row layout and initialize each axial tree for refinement,
+  assemble the background, and tune the materials and lighting. From each reconstructed axial tree, L-TreeSim
+  compiles both the visual mesh and a sag-free articulated physics asset governed by Euler-Bernoulli beam
+  theory, while evolving the same structure from dormancy to harvest. On the benchmark orchard video,
+  ARGO substantially outperforms state-of-the-art real-to-sim baselines in layout localization and 3D
+  geometry recovery."
+"track":
+  "primary": "method"
+  "secondary": ["dataset"]
+"tasks": ["visual_reconstruction", "scene_construction", "simulation_authoring"]
+"domains": ["physical", "embodied"]
+"taxonomy": ["world-reconstruction", "inverse-graphics", "physical-scene-simulation"]
+"technical_details":
+  "world_states":
+    - "id": "axial-tree"
+      "scope": "L-TreeSim seasonal representation of each reconstructed tree"
+      "representation": ["geometry", "symbolic_state", "physical_parameters"]
+      "ownership": ["program"]
+      "dynamics": ["script"]
+      "stochasticity": "stochastic"
+      "note": "An organ hierarchy stores parent, attachment, centerline and radii, birth and death times.
+        Growth samples bud fate and edits or interpolates the axial tree; physics is compiled separately."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 3.3–3.5; supplement 3.3 and Algorithm S4"
+        "checked": "2026-12-23"
+    - "id": "articulated-tree"
+      "scope": "Isaac Sim physical articulation compiled from a reconstructed or grown axial tree"
+      "representation": ["geometry", "physical_parameters"]
+      "ownership": ["simulator"]
+      "dynamics": ["physics"]
+      "note": "PhysX advances rigid links and two-axis elastic joints; fixed trunk, breakable branches
+        and fruit stems. The paper does not establish that simulated deformations write back to the axial
+        growth tree."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 3.4, 4.1; supplement 3.2"
+        "checked": "2026-12-23"
+  "simulation":
+    - "world_states": ["articulated-tree"]
+      "engines": ["Isaac Sim 6.0.1", "PhysX"]
+      "solvers": ["TGS"]
+      "mechanism": "Rigid linked branches with bending springs; gravity-balanced rest angles, fruit loading
+        and branch and stem failure rules."
+      "joint_constraints": "Two bending degrees of freedom per joint; translations and twist locked; trunk
+        base fixed."
+      "parameters": "Wood density 850 kg/m³; Young modulus 7 GPa; up to 240 links per tree, 240 Hz simulation."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 3.4, 4.1 and supplement 3.2"
+        "checked": "2026-12-23"
+  "reconstruction":
+    - "world_states": ["axial-tree"]
+      "observations": ["video", "rgb"]
+      "target": "An orchard row with a parametric axial tree for every observed tree, infrastructure,
+        background and appearance."
+      "geometry": "COLMAP poses, FoundationStereo depths and voxel fusion; point-cloud skeletonization
+        and completion initialize connected tree structures."
+      "optimization": "Differentiable rasterization with mask, stereo depth and point-cloud losses adjusts
+        tree pose and shape using Adam."
+      "methods": ["inverse_graphics", "parameter_fitting"]
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 3.1–3.3 and supplement 2"
+        "checked": "2026-12-23"
+  "models":
+    - "id": "claude"
+      "name": "Claude Opus 5.5"
+      "note": "VLM behind each foreground, background, and materials-and-lighting agent; each agent has
+        generator and verifier roles."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 3.2, 4.1 and supplement 2.2"
+        "checked": "2026-12-23"
+    - "id": "foundation-stereo"
+      "name": "FoundationStereo"
+      "note": "Pre-existing stereo network estimates depth from rectified frame pairs."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Section 3.1"
+        "checked": "2026-12-23"
+  "code_usage":
+    - "id": "tree-program"
+      "role": "scene"
+      "stages": ["construction", "inference"]
+      "world_state": "axial-tree"
+      "note": "L-TreeSim builds visual meshes and PhysX articulation from the reconstructed procedural
+        axial tree."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 3.3–3.5"
+        "checked": "2026-12-23"
+    - "id": "growth-program"
+      "role": "transition"
+      "stages": ["inference"]
+      "world_state": "axial-tree"
+      "note": "Procedural growth rules add, grow and remove organs over phenological stages."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Section 3.5 and supplement Algorithm S4"
+        "checked": "2026-12-23"
+  "agentic_construction":
+    "models": ["claude"]
+    "strategy": ["multi_agent"]
+    "feedback": ["visual"]
+    "tools":
+      - "point-cloud candidate inspection"
+      - "tree skeletonization and completion"
+      - "scene rendering"
+      - "background measurement"
+      - "material and lighting editing"
+    "refinement": "Each tool-using generator is paired with an independent verifier that compares outputs
+      to frames; separately Adam refines geometric parameters."
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Section 3.2; supplement 2.2 and Table S1"
+      "checked": "2026-12-23"
+  "datasets":
+    - "id": "orchard-sunny"
+      "name": "Orchard-sunny"
+      "origin": "new"
+      "purpose": ["evaluation"]
+      "modalities": ["video", "rgb"]
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Section 4.1 and supplement Table S5"
+        "checked": "2026-12-23"
+      "taxonomy": ["understanding-scene-observation-data"]
+      "note": "Three field rows of 425, 497 and 496 frames, respectively. No field geometry ground truth."
+    - "id": "orchard-snow"
+      "name": "Orchard-snow"
+      "origin": "new"
+      "purpose": ["evaluation"]
+      "modalities": ["video", "rgb"]
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Section 4.1 and supplement Table S5"
+        "checked": "2026-12-23"
+      "taxonomy": ["understanding-scene-observation-data"]
+      "note": "Three snow-covered field rows of 540 frames each. No field geometry ground truth."
+    - "id": "orchard-sim"
+      "name": "Orchard-sim"
+      "origin": "new"
+      "purpose": ["evaluation"]
+      "modalities": ["video", "rgb", "depth", "segmentation", "camera", "geometry"]
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Section 4.1 and supplement Table S5"
+        "checked": "2026-12-23"
+      "taxonomy": ["understanding-scene-observation-data"]
+      "note": "Synthetic row of 30 L-TreeSim-generated trees, 500 frames with camera, depth, masks, per-tree
+        geometry and base position ground truth; trees randomized from other orchard field measurements."
+  "evaluations":
+    - "task": "Orchard row layout, tree geometry and image reconstruction"
+      "role": "used"
+      "datasets": ["orchard-sunny", "orchard-snow", "orchard-sim"]
+      "verification_scope": "Counts and RGB rendering on all rows; location and scene/per-tree geometry
+        against synthetic ground truth on o-sim. Synthetic trees were generated with the proposed L-TreeSim,
+        and field rows lack ground truth."
+      "comparisons":
+        - "label": "Vid2Sim"
+          "result_source": "rerun"
+        - "label": "Re³Sim"
+          "result_source": "rerun"
+        - "label": "SimRecon"
+          "result_source": "rerun"
+      "note": "On o-sim ARGO per-tree CD 2.42 cm and F1@5 cm 0.926 versus Re³Sim 7.45 cm and 0.583; Re³Sim
+        full-frame PSNR 27.50 dB versus ARGO 16.17 dB."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 4.1–4.3, Tables 1–4; supplement 4.2–4.3"
+        "checked": "2026-12-23"
+    - "task": "Physics and growth demonstrations on reconstructed field trees"
+      "role": "used"
+      "datasets": ["orchard-sunny"]
+      "verification_scope": "Simulation of gravity, fruit loading, branch breaking, pruning and seasonal
+        growth; no field-season validation of physics or growth."
+      "note": "After 4 s under gravity, median maximum tip displacement over 32 dormant trees was 0.6
+        mm with sag-free initialization versus 12.8 mm without."
+      "evidence":
+        "source": "https://arxiv.org/html/2612.01946v1"
+        "location": "Sections 4.4–5; supplement 5.3–5.4"
+        "checked": "2026-12-23"
+"resources":
+  - "id": "project"
+    "kind": "project"
+    "url": "https://perrydoremi.github.io/ARGO/"
+    "role": "official"
+    "provenance": "https://arxiv.org/abs/2612.01946"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://perrydoremi.github.io/ARGO/"
+      "location": "Project page and paper link"
+      "checked": "2026-12-23"
+  - "id": "code"
+    "kind": "code"
+    "url": "https://github.com/perrydoremi/ARGO"
+    "role": "official"
+    "provenance": "https://perrydoremi.github.io/ARGO/"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://github.com/perrydoremi/ARGO"
+      "location": "Repository tree, README and license"
+      "checked": "2026-12-23"
+  - "id": "field-data"
+    "kind": "data"
+    "url": "https://cornell.box.com/s/f15dxwl7nuxrdvvtprk1ookj8364jz8g"
+    "role": "official"
+    "provenance": "https://github.com/perrydoremi/ARGO"
+    "reachability": "unknown"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://github.com/perrydoremi/ARGO"
+      "location": "README Data section links Box; direct Box fetch failed"
+      "checked": "2026-12-23"
+"components":
+  - "id": "argo-code"
+    "kind": "inference"
+    "resource": "code"
+    "note": "Repository contains ARGO pipeline and L-TreeSim; MIT license applies to code, separate terms
+      to dependencies and assets."
+    "release":
+      "released": true
+      "coverage": "unknown"
+      "access": "public"
+      "resource": "code"
+      "evidence":
+        "source": "https://github.com/perrydoremi/ARGO"
+        "location": "README Overview, Run, License; repository files"
+        "checked": "2026-12-23"
+    "evidence":
+      "source": "https://github.com/perrydoremi/ARGO"
+      "location": "README Overview, Run and License"
+      "checked": "2026-12-23"
+"resources_checked": "2026-12-23"
+"resources_note": "The official code repository is public. The linked Box data page failed in the retrieval
+  tool, so download access was not independently verified."
+"verification":
+  "basis": "full_text"
+  "checked": "2026-12-23"
+  "source": "https://arxiv.org/html/2612.01946v1"
+  "reading_scope": "arXiv v1 main paper and supplement, including experimental details and additional
+    results; official project and repository README"
+"module_coverage":
+  "bibliography":
+    "status": "partial"
+    "scope": ["abstract", "full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Title, abstract and arXiv v1 submission history"
+      "checked": "2026-12-23"
+  "classification":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Sections 1, 3–5"
+      "checked": "2026-12-23"
+  "resources":
+    "evidence":
+      "source": "https://github.com/perrydoremi/ARGO"
+      "location": "README, repository tree and links"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["official_resources"]
+  "models":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Sections 3.1–3.2 and 4.1"
+      "checked": "2026-12-23"
+  "technical_details":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Sections 3–4 and supplement 2–5"
+      "checked": "2026-12-23"
+  "world_states":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Sections 3.3–3.5; supplement 3"
+      "checked": "2026-12-23"
+  "code":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Sections 3.2–3.5; supplement 2–3"
+      "checked": "2026-12-23"
+  "training":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Sections 3–4 and supplement 4; no ARGO model-training stages established"
+      "checked": "2026-12-23"
+  "datasets":
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Section 4.1; supplement Table S5"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["full_text"]
+  "evaluations":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2612.01946v1"
+      "location": "Sections 4–5; supplement 4–5"
+      "checked": "2026-12-23"
+"added": "2026-12-08"

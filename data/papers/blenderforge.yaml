@@ -1,84 +1,389 @@
-id: blenderforge
-title: >-
-  BlenderFORGE: Framework for Optimizing Reactive 3D-Graphics Editing Ability of MLLMs
-short_title: BlenderFORGE
-authors:
-  - Zilin Guo
-  - Tianrui Zhang
-  - Yi Rong
-  - Yichen Liu
-  - Yuxin Guo
-  - Jingcheng Ni
-  - Lewei Lu
-  - Zehuan Wu
-  - Dan Xu
-
-publications:
-  - type: preprint
-    date: '2026-11-07'
-    updated: '2026-11-07'
-    arxiv: '2611.10768'
-published: '2026-11-07'
-date_basis: arxiv_first_submission
-
-tldr: >-
-  Trains open-weight agents to edit Blender scenes with Python, using deterministic execution and exported
-  scene state for placement, shape, lighting and material feedback.
-
-abstract: >-
-  Multimodal Large Language Models (MLLMs) have shown promise as interactive agents, yet precise, programmatic
-  3D graphics editing remains difficult to train because existing systems largely rely on closed-source
-  model APIs and lack deterministic, state-verifiable execution environments. We present BlenderFORGE,
-  a trainable data-environment-optimization framework for open-weight MLLM agents that edit explicit Blender
-  scenes through Blender Python (bpy) code generation. BlenderFORGE targets four fundamental state-verifiable
-  editing task families: object placement, shape-key editing, lighting adjustment, and material modification.
-  It integrates three components: (1) a scalable perturbation-based data generation pipeline built from
-  curated assets and large-scale 3D scene repositories; (2) an isolated Blender Sandbox for deterministic
-  code execution, structured state export, and closed-loop reward computation; and (3) a two-stage training
-  pipeline that uses offline teacher trajectories for cold-start Supervised Fine-Tuning (SFT) and sandbox-computed
-  rewards for multi-turn tool-agentic Reinforcement Learning (AgentLoop-RL). Experiments across the four
-  task families show that the resulting open-weight Qwen3-VL-8B and Qwen3.5-9B BlenderFORGE agents substantially
-  improve over their base models and achieve competitive performance with several zero-shot proprietary
-  MLLM baselines on selected metrics. Additional cross-benchmark evaluations and camera-reframing experiments
-  provide evidence of transfer beyond the original training setting.
-
-domains: [general]
-
-technical_details:
-  benchmarks:
-    - id: benchmark-blenderforge-editing-suite
-      name: BlenderFORGE editing suite
-      input: 800 held-out editing tasks across four task families
-      artifact: Edited Blender scenes produced by Python actions
-      checks: Deterministic execution and scene-state/visual feedback
-      caveat: >-
-        9,000 training tasks are separate; release checklist still marks evaluation and sandbox code pending.
-      source: https://arxiv.org/abs/2611.10768
-
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual, training]
-  interaction: [editable]
-  evaluation_targets: [visual, functional]
-
-resources:
-  - id: project
-    kind: project
-    url: https://sensetime-fvg.github.io/BlenderFORGE/
-    provenance: https://arxiv.org/abs/2611.10768
-  - id: project-2
-    kind: project
-    url: https://github.com/SenseTime-FVG/BlenderFORGE
-    provenance: https://sensetime-fvg.github.io/BlenderFORGE/
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official release checklist lists the evaluation code, Blender sandbox, training code, data and weights
-  as unreleased.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.10768
-added: '2026-11-24'
+"id": "blenderforge"
+"title": "BlenderFORGE: Framework for Optimizing Reactive 3D-Graphics Editing Ability of MLLMs"
+"short_title": "BlenderFORGE"
+"authors":
+  - "Zilin Guo"
+  - "Tianrui Zhang"
+  - "Yi Rong"
+  - "Yichen Liu"
+  - "Yuxin Guo"
+  - "Jingcheng Ni"
+  - "Lewei Lu"
+  - "Zehuan Wu"
+  - "Dan Xu"
+"institutions": ["The Hong Kong University of Science and Technology", "SenseTime Research"]
+"publications":
+  - "type": "conference"
+    "venue": "NeurIPS"
+    "year": 2026
+    "openreview": "czK5BBdtMP"
+    "evidence":
+      "source": "https://sensetime-fvg.github.io/BlenderFORGE/"
+      "location": "Citation"
+      "checked": "2026-12-23"
+  - "type": "preprint"
+    "date": "2026-11-07"
+    "version": "v1"
+    "arxiv": "2611.10768"
+    "evidence":
+      "source": "https://arxiv.org/abs/2611.10768"
+      "location": "Submission history"
+      "checked": "2026-12-23"
+"published": "2026-11-07"
+"date_basis": "arxiv_first_submission"
+"tldr": "BlenderFORGE trains multimodal editing agents through teacher trajectories and sandbox-computed
+  reinforcement learning rewards in state-verifiable Blender scenes, covering placement, shape keys, lighting
+  and materials."
+"abstract": "Multimodal Large Language Models (MLLMs) have shown promise as interactive agents, yet precise,
+  programmatic 3D graphics editing remains difficult to train because existing systems largely rely on
+  closed-source model APIs and lack deterministic, state-verifiable execution environments. We present
+  BlenderFORGE, a trainable data-environment-optimization framework for open-weight MLLM agents that edit
+  explicit Blender scenes through Blender Python (bpy) code generation. BlenderFORGE targets four fundamental
+  state-verifiable editing task families: object placement, shape-key editing, lighting adjustment, and
+  material modification. It integrates three components: (1) a scalable perturbation-based data generation
+  pipeline built from curated assets and large-scale 3D scene repositories; (2) an isolated Blender Sandbox
+  for deterministic code execution, structured state export, and closed-loop reward computation; and (3)
+  a two-stage training pipeline that uses offline teacher trajectories for cold-start Supervised Fine-Tuning
+  (SFT) and sandbox-computed rewards for multi-turn tool-agentic Reinforcement Learning (AgentLoop-RL).
+  Experiments across the four task families show that the resulting open-weight Qwen3-VL-8B and Qwen3.5-9B
+  BlenderFORGE agents substantially improve over their base models and achieve competitive performance
+  with several zero-shot proprietary MLLM baselines on selected metrics. Additional cross-benchmark evaluations
+  and camera-reframing experiments provide evidence of transfer beyond the original training setting."
+"contributions":
+  - "A perturbation-based pipeline creates verifiable start-to-goal editing tasks across four families."
+  - "An isolated Blender Sandbox executes generated bpy edits and returns previews and structured scene
+    descriptors."
+  - "Trajectory SFT followed by multi-turn reinforcement learning trains open-weight agents using task-specific
+    progress rewards."
+"track":
+  "primary": "method"
+  "secondary": ["system", "dataset", "benchmark"]
+"taxonomy":
+  - "agent-environments-curricula"
+  - "program-derived-supervision"
+  - "policy-evaluation"
+"technical_details":
+  "world_states":
+    - "id": "blender-scene"
+      "scope": "An episode in the Blender Sandbox: the loaded scene is updated by agent-authored bpy actions
+        and retained by the dedicated Blender process until the episode ends."
+      "representation": ["explicit_state", "geometry"]
+      "ownership": ["program"]
+      "dynamics": ["script"]
+      "observations": ["image", "text"]
+      "interaction": ["editable", "action", "closed_loop"]
+      "observability":
+        - "observer": "agent"
+          "access": "partial"
+          "scope": "Initial scene information and aligned start/goal images; code-execution stdout/stderr
+            and requested renders during editing. The evaluator also receives exported structured scene
+            descriptors."
+          "evidence":
+            "source": "https://arxiv.org/html/2611.10768v1"
+            "location": "Sections 3.3–3.4; Appendix A.2"
+            "checked": "2026-12-23"
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Sections 3.1 and 3.3; Appendix A.1–A.2"
+        "checked": "2026-12-23"
+  "models":
+    - "id": "agent-8b"
+      "name": "Qwen3-VL-8B-BlenderFORGE"
+      "base_models": ["Qwen3-VL-8B-Thinking"]
+      "roles": ["policy"]
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Sections 3.5 and 4.1"
+        "checked": "2026-12-23"
+    - "id": "agent-9b"
+      "name": "Qwen3.5-9B-BlenderFORGE"
+      "base_models": ["Qwen3.5-9B"]
+      "roles": ["policy"]
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Sections 4.1 and 4.4; Appendix D.3"
+        "checked": "2026-12-23"
+    - "id": "teacher"
+      "name": "GPT-5.2"
+      "roles": ["teacher"]
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Section 4.1"
+        "checked": "2026-12-23"
+  "code_usage":
+    - "id": "bpy-edits"
+      "role": "transition"
+      "stages": ["training", "interaction", "evaluation"]
+      "origin": "generated"
+      "world_state": "blender-scene"
+      "languages": ["Python"]
+      "engines": ["Blender"]
+      "note": "Agent-generated bpy actions update an existing Blender scene; both stdout/stderr and preview
+        renders can guide subsequent turns."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Sections 3.1, 3.3–3.5; Appendix A.2"
+        "checked": "2026-12-23"
+  "agentic_construction":
+    "models": ["agent-8b", "agent-9b"]
+    "strategy": ["single_agent"]
+    "feedback": ["execution", "visual"]
+    "tools": ["blender_code_executor", "blender_preview_renderer"]
+    "execution_environment": "Dedicated Blender process behind Sandbox Manager and BlenderHTTP."
+    "refinement": "The agent may interleave generated bpy edits with rendered previews until the turn
+      or token limit, or completion."
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.3–3.4; Appendix A.1–A.2"
+      "checked": "2026-12-23"
+  "training":
+    "status": "trained"
+    "stages":
+      - "id": "sft"
+        "models": ["agent-8b", "agent-9b", "teacher"]
+        "kind": "finetuning"
+        "methods": ["sft"]
+        "parameter_updates_by_model":
+          - "model": "agent-8b"
+            "methods": ["partial"]
+            "note": "For the 8B agent the language model is fine-tuned; vision encoder and multimodal
+              projector are frozen."
+            "evidence":
+              "source": "https://arxiv.org/html/2611.10768v1"
+              "location": "Section 4.1"
+              "checked": "2026-12-23"
+        "data":
+          - "dataset": "editing-train"
+            "note": "Teacher trajectories were generated on four-family tasks; general SFT also uses VQA,
+              function-calling and coding examples."
+            "evidence":
+              "source": "https://arxiv.org/html/2611.10768v1"
+              "location": "Sections 3.5.1 and 4.1"
+              "checked": "2026-12-23"
+        "note": "GPT-5.2 generates filtered trajectories; trajectory training is followed by 240 steps
+          of general SFT. Section 3.5.1 reports a 36:1 mixture, but the direction and measurement basis
+          are not explicit."
+        "evidence":
+          "source": "https://arxiv.org/html/2611.10768v1"
+          "location": "Sections 3.5.1 and 4.1"
+          "checked": "2026-12-23"
+      - "id": "agentloop-rl"
+        "models": ["agent-8b", "agent-9b"]
+        "kind": "finetuning"
+        "methods": ["reinforcement_learning"]
+        "data":
+          - "dataset": "editing-train"
+            "evidence":
+              "source": "https://arxiv.org/html/2611.10768v1"
+              "location": "Sections 3.5.2 and 4.2"
+              "checked": "2026-12-23"
+        "note": "GSPO uses task-specific normalized visual, scene-state or geometric progress and a bounded
+          auxiliary executable-action signal; eight-turn training horizon."
+        "evidence":
+          "source": "https://arxiv.org/html/2611.10768v1"
+          "location": "Sections 3.5.2 and 4.1"
+          "checked": "2026-12-23"
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.5 and 4.1"
+      "checked": "2026-12-23"
+  "datasets":
+    - "id": "editing-tasks"
+      "name": "BlenderFORGE editing tasks"
+      "origin": "new"
+      "purpose": ["training", "evaluation"]
+      "scale":
+        - "unit": "tasks"
+          "qualifier": "exact"
+          "value": 9000
+          "scope": "training split across four families"
+          "purpose": "training"
+          "evidence":
+            "source": "https://arxiv.org/html/2611.10768v1"
+            "location": "Section 4.2; Appendix B.2.2"
+            "checked": "2026-12-23"
+        - "unit": "tasks"
+          "qualifier": "exact"
+          "value": 800
+          "scope": "test split, 200 tasks per family"
+          "purpose": "evaluation"
+          "evidence":
+            "source": "https://arxiv.org/html/2611.10768v1"
+            "location": "Section 3.4.1; Appendix B.2.2"
+            "checked": "2026-12-23"
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Sections 3.2, 4.2; Appendix B.2.2"
+        "checked": "2026-12-23"
+      "note": "Perturbation-generated start and goal scenes and renderings. Train/test source assets are
+        disjoint for placement, lighting and material, but some shape-key base meshes are shared."
+    - "id": "editing-train"
+      "name": "BlenderFORGE editing tasks training split"
+      "parent": "editing-tasks"
+      "origin": "new"
+      "purpose": ["training"]
+      "scale":
+        - "unit": "tasks"
+          "qualifier": "exact"
+          "value": 9000
+          "scope": "3000 placement and 2000 each shape-key, lighting and material"
+          "evidence":
+            "source": "https://arxiv.org/html/2611.10768v1"
+            "location": "Section 4.2; Appendix B.2.2"
+            "checked": "2026-12-23"
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Sections 3.5, 4.2; Appendix B.2.2"
+        "checked": "2026-12-23"
+  "benchmarks":
+    - "id": "benchmark-blenderforge-editing-suite"
+      "name": "BlenderFORGE editing evaluation"
+      "input": "Aligned multi-view start and goal images and start-scene information; material tasks supply
+        the starting bpy setup script instead of pre-initialized scene data."
+      "artifact": "A modified Blender scene produced via executable bpy tool calls."
+      "checks": "Visual photometric and CLIP distances; placement part-aware Chamfer and shape-key L1
+        normalized residuals and success rates; structured descriptors support additional state checks."
+      "caveat": "200 tasks per family; timeouts and server errors are excluded. Shape-key splits share
+        some base meshes."
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "stages": ["system"]
+      "scale":
+        - "unit": "tasks"
+          "qualifier": "exact"
+          "value": 800
+          "scope": "200 per family"
+          "evidence":
+            "source": "https://arxiv.org/html/2611.10768v1"
+            "location": "Section 3.4 and Appendix B.2.2"
+            "checked": "2026-12-23"
+  "evaluations":
+    - "suite": "BlenderFORGE test split"
+      "role": "used"
+      "models": ["agent-8b", "agent-9b"]
+      "datasets": ["editing-tasks"]
+      "protocol":
+        "paper": "blenderforge"
+        "benchmark": "benchmark-blenderforge-editing-suite"
+      "verification_scope": "Four editing families; image distances, placement part-aware Chamfer and
+        shape-key L1."
+      "note": "Authors report 8B placement SR@0.5 of 36.0% vs 1.5% for its base; 9B improves all table
+        metrics except tied shape-key median."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Sections 3.4, 4.2 and Table 1"
+        "checked": "2026-12-23"
+    - "suite": "BlenderGym transfer"
+      "role": "used"
+      "models": ["agent-9b"]
+      "verification_scope": "Placement, shape-key and lighting. Material excluded due to legacy Blender
+        API incompatibility."
+      "note": "Authors report improvement over 9B base on every reported metric, but no material comparison."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.10768v1"
+        "location": "Section 4.4, Table 3 and Appendix D.2"
+        "checked": "2026-12-23"
+"resources":
+  - "id": "project"
+    "kind": "project"
+    "url": "https://sensetime-fvg.github.io/BlenderFORGE/"
+    "role": "official"
+    "provenance": "https://arxiv.org/abs/2611.10768"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://arxiv.org/abs/2611.10768"
+      "location": "Project Page"
+      "checked": "2026-12-23"
+  - "id": "project-2"
+    "kind": "code"
+    "url": "https://github.com/SenseTime-FVG/BlenderFORGE"
+    "role": "official"
+    "provenance": "https://sensetime-fvg.github.io/BlenderFORGE/"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://sensetime-fvg.github.io/BlenderFORGE/"
+      "location": "Code link"
+      "checked": "2026-12-23"
+"resources_checked": "2026-12-23"
+"resources_note": "The repository exposes the data generation pipeline; its release checklist leaves evaluation,
+  sandbox, training, checkpoints and datasets unchecked and its Hugging Face label has no artifact link,
+  despite broader release claims in paper Appendix H."
+"verification":
+  "basis": "full_text"
+  "checked": "2026-12-23"
+  "source": "https://arxiv.org/html/2611.10768v1"
+  "reading_scope": "arXiv v1 main text and appendices A–I; official project and directly linked repository
+    checked separately"
+"module_coverage":
+  "bibliography":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Title, abstract, and Sections 1–5"
+      "checked": "2026-12-23"
+  "classification":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 1, 3 and 4"
+      "checked": "2026-12-23"
+  "datasets":
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.2, 3.4, 4.2; Appendix B.2"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["full_text"]
+  "models":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.5 and 4.1; Appendix D.3"
+      "checked": "2026-12-23"
+  "technical_details":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3–4; Appendices A–F"
+      "checked": "2026-12-23"
+  "training":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.5 and 4.1; Appendix D.3"
+      "checked": "2026-12-23"
+  "code":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.1, 3.3–3.5; Appendix A"
+      "checked": "2026-12-23"
+  "world_states":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.1 and 3.3; Appendix A"
+      "checked": "2026-12-23"
+  "evaluations":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.10768v1"
+      "location": "Sections 3.4, 4.2–4.4; Appendices D–F"
+      "checked": "2026-12-23"
+  "resources":
+    "evidence":
+      "source": "https://github.com/SenseTime-FVG/BlenderFORGE"
+      "location": "Project overview and release checklist"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["official_resources"]
+"added": "2026-11-24"

@@ -1,103 +1,146 @@
-id: 3d-coding-survey
-title: >-
-  3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications
-short_title: 3D Coding Survey
-authors:
-  - Junwei He
-  - Hongbo Ma
-  - Qinfeng Xiao
-  - Jiakui Hu
-  - Heyuan Li
-  - Xiangchen Yin
-  - Meng Luo
-  - Runyi Yang
-  - Liaoyuan Fan
-  - Yapeng Mi
-  - Song Wang
-  - Yanjun Zhao
-  - Yuanhao Su
-  - Xiao Cui
-  - Jie Huang
-  - Zhe Cao
-  - Dubing Chen
-  - Sibo Wang
-  - Shuangkang Fang
-  - Guanting Dong
-  - Guanyu Jiang
-  - Rui Huang
-  - Yiwu Zhong
-  - Yanye Lu
-  - Xiaoguang Han
-  - Chenfanfu Jiang
-  - Hao Zhang
-  - Peter Wonka
-  - Yizhou Yu
-  - Houqiang Li
-  - Ping Luo
-  - Marc Pollefeys
-  - Luc Van Gool
-
-publications:
-  - type: preprint
-    date: '2026-12-10'
-    updated: '2026-12-14'
-    arxiv: '2612.17181'
-published: '2026-12-10'
-date_basis: arxiv_first_submission
-
-tldr: >-
-  Surveys executable representations of 3D geometry, articulated assets and world transitions. Its editability
-  protocol tests whether a program preserves design intent when a parameter changes, even if several programs
-  reproduce the original shape.
-
-abstract: >-
-  Modern 3D generative models produce realistic meshes, radiance fields, and Gaussian splats, yet many
-  such outputs do not directly expose construction history or parameter dependencies for editing, simulation,
-  and manufacturing. 3D coding instead represents spatial and dynamic content as executable programs that
-  host software turns into geometry, appearance, and behavior. The field is growing quickly yet remains
-  scattered across communities, with no shared formulation or evaluation standard. This paper places 3D
-  coding under a unified formulation and taxonomy covering sketches, parametric CAD, procedural geometry,
-  shaders, articulated physics, interactive scenes, animation scripts, and world-state transitions. For
-  generation, reconstruction, editing, and library learning, we relate code pretraining, supervised fine-tuning,
-  execution-guided reinforcement learning, and differentiable or symbolic search to multi-turn coding
-  agents and Code World Models. We catalog 50 curated corpora and datasets and 71 benchmarks, identify
+"id": "3d-coding-survey"
+"title": "3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications"
+"short_title": "3D Coding"
+"authors":
+  - "Junwei He"
+  - "Hongbo Ma"
+  - "Qinfeng Xiao"
+  - "Jiakui Hu"
+  - "Heyuan Li"
+  - "Xiangchen Yin"
+  - "Meng Luo"
+  - "Runyi Yang"
+  - "Liaoyuan Fan"
+  - "Yapeng Mi"
+  - "Song Wang"
+  - "Yanjun Zhao"
+  - "Yuanhao Su"
+  - "Xiao Cui"
+  - "Jie Huang"
+  - "Zhe Cao"
+  - "Dubing Chen"
+  - "Sibo Wang"
+  - "Shuangkang Fang"
+  - "Guanting Dong"
+  - "Guanyu Jiang"
+  - "Rui Huang"
+  - "Yiwu Zhong"
+  - "Yanye Lu"
+  - "Xiaoguang Han"
+  - "Chenfanfu Jiang"
+  - "Hao Zhang"
+  - "Peter Wonka"
+  - "Yizhou Yu"
+  - "Houqiang Li"
+  - "Ping Luo"
+  - "Marc Pollefeys"
+  - "Luc Van Gool"
+"publications":
+  - "type": "preprint"
+    "venue": "arXiv"
+    "year": 2026
+    "date": "2026-12-10"
+    "updated": "2026-12-14"
+    "version": "v2"
+    "arxiv": "2612.17181"
+    "evidence":
+      "source": "https://arxiv.org/abs/2612.17181"
+      "location": "Submission history and versioned abstract"
+      "checked": "2026-12-23"
+"published": "2026-12-10"
+"date_basis": "arxiv_first_submission"
+"tldr": "A survey of executable 3D coding spanning representations, generation and reconstruction, learning,
+  coding agents and world models; it audits evaluation confounders and proposes a counterfactual editability
+  protocol."
+"abstract": "Modern 3D generative models produce realistic meshes, radiance fields, and Gaussian splats,
+  yet many such outputs do not directly expose construction history or parameter dependencies for editing,
+  simulation, and manufacturing. 3D coding instead represents spatial and dynamic content as executable
+  programs that host software turns into geometry, appearance, and behavior. The field is growing quickly
+  yet remains scattered across communities, with no shared formulation or evaluation standard. This paper
+  places 3D coding under a unified formulation and taxonomy covering sketches, parametric CAD, procedural
+  geometry, shaders, articulated physics, interactive scenes, animation scripts, and world-state transitions.
+  For generation, reconstruction, editing, and library learning, we relate code pretraining, supervised
+  fine-tuning, execution-guided reinforcement learning, and differentiable or symbolic search to multi-turn
+  coding agents and Code World Models. We catalog 50 curated corpora and datasets and 71 benchmarks, identify
   four confounders that make reported scores hard to compare (execution filtering, extra target cues,
   shared procedural templates, and geometric normalization), and propose a counterfactual protocol that
   tests whether generated programs keep their design intent after edits. Finally, we analyze applications
   in engineering, BIM, robotics and autonomous driving, Web 3D and games, and visual media, and discuss
   open problems in frontier models, fast and deliberative inference, data scaling, evaluation, and links
-  to native 3D generation, video world models, and embodied AI.
-
-track:
-  primary: survey
-domains: [general, physical]
-taxonomy:
+  to native 3D generation, video world models, and embodied AI."
+"contributions":
+  - "Formulates executable 3D programs and organizes eight representation families, synthesis and reconstruction
+    tasks, learning and agent workflows."
+  - "Catalogs 50 corpora and reference datasets and 71 public benchmark suites and analyzes verification
+    coverage and four score-comparison confounders."
+  - "Proposes a four-stage counterfactual editability protocol combining budget and cue disclosure, resting
+    audits, explicit intent contracts, and held-out interventions."
+"track":
+  "primary": "survey"
+  "secondary": ["analysis"]
+"taxonomy":
   - node: survey-3d-coding-survey
     reason: >-
-      Treats geometric and dynamic executable representations alongside editability.
-    order: 0
-
-technical_details:
-  code_roles: [scene, solver, transition]
-  world_representation:
-    representations: [scene_program, physics_program, state_program]
-    dynamics: [hybrid]
-  refinement_signals: [none]
-  interaction: [unknown]
-  evaluation_targets: [execution, visual, functional]
-
-resources:
-  - id: project
-    kind: project
-    url: https://halley-lab.github.io/3d-coding/
-    provenance: https://arxiv.org/abs/2612.17181
-resources_checked: '2026-12-15'
-resources_note: >-
-  The authors link the survey website from the arXiv record. It indexes datasets, benchmarks and papers.
-
-verification:
-  basis: full_text
-  checked: '2026-12-15'
-  source: https://arxiv.org/abs/2612.17181
-  reading_scope: Abstract and selected passages in v2, §§2.8, 5.5, 6.6, 7.3 and 9.6.
+      Sections 1.2–1.5 and 7.1–7.3 distinguish executable scene representations, transitions, and verification
+      with counterfactual editability.
+"resources":
+  - "id": "project"
+    "kind": "project"
+    "url": "https://halley-lab.github.io/3d-coding/"
+    "role": "official"
+    "provenance": "https://arxiv.org/abs/2612.17181"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      - "source": "https://arxiv.org/abs/2612.17181"
+        "location": "Comments: project page"
+        "checked": "2026-12-23"
+      - "source": "https://halley-lab.github.io/3d-coding/"
+        "location": "Survey title, authors and navigation; HTTP 200"
+        "checked": "2026-12-23"
+"verification":
+  "basis": "full_text"
+  "checked": "2026-12-23"
+  "source": "https://arxiv.org/pdf/2612.17181v2"
+  "reading_scope": "Version 2: abstract, contents, sections 1.1–1.5, 2.8, 3.2–3.6, 4.1–4.4, 5.5, 7.1–7.3,
+    9.4, 9.6–9.7, 10 and Limitations; openings of sections 6.1–6.6, 8.1–8.5 and 9.1–9.7, Figure 8 and
+    selected Table 7 entries. Reference list structure and document end checked. Other sections and individual
+    reference entries were not read in full."
+"module_coverage":
+  "bibliography":
+    "status": "partial"
+    "scope": ["abstract"]
+    "evidence":
+      "source": "https://arxiv.org/abs/2612.17181"
+      "location": "Title, authors, abstract and submission history"
+      "checked": "2026-12-23"
+    "note": "Version 1 and version 2 metadata and abstract compared; no independent archival-publication
+      search."
+  "classification":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/pdf/2612.17181v2"
+      "location": "Sections 1.2–1.5, 5.5, 7.3 and 10"
+      "checked": "2026-12-23"
+    "note": "Survey framing, six benchmark tiers and proposed protocol checked; surveyed systems are not
+      introduced by this paper."
+  "resources":
+    "note": "Project page inspected; linked literature aggregation repository was not inspected. No weight
+      or dataset release inferred."
+    "evidence":
+      "source": "https://halley-lab.github.io/3d-coding/"
+      "location": "Landing page, author list, navigation and outbound links"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["official_resources"]
+  "evaluations":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/pdf/2612.17181v2"
+      "location": "Sections 7.1–7.3, Figures 9–10 and Section 10"
+      "checked": "2026-12-23"
+    "note": "Verification channel analysis and proposed counterfactual editability protocol checked; no
+      independently verified benchmark release asserted."
 added: '2026-12-15'

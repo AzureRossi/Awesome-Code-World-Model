@@ -1,36 +1,35 @@
-id: 3dcodebench
-title: '3DCodeBench: Benchmarking Agentic Procedural 3D Modeling Via Code'
-short_title: 3DCodeBench / 3DCodeArena
-authors:
-  - Yipeng Gao
-  - Lei Shu
-  - Genzhi Ye
-  - Xi Xiong
-  - Ameesh Makadia
-  - Meiqi Guo
-  - Laurent Itti
-  - Jindong Chen
-
-publications:
-  - type: preprint
-    date: '2026-05-31'
-    updated: '2026-05-31'
-    arxiv: '2606.01057'
-published: '2026-05-31'
-date_basis: arxiv_first_submission
-
-tldr: >-
-  Text and image references are translated into procedural 3D code. 3DCodeArena adds human preference
-  judgments; successful rendering can still conceal floating or disconnected geometry. A precursor to
-  the 3DCodeVerse data ecosystem.
-
-abstract: >-
-  Procedural 3D modeling through code is emerging as a versatile paradigm, offering deterministic, engine-ready,
-  and precisely editable assets that neural 3D generators inherently lack. Authoring such procedural content,
-  however, demands deep expertise in 3D software APIs, parametric design, and code-level geometric reasoning.
-  In this paper, we propose 3DCodeBench, a systematic benchmark for evaluating vision-language model (VLM)
-  agents for procedural 3D generation in 3D modeling software. Specifically, 3DCodeBench evaluates how
-  effectively 12 advanced VLMs can serve as procedural 3D modelers by translating text and image references
+"id": "3dcodebench"
+"title": "3DCodeBench: Benchmarking Agentic Procedural 3D Modeling Via Code"
+"short_title": "3DCodeBench"
+"authors":
+  - "Yipeng Gao"
+  - "Lei Shu"
+  - "Genzhi Ye"
+  - "Xi Xiong"
+  - "Ameesh Makadia"
+  - "Meiqi Guo"
+  - "Laurent Itti"
+  - "Jindong Chen"
+"publications":
+  - "type": "preprint"
+    "year": 2026
+    "date": "2026-05-31"
+    "version": "v1"
+    "arxiv": "2606.01057"
+    "evidence":
+      "source": "https://arxiv.org/abs/2606.01057"
+      "location": "Submission history and authors"
+      "checked": "2026-12-23"
+"published": "2026-05-31"
+"date_basis": "arxiv_first_submission"
+"tldr": "A Blender Python benchmark tests text- and image-conditioned procedural asset construction, execution-feedback
+  retries, and coding-agent workflows; an arena collects human preferences over successful meshes."
+"abstract": "Procedural 3D modeling through code is emerging as a versatile paradigm, offering deterministic,
+  engine-ready, and precisely editable assets that neural 3D generators inherently lack. Authoring such
+  procedural content, however, demands deep expertise in 3D software APIs, parametric design, and code-level
+  geometric reasoning. In this paper, we propose 3DCodeBench, a systematic benchmark for evaluating vision-language
+  model (VLM) agents for procedural 3D generation in 3D modeling software. Specifically, 3DCodeBench evaluates
+  how effectively 12 advanced VLMs can serve as procedural 3D modelers by translating text and image references
   into procedural code for 3D modeling software. Recognizing that automated metrics may not fully capture
   the perceptual quality of 3D shapes, we build 3DCodeArena, a ranking platform based on pairwise human
   preferences over generated 3D outputs. From extensive evaluations and results, we observe that: (1)
@@ -41,63 +40,285 @@ abstract: >-
   execution environment that provides high-fidelity feedback for iterative refinement. We release 3DCodeBench,
   including the curated large-scale dataset of multimodal (text/image) prompts, procedural code, 3D object
   triplets, evaluation protocol, and the public 3DCodeArena platform as a foundational toolkit for exploring
-  VLM-based procedural 3D modelers.
-
-track:
-  primary: benchmark
-
-domains: [general]
-
-technical_details:
-  datasets:
-    - id: dataset-3dcodebench
-      name: 3DCodeBench
-      origin: new
-      access: public
-      scale_note: null
-      resource: data
-
-  benchmarks:
-    - id: benchmark-3dcodebench-3dcodearena
-      name: 3DCodeBench / 3DCodeArena
-      input: Text and image references
-      artifact: Procedural 3D modeling code
-      checks: >-
-        Execution and 3D output quality; pairwise human preference in 3DCodeArena
-      caveat: >-
-        Static asset quality does not by itself establish executable physical dynamics.
-      source: https://www.3dcodebench.com/
-
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [execution, visual]
-
-resources:
-  - id: code
-    kind: code
-    url: https://github.com/gaoypeng/3dcodebench
-    provenance: https://www.3dcodebench.com/
-  - id: project
-    kind: project
-    url: https://www.3dcodebench.com/
-    provenance: https://www.3dcodebench.com/
-  - id: data
-    kind: data
-    url: https://huggingface.co/datasets/YipengGao/3DCodeBench
-    provenance: https://www.3dcodebench.com/
-resources_checked: '2026-12-19'
-resources_note: >-
-  Public-resource convention of the reference list: code, weights, data or official project. A paper alone
-  does not qualify. 2026-12-19 recheck: https://huggingface.co/datasets/YipengGao/3DCode resolves to https://huggingface.co/datasets/YipengGao/3DCodeBench;
-  use the reachable canonical resource. 2026-12-19 recheck: The new dataset path resolves and its public
-  listing includes executable scripts and prompt files.
-
-verification:
-  basis: official_project
-  checked: '2026-10-21'
-  source: https://www.3dcodebench.com/
-added: '2026-10-21'
+  VLM-based procedural 3D modelers."
+"track":
+  "primary": "benchmark"
+  "secondary": ["dataset", "analysis"]
+"tasks": ["scene_construction", "visual_reconstruction"]
+"taxonomy": ["scene-asset-programs", "inverse-graphics"]
+"technical_details":
+  "code_usage":
+    - "id": "generated-asset-code"
+      "role": "scene"
+      "stages": ["evaluation"]
+      "languages": ["Python"]
+      "engines": ["Blender 5.0"]
+      "note": "Submitted scripts generate individual object meshes, not a dynamic scene or physical simulation."
+      "evidence":
+        "source": "https://arxiv.org/html/2606.01057v1"
+        "location": "Sections 3.1 and 3.4; Appendix C"
+        "checked": "2026-12-23"
+  "datasets":
+    - "id": "dataset-3dcodebench"
+      "name": "3DCodeBench data package"
+      "origin": "new"
+      "resource": "data"
+      "evidence":
+        "source": "https://huggingface.co/datasets/YipengGao/3DCodeBench"
+        "location": "Dataset card, Four folders"
+        "checked": "2026-12-23"
+      "note": "Historical object retained at the broad linked data-package scope; the author dataset card
+        separately describes an evaluation folder, a broader corpus and model logs. Exact historical intended
+        extent is unresolved."
+    - "id": "benchmark-eval-data"
+      "name": "3DCodeBench evaluation set"
+      "origin": "new"
+      "purpose": ["evaluation"]
+      "modalities": ["text", "code", "geometry", "image"]
+      "scale":
+        - "unit": "samples"
+          "qualifier": "exact"
+          "value": 212
+          "scope": "one canonical instance per category"
+          "purpose": "evaluation"
+          "evidence":
+            "source": "https://arxiv.org/html/2606.01057v1"
+            "location": "Section 3.3"
+            "checked": "2026-12-23"
+      "resource": "data"
+      "evidence":
+        - "source": "https://arxiv.org/html/2606.01057v1"
+          "location": "Sections 3.1–3.4"
+          "checked": "2026-12-23"
+        - "source": "https://huggingface.co/datasets/YipengGao/3DCodeBench"
+          "location": "3DCodeBench and 3DCodeBench_ModelLogs folder layouts"
+          "checked": "2026-12-23"
+      "taxonomy": ["generation-executable-corpora", "understanding-scene-observation-data"]
+      "note": "The released evaluation folder is described as one factory script and two text prompts
+        per category; reference images must be rendered separately, or are present under the model-log
+        inputs folder."
+    - "id": "paper-curated-3d-code-data"
+      "name": "Paper-reported curated 3D Code Data"
+      "origin": "new"
+      "purpose": ["training"]
+      "modalities": ["text", "image", "code", "geometry"]
+      "scale_note": "Paper section 3.3 reports 12,963 triplets with two scripts each (approximately 26K
+        scripts), four images, and three caption styles. Relationship to the later card-described corpus
+        is unresolved."
+      "evidence":
+        "source": "https://arxiv.org/html/2606.01057v1"
+        "location": "Sections 3.2–3.3"
+        "checked": "2026-12-23"
+      "taxonomy": ["generation-executable-corpora"]
+      "note": "Intended for supervised fine-tuning and procedural code research; no training use by evaluated
+        models is established. Paper reports human-in-the-loop verification."
+    - "id": "3dcode-data"
+      "name": "3DCodeData (author-hosted package)"
+      "origin": "new"
+      "purpose": ["training"]
+      "modalities": ["text", "image", "code", "geometry"]
+      "scale_note": "Dataset card describes 12,720 instances (212 factories × 60 seeds), two scripts and
+        two caption variants per instance. Relationship to paper-reported 12,963 instances is not established."
+      "resource": "data"
+      "evidence":
+        "source": "https://huggingface.co/datasets/YipengGao/3DCodeBench"
+        "location": "Note, 3DCodeData folder, and How the data was built"
+        "checked": "2026-12-23"
+      "taxonomy": ["generation-executable-corpora"]
+      "note": "The card describes intended SFT use, not demonstrated training of the evaluated models,
+        and warns the dataset is undergoing final quality review and can contain errors."
+  "benchmarks":
+    - "id": "benchmark-3dcodebench-3dcodearena"
+      "name": "3DCodeBench / 3DCodeArena"
+      "input": "Text descriptions or object reference images."
+      "artifact": "Procedural Blender Python code and generated 3D object meshes."
+      "checks": "Automated execution and geometry or render quality checks; 3DCodeArena also compares
+        successful outputs with pairwise human preferences."
+      "caveat": "Human pairwise comparisons include only successful outputs; static geometric quality
+        does not establish physical dynamics."
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "note": "Historical combined protocol ID retained for its original combined scope; the separately
+        scoped text, image, and arena records make the individual protocols explicit."
+    - "id": "text-to-3d"
+      "name": "3DCodeBench text-to-3D"
+      "input": "A natural-language object description."
+      "artifact": "A standalone Blender 5.0 Python program that creates one 3D object or coherent assembly."
+      "checks": "Execute to a nonempty mesh, compare four-view renders and 3D geometry against references;
+        conditional quality excludes failed runs and penalized aggregates account for them."
+      "caveat": "Execution and similarity do not establish physical dynamics or actual functional behavior;
+        arena comparisons exclude failed scripts."
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "taxonomy": ["benchmarks-generation"]
+      "reference_basis": "212 canonical object categories, with reference factories and reference meshes."
+    - "id": "image-to-3d"
+      "name": "3DCodeBench image-to-3D"
+      "input": "Reference views of one object, typically four canonical views."
+      "artifact": "A standalone Blender 5.0 Python script reconstructing its untextured geometry."
+      "checks": "Execute to nonempty mesh and compare rendered views and geometry to reference."
+      "caveat": "Synthetic object views and shape similarity do not establish real-world identification
+        or functional physics."
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "taxonomy": ["benchmark-inverse-graphics"]
+      "reference_basis": "212 canonical procedural object instances."
+    - "id": "arena-preference"
+      "name": "3DCodeArena"
+      "input": "A benchmark prompt and a pair of successful model-generated meshes; image track also shows
+        reference views."
+      "artifact": "Human votes on anonymous, rotatable 3D outputs, converted into model preference rankings."
+      "checks": "Choose A, B, tie or both bad; Bradley–Terry Elo with separate modality tracks."
+      "caveat": "Only successfully executed outputs enter pairwise comparisons; voting assesses geometry
+        with a neutral material."
+      "source": "https://arxiv.org/html/2606.01057v1"
+  "evaluations":
+    - "role": "used"
+      "suite": "3DCodeBench single-shot"
+      "task": "Text-to-3D and image-to-3D procedural object generation across 212 instances, twelve frontier
+        VLMs."
+      "datasets": ["benchmark-eval-data"]
+      "verification_scope": "Execution, successful-output conditional view and geometry metrics, and human-preference
+        comparisons; thinking-budget and reference-view sweeps."
+      "note": "Twelve main models; Gemini 2.5 Pro and GPT-5.4 Nano were excluded from headline analysis
+        after falling below the 10% single-turn text-to-3D executability floor. Table A.1 reports best-level
+        results; the paper has inconsistencies about some aggregation details."
+      "evidence":
+        "source": "https://arxiv.org/html/2606.01057v1"
+        "location": "Sections 3.4, 4.1–4.2 and Appendix A"
+        "checked": "2026-12-23"
+    - "role": "used"
+      "suite": "3DCodeBench multi-turn error feedback"
+      "task": "Retry failed scripts up to twice with the previous code and Blender traceback; report over
+        fixed 212 instances on both tracks."
+      "datasets": ["benchmark-eval-data"]
+      "verification_scope": "Executability and penalized SigLIP-2, Chamfer distance and Uni3D."
+      "note": "Table 1 reports aggregate executability 0.692 to 0.972; surrounding prose reports 0.702
+        to 0.974. Treat aggregate as unresolved."
+      "evidence":
+        "source": "https://arxiv.org/html/2606.01057v1"
+        "location": "Section 4.3 Table 1; Appendix D.1"
+        "checked": "2026-12-23"
+    - "role": "used"
+      "suite": "3DCodeBench native coding-agent harnesses"
+      "task": "Compare single-turn text-to-3D against models in their provider-specific autonomous coding-agent
+        harnesses."
+      "datasets": ["benchmark-eval-data"]
+      "verification_scope": "Blender execution and conditional mesh quality after a bounded agent run."
+      "note": "Gemini uses Gemini CLI, Gemini 3.5 Flash Antigravity, Claude uses Claude Code and GPT uses
+        Codex CLI; no Gemma native-agent test. Success-set conditional means differ between arms."
+      "evidence":
+        "source": "https://arxiv.org/html/2606.01057v1"
+        "location": "Section 4.3 Table 2; Appendix C.6"
+        "checked": "2026-12-23"
+    - "role": "used"
+      "suite": "3DCodeArena preference and judge study"
+      "task": "Blind human pairwise comparisons of successful outputs; automated judges in image and code
+        modes compared with human votes."
+      "datasets": ["benchmark-eval-data"]
+      "verification_scope": "Geometry preferences, Bradley–Terry Elo, and judge agreement; not physical
+        function."
+      "note": "Appendix F uses 2,508 retained votes; the main text and Appendix E give different contemporary
+        total vote counts."
+      "evidence":
+        "source": "https://arxiv.org/html/2606.01057v1"
+        "location": "Section 3.4 and Appendices E–F"
+        "checked": "2026-12-23"
+"resources":
+  - "id": "project"
+    "kind": "project"
+    "url": "https://www.3dcodebench.com/"
+    "role": "official"
+    "provenance": "https://arxiv.org/abs/2606.01057"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://www.3dcodebench.com/"
+      "location": "Project title and author list"
+      "checked": "2026-12-23"
+  - "id": "code"
+    "kind": "code"
+    "url": "https://github.com/gaoypeng/3dcodebench"
+    "role": "official"
+    "provenance": "https://www.3dcodebench.com/"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://github.com/gaoypeng/3dcodebench"
+      "location": "Repository title, files and README"
+      "checked": "2026-12-23"
+  - "id": "data"
+    "kind": "data"
+    "url": "https://huggingface.co/datasets/YipengGao/3DCodeBench"
+    "role": "official"
+    "provenance": "https://www.3dcodebench.com/"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://huggingface.co/datasets/YipengGao/3DCodeBench"
+      "location": "Dataset card and project links"
+      "checked": "2026-12-23"
+  - "id": "arena"
+    "kind": "demo"
+    "url": "https://www.3dcodebench.com/arena"
+    "role": "official"
+    "provenance": "https://www.3dcodebench.com/"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://www.3dcodebench.com/leaderboard"
+      "location": "Arena leaderboard; arena redirects to leaderboard"
+      "checked": "2026-12-23"
+"verification":
+  "basis": "full_text"
+  "checked": "2026-12-23"
+  "source": "https://arxiv.org/html/2606.01057v1"
+  "reading_scope": "arXiv v1 main text and appendices; official project, repository and dataset-card documentation."
+"module_coverage":
+  "bibliography":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "location": "Sections 3.1–3.4, 4, and Appendices A–G"
+      "checked": "2026-12-23"
+    "note": "arXiv v1 metadata and full-text identity."
+  "classification":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "location": "Sections 3.1–3.4, 4, and Appendices A–G"
+      "checked": "2026-12-23"
+    "note": "Executable procedural asset construction and image-conditioned reconstruction."
+  "datasets":
+    "evidence":
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "location": "Sections 3.1–3.4, 4, and Appendices A–G"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["full_text", "data_card"]
+    "note": "Paper corpus, current author-hosted package, and evaluation set treated as distinct scopes;
+      no complete download audit."
+  "evaluations":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "location": "Sections 3.1–3.4, 4, and Appendices A–G"
+      "checked": "2026-12-23"
+    "note": "Protocol and author-reported experiments, not independent reproduction."
+  "code":
+    "status": "partial"
+    "scope": ["full_text", "official_resources"]
+    "evidence":
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "location": "Sections 3.1–3.4, 4, and Appendices A–G"
+      "checked": "2026-12-23"
+    "note": "Submitted scripts and published repository description."
+  "resources":
+    "note": "Official project, repository, dataset card and arena pages."
+    "evidence":
+      "source": "https://arxiv.org/html/2606.01057v1"
+      "location": "Sections 3.1–3.4, 4, and Appendices A–G"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["official_resources", "data_card"]
+"added": "2026-10-21"

@@ -2,18 +2,26 @@ id: code-world-model
 title: 'Code World Model: Coding Agent as World Brain'
 short_title: Code World Model
 authors: [Yiwen Chen, Guosheng Lin, Chi Zhang]
+institutions:
+  - AGI Lab, Westlake University
+  - Nanyang Technological University
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-08-26'
     updated: '2026-08-26'
+    version: v1
     arxiv: '2608.25927'
+    doi: '10.48550/arXiv.2608.25927'
 published: '2026-08-26'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A coding agent owns persistent state and consequences; a video model realizes observations from an executable
-  proxy. Distinguish this physical-world framework from Meta's software CWM.
+  A coding agent adapts executable game code to maintain world state, while a fine-tuned video model renders
+  prerecorded state-derived proxy sequences; the prototype demonstrates qualitative visual control in
+  simple playable worlds.
 
 abstract: >-
   World models aim to simulate how complex environments evolve under actions and events, yet existing
@@ -33,46 +41,301 @@ abstract: >-
   evolution with video models for flexible visual realization, providing a new path toward open-ended
   world models.
 
+contributions:
+  - Separate executable state evolution from learned visual realization.
+  - >-
+    Compile inspectable proxy videos from program state and construct aligned gameplay and real-video
+    pairs.
+  - >-
+    Demonstrate gameplay-pair LoRA adaptation and qualitative control in simple interactive worlds.
+
 track:
   primary: method
-tasks: [world_construction, state_execution, controlled_rendering]
-domains: [general, video]
+tasks:
+  - world_construction
+  - state_execution
+  - observation_rendering
+  - controlled_rendering
+domains: [games, video]
 taxonomy:
   - node: persistent-state-rules
-    reason: Persistent world state with proxy-conditioned generative observations
+    reason: >-
+      The framework targets persistent executable state and rules; long-horizon offscreen consequences
+      were not separately demonstrated.
     order: 0
+  - node: interactive-worlds
+    reason: >-
+      The coding agent adapts executable game code to create player-controllable worlds with runtime state.
+  - node: proxy-conditioned-rendering
+    reason: >-
+      State-derived proxy sequences and text condition a fine-tuned video model.
 
 technical_details:
-  models:
-    - id: proxy-renderer
-      name: Proxy-conditioned renderer
-      base_models: [MiniMax-H3]
+  world_states:
+    - id: executable-state
+      scope: >-
+        Executable world built with existing engine templates; low-level code updates and agent edits
+      representation: [executable_program, program_variables]
+      ownership: [program]
+      models: [coding-agent]
+      dynamics: [script]
+      interaction: [action, editable]
+      observations: [video]
+      note: >-
+        The framework proposes persistent state and rule revision; offscreen evolution and observation
+        writeback into authoritative state are not established by the reported prototype.
       evidence:
-        source: https://arxiv.org/abs/2608.25927
-        location: Original abstract
-        checked: '2026-10-21'
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.1 equations 2–4; §4.1 coding-agent inference
+        checked: '2026-12-23'
+  models:
+    - id: coding-agent
+      name: GPT-5.6 Sol
+      roles: [planner, generator]
+      generates: [code, text]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 Coding-agent inference
+        checked: '2026-12-23'
+    - id: proxy-renderer
+      name: MiniMax-H3 Ref2VA
       roles: [renderer]
+      base_models: [MiniMax-H3 Ref2VA]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 Training and video-model inference
+        checked: '2026-12-23'
+      note: >-
+        Full 124-frame windows; overlapping continuation does not establish causal inference inside a
+        window.
+    - id: anchor
+      name: GPT Image 2
+      roles: [generator]
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 Video-model inference
+        checked: '2026-12-23'
+      note: >-
+        GPT Image 2 receives the first proxy frame and an agent-written prompt to create the first-frame
+        appearance anchor.
+  memory:
+    - models: [proxy-renderer]
+      content: Fixed appearance anchor and previous 34 RGB frames
+      read: >-
+        Reinsert anchor in encoder/reference branch and overlap previous window
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 Long-video inference
+        checked: '2026-12-23'
+  acceleration:
+    - models: [proxy-renderer]
+      sampling_steps: 20
+      techniques: [FlashAttention-3]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+  proxies:
+    - id: runtime-proxy
+      source: program
+      representation: >-
+        Coarse primitives and fallback bounding boxes, compiled to fixed-log depth and semantic-ID sequence
+      modalities: [depth, segmentation]
+      rendering: rasterization
+      world_states: [executable-state]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.2 Proxy; §4.1
+        checked: '2026-12-23'
+    - id: game-pairs-proxy
+      source: engine
+      representation: Proxy compiled from synchronously extracted GTA runtime state
+      modalities: [depth, segmentation]
+      rendering: rasterization
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.3 Game data
+        checked: '2026-12-23'
+    - id: kitti-proxy
+      source: sensor
+      representation: >-
+        Calibrated static reconstruction and coarse primitives projected with shared depth buffer
+      modalities: [depth, normals]
+      rendering: rasterization
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.3 Real-world data
+        checked: '2026-12-23'
+  conditioning:
+    - target: proxy-renderer
+      signal: proxy_video
+      role: input
+      stages: [training]
+      proxy: game-pairs-proxy
+      timing: precomputed
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 Training
+        checked: '2026-12-23'
+      injection: >-
+        The full 124-frame proxy condition is frame-aligned; the multimodal encoder additionally receives
+        11 sampled proxy frames.
+    - target: proxy-renderer
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      proxy: runtime-proxy
+      timing: precomputed
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 Inference
+        checked: '2026-12-23'
+    - target: proxy-renderer
+      signal: text
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+    - target: anchor
+      signal: text
+      role: input
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+    - target: proxy-renderer
+      signal: reference_image
+      role: input
+      stages: [inference]
+      source_model: anchor
+      injection_methods: [context_reference]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+      injection: >-
+        Resized anchor initializes first target latent and enters multimodal encoder and Ref2VA reference
+        branch.
+    - target: proxy-renderer
+      signal: rgb
+      role: input
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 long video overlap
+        checked: '2026-12-23'
+  video_generation:
+    models: [proxy-renderer]
+    configurations:
+      - id: offline-window
+        models: [proxy-renderer]
+        real_time: false
+        chunk_frames: 124
+        resolution: 1344 × 768
+        frame_rate: 24.0
+        context_frames: 34
+        granularity: Overlapping complete windows, advance 90 frames
+        evidence:
+          source: https://arxiv.org/pdf/2608.25927v1
+          location: §4.1
+          checked: '2026-12-23'
+  code_usage:
+    - id: world-code
+      role: environment
+      stages: [construction, interaction]
+      origin: edited
+      model: coding-agent
+      world_state: executable-state
+      note: >-
+        The agent combines, extends and rewrites existing game scenes and gameplay logic.
+      evidence:
+        source: https://arxiv.org/html/2608.25927v1
+        location: Section 4.1, Coding-agent inference
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [coding-agent]
+    refinement: >-
+      Combines, extends and rewrites game scene and gameplay templates; agent reads world state and can
+      revise rules in conceptual design.
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §4.1; §3.1
+      checked: '2026-12-23'
   training:
+    status: trained
     stages:
       - id: proxy-finetuning
+        models: [proxy-renderer]
         kind: finetuning
+        methods: [supervised_learning]
         data:
           - dataset: paired-gameplay-data
+        note: >-
+          Rank-128 LoRA across 50 transformer blocks, about 596 million trainable parameters, three epochs
+          and 3,534 steps on eight H800 GPUs; video objective only.
         evidence:
-          source: https://arxiv.org/abs/2608.25927
-          location: Original abstract
-          checked: '2026-10-21'
-
-        models: [proxy-renderer]
-    status: trained
+          source: https://arxiv.org/pdf/2608.25927v1
+          location: §4.1 Training
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: proxy-renderer
+            methods: [lora]
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §4.1
+      checked: '2026-12-23'
   datasets:
     - id: paired-gameplay-data
-      name: Paired gameplay data
+      name: GTA V paired gameplay data
+      origin: new
+      purpose: [training]
+      modalities: [video, depth, segmentation, text]
+      scale:
+        - unit: hours
+          value: 5.6
+          qualifier: approximate
+        - unit: clips
+          value: 9420
+          qualifier: exact
       evidence:
-        source: https://arxiv.org/abs/2608.25927
-        location: Original abstract
-        checked: '2026-10-21'
-
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1 Training
+        checked: '2026-12-23'
+      note: 157 takes; sampled 5 s clips at 2 s intervals.
+      taxonomy:
+        - node: generation-paired-data
+          reason: >-
+            Gameplay RGB and synchronously compiled proxy conditions form aligned generation-training
+            pairs.
+    - id: kitti-proof
+      name: KITTI-360
+      origin: existing
+      purpose: [demonstration]
+      modalities: [video, geometry, camera]
+      evidence:
+        source: https://arxiv.org/html/2608.25927v1
+        location: Section 3.3, Real-world data and Figure 3
+        checked: '2026-12-23'
+      note: >-
+        Rectified RGB, calibrated poses, semantic 3D reconstruction and object annotations support offline
+        proxy-pair construction; not established as training data for the reported model.
+  evaluations:
+    - suite: Qualitative interactive-world videos
+      role: used
+      models: [proxy-renderer, coding-agent]
+      stages: [rendering, system]
+      verification_scope: >-
+        Motion, entity placement, layout and camera adherence; no latency comparison or real-time autoregressive
+        implementation.
+      evidence:
+        source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.2 Fig. 4; §5
+        checked: '2026-12-23'
   code_roles: [transition, proxy]
   world_representation:
     representations: [state_program]
@@ -82,47 +345,202 @@ technical_details:
   evaluation_targets: [visual, functional]
 
 resources:
-  - id: code
-    kind: code
-    url: https://github.com/buaacyw/code-world-model
-    provenance: https://github.com/TingtingLiao/streaming-code-world-model
   - id: project
     kind: project
     url: https://buaacyw.github.io/cwm/
+    role: official
     provenance: https://arxiv.org/abs/2608.25927
-resources_checked: '2026-10-21'
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://buaacyw.github.io/cwm/
+      location: Project page title, authors and paper link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/buaacyw/code-world-model
+    role: official
+    provenance: https://buaacyw.github.io/cwm/
+    note: >-
+      Inference release; its documentation says the closed-source game foundation and proxy generation
+      tools cannot be redistributed.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/buaacyw/code-world-model
+      location: Repository README title, citation and project link
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: >-
+      https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
+    role: official
+    provenance: https://github.com/buaacyw/code-world-model
+    note: >-
+      Five selected LoRA adapters; the base model and optimizer state are excluded.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: >-
+        https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
+      location: Model card Contents and Usage
+      checked: '2026-12-23'
+  - id: examples
+    kind: data
+    url: >-
+      https://huggingface.co/datasets/NTU-yiwen/code-world-model-inference-examples-40
+    role: official
+    provenance: https://github.com/buaacyw/code-world-model
+    note: >-
+      Forty compact multi-window inference inputs, distinct from the described gameplay training corpus.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: >-
+        https://huggingface.co/datasets/NTU-yiwen/code-world-model-inference-examples-40
+      location: Dataset card Inference examples
+      checked: '2026-12-23'
+components:
+  - id: renderer-inference
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/buaacyw/code-world-model
+        location: README Quick start
+        checked: '2026-12-23'
+    model: proxy-renderer
+  - id: selected-lora-adapters
+    kind: weights
+    resource: weights
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: >-
+          https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
+        location: >-
+          Hugging Face card: five selected adapter files; base model and optimizer states absent
+        checked: '2026-12-23'
+    model: proxy-renderer
+    note: >-
+      Five selected adapters; card does not establish whether the paper step-3534 checkpoint is included.
+      Base model and optimizer state are not included.
+resources_checked: '2026-12-23'
+
+resources_note: >-
+  Author documentation states the closed-source game foundation cannot be redistributed and proxy-input
+  generation tools are not released. Released examples are inference inputs, not established as the training
+  corpus. Cards were accessible; artifact downloads, licenses and entitlement were not tested.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2608.25927
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2608.25927v1
+  reading_scope: >-
+    ArXiv v1 abstract, accessible HTML sections 1–5, figure captions, and Appendix A text-prompt examples;
+    official repository README and environment/inference documentation and author-linked model/example
+    dataset cards. No independent reproduction or artifact download.
 module_coverage:
   classification:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
-      source: https://arxiv.org/abs/2608.25927
-      location: Original abstract
-      checked: '2026-10-21'
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §3–5
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §3–4
+      checked: '2026-12-23'
   models:
     status: partial
-    scope: [abstract]
+    scope: [full_text, model_card]
     evidence:
-      source: https://arxiv.org/abs/2608.25927
-      location: Original abstract
-      checked: '2026-10-21'
-  datasets:
-    evidence:
-      source: https://arxiv.org/abs/2608.25927
-      location: Original abstract
-      checked: '2026-10-21'
-    status: partial
-    scope: [abstract]
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §4.1
+        checked: '2026-12-23'
+      - source: >-
+          https://huggingface.co/NTU-yiwen/awm-minimax-h3-new1344-lora-checkpoints
+        location: >-
+          Resource card/API file inventory or repository metadata; release scope only
+        checked: '2026-12-23'
   training:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
-      source: https://arxiv.org/abs/2608.25927
-      location: Original abstract
-      checked: '2026-10-21'
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §4.1
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: §3.3, §4.1
+        checked: '2026-12-23'
+      - source: >-
+          https://huggingface.co/datasets/NTU-yiwen/code-world-model-inference-examples-40
+        location: >-
+          Resource card/API file inventory or repository metadata; release scope only
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, data_card]
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §3.1, §4.1
+      checked: '2026-12-23'
+  proxies:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §3.2–3.3
+      checked: '2026-12-23'
+  conditioning:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §4.1
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §3.1, §4.1
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.25927v1
+      location: §4.2
+      checked: '2026-12-23'
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      - source: https://arxiv.org/pdf/2608.25927v1
+        location: Title page
+        checked: '2026-12-23'
+      - source: https://arxiv.org/abs/2608.25927v1
+        location: Metadata and submission history
+        checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/buaacyw/code-world-model
+      location: README release and usage sections
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
 added: '2026-10-21'

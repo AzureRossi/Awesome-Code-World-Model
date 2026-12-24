@@ -1,79 +1,478 @@
-id: poe-world
-title: >-
-  PoE-World: Compositional World Modeling with Products of Programmatic Experts
-short_title: PoE-World
-authors:
-  - Wasu Top Piriyakulkij
-  - Yichao Liang
-  - Hao Tang
-  - Adrian Weller
-  - Marta Kryven
-  - Kevin Ellis
-
-publications:
-  - type: conference
-    venue: NeurIPS 2025
-    year: 2025
-    source: >-
-      https://papers.neurips.cc/paper_files/paper/2025/hash/262dd62fd1bbb30d6a6b4d578f5e65ff-Abstract-Conference.html
-  - type: preprint
-    date: '2025-05-16'
-    updated: '2025-11-19'
-    arxiv: '2505.10819'
-published: '2025-05-16'
-date_basis: arxiv_first_submission
-
-tldr: >-
-  Small programs predict aspects of a game transition. A weighted product of their predictions defines
-  a stochastic simulator, with weights fitted from trajectories. Planning in Atari games tests transfer
-  to unseen levels.
-
-abstract: >-
-  Learning how the world works is central to building AI agents that can adapt to complex environments.
+"id": "poe-world"
+"title": "PoE-World: Compositional World Modeling with Products of Programmatic Experts"
+"short_title": "PoE-World"
+"authors":
+  - "Wasu Top Piriyakulkij"
+  - "Yichao Liang"
+  - "Hao Tang"
+  - "Adrian Weller"
+  - "Marta Kryven"
+  - "Kevin Ellis"
+"institutions":
+  - "Cornell University"
+  - "University of Cambridge"
+  - "The Alan Turing Institute"
+  - "Dalhousie University"
+"publications":
+  - "type": "conference"
+    "venue": "NeurIPS"
+    "year": 2025
+    "doi": "10.52202/085713-0896"
+    "recognition": ["Spotlight"]
+    "evidence":
+      - "source": "https://papers.neurips.cc/paper_files/paper/2025/hash/262dd62fd1bbb30d6a6b4d578f5e65ff-Abstract-Conference.html"
+        "location": "Main conference metadata"
+        "checked": "2026-12-23"
+      - "source": "https://topwasu.github.io/poe-world"
+        "location": "Title and NeurIPS 2025 Spotlight"
+        "checked": "2026-12-23"
+  - "type": "preprint"
+    "date": "2025-05-16"
+    "updated": "2025-11-19"
+    "version": "v4"
+    "arxiv": "2505.10819"
+    "evidence":
+      "source": "https://arxiv.org/abs/2505.10819"
+      "location": "Submission history"
+      "checked": "2026-12-23"
+"published": "2025-05-16"
+"date_basis": "arxiv_first_submission"
+"relations":
+  - "kind": "citation"
+    "label": "WorldCoder"
+    "reference":
+      "arxiv": "2402.12275"
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Section 4 and References [3]"
+      "checked": "2026-12-23"
+"tldr": "Synthesizes weighted Python experts from short object-centric Atari demonstrations, combining
+  probabilistic predictions and constraints into a world model for online planning and policy pretraining."
+"abstract": "Learning how the world works is central to building AI agents that can adapt to complex environments.
   Traditional world models based on deep learning demand vast amounts of training data, and do not flexibly
   update their knowledge from sparse observations. Recent advances in program synthesis using Large Language
   Models (LLMs) give an alternate approach which learns world models represented as source code, supporting
-  strong generalization from little data. To date, application of program-structured world models remains
+  strong generalization from little data.\n\nTo date, application of program-structured world models remains
   limited to natural language and grid-world domains. We introduce a novel program synthesis method for
   effectively modeling complex, non-gridworld domains by representing a world model as an exponentially-weighted
   product of programmatic experts (PoE-World) synthesized by LLMs. We show that this approach can learn
-  complex, stochastic world models from just a few observations. We evaluate the learned world models
+  complex, stochastic world models from just a few observations.\n\nWe evaluate the learned world models
   by embedding them in a model-based planning agent, demonstrating efficient performance and generalization
   to unseen levels on Atari's Pong and Montezuma's Revenge. We release our code and display the learned
-  world models and videos of the agent's gameplay at https://topwasu.github.io/poe-world.
-
-domains: [games]
-
-technical_details:
-  code_roles: [transition, hypothesis]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script]
-  refinement_signals: [trajectory, execution]
-  interaction: [action]
-  evaluation_targets: [functional, reasoning]
-
-resources:
-  - id: project
-    kind: project
-    url: https://topwasu.github.io/poe-world
-    provenance: https://arxiv.org/abs/2505.10819
-  - id: code
-    kind: code
-    url: https://github.com/topwasu/poe-world
-    provenance: https://github.com/topwasu/poe-world
-resources_checked: '2026-12-19'
-resources_note: >-
-  The authors provide the learned models and examples on the project page and an implementation in the
-  linked repository. 2026-12-19 recheck: https://topwasu.github.io/poe-world/ resolves to https://topwasu.github.io/poe-world;
-  use the reachable canonical resource. 2026-12-19 recheck: The implementation repo contains code and
-  the project URL without a terminal slash is reachable; the official NeurIPS proceedings confirm publication.
-
-verification:
-  basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2505.10819
-  reading_scope: >-
-    Abstract and selected passages in v4, the expert synthesis and weight fitting procedure on p. 5 and
-    the planning evaluation.
-added: '2026-12-16'
+  world models and videos of the agent's gameplay at https://topwasu.github.io/poe-world."
+"track":
+  "primary": "method"
+"tasks": ["rule_induction", "planning", "experience_generation"]
+"domains": ["games"]
+"taxonomy":
+  - "rule-induction"
+  - "model-reliability"
+  - "planning-world-models"
+  - "agent-environments-curricula"
+"technical_details":
+  "world_states":
+    - "id": "predictive-object-state"
+      "scope": "Learned model rollouts for Atari object-centric observations and history"
+      "representation": ["program_variables", "symbolic_state"]
+      "dynamics": ["script"]
+      "stochasticity": "stochastic"
+      "interaction": ["action", "closed_loop"]
+      "note": "Object lists carry category, bounding box, velocity and visibility; expert programs produce
+        per-attribute distributions conditioned on observation and action history. OCAtari uses reverse-engineered
+        game RAM to obtain bounding boxes (Appendix A.3); the planner acts in the actual environment and
+        updates its model from new observations. This does not establish ownership of real game state."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Sections 3.1–3.3 and 4; Appendix A.1–A.2"
+        "checked": "2026-12-23"
+      "ownership": ["program"]
+      "models": ["poe"]
+    - "id": "atari-observed"
+      "scope": "Actual Atari environment viewed through patched OCAtari object annotations"
+      "ownership": ["external_environment"]
+      "interaction": ["action", "closed_loop"]
+      "note": "Atari observations are partial; object attributes are derived from game RAM with game-specific
+        patches."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Section 4 and Appendix A.3"
+        "checked": "2026-12-23"
+  "reconstruction":
+    - "models": ["poe"]
+      "world_states": ["predictive-object-state"]
+      "methods": ["program_synthesis"]
+      "target": "Executable per-object transition rules inferred from object-centric action/observation
+        trajectories."
+      "optimization": "Fit scalar expert weights by maximum likelihood with L-BFGS; prune weak experts
+        and repeat as observations arrive."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Sections 3.1–3.2; Appendix A.1"
+        "checked": "2026-12-23"
+  "models":
+    - "id": "poe"
+      "name": "PoE-World"
+      "roles": ["world_model"]
+      "architecture": "Weighted product of small executable Python experts with per-object-attribute normalized
+        distributions and learned hard constraints."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Sections 3.1–3.2 and Appendix A.1"
+        "checked": "2026-12-23"
+    - "id": "synthesizer"
+      "name": "gpt-4o-2024-08-06"
+      "roles": ["generator"]
+      "note": "Generates expert programs from object transition descriptions."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Appendix A.1, Programmatic expert synthesis"
+        "checked": "2026-12-23"
+    - "id": "ppo"
+      "name": "PPO"
+      "roles": ["policy"]
+      "note": "Policy pretrained inside PoE-World and then fine-tuned in Atari; distinct from PPO baseline."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Section 4, policy pretraining and Figure 6"
+        "checked": "2026-12-23"
+  "code_usage":
+    - "id": "experts"
+      "role": "transition"
+      "stages": ["construction", "inference"]
+      "origin": "generated"
+      "model": "poe"
+      "world_state": "predictive-object-state"
+      "languages": ["Python"]
+      "note": "LLM-generated small deterministic rules are interpreted as noisy distributions and combined;
+        hard constraints filter candidate observations."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Sections 3.1–3.2; Appendix A.1"
+        "checked": "2026-12-23"
+  "agentic_construction":
+    "models": ["synthesizer", "poe"]
+    "feedback": ["trajectory"]
+    "tools": ["Python"]
+    "refinement": "Ten specialized synthesis modules propose experts from transition batches, often prompting
+      first for causal explanations then for code; fit weights and prune weak experts, repeating with
+      new observations. In the planner, simulated contact-graph edges are tested in the environment; a
+      false edge is removed and the world model updated."
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Section 3.2 and Appendix A.1–A.2"
+      "checked": "2026-12-23"
+  "training":
+    "status": "trained"
+    "note": "The world model fits scalar expert weights; the reported PPO experiment separately pretrains
+      a policy in the learned simulator before Atari fine-tuning. This does not imply GPT-4o parameters
+      are updated."
+    "stages":
+      - "id": "expert-fitting"
+        "models": ["poe"]
+        "kind": "adaptation"
+        "note": "The respective base-game demonstration initializes each model; scalar expert weights
+          are fitted using L-BFGS and refitted as subsequent observed interactions arrive. No alternative-game
+          demonstration is provided."
+        "evidence":
+          "source": "https://arxiv.org/html/2505.10819v4"
+          "location": "Section 3.2 and Appendix A.1"
+          "checked": "2026-12-23"
+        "data":
+          - "dataset": "atari-demo"
+          - "dataset": "atari-experience"
+      - "id": "ppo-simulation-pretraining"
+        "models": ["ppo"]
+        "kind": "pretraining"
+        "methods": ["reinforcement_learning"]
+        "note": "Figure 6 evaluates PPO pretrained in the Pong learned world model and then fine-tuned
+          in the real Pong environment."
+        "evidence":
+          "source": "https://arxiv.org/html/2505.10819v4"
+          "location": "Section 4, Figure 6"
+          "checked": "2026-12-23"
+      - "id": "ppo-environment-finetuning"
+        "models": ["ppo"]
+        "kind": "finetuning"
+        "methods": ["reinforcement_learning"]
+        "note": "Following simulated pretraining, PPO continues training in actual Pong."
+        "evidence":
+          "source": "https://arxiv.org/html/2505.10819v4"
+          "location": "Section 4, Figure 6"
+          "checked": "2026-12-23"
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Sections 3.2–3.3 and 4"
+      "checked": "2026-12-23"
+  "datasets":
+    - "id": "atari-demo"
+      "name": "Pong and Montezuma’s Revenge demonstrations"
+      "origin": "new"
+      "purpose": ["demonstration", "training"]
+      "modalities": ["state", "action", "trajectory"]
+      "scale":
+        - "unit": "frames"
+          "qualifier": "at_most"
+          "maximum": 999
+          "scope": "Pong demonstration; fewer than 1,000 frames"
+          "purpose": "demonstration"
+          "evidence":
+            "source": "https://arxiv.org/pdf/2505.10819v4"
+            "location": "Section 4, Domains and Evaluation, page 6"
+            "checked": "2026-12-23"
+        - "unit": "frames"
+          "qualifier": "at_most"
+          "maximum": 999
+          "scope": "Montezuma’s Revenge demonstration; fewer than 1,000 frames"
+          "purpose": "demonstration"
+          "evidence":
+            "source": "https://arxiv.org/pdf/2505.10819v4"
+            "location": "Section 4, Domains and Evaluation, page 6"
+            "checked": "2026-12-23"
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Section 4 and Figure 5"
+        "checked": "2026-12-23"
+      "note": "Descriptive local grouping of the two base-game demonstrations, each under 1,000 frames.
+        Both are unsuccessful; the Montezuma demonstration earns no positive reward. Each also initializes
+        its corresponding alternate-game model. Release status is not verified."
+    - "id": "atari-experience"
+      "name": "Environment interactions"
+      "origin": "new"
+      "purpose": ["training"]
+      "modalities": ["state", "action", "trajectory"]
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Sections 3.2–3.3 and Table 1"
+        "checked": "2026-12-23"
+      "note": "Further environment observations and actions update the model as the agent interacts."
+  "evaluations":
+    - "suite": "Atari Pong and Montezuma’s Revenge, including alternative versions"
+      "task": "Game score and key collection with model-based planning"
+      "role": "used"
+      "models": ["poe"]
+      "generalization": ["new_scenes"]
+      "verification_scope": "Short demonstrations only in original games; PoE-World + Planner then acts
+        for at most 3,000 steps. Alt recombines existing object types, with no alternate-game demonstrations.
+        Alt games add instances and recombine familiar object types, not held-out object types."
+      "comparisons":
+        - "label": "WorldCoder + Planner"
+          "result_source": "rerun"
+          "evidence":
+            "source": "https://arxiv.org/html/2505.10819v4"
+            "location": "Section 4, Table 1 and Appendix A.4"
+            "checked": "2026-12-23"
+        - "label": "PPO @ 100k env steps"
+          "result_source": "rerun"
+          "evidence":
+            "source": "https://arxiv.org/html/2505.10819v4"
+            "location": "Section 4, Table 1 and Appendix A.4"
+            "checked": "2026-12-23"
+        - "label": "LLM as Agent (ReAct)"
+          "result_source": "rerun"
+          "evidence":
+            "source": "https://arxiv.org/html/2505.10819v4"
+            "location": "Section 4, Table 1 and Appendix A.4"
+            "checked": "2026-12-23"
+        - "label": "Random Agent"
+          "evidence":
+            "source": "https://arxiv.org/html/2505.10819v4"
+            "location": "Section 4, Table 1 and Appendix A.4"
+            "checked": "2026-12-23"
+        - "label": "PPO @ 20m env steps"
+          "result_source": "rerun"
+          "evidence":
+            "source": "https://arxiv.org/html/2505.10819v4"
+            "location": "Section 4, Table 1 and Appendix A.4"
+            "checked": "2026-12-23"
+      "note": "Table 1 reports PoE-World + Planner scores -12.33 ± 0.88 on Pong, -13.67 ± 0.67 on Pong-Alt
+        and 100 ± 0 on both Montezuma conditions. Budgets and base-game pretraining differ among baselines.
+        Appendix A.2 reports three runs of the planner on the same initial model for each Montezuma setting
+        as part of training; Table 4 separately reports per-try planning success. PPO at 20M steps scores
+        17.00 on Pong and 1.33 on Pong-Alt, exceeding the reported PoE scores; ± estimator is unspecified
+        here."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Section 4 and Table 1; Appendix A.3–A.4"
+        "checked": "2026-12-23"
+    - "suite": "Atari object transition prediction"
+      "task": "Next observation and moving object attribute prediction"
+      "role": "used"
+      "models": ["poe"]
+      "split": "Training demonstrations and 1,000 random test frames for each base and alternative environment"
+      "verification_scope": "Full next observation accuracy and moving object attribute accuracy; random
+        Pong frames seldom test successful ball hits."
+      "comparisons":
+        - "label": "WorldCoder"
+          "result_source": "rerun"
+          "evidence":
+            "source": "https://arxiv.org/html/2505.10819v4"
+            "location": "Section 4, Tables 2–3 and Appendix A.4"
+            "checked": "2026-12-23"
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Section 4, Tables 2–3"
+        "checked": "2026-12-23"
+    - "suite": "Montezuma hard-constraint ablation"
+      "task": "Key-collection planning success and next-observation prediction"
+      "role": "used"
+      "models": ["poe"]
+      "comparisons":
+        - "label": "PoE-World + Planner w/o Hard Constraints"
+          "kind": "ablation"
+          "evidence":
+            "source": "https://arxiv.org/html/2505.10819v4"
+            "location": "Section 4, Table 4"
+            "checked": "2026-12-23"
+      "note": "With constraints planning succeeds 5/9 and 4/9 in base and alternate versus 2/9 in each
+        without constraints; test prediction accuracy changes little."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Section 4, Table 4"
+        "checked": "2026-12-23"
+    - "suite": "Pong PPO policy pretraining"
+      "task": "World-model pretraining followed by real environment PPO training"
+      "role": "used"
+      "models": ["poe", "ppo"]
+      "verification_scope": "Figure 6 identifies Pong and contrasts PPO pretrained in the learned Pong
+        model followed by real Pong fine-tuning with PPO trained from scratch."
+      "evidence":
+        "source": "https://arxiv.org/html/2505.10819v4"
+        "location": "Section 4 and Figure 6"
+        "checked": "2026-12-23"
+  "code_roles": ["transition", "hypothesis"]
+  "world_representation":
+    "representations": ["program_model"]
+    "dynamics": ["script"]
+  "refinement_signals": ["trajectory", "execution"]
+  "interaction": ["action"]
+  "evaluation_targets": ["functional", "reasoning"]
+"resources":
+  - "id": "project"
+    "kind": "project"
+    "url": "https://topwasu.github.io/poe-world"
+    "role": "official"
+    "provenance": "https://arxiv.org/abs/2505.10819"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://topwasu.github.io/poe-world"
+      "location": "Directly retrieved author project title, authors, code link and model examples"
+      "checked": "2026-12-23"
+  - "id": "code"
+    "kind": "code"
+    "url": "https://github.com/topwasu/poe-world"
+    "role": "official"
+    "provenance": "https://topwasu.github.io/poe-world"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://github.com/topwasu/poe-world"
+      "location": "Directly retrieved repository title, README and root listing; author project links
+        to repository"
+      "checked": "2026-12-23"
+"components":
+  - "id": "implementation"
+    "kind": "inference"
+    "resource": "code"
+    "release":
+      "released": true
+      "coverage": "partial"
+      "access": "public"
+      "resource": "code"
+      "evidence":
+        "source": "https://github.com/topwasu/poe-world"
+        "location": "README, Installation, Running and Important Files"
+        "checked": "2026-12-23"
+    "note": "Public repository provides code for world-model synthesis, planning and evaluation; completeness
+      of reproduction artifacts is not established. Repository license is MIT; dependencies have separate
+      terms."
+    "evidence":
+      "source": "https://github.com/topwasu/poe-world"
+      "location": "README and root file listing"
+      "checked": "2026-12-23"
+"resources_checked": "2026-12-23"
+"resources_note": "Public repository includes implementation and two example learned world models. No
+  exhaustive release claim for demonstrations, generated trajectories or other trained models. The project
+  links to the public repository; direct retrieval confirmed both pages. MIT applies to the repository,
+  not necessarily Atari ROMs or data."
+"verification":
+  "basis": "full_text"
+  "checked": "2026-12-23"
+  "source": "https://arxiv.org/pdf/2505.10819v4"
+  "reading_scope": "Complete arXiv v4 main text and technical appendix A.1–A.5, including prompts and
+    program examples, in PDF text extraction; checklist inspected. First arXiv version and NeurIPS publication
+    cross-checked separately."
+"module_coverage":
+  "bibliography":
+    "status": "partial"
+    "scope": ["abstract"]
+    "evidence":
+      "source": "https://arxiv.org/abs/2505.10819"
+      "location": "Submission history"
+      "checked": "2026-12-23"
+  "classification":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Sections 1–4"
+      "checked": "2026-12-23"
+  "resources":
+    "evidence":
+      "source": "https://github.com/topwasu/poe-world"
+      "location": "README and root listing"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["official_resources"]
+  "models":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Sections 3–4 and Appendix A.1"
+      "checked": "2026-12-23"
+  "technical_details":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Sections 3–4 and Appendix A.1–A.4"
+      "checked": "2026-12-23"
+  "world_states":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Sections 3.1–3.3 and Appendix A.1"
+      "checked": "2026-12-23"
+  "code":
+    "status": "partial"
+    "scope": ["full_text", "official_resources"]
+    "evidence":
+      "source": "https://github.com/topwasu/poe-world"
+      "location": "README and root listing"
+      "checked": "2026-12-23"
+  "training":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Sections 3.2–3.3 and 4; Appendix A.1"
+      "checked": "2026-12-23"
+  "evaluations":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2505.10819v4"
+      "location": "Section 4 and Appendix A.2–A.4"
+      "checked": "2026-12-23"
+  "datasets":
+    "evidence":
+      "source": "https://arxiv.org/pdf/2505.10819v4"
+      "location": "Section 4 and Figure 5, pages 6–8"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["full_text"]
+    "note": "Examined both base-game demonstration trajectories and the separately described action/observation
+      experience used for updating experts; exact delivery and access remain unestablished."
+"added": "2026-12-16"

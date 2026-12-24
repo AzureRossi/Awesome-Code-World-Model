@@ -1,77 +1,237 @@
-id: 3dcodeedit
-title: '3DCodeEdit: Benchmarking Instruction-Guided 3D Program Editing'
-short_title: 3DCodeEdit
-authors:
-  - Binjie Wang
-  - Xinran Zhao
-  - Shoubin Yu
-  - Xiang Li
-  - Silong Yong
-  - Chenyang Yang
-  - Tianyu Chen
-  - Ruofei Du
-  - He He
-  - Chen Zhao
-  - Tongshuang Wu
-
-publications:
-  - type: preprint
-    date: '2026-10-28'
-    updated: '2026-10-28'
-    arxiv: '2610.38231'
-published: '2026-10-28'
-date_basis: arxiv_first_submission
-
-tldr: >-
-  Benchmarks 2,592 instruction-guided edits over 108 Blender programs, including parameter changes, structural
-  edits, style redesign and scene composition.
-
-abstract: >-
-  Language models increasingly create 3D content through code, with practical workflows often relying
-  on editing existing programs rather than regenerating them, for speed and precise control. Such edits
-  require understanding what a program builds and foreseeing how a change reshapes it, yet prior benchmarks
-  mostly evaluate generation or simple edits against a reference. In this paper, we introduce 3DCodeEdit,
-  a benchmark of 2,592 instruction-guided editing tasks over 108 Blender programs that construct objects
-  entirely in code. Its edits range from parameter to structural changes, style redesign, and scene composition,
-  and are judged from renders against human-reviewed checklists. Across 17 models, the average success
-  rate is only 37%, and even the strongest models complete fewer than 60% of structural and style edits.
-  As models become more capable, their failures shift to geometric foresight, where the code runs but
-  builds the wrong shape. We therefore study whether multi-turn feedback can compensate for this missing
-  foresight. Feedback from a separate reviewer model that describes how the renders differ from the request
-  helps most, more than maximum reasoning effort or an agent harness, and can let a 27B model surpass
-  the single-shot rate of a 2.8T-parameter model.
-
-track:
-  primary: benchmark
-
-domains: [general]
-
-technical_details:
-  benchmarks:
-    - id: benchmark-3dcodeedit
-      name: 3DCodeEdit
-      input: 2,592 editing instructions over 108 Blender programs
-      artifact: Revised executable Blender programs
-      checks: Parameter, structural, style and composition edits
-      caveat: >-
-        Object-editing tasks do not establish open-ended interactive-world quality.
-      source: https://arxiv.org/abs/2610.38231
-
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [visual, functional]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.38231
+"id": "3dcodeedit"
+"title": "3DCodeEdit: Benchmarking Instruction-Guided 3D Program Editing"
+"short_title": "3DCodeEdit"
+"authors":
+  - "Binjie Wang"
+  - "Xinran Zhao"
+  - "Shoubin Yu"
+  - "Xiang Li"
+  - "Silong Yong"
+  - "Chenyang Yang"
+  - "Tianyu Chen"
+  - "Ruofei Du"
+  - "He He"
+  - "Chen Zhao"
+  - "Tongshuang Wu"
+"publications":
+  - "type": "preprint"
+    "venue": "arXiv"
+    "year": 2026
+    "date": "2026-10-28"
+    "updated": "2026-12-03"
+    "version": "v2"
+    "arxiv": "2610.38231"
+    "evidence":
+      "source": "https://arxiv.org/abs/2610.38231"
+      "location": "Submission history and abstract"
+      "checked": "2026-12-23"
+"published": "2026-10-28"
+"date_basis": "arxiv_first_submission"
+"tldr": "A benchmark tests instruction-guided editing of complete Blender object programs across six edit
+  types, checking execution and human-reviewed visual criteria against matched renders."
+"abstract": "Language models increasingly create 3D content through code, with practical workflows often
+  relying on editing existing programs rather than regenerating them, for speed and precise control. Such
+  edits require understanding what a program builds and foreseeing how a change reshapes it, yet prior
+  benchmarks mostly evaluate generation or simple edits against a reference. In this paper, we introduce
+  3DCodeEdit, a benchmark of 2,592 instruction-guided editing tasks over 108 Blender programs that construct
+  objects entirely in code. Its edits range from parameter to structural changes, style redesign, and
+  scene composition, and are judged from renders against human-reviewed checklists. Across 17 models,
+  the average success rate is only 37%, and even the strongest models complete fewer than 60% of structural
+  and style edits. As models become more capable, their failures shift to geometric foresight, where the
+  code runs but builds the wrong shape. We therefore study whether multi-turn feedback can compensate
+  for this missing foresight. Feedback from a separate reviewer model that describes how the renders differ
+  from the request helps most, more than maximum reasoning effort or an agent harness, and can let a 27B
+  model surpass the single-shot rate of a 2.8T-parameter model."
+"contributions":
+  - "Introduces 2,592 edit tasks on 108 complete Blender programs, with six levels and human-reviewed
+    checklists."
+  - "Evaluates single-shot editors and multi-turn feedback, and analyzes failure mechanisms."
+"track":
+  "primary": "benchmark"
+  "secondary": ["dataset", "analysis"]
+"taxonomy": ["scene-asset-programs"]
+"technical_details":
+  "code_usage":
+    - "id": "blender-programs"
+      "role": "scene"
+      "stages": ["evaluation"]
+      "languages": ["Python"]
+      "engines": ["Blender"]
+      "note": "The editor modifies a source program that builds the complete object; the edited program
+        is executed and rendered."
+      "evidence":
+        "source": "https://arxiv.org/html/2610.38231v2"
+        "location": "Sections 3.1–3.3"
+        "checked": "2026-12-23"
+  "datasets":
+    - "id": "edit-data"
+      "name": "3DCodeEdit"
+      version: Hugging Face dataset revision ce20f6182d5605708cf719e9e48bb3d7da35c577
+      "origin": "new"
+      "purpose": ["evaluation"]
+      "access": "public"
+      "scale_note": "2,592 edit tasks on 108 source programs; 312 tasks from 13 programs form the analysis
+        subset."
+      "resource": "data"
+      "license": "Prompts and checklists: CC BY 4.0; source programs retain their upstream licenses, including
+        non-commercial restrictions for some."
+      "annotations": ["English edit instructions and human-reviewed visual checklists"]
+      "evidence":
+        - "source": "https://arxiv.org/html/2610.38231v2"
+          "location": "Sections 3.2–3.4 and Appendix A.1–A.3"
+          "checked": "2026-12-23"
+        - "source": "https://huggingface.co/datasets/BinjieW/3DCodeEdit"
+          "location": "Dataset card: Loading, Fields, License and dataset viewer"
+          "checked": "2026-12-23"
+        - source: https://huggingface.co/api/datasets/BinjieW/3DCodeEdit
+          location: Dataset API public and ungated; current revision and exact file names
+          checked: '2026-12-23'
+        - source: >-
+            https://huggingface.co/datasets/BinjieW/3DCodeEdit/resolve/ce20f6182d5605708cf719e9e48bb3d7da35c577/data/tasks.jsonl
+          location: Anonymous HEAD 200 on task JSONL
+          checked: '2026-12-23'
+        - source: >-
+            https://huggingface.co/datasets/BinjieW/3DCodeEdit/resolve/ce20f6182d5605708cf719e9e48bb3d7da35c577/data/sources.jsonl
+          location: Anonymous HEAD 200 on source-program manifest
+          checked: '2026-12-23'
+        - source: >-
+            https://huggingface.co/datasets/BinjieW/3DCodeEdit/resolve/ce20f6182d5605708cf719e9e48bb3d7da35c577/sources/3dcodebench_AgaveMonocot_seed0.py
+          location: Anonymous HEAD 200 on a source Python file; code not executed
+          checked: '2026-12-23'
+      "taxonomy": ["generation-executable-corpora"]
+      "note": "55 source programs from 3DCodeBench and 53 reconstructions of OpenSCAD designs. The dataset
+        card exposes tasks and sources as test configurations. Exact pinned task and source files responded
+        without authentication; complete contents and all source licenses were not independently audited."
+  "benchmarks":
+    - "id": "benchmark-3dcodeedit"
+      "name": "3DCodeEdit"
+      "input": "Complete Blender Python program and an instruction to edit its object."
+      "artifact": "A complete edited Blender Python program."
+      "checks": "Run edited code in Blender 5.1.0 with a 480-second limit and render six matched 512×512
+        views. A multimodal verifier judges each unambiguous checklist item against original and edited
+        views; every item must pass."
+      "caveat": "Visual criteria omit hidden geometry and other artistic quality; the study covers source
+        programs building single objects. The verifier is imperfect, and 51 ambiguous items are excluded.
+        Checks do not establish physical or interactive behavior."
+      "source": "https://arxiv.org/html/2610.38231v2"
+      "taxonomy": ["benchmarks-generation"]
+      "note": "Six types range from one parameter to structural, style and composition edits; 2,592 tasks
+        on 108 programs."
+  "evaluations":
+    - "task": "Single-shot instruction-guided 3D program editing"
+      "role": "used"
+      "datasets": ["edit-data"]
+      "verification_scope": "Single-shot editors receive the source and instruction at medium or equivalent
+        reasoning effort with up to 64k output tokens; truncated or refused replies fail. Blender execution
+        and six matched renders are checked, then Gemini 3.8 Flash judges all non-excluded checklist items
+        individually."
+      "note": "Mean all-pass 37.1%; Claude Opus 5.5 69.9% and GPT-6.1-sol 69.1%. Mean G1 82.9%, G4 24.6%.
+        Gemini 3.8 Flash verifier agrees with human labels on 90.4% of 210 items and 89.3% of 150 tasks."
+      "evidence":
+        "source": "https://arxiv.org/html/2610.38231v2"
+        "location": "Sections 3.4 and 4.1; Table 3; Appendix E"
+        "checked": "2026-12-23"
+    - "task": "Multi-turn edit feedback comparison"
+      "role": "used"
+      "datasets": ["edit-data"]
+      "split": "Analysis subset: 312 tasks, 13 source programs"
+      "verification_scope": "Compare single-shot, self-check and independent reviewer feedback for up
+        to eight revision rounds using the same verifier."
+      "note": "On this subset GPT-6.1-sol improves from 64.7% single-shot to 85.6% with full independent
+        reviewer feedback; Qwen3.8-27B improves from 26.0% to 50.3%. These rates are subset-specific."
+      "evidence":
+        "source": "https://arxiv.org/html/2610.38231v2"
+        "location": "Section 4.4, Table 5; Appendix F"
+        "checked": "2026-12-23"
+"resources":
+  - "id": "project"
+    "kind": "project"
+    "url": "https://binjiew.github.io/3DCodeEdit/"
+    "role": "official"
+    "provenance": "https://arxiv.org/html/2610.38231v2"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://binjiew.github.io/3DCodeEdit/"
+      "location": "Project page and paper link"
+      "checked": "2026-12-23"
+  - "id": "code"
+    "kind": "code"
+    "url": "https://github.com/BinjieW/3DCodeEdit"
+    "role": "official"
+    "provenance": "https://binjiew.github.io/3DCodeEdit/"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://github.com/BinjieW/3DCodeEdit"
+      "location": "Repository README and file listing"
+      "checked": "2026-12-23"
+  - "id": "data"
+    "kind": "data"
+    "url": "https://huggingface.co/datasets/BinjieW/3DCodeEdit"
+    "role": "official"
+    "provenance": "https://binjiew.github.io/3DCodeEdit/"
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      "source": "https://huggingface.co/datasets/BinjieW/3DCodeEdit"
+      "location": "Dataset card, viewer and loading instructions"
+      "checked": "2026-12-23"
+"resources_checked": "2026-12-23"
+"verification":
+  "basis": "full_text"
+  "checked": "2026-12-23"
+  "source": "https://arxiv.org/html/2610.38231v2"
+  "reading_scope": "Version 2 main text, limitations, appendices A–H and figure captions inspected from
+    cached HTML text in segments; figure images and complete v1 not independently inspected. Official
+    project, repository README and dataset card inspected."
+"module_coverage":
+  "bibliography":
+    "status": "partial"
+    "scope": ["abstract", "full_text"]
+    "evidence":
+      "source": "https://arxiv.org/abs/2610.38231"
+      "location": "Abstract and submission history"
+      "checked": "2026-12-23"
+    "note": "arXiv identity and dates checked."
+  "classification":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2610.38231v2"
+      "location": "Sections 1 and 3"
+      "checked": "2026-12-23"
+    "note": "Benchmark and dataset scope."
+  "resources":
+    "note": "Official project, repository and dataset card inspected."
+    "evidence":
+      "source": "https://binjiew.github.io/3DCodeEdit/"
+      "location": "Paper, Code and Data links"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["official_resources", "data_card"]
+  "datasets":
+    "evidence":
+      "source": "https://huggingface.co/datasets/BinjieW/3DCodeEdit"
+      "location": "Dataset card and viewer"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["full_text", "data_card"]
+    "note": "Task and program scope and licenses."
+  "code":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2610.38231v2"
+      "location": "Sections 3.1–3.3"
+      "checked": "2026-12-23"
+    "note": "Blender programs as editable artifacts."
+  "evaluations":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2610.38231v2"
+      "location": "Sections 3–4, Appendices C and E–H"
+      "checked": "2026-12-23"
+    "note": "Protocol, main comparison, feedback experiment and verifier limitations."
 added: '2026-11-24'

@@ -2,21 +2,24 @@ id: algebraic-world-model
 title: 'Algebraic World Model: From Exploration to Proofs'
 short_title: Algebraic World Model
 authors: [Guancheng Pan, Qixin Tan, Yang Yuan, Andrew Chi-Chih Yao]
+institutions: [Zhejiang University, Tsinghua University, Shanghai QiZhi Institute]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-29'
     updated: '2026-10-30'
+    version: v2
     arxiv: '2610.40503'
+    doi: 10.48550/arXiv.2610.40503
 published: '2026-10-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Builds and revises executable Python game hypotheses, then formalizes the inferred models in Lean for
-  model-relative reachability and impossibility proofs.
-
-abstract: >-
-  AI has made remarkable progress in mathematics, solving challenging problems with machine-checkable
+  AWM learns executable game rules through interaction, structures them into typed mathematical models,
+  and uses Lean to prove reachability or impossibility relative to the learned rules.
+abstract: 'AI has made remarkable progress in mathematics, solving challenging problems with machine-checkable
   proofs in Lean, yet typically relying on predefined mathematical definitions and formal specifications.
   This raises a natural question: can it reason rigorously about an unknown world? We introduce the Algebraic
   World Model (AWM), a framework that turns interaction with unfamiliar environments into explicit mathematical
@@ -27,18 +30,363 @@ abstract: >-
   prove that a goal is unreachable, even beyond explored trajectories. On two impossible game levels,
   it constructs closed, kernel-checked Lean proofs excluding every legal winning sequence in all six runs,
   while Claude Opus 5.5 and GPT-6 Astra, equipped with coding tools, produce none in twelve baseline runs.
-  Four of AWM's six initial bounds are correct, compared with one for Opus 5.5 and none for GPT-6 Astra;
+  Four of AWM''s six initial bounds are correct, compared with one for Opus 5.5 and none for GPT-6 Astra;
   given only feedback that a cheaper win exists, AWM revises its rules and constructs new proofs, reaching
   six of six correct bounds. Moreover, AWM produces interpretable mathematical models whose rules can
   be inspected and tested step by step. Across all 25 public ARC-AGI-3 games, these models enable Lean
   to replay the winning trajectories of all 183 levels and generalize beyond observed play, predicting
   unseen transitions and detecting changes in game mechanics. With Claude Opus 5, AWM clears all levels
-  with a score of 99.9, while its certified winning trajectories use only 43% of the human baseline's
-  actions.
+  with a score of 99.9, while its certified winning trajectories use only 43% of the human baseline''s
+  actions.'
+contributions:
+  - >-
+    A three-stage procedure forms, simplifies and formalizes executable models of unfamiliar games.
+  - >-
+    Lean proofs establish reachability and impossibility relative to learned rules; further checks investigate
+    transfer to the game.
 
+track:
+  primary: method
+tasks: [rule_induction, planning, verification]
 domains: [games]
+taxonomy:
+  - node: rule-induction
+    reason: Infers executable action rules from observed game interactions.
+  - node: computational-environment-recovery
+    reason: >-
+      Learns state and action effects for interactive games and tests transitions.
+  - node: executable-reasoning
+    reason: >-
+      Uses formal models to prove reachability and budgeted impossibility under inferred rules.
+  - node: planning-world-models
+    reason: Uses learned rules to plan and clear games.
+  - node: model-reliability
+    reason: Tests held-out transitions and model-to-engine certificate transfer.
 
 technical_details:
+  world_states:
+    - id: game-environment
+      scope: Underlying deterministic goal-directed game during exploration
+      ownership: [external_environment]
+      stochasticity: deterministic
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            Observation after each action, not underlying state or transition function
+          evidence:
+            source: https://arxiv.org/pdf/2610.40503v2
+            location: §2.2
+            checked: '2026-12-23'
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §2.2; Fig. 1
+        checked: '2026-12-23'
+      observations: [image]
+    - id: typed-model
+      scope: >-
+        Learned typed state, legal actions, costs, goals and named transition rules used for executable
+        replay and formal deduction
+      representation: [symbolic_state, program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, offline]
+      note: >-
+        The observation/history parser builds typed state; Python effect rules and Lean definitions model
+        successor states. The game engine retains authoritative state; kernel validity is relative to
+        represented rules and external mechanics may be omitted.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §2.1–2.4; Appendix A.1–A.4
+        checked: '2026-12-23'
+  reconstruction:
+    - models: [opus5-agent, opus55-agent]
+      world_states: [typed-model]
+      observations: [image, action, trajectory]
+      methods: [program_synthesis]
+      target: >-
+        Executable object types, scope-aware transition hypotheses, action costs and goal predicate
+      optimization: >-
+        Falsified or failing concepts revised or withdrawn; simplification preserves recorded-transition
+        verdicts and diagnostic rejections
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §2.2–2.4; Appendix A
+        checked: '2026-12-23'
+  models:
+    - id: opus5-agent
+      name: Claude Opus 5
+      roles: [generator, planner]
+      note: LLM used in public-game exploration, formalization and play.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §3; Table 1
+        checked: '2026-12-23'
+    - id: opus55-agent
+      name: Claude Opus 5.5
+      roles: [generator, planner]
+      note: >-
+        AWM sealed-level experiments use this model with a generic Lean skeleton; baseline is a separate
+        non-AWM baseline with coding tools.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §4.1; Table 3
+        checked: '2026-12-23'
+  code_usage:
+    - id: python-hypotheses
+      role: hypothesis
+      stages: [construction, interaction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Concept checkers and optional predictors are tested against recorded transitions and revised.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Sections 2.1–2.2; Appendix A.1
+        checked: '2026-12-23'
+      world_state: typed-model
+    - id: lean-model
+      role: transition
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Lean 4]
+      note: >-
+        Lean definitions dispatch to named rules; replay and theorems use the learned model. Some lp85
+        rules remain Python-only.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Sections 2.4–2.5; Appendix A.4
+        checked: '2026-12-23'
+      world_state: typed-model
+    - id: lean-proofs
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      languages: [Lean 4]
+      note: >-
+        Kernel-checked proofs concern learned models and explicit premises, not automatic engine fidelity.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Sections 2.4, 4.2, 4.4; Appendix C.5
+        checked: '2026-12-23'
+      world_state: typed-model
+  agentic_construction:
+    tools: [Python, Lean 4]
+    feedback: [execution, trajectory]
+    refinement: >-
+      After each action batch, rechecks concepts against accumulated transitions; contradictions and checker
+      errors must be resolved before further interaction. Structures concepts and checks category-guided
+      transformations.
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: Sections 2.2–2.4; Appendix A.1–A.3
+      checked: '2026-12-23'
+    models: [opus5-agent, opus55-agent]
+    planning: Explore and prototype; structure and simplify; formalize and prove.
+  frameworks: [Python, Lean 4]
+  datasets:
+    - id: arc-public
+      name: ARC-AGI-3 public games used in AWM
+      origin: existing
+      purpose: [evaluation]
+      modalities: [state, action]
+      scale:
+        - unit: environments
+          value: 25
+          qualifier: exact
+          scope: public games
+        - unit: tasks
+          value: 183
+          qualifier: exact
+          scope: game levels
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §3; Appendix B.1
+        checked: '2026-12-23'
+      note: >-
+        Public games; number of levels is not a count of training examples. Access to exact experiment
+        logs is separate.
+    - id: unseen-transitions
+      name: AWM unseen-transition tests
+      origin: new
+      purpose: [evaluation]
+      modalities: [state, action, trajectory]
+      scale:
+        - unit: samples
+          value: 4160
+          qualifier: exact
+          scope: modified lp85 layouts tested
+        - unit: samples
+          value: 4031
+          qualifier: exact
+          scope: modified ft09 mechanics tested
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §3; Appendix B.2; Tables 6–7
+        checked: '2026-12-23'
+      note: >-
+        Frozen rules; additional valid-trajectory and ls20-screen tests reported separately.
+    - id: sealed-sc25
+      name: AWM sealed sc25 variants
+      origin: new
+      purpose: [evaluation]
+      modalities: [state, action]
+      scale:
+        - unit: tasks
+          value: 2
+          qualifier: exact
+          scope: sealed level variants
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §4.1; Appendix C.1
+        checked: '2026-12-23'
+      note: >-
+        Budget 18 or 35, engine thresholds 19 and 36; original mechanics preserved in rearranged variants.
+  evaluations:
+    - suite: ARC-AGI-3 public games
+      role: used
+      task: >-
+        Play all 25 public games and replay certified winning trajectories in learned Lean models.
+      verification_scope: >-
+        183 level trajectories checked on represented state components and modeled final goals; parser
+        is outside Lean.
+      note: >-
+        Opus 5 with AWM scored 99.9; 7,448 certified actions are 43% of the human baseline. Twenty-two
+        games had uncertified sessions before certified clears; total actions including exploration were
+        24,604.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Section 3, Tables 1–2; Appendix A.4, B.1
+        checked: '2026-12-23'
+      models: [opus5-agent]
+      datasets: [arc-public]
+      comparisons:
+        - label: Claude Opus 5 (official standard harness)
+          result_source: quoted
+        - label: GPT-6 Astra (official standard harness)
+          result_source: quoted
+        - label: GPT-6 Astra (adapter)
+          result_source: quoted
+        - label: Rodionov agent
+          result_source: quoted
+        - label: Memento 3
+          result_source: quoted
+    - suite: Frozen model generalization
+      role: used
+      task: >-
+        Test rules on unseen trajectories, modified layouts and changed mechanics.
+      verification_scope: >-
+        Frozen rules were tested on specific lp85 and ft09 sets; ls20 acceptance tests cover two unseen-screen
+        sets. Acceptance means no applicable rule declares the transition false.
+      note: >-
+        Frozen lp85 rules predicted the next tile layout in all 4,160 cases across two modified-layout
+        sets; frozen ft09 rules rejected all 4,031 changed-mechanic transitions. On two ls20 unseen-screen
+        sets, valid acceptance was 99.47–99.95%.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Section 3 and Appendix B.2
+        checked: '2026-12-23'
+      models: [opus5-agent]
+      datasets: [unseen-transitions]
+      generalization: [new_rules]
+    - suite: Sealed sc25 levels
+      role: used
+      task: >-
+        Prove impossibility under learned rules on two modified budget-limited game levels.
+      verification_scope: >-
+        Three AWM runs per level and six runs per comparator; exhaustive engine searches cover four initial
+        facings. Proofs concern learned rules. Post-hoc engine audits use a fixed opening and sealed budgets.
+      note: >-
+        Six of six AWM runs produced closed model-level Lean proofs; four initial bounds agreed with the
+        engine and six after discrepancy-only feedback and two model repairs. Five certificates passed
+        post-hoc fixed-opening, budget-local engine-transition audits with stated accounting or certificate
+        extensions; one failed. Engine correspondence and graph extraction were checked outside end-to-end
+        Lean verification.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Sections 4.1–4.4, Table 3; Appendix C.3–C.5, Table 12
+        checked: '2026-12-23'
+      models: [opus55-agent]
+      datasets: [sealed-sc25]
+      comparisons:
+        - label: Claude Opus 5.5 with coding tools
+          result_source: rerun
+        - label: GPT-6 Astra with coding tools
+          result_source: rerun
+    - suite: AWM lp85
+      task: Algebraic rule-merge simplification
+      role: used
+      stages: [construction]
+      verification_scope: >-
+        Eleven concepts merge into one permutation rule; retains all 55 diagnostic rejections and rejects
+        21 more; proof complexity compared before/after merge.
+      comparisons:
+        - label: Original concepts
+          kind: ablation
+        - label: Merged rule
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §2.5; Appendix B.3–B.4
+        checked: '2026-12-23'
+    - suite: AWM premise audit
+      task: Injected faulty rule identification
+      role: used
+      stages: [system]
+      comparisons:
+        - label: Without proof dependencies
+          kind: ablation
+        - label: Given exact faulty rule
+          kind: ablation
+      verification_scope: >-
+        On L4, counterexample finding 16/42 without dependencies, 29/42 given dependency list, 30/42 with
+        faulty rule revealed.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §4.3; Appendix C.6
+        checked: '2026-12-23'
+      models: [opus55-agent]
+    - suite: ARC-AGI-3
+      task: Lean replay of represented winning trajectories
+      role: used
+      models: [opus5-agent]
+      datasets: [arc-public]
+      stages: [state_transition]
+      verification_scope: >-
+        183/183 levels replayed for represented components and goal. 220 Lean-formalized rules out of
+        283 learned rules; replay does not establish all unobserved transitions.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: §3; Table 2; Appendix B.1
+        checked: '2026-12-23'
+    - suite: AWM lp85
+      task: Engine-derived graph transfer on variant U
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        Lean checks an unsolvability certificate against an exported graph of 52,500 transitions among
+        7,500 engine-derived configurations for lp85 tile-swap variant U. Graph extraction is outside
+        Lean.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Appendix B.4; §2.5
+        checked: '2026-12-23'
+    - suite: AWM verification procedure
+      task: Mutation tests of certificates and premises
+      role: used
+      stages: [system]
+      comparisons:
+        - label: Python certificate checker
+          result_source: rerun
+      verification_scope: >-
+        Both methods reject 12 invalid certificates. The Lean-based procedure detects three Python–Lean
+        mismatches and three reversed bounds; a separate audit flags six vacuous premises. Neither detects
+        18 incorrect model-rule mutations or six wrong-goal/model-version cases.
+      evidence:
+        source: https://arxiv.org/pdf/2610.40503v2
+        location: Appendix C.7; Table 15
+        checked: '2026-12-23'
   code_roles: [hypothesis, transition, verifier]
   world_representation:
     representations: [program_model]
@@ -51,14 +399,147 @@ resources:
   - id: project
     kind: project
     url: https://ephemeral6.github.io/awm-site/
-    provenance: https://ephemeral6.github.io/awm-site/
-resources_checked: '2026-11-24'
+    role: official
+    provenance: https://arxiv.org/pdf/2610.40503v2
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://ephemeral6.github.io/awm-site/
+      location: >-
+        Homepage, What the Lean proofs establish and Check it yourself; official project text inspected
+      checked: '2026-12-23'
+  - id: lp85-archive
+    kind: code
+    url: https://ephemeral6.github.io/awm-site/raw/lp85.zip
+    role: official
+    provenance: https://ephemeral6.github.io/awm-site/games/lp85/
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      - source: https://ephemeral6.github.io/awm-site/raw/lp85.zip
+        location: HTTP HEAD 200, application/zip; archive contents not inspected
+        checked: '2026-12-23'
+      - source: https://ephemeral6.github.io/awm-site/games/lp85/
+        location: Check it yourself; downloadable lp85 material
+        checked: '2026-12-23'
+  - id: lean-example
+    kind: code
+    url: https://arxiv.org/src/2610.40503v2/anc
+    role: official
+    provenance: https://arxiv.org/pdf/2610.40503v2
+    note: >-
+      Author-supplied lp85 Lean subset; its README says it excludes raw frames, game engine code, Python
+      model and engine-derived graph.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/src/2610.40503v2/anc
+      location: Inspected official page, source files or repository metadata
+      checked: '2026-12-23'
+components:
+  - id: lp85-lean-proof
+    kind: evaluation
+    resource: lean-example
+    release:
+      released: true
+      coverage: partial
+      access: public
+      resource: lean-example
+      evidence:
+        - source: https://arxiv.org/pdf/2610.40503v2
+          location: Reproducibility statement
+          checked: '2026-12-23'
+        - source: >-
+            https://arxiv.org/src/2610.40503v2/anc/lp85-lean/Derived/ColorsConserved.lean
+          location: Ancillary directory; lp85-lean/Derived/ColorsConserved.lean
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: Reproducibility statement
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The project advertises per-game archives and sealed-level materials. The lp85 archive endpoint responded
+  to HEAD; its contents and license were not independently inspected. The arXiv lp85 Lean subset excludes
+  the Python model, raw frames, game engine code and engine-derived graph; a complete agent, weights or
+  training-data release is not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.40503
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2610.40503v2
+  reading_scope: >-
+    Version 2 main text and appendices A–D, v1 abstract and first page, metadata and selected official
+    website and ancillary materials; no code or proofs independently executed. See reconciliation report
+    for limits.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: Title page and arXiv version history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: Abstract, method and experiments
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: Publication and inspected source resources
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.40503v2
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
 added: '2026-11-24'

@@ -2,52 +2,504 @@ id: playgen2
 title: 'PlayGen2: Learning Real-Time Playable Worlds with Explicit 3D State'
 short_title: PlayGen2
 authors: [Jihai Zhang, Yuhan Zhou, Junyou Li, Deheng Ye, Qi Dou, Yu Cheng]
+institutions:
+  - The Chinese University of Hong Kong
+  - Wellington College
+  - Tencent
+  - Nanyang Technological University
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-05'
     updated: '2026-11-05'
+    version: v1
     arxiv: '2611.07867'
 published: '2026-11-05'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Learns explicit 3D game-state dynamics and renders them separately, supporting persistent memory and
-  programmable interventions. Its transition model is learned rather than synthesized world code.
+  A learned local 3D state model commits geometry and entity updates to persistent world memory while
+  a separate diffusion renderer produces interactive Doom views; explicit state also supports programmed
+  interventions.
+abstract: 'Building a playable world requires more than generating plausible video: it demands responsive
+  control, persistent spatial structure, and coherent interactions with dynamic entities. Using generated
+  frames as the sole recurrent world representation ties these requirements to view-dependent appearance
+  synthesis, making it difficult to maintain long-term spatial and temporal consistency in generation
+  and interaction. We present PlayGen2, a real-time interactive world model that separates learned 3D
+  state evolution from neural rendering. PlayGen2 maintains a persistent world memory comprising static
+  geometry represented by a volumetric occupancy grid and identity-indexed 3D states for the player and
+  other entities. Within a fixed-size local region, its world-state model jointly learns action-conditioned
+  entity dynamics, geometry completion, and entity discovery, committing updates to a persistent world
+  memory. A separate neural renderer synthesizes first-person observations from depth and semantic projections
+  of the world state, without feeding generated images back into state prediction. Using Doom as a testbed,
+  we demonstrate that the model successfully learns world dynamics including geometry-aware player motion
+  and player–NPC interactions. The framework is computationally efficient, enabling the complete simulation
+  and rendering pipeline to achieve approximately 160 ms backend latency on a MacBook Pro with an M4 Pro
+  chip. Beyond single-player interaction, we demonstrate zero-shot deployment on unseen Doom maps, multiplayer
+  interaction through the composition of single-player models, and programmable gameplay through rule-based
+  state interventions. These capabilities demonstrate the transferability and extensibility of the learned
+  game-world model. Code and pretrained model weights are publicly available.'
 
-abstract: >-
-  Building a playable world requires more than generating plausible video: it demands responsive control,
-  persistent spatial structure, and coherent interactions with dynamic entities. Using generated frames
-  as the sole recurrent world representation ties these requirements to view-dependent appearance synthesis,
-  making it difficult to maintain long-term spatial and temporal consistency in generation and interaction.
-  We present PlayGen2, a real-time interactive world model that separates learned 3D state evolution from
-  neural rendering. PlayGen2 maintains a persistent world memory comprising static geometry represented
-  by a volumetric occupancy grid and identity-indexed 3D states for the player and other entities. Within
-  a fixed-size local region, its world-state model jointly learns action-conditioned entity dynamics,
-  geometry completion, and entity discovery, committing updates to a persistent world memory. A separate
-  neural renderer synthesizes first-person observations from depth and semantic projections of the world
-  state, without feeding generated images back into state prediction. Using Doom as a testbed, we demonstrate
-  that the model successfully learns world dynamics including geometry-aware player motion and player--NPC
-  interactions. The framework is computationally efficient, enabling the complete simulation and rendering
-  pipeline to achieve approximately 160ms backend latency on a MacBook Pro with an M4 Pro chip. Beyond
-  single-player interaction, we demonstrate zero-shot deployment on unseen Doom maps, multiplayer interaction
-  through the composition of single-player models, and programmable gameplay through rule-based state
-  interventions. These capabilities demonstrate the transferability and extensibility of the learned game-world
-  model. Code and pretrained model weights are publicly available.
-
+track:
+  primary: method
+  secondary: [system]
+tasks: [world_construction, state_execution, controlled_rendering]
 domains: [games]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
+  - open-ended-world-expansion
 
 technical_details:
+  world_states:
+    - id: persistent-state
+      scope: 'Doom prototype: occupancy and availability voxel grids plus player and identity-indexed
+        entity records; player-centered crop for learned updates.'
+      representation: [program_variables, geometry]
+      ownership: [program]
+      models: [state-model]
+      dynamics: [learned]
+      interaction: [action, editable]
+      writeback: none
+      persistence:
+        - scope: observation_view
+          boundary: Entities outside camera view but inside active 3D volume
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2611.07867v1
+            location: Section 4.1, Monster–player interaction
+            checked: '2026-12-23'
+        - scope: active_region
+          boundary: Entities outside the player-centered active simulation volume
+          offscreen_retained: true
+          offscreen_evolves: false
+          note: >-
+            Dormant entities retain their last state and resume on re-entry; committed occupied and empty
+            voxels also persist.
+          evidence:
+            source: https://arxiv.org/html/2611.07867v1
+            location: Section 3.1; Appendix A.6
+            checked: '2026-12-23'
+      note: >-
+        The model predicts geometry discovery and transitions; memory commits them. Only unavailable voxels
+        are written. Generated RGB and rendering latents update renderer history, not authoritative world
+        state. Optional rules intervene on health and death. At each step discovery is committed at the
+        current pose, known voxels are preserved, and accepted entities join the transition; its encoder
+        features are not recomputed after discovery.
+      evidence:
+        source: https://arxiv.org/html/2611.07867v1
+        location: Sections 3.1–3.3 and 4.3; Appendix A.6
+        checked: '2026-12-23'
+    - id: scripted-health-demo
+      scope: Optional programmable health-loss/death demo over learned-state system
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [learned, script]
+      models: [state-model]
+      interaction: [action, editable]
+      writeback: none
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §4.3 Figure 7
+        checked: '2026-12-23'
+  models:
+    - id: state-model
+      name: PlayGen2 world-state model
+      roles: [world_model]
+      architecture: >-
+        3D convolutional geometry encoder and shared-context, discovery and transition Transformers
+      note: >-
+        41.2 million parameters; predicts state changes, geometry completion and new entities; no runtime
+        collision correction.
+      evidence:
+        source: https://arxiv.org/html/2611.07867v1
+        location: Sections 3.2 and 4; Appendix A
+        checked: '2026-12-23'
+      generates: [state, geometry]
+    - id: renderer
+      name: PlayGen2 renderer
+      roles: [renderer]
+      architecture: Latent diffusion Transformer, separate history and condition encoders
+      autoregressive: true
+      note: >-
+        29.1 million parameters excluding VAE; four RGB history frames, target depth, semantic maps, masks
+        and action.
+      evidence:
+        source: https://arxiv.org/html/2611.07867v1
+        location: Sections 3.3 and 4; Appendix B
+        checked: '2026-12-23'
+      generates: [rgb]
+      paradigm: [diffusion, autoregressive]
+      causal: true
+      streaming: true
+    - id: vae
+      name: Domain-trained VAE
+      roles: [encoder, decoder]
+      note: 55.3 million parameters; frozen during renderer training.
+      evidence:
+        source: https://arxiv.org/html/2611.07867v1
+        location: Section 4; Appendix B.3
+        checked: '2026-12-23'
+  memory:
+    - models: [state-model]
+      world_states: [persistent-state]
+      content: >-
+        Committed occupied and empty voxels, dormant entities and four history frames
+      update: >-
+        Write only unavailable voxels; restore dormant entities and clear reallocated history slots
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.2; Appendix A.6
+        checked: '2026-12-23'
+    - models: [renderer]
+      content: Four previous RGB latents
+      history_window: Four frames
+      update: >-
+        Replace oldest history entry with final target latent without re-encoding
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: B.2; B.4
+        checked: '2026-12-23'
   acceleration:
+    - models: [renderer]
+      sampling_steps: 8
+      cache: >-
+        History and condition tokens and all cross-attention K/V reused within each frame
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: B.4
+        checked: '2026-12-23'
     - supported: null
       note: >-
         Source establishes delivery mode; acceleration is not established by streaming alone.
 
 
 
+  proxies:
+    - id: state-projection
+      source: program
+      representation: >-
+        Occupancy ray casting and projected entity boxes, normalized depth and semantics with validity
+        masks
+      modalities: [depth, segmentation]
+      world_states: [persistent-state]
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; B.1
+        checked: '2026-12-23'
+      note: >-
+        Deterministic runtime operator projects the updated state at the new viewpoint after transition;
+        ray-marched occupancy and rasterized entity boxes produce depth, semantic labels and validity
+        masks.
+    - id: recorded-projection
+      source: program
+      representation: >-
+        Projection of recorded ground-truth occupancy and entity states for supervised renderer training
+      modalities: [depth, segmentation]
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3, §4 training data; B.1–B.3
+        checked: '2026-12-23'
+      note: >-
+        The same projection convention is used for data generation from recorded state. The exact timing
+        relative to renderer training was not independently established.
+  conditioning:
+    - target: state-model
+      signal: state
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.2; Appendix A
+        checked: '2026-12-23'
+    - target: state-model
+      signal: action
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.2
+        checked: '2026-12-23'
+    - target: renderer
+      signal: rgb
+      role: input
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; B.2
+        checked: '2026-12-23'
+    - target: renderer
+      signal: action
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; B.2
+        checked: '2026-12-23'
+    - target: renderer
+      signal: depth
+      stages: [training]
+      role: input
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; B.2–3
+        checked: '2026-12-23'
+      proxy: recorded-projection
+      injection_methods: [cross_attention]
+    - target: renderer
+      signal: segmentation
+      stages: [training]
+      role: input
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; B.2–3
+        checked: '2026-12-23'
+      proxy: recorded-projection
+      injection_methods: [cross_attention]
+    - target: renderer
+      signal: depth
+      stages: [inference]
+      role: input
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; A.6–B.2
+        checked: '2026-12-23'
+      proxy: state-projection
+      timing: online
+      injection_methods: [cross_attention]
+    - target: renderer
+      signal: segmentation
+      stages: [inference]
+      role: input
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; A.6–B.2
+        checked: '2026-12-23'
+      proxy: state-projection
+      timing: online
+      injection_methods: [cross_attention]
   video_generation:
+    models: [state-model, renderer, vae]
     configurations:
-      - delivery: [streaming]
+      - id: serial
+        models: [state-model, renderer, vae]
+        streaming: true
+        resolution: 160 × 120
+        chunk_frames: 1
+        context_frames: 4
+        generation_throughput: 4.98
+        note: >-
+          Full pipeline serial on MacBook Pro M4 Pro; 200.6 ms mean latency; eight denoising steps, 160
+          × 120, MPS FP32, Appendix C.3 Table 8.
+        evidence:
+          source: https://arxiv.org/pdf/2611.07867v1
+          location: §4.4
+          checked: '2026-12-23'
+        delivery: [streaming]
+      - id: overlapped
+        models: [state-model, renderer, vae]
+        streaming: true
+        resolution: 160 × 120
+        chunk_frames: 1
+        context_frames: 4
+        generation_throughput: 7.16
+        note: >-
+          Full pipeline overlapped on M4 Pro; 275.7 ms latency; eight denoising steps, 160 × 120, MPS
+          FP32, Appendix C.3 Table 8.
+        evidence:
+          source: https://arxiv.org/pdf/2611.07867v1
+          location: §4.4
+          checked: '2026-12-23'
+        delivery: [streaming]
+  code_usage:
+    - role: transition
+      stages: [inference, interaction]
+      origin: authored
+      world_state: persistent-state
+      note: >-
+        Program commits predicted state and optionally adds gameplay rules, e.g. health/death updates
+        (§4.3), rather than implementing a conventional physics simulator.
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.2, A.6
+        checked: '2026-12-23'
+    - role: proxy
+      stages: [inference]
+      proxy: state-projection
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3, B.1
+        checked: '2026-12-23'
+    - role: proxy
+      stages: [training]
+      proxy: recorded-projection
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §3.3; B.1; B.3
+        checked: '2026-12-23'
+      note: >-
+        The deterministic projection convention is shared with inference. Training conditions are generated
+        from recorded occupancy and entity states.
+    - id: health-death-rules
+      role: transition
+      stages: [interaction]
+      origin: authored
+      world_state: scripted-health-demo
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §4.3 Programmable interaction, Fig. 7
+        checked: '2026-12-23'
+  training:
+    status: trained
+    note: >-
+      All models trained from scratch; approximately 500 hours of rule-based ViZDoom gameplay on Freedoom2
+      MAP01, approximately 500 GB; total 288 A100 GPU-hours. State model and renderer are trained separately.
+      Renderer base and refinement use ground-truth history; final 90,000 updates use 50% ground-truth,
+      40% cached generated, 10% dropped RGB histories. VAE frozen throughout renderer training; generated
+      histories come from an offline frozen checkpoint.
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Sections 3.2–3.3 and 4; Appendices A.5 and B.3
+      checked: '2026-12-23'
+    stages:
+      - id: state-supervision
+        models: [state-model]
+        methods: [supervised_learning]
+        data:
+          - dataset: freedoom-train
+        evidence:
+          source: https://arxiv.org/pdf/2611.07867v1
+          location: §3.2 A.5
+          checked: '2026-12-23'
+        note: >-
+          Joint geometry completion, entity discovery and one-step state transition training, using reset-safe
+          five-frame windows.
+      - id: renderer-base
+        models: [renderer, vae]
+        methods: [supervised_learning]
+        parameter_updates_by_model:
+          - model: vae
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2611.07867v1
+              location: Appendix B.3, Table 7
+              checked: '2026-12-23'
+        data:
+          - dataset: freedoom-train
+        evidence:
+          source: https://arxiv.org/pdf/2611.07867v1
+          location: §3.3 B.3
+          checked: '2026-12-23'
+        note: Ground-truth history, diffusion objective.
+      - id: renderer-refine
+        models: [renderer, vae]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: vae
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2611.07867v1
+              location: Appendix B.3, Table 7
+              checked: '2026-12-23'
+        data:
+          - dataset: freedoom-train
+        evidence:
+          source: https://arxiv.org/pdf/2611.07867v1
+          location: Table 7
+          checked: '2026-12-23'
+        note: >-
+          Ground-truth history, diffusion plus clean-latent value and spatial-gradient losses.
+      - id: renderer-mixed
+        models: [renderer, vae]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: vae
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2611.07867v1
+              location: Appendix B.3, Table 7
+              checked: '2026-12-23'
+        data:
+          - dataset: freedoom-train
+            note: >-
+              50% ground-truth histories, 40% offline generated histories, 10% history dropout. Targets
+              all recorded next frames.
+        evidence:
+          source: https://arxiv.org/pdf/2611.07867v1
+          location: B.3 Table 7
+          checked: '2026-12-23'
+        note: >-
+          Final 90,000 updates; 50% recorded, 40% generated and 10% dropped RGB histories. Offline fixed
+          cache from frozen step-102,500 renderer with recorded conditions/actions; targets remain recorded.
+          These are history modes, not dataset shares.
+  datasets:
+    - id: freedoom-train
+      name: Freedoom2 MAP01 recorded gameplay
+      origin: new
+      purpose: [training]
+      modalities: [state, action, rgb]
+      scale:
+        - unit: hours
+          value: 500
+          qualifier: approximate
+      scale_note: Approximately 500 hours and 500 GB.
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §4 Training data
+        checked: '2026-12-23'
+      note: >-
+        ~500h collected on MAP01 by ViZDoom rule-based controller; ~500 GB; exact training corpus release
+        unverified.
+    - id: scythe
+      name: Scythe held-out maps
+      origin: existing
+      purpose: [evaluation]
+      scale:
+        - unit: scenes
+          value: 7
+          qualifier: exact
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §4 Evaluation setting
+        checked: '2026-12-23'
+    - id: seen-eval
+      name: Freedoom2 MAP01 evaluation rollouts
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/pdf/2611.07867v1
+        location: §4 Evaluation setting
+        checked: '2026-12-23'
+      note: >-
+        Evaluation trajectories from predefined starting configurations and stochastic-controller rollouts
+        on the training map; independence from all training trajectories is unestablished.
+  evaluations:
+    - task: Interactive exploration, control and visual quality
+      role: used
+      models: [state-model, renderer]
+      verification_scope: >-
+        64 trajectories per seen/unseen and global/local initialization combination, each 10 simulated
+        minutes. CER tests severe geometry penetration; ActAcc measures commanded action recognition in
+        rendered RGB. Monster pursuit is assessed with stationary players; visual metrics and ablations
+        assess rendering and map completion.
+      note: >-
+        At 10 simulated minutes ActAcc 82.1–85.6% and cumulative CER 5.2–6.8%; pursuit success 55% in
+        200 steps. Global visual references are pose-aligned, local references unpaired. Results are author-reported.
+      evidence:
+        source: https://arxiv.org/html/2611.07867v1
+        location: Sections 4.1–4.2; Appendices C–D
+        checked: '2026-12-23'
+      datasets: [seen-eval, scythe]
+  performance_note: 'M4 Pro MPS FP32 at 160×120: four denoising steps serial 6.19 FPS and 161.2 ms mean
+    backend latency; pipelined 8.97 FPS and 212.5 ms. At default eight steps, serial 4.98 FPS and 200.6
+    ms; pipelined 7.16 FPS and 275.7 ms. Two 60-frame repeats after warmup; excludes initialization, network
+    and display (Appendix C.3).'
   code_roles: [none]
   world_representation:
     representations: [state_program]
@@ -60,14 +512,151 @@ resources:
   - id: code
     kind: code
     url: https://github.com/MajorDavidZhang/PlayGen-2
+    role: official
     provenance: https://arxiv.org/abs/2611.07867
-resources_checked: '2026-11-24'
+    note: Standalone inference code and scene bundle; not training reproduction.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/MajorDavidZhang/PlayGen-2
+      location: Official repository root and README; inference package and scene scope
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
+    role: official
+    provenance: https://github.com/MajorDavidZhang/PlayGen-2
+    note: >-
+      Release page describes a separate archive of the three inference models; release asset list failed
+      to load in browser.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
+      location: v0.1.0 release page text; archive listed, asset widget failed to load
+      checked: '2026-12-23'
+components:
+  - id: demo-inference
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/MajorDavidZhang/PlayGen-2
+        location: README, Install and Run
+        checked: '2026-12-23'
+    note: Public single-player inference, not a training reproduction package.
+  - id: pretrained-weights
+    kind: weights
+    resource: weights
+    release:
+      released: true
+      coverage: unknown
+      access: unknown
+      evidence:
+        source: https://github.com/MajorDavidZhang/PlayGen-2/releases/tag/v0.1.0
+        location: Standalone single-player inference and SHA256
+        checked: '2026-12-23'
+    note: >-
+      World-state model, renderer and VAE weights reported in v0.1.0; archive download was not verified.
+resources_checked: '2026-12-23'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The release page is reachable and describes the weights archive; actual archive download, access and
+  contents were not verified. Inference code is public; training code and corpus release were not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.07867
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.07867v1
+  reading_scope: >-
+    Full v1 text and appendices A–D; abstract and submission history cross-checked against arXiv metadata;
+    official inference repository and model card inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.07867
+      location: Metadata and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/MajorDavidZhang/PlayGen-2/blob/main/MODEL_CARD.md
+      location: Components, Runtime contract and License
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, model_card]
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Sections 3.1–3.2 and Appendix A.6
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text, model_card]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Sections 3–4 and Appendices A–B
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Section 4 and Appendices A.5 and B.3
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Section 4, Training data and compute
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, model_card]
+  conditioning:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Section 3.3 and Appendices B.1–B.2
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Section 4 and Appendices C–D
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Sections 3.2 and 4.3
+      checked: '2026-12-23'
+  proxies:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.07867v1
+      location: Section 3.3 and Appendix B.1
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.07867v1
+      location: >-
+        Section 3.3 and Appendices B.1–B.4; measured latency configurations in Appendix C.3, Table 8
+      checked: '2026-12-23'
 added: '2026-11-24'

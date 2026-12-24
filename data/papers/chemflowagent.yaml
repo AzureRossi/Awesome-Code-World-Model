@@ -1,23 +1,25 @@
 id: chemflowagent
-title: >-
-  ChemFlowAgent: Expert-Audited, Skill-Grounded Multi-Agent Generation of Executable IDAES Chemical Process
-  Simulations
+title: 'ChemFlowAgent: Expert-Audited, Skill-Grounded Multi-Agent Generation of Executable IDAES Chemical
+  Process Simulations'
 short_title: ChemFlowAgent
 authors: [Yuxin Lin, Ziyun Zhang, Eldin Wee Chuan Lim, Xinghao Ding]
+institutions: [Xiamen University, National University of Singapore]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-05'
     updated: '2026-12-05'
+    version: v1
     arxiv: '2612.08634'
 published: '2026-12-05'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A multi-agent workflow that plans an explicit process specification, generates IDAES chemical-process
-  simulation code from a skill library, and routes validator-detected failures back to the responsible
-  artifact; judged by execution, solver convergence and valid flowsheet output.
-
+  A multi-agent workflow generates executable IDAES chemical-process simulations from natural language
+  using structured process specifications, simulator skills, and validation-routed repair; the authors
+  evaluate it on 340 expert-written requests.
 abstract: >-
   Constructing reliable chemical-process simulations from natural-language requirements requires coordinated
   decisions about flowsheet topology, thermodynamic models, degrees of freedom, and numerical initialization.
@@ -38,9 +40,192 @@ abstract: >-
   representations, validation-guided repair, and reusable simulator knowledge can substantially improve
   the reliability of automated process-simulation construction.
 
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [simulation_authoring]
 domains: [physical]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      The workflow constructs executable chemical process models and evaluates their execution and numerical
+      convergence.
 
 technical_details:
+  simulation:
+    - engines: [IDAES]
+      mechanism: >-
+        Generated Python constructs units, streams, property packages, operating specifications and initialization
+        before solving the flowsheet.
+      evidence:
+        source: https://arxiv.org/pdf/2612.08634v1
+        location: >-
+          Method, Intent-to-Specification Translation and Skill-Grounded Code Synthesis, pp. 3–4
+        checked: '2026-12-23'
+  base_model_names: [GPT-5.4]
+  code_usage:
+    - id: generated-flowsheet
+      role: solver
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [IDAES]
+      note: >-
+        Generated modules build and solve the specified chemical process flowsheet.
+      evidence:
+        source: https://arxiv.org/pdf/2612.08634v1
+        location: >-
+          Method, Skill-Grounded Code Synthesis and Validation-Driven Repair Loop, pp. 3–5
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution]
+    planning: >-
+      A planner creates a process plan that is validated and normalized into a machine-checkable Process
+      Specification.
+    tools: [IDAES]
+    refinement: >-
+      A Debug Agent routes the first reported failure to the responsible planning or code artifact; the
+      reported main configuration allows two debug rounds.
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: >-
+        Method, Overview and Validation-Driven Repair Loop, pp. 3–5; Experiments, Table 3, p. 7
+      checked: '2026-12-23'
+  frameworks: [IDAES, LangGraph, Pyomo]
+  datasets:
+    - id: chemflowbench-requests
+      name: ChemFlowBench requests
+      origin: new
+      purpose: [evaluation]
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 340
+          scope: Unique expert-authored requests after exact-request deduplication
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Benchmark Construction, pp. 5–6; Table 1, p. 6
+            checked: '2026-12-23'
+      evidence:
+        source: https://arxiv.org/pdf/2612.08634v1
+        location: Experiments, Benchmark Construction, pp. 5–6
+        checked: '2026-12-23'
+      note: >-
+        340 deduplicated expert-written requests; 61 are related to skill-library sources and 279 have
+        no detected source trace.
+  benchmarks:
+    - id: chemflowbench
+      name: ChemFlowBench
+      input: >-
+        A natural-language chemical process request with feed, intended transformation or separation,
+        operating constraints, and expected products.
+      artifact: >-
+        A standalone executable Python IDAES flowsheet and official SVG visualization.
+      checks: >-
+        Syntax, imports, construction and static audits, completion of the model lifecycle and solver
+        convergence, a nonempty official unit inventory, and a visible SVG.
+      caveat: >-
+        Passing execution and convergence does not independently establish engineering validity; design-quality
+        scores are from language-model judges and await human expert calibration.
+      source: https://arxiv.org/pdf/2612.08634v1
+      taxonomy: [benchmark-solver-construction]
+      note: >-
+        340 unique requests after exact-request deduplication; all compared methods receive request text
+        only.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 340
+          scope: Unique expert-authored requests after exact-request deduplication
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Benchmark Construction, pp. 5–6; Table 1, p. 6
+            checked: '2026-12-23'
+      stages: [construction]
+  evaluations:
+    - suite: ChemFlowBench
+      role: used
+      datasets: [chemflowbench-requests]
+      protocol:
+        paper: chemflowagent
+        benchmark: chemflowbench
+      verification_scope: >-
+        Strict execution and model-lifecycle checks with solver convergence and official visible SVG;
+        separate failure-penalized design-quality scores from three language-model judges.
+      note: >-
+        Authors report 296 of 340 successes (87.06%) versus 209 of 340 (61.47%) for mini-SWE-agent; six
+        other baselines are prompt-level adaptations using the same GPT-5.4 backend and runner.
+      evidence:
+        source: https://arxiv.org/pdf/2612.08634v1
+        location: Experiments, Baselines and Protocol and Table 1, pp. 5–6
+        checked: '2026-12-23'
+      comparisons:
+        - label: mini-SWE-agent
+          result_source: unknown
+          note: >-
+            209/340 strict successes (61.47% SCR). Evaluated in the common runner; exact implementation
+            provenance not established.
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Baselines and Protocol and Table 1, p. 6
+            checked: '2026-12-23'
+        - label: CeProAgent
+          result_source: unknown
+          note: >-
+            73/340 strict successes (21.47% SCR). Prompt-level adaptation in the common text-to-IDAES
+            runner.
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Baselines and Protocol and Table 1, p. 6
+            checked: '2026-12-23'
+        - label: CAMEL
+          result_source: unknown
+          note: >-
+            60/340 strict successes (17.65% SCR). Prompt-level adaptation in the common text-to-IDAES
+            runner.
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Baselines and Protocol and Table 1, p. 6
+            checked: '2026-12-23'
+        - label: Generic Multi-Agent
+          result_source: unknown
+          note: >-
+            59/340 strict successes (17.35% SCR). Prompt-level adaptation in the common text-to-IDAES
+            runner.
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Baselines and Protocol and Table 1, p. 6
+            checked: '2026-12-23'
+        - label: Phoenix
+          result_source: unknown
+          note: >-
+            53/340 strict successes (15.59% SCR). Prompt-level adaptation in the common text-to-IDAES
+            runner.
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Baselines and Protocol and Table 1, p. 6
+            checked: '2026-12-23'
+        - label: Sketch2Simulation
+          result_source: unknown
+          note: >-
+            54/340 strict successes (15.88% SCR). Prompt-level adaptation in the common text-to-IDAES
+            runner.
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Baselines and Protocol and Table 1, p. 6
+            checked: '2026-12-23'
+        - label: RTADev
+          result_source: unknown
+          note: >-
+            53/340 strict successes (15.59% SCR). Prompt-level adaptation in the common text-to-IDAES
+            runner.
+          evidence:
+            source: https://arxiv.org/pdf/2612.08634v1
+            location: Experiments, Baselines and Protocol and Table 1, p. 6
+            checked: '2026-12-23'
   code_roles: [solver]
   world_representation:
     representations: [physics_program]
@@ -49,13 +234,77 @@ technical_details:
   interaction: [offline]
   evaluation_targets: [execution]
 
-resources_checked: '2026-12-08'
+resources_checked: '2026-12-23'
 resources_note: >-
-  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
-  search API skipped due to rate limits); absence here is not proof that none exists.
+  The v1 article does not identify an official ChemFlowAgent code, project, or benchmark download URL.
+  Scoped author-resource searches on 2026-12-23 did not establish a release, exact access, or artifact
+  license. The 2026-12-08 check also found no official links; its GitHub search was rate-limited.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.08634
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2612.08634v1
+  reading_scope: >-
+    Eight-page v1 PDF, including methods, experiments, conclusion, and references; no appendix is present.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.08634
+      location: Title, author affiliations, original abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: >-
+        Abstract; Problem Formulation; Experiments, Benchmark Construction and Baselines and Protocol
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: >-
+        Full text and availability links; scoped official-resource searches did not establish artifact
+        links
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: Method, pp. 3–5; Experiments, Table 3, p. 7
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: Experiments, Baselines and Protocol, pp. 5–6
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: >-
+        Method, Skill-Grounded Code Synthesis and Validation-Driven Repair Loop, pp. 3–5
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: Experiments, Benchmark Construction, pp. 5–6
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.08634v1
+      location: Experiments, Tables 1–4, pp. 6–7
+      checked: '2026-12-23'
 added: '2026-12-08'

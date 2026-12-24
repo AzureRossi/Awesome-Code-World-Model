@@ -1,74 +1,330 @@
-id: world-audit
-title: Efficient Multimodal Agents for Auditing 3D Worlds
-short_title: Efficient 3D World Auditing
-authors:
-  - Jingbo Yang
-  - Ziyan Jiang
-  - Li An
-  - Jiabao Ji
-  - Yujian Liu
-  - Tommi Jaakkola
-  - Yang Zhang
-  - Shiyu Chang
-
-publications:
-  - type: preprint
-    date: '2026-11-19'
+"id": "world-audit"
+"title": "Efficient Multimodal Agents for Auditing 3D Worlds"
+"short_title": "WorldAuditor"
+"authors":
+  - "Jingbo Yang"
+  - "Ziyan Jiang"
+  - "Li An"
+  - "Jiabao Ji"
+  - "Yujian Liu"
+  - "Tommi Jaakkola"
+  - "Yang Zhang"
+  - "Shiyu Chang"
+"publications":
+  - "type": "preprint"
+    "venue": "arXiv"
+    "year": 2026
+    "date": "2026-11-19"
     updated: '2026-11-19'
-    arxiv: '2611.25543'
-published: '2026-11-19'
-date_basis: arxiv_first_submission
-
-tldr: >-
-  Trains small agents to navigate and trigger world defects, then combines their evidence for a stronger
-  reviewer; WorldAuditBench evaluates 213 auditing tasks.
-
-abstract: >-
-  Multimodal agents can now build interactive 3D worlds and games, yet these worlds, like those built
-  by people, often contain glitches such as floating objects, walls that can be walked through, or objects
-  that change when no one is looking. An automatic auditor could check such worlds at scale and provide
-  rewards for agents that build them, but only if it is both accurate and cheap. Auditing requires three
-  abilities, namely navigating to the objects that may contain a glitch, triggering glitches that appear
-  only after a specific behavior, and recognizing what is wrong. Current auditors are either accurate
-  but slow and expensive or cheap but unreliable. We study how much of the audit small models can take
-  on. A 4B vision language model fine-tuned end to end on verified trajectories of a frontier teacher
-  guided by Bayesian search learns to navigate and trigger, and six such explorers together match a frontier
-  model on both, but recognition stays far behind. We therefore build an auditor in which a swarm of small
-  explorers navigates and triggers, and a frontier model reviews what they record and report. On WorldAuditBench,
-  our auditor succeeds on 55.9% of 213 tasks in Unreal Engine 5 and Three.js worlds, 13.6 points above
-  the strongest auditor reported, at less than a quarter of its cost. It matches the frontier reviewer
-  exploring on its own at 4.6 times lower cost and about half the latency. Without further training, it
-  also answers embodied questions about real-world scans, matching the frontier reviewer exploring on
-  its own and surpassing four other frontier models by 6.4 to 16.6 points.
-
-domains: [games, general]
-
-technical_details:
+    "version": "v1"
+    "arxiv": "2611.25543"
+    "evidence":
+      "source": "https://arxiv.org/abs/2611.25543"
+      "location": "Submission history"
+      "checked": "2026-12-23"
+"published": "2026-11-19"
+"date_basis": "arxiv_first_submission"
+"tldr": "Six fine-tuned small vision-language explorers test interactive 3D worlds in parallel, and a
+  frontier reviewer checks their trajectories for anomalies; engine-verified teacher demonstrations train
+  the explorers."
+"contributions":
+  - "Constructs training worlds with injected glitches and filters teacher demonstrations using engine
+    visibility and event records."
+  - "Combines parallel small explorers with two-stage frontier trajectory review for interactive world
+    auditing."
+  - "Evaluates auditing on WorldAuditBench and zero-shot embodied question answering on OpenEQA."
+"track":
+  "primary": "method"
+"tasks": ["executable_verification", "supervision"]
+"domains": ["games", "embodied"]
+"taxonomy": ["executable-verification"]
+"technical_details":
+  "world_states":
+    - "id": "threejs-training-world"
+      "scope": "Procedurally generated Three.js training episodes with injected anomalies"
+      "representation": ["geometry"]
+      "ownership": ["simulator"]
+      "dynamics": ["script"]
+      "interaction": ["closed_loop"]
+      "note": "Named scene groups are injector targets; movement and temporal anomaly rules change the
+        scene or player outcomes. The engine pauses while the auditor decides. Scope does not imply a
+        general physics engine."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Sections 3.1 and 3.3; Appendix A Rendering and episodes; Appendix B Table 5"
+        "checked": "2026-12-23"
+  "simulation":
+    - "world_states": ["threejs-training-world"]
+      "engines": [Three.js r169]
+      "mechanism": "Scene groups and anomaly injectors define defects; a static bounding volume hierarchy
+        and player capsule implement navigation collision. Rendering and action frames are generated during
+        the episode."
+      "contact": "Collision uses a static mesh hierarchy except glass and trees, with a player capsule
+        of radius 0.25 m; missing collision and invisible wall injectors change passability."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Appendix A Rendering and episodes; Appendix B Table 5"
+        "checked": "2026-12-23"
+      note: >-
+        The headless Chromium browser executes the Three.js runtime rather than serving as a separate
+        simulation engine.
+  "models":
+    - "id": "explorer"
+      "name": "Fine-tuned Qwen3.5-4B explorer"
+      "roles": ["student", "policy"]
+      "base_models": ["Qwen3.5-4B"]
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Sections 3.3–3.4 and 4.1 Implementation details"
+        "checked": "2026-12-23"
+    - "id": "frontier"
+      "name": "Gemini 4 Argon"
+      "roles": ["teacher", "critic"]
+      "note": "Teacher for training trajectories; separate inference role reviews recorded explorer trajectories."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Sections 3.3 and 3.5"
+        "checked": "2026-12-23"
+  "code_usage":
+    - "id": "inject-and-check"
+      "role": "verifier"
+      "stages": ["training"]
+      "engines": ["Three.js", "Unreal Engine 5"]
+      "note": "Engine-based target visibility and event logs filter teacher demonstrations against injected
+        anomalies; UE5 also uses a language-model semantic check."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Section 3.3; Appendix C"
+        "checked": "2026-12-23"
+    - "id": "training-worlds"
+      "role": "environment"
+      "stages": ["training"]
+      "world_state": "threejs-training-world"
+      "engines": ["Three.js r169"]
+      "note": "The procedural generator and glitch injectors create interactive, inspectable training
+        episodes."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Appendices A–B"
+        "checked": "2026-12-23"
+  "training":
+    "status": "trained"
+    "stages":
+      - "id": "explorer-sft"
+        "models": ["explorer", "frontier"]
+        "kind": "finetuning"
+        "methods": ["sft", "distillation"]
+        "data":
+          - "dataset": "verified-trajectories"
+        "note": "Three epochs, learning rate 2e-5, batch 16, maximum context 44,000 tokens; longest 5%
+          of trajectories excluded. Teacher uses privileged Bayesian-search context not shown to student.
+          Gemini 4 Argon supplies teacher trajectories; its own parameter updates are unreported."
+        "evidence":
+          "source": "https://arxiv.org/html/2611.25543v1"
+          "location": "Sections 3.3 and 4.1 Implementation details"
+          "checked": "2026-12-23"
+        parameter_updates_by_model:
+          - model: explorer
+            methods: [full]
+            evidence:
+              source: https://arxiv.org/html/2611.25543v1
+              location: >-
+                Abstract: fine-tuned end to end; Sections 3.3 and 4.1 Implementation details
+              checked: '2026-12-23'
+  "datasets":
+    - "id": "verified-trajectories"
+      "name": "Engine-verified teacher audit trajectories"
+      "origin": "new"
+      "purpose": ["training"]
+      "modalities": ["rgb", "trajectory", "action", "text"]
+      scale:
+        - qualifier: exact
+          unit: trajectories
+          value: 2599
+          scope: Accepted teacher trajectories (1,798 Three.js and 801 UE5)
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2611.25543v1
+            location: Section 3.3; Appendix B Table 5
+            checked: '2026-12-23'
+      "scale_note": "2,599 accepted trajectories: 1,798 Three.js and 801 UE5, covering 44 anomaly types."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Section 3.3; Appendix B Table 5"
+        "checked": "2026-12-23"
+      "note": "The paper does not name a released dataset or establish public download access."
   benchmarks:
     - id: benchmark-worldauditbench
       name: WorldAuditBench
-      input: 213 tasks in Unreal Engine 5 and Three.js worlds
+      input: >-
+        213 anomaly-auditing tasks in 13 existing Unreal Engine 5 and Three.js environments; the audit
+        agent receives first-person observations and a 40-action budget.
       artifact: Agent exploration traces and defect evidence
-      checks: Success in finding and documenting world defects
+      checks: >-
+        Evidence-backed identification and report of a hidden anomaly, judged against task rubric; approximated
+        trigger criteria are a diagnostic.
       caveat: >-
         The auditor can miss defects outside its exploration; this is not a complete correctness proof.
-      source: https://arxiv.org/abs/2611.25543
+      source: https://arxiv.org/html/2611.25543v1
 
-  code_roles: [verifier]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [unknown]
-  refinement_signals: [task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
-
-verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.25543
+      note: >-
+        WorldAuditBench is reused from an earlier work (paper reference 18), not introduced by WorldAuditor.
+        Protocol description based on the citing study, §4.1.
+  "evaluations":
+    - "suite": "WorldAuditBench"
+      "role": "used"
+      "task": "Interactive anomaly auditing across 213 tasks in 13 UE5 and Three.js environments"
+      "verification_scope": "Navigate, trigger and report a hidden anomaly with supporting screenshots;
+        maximum 40 actions; GPT-6 Astra judges against the benchmark rubric. Capability-layer triggers
+        are geometric approximations, not always verified actual triggers."
+      "note": "Six explorers plus review: 55.9% at $0.694/task. Copied strongest published baseline GPT-6
+        Astra: 42.3% at $2.955; authors ran Gemini 4 Argon alone: 54.9% at $3.225. Six trained explorers
+        explored 91.1% and met trigger criteria for 88.3%; temporal success was 22.5%. Most configurations
+        are single runs."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Section 4.1–4.5, Tables 1–2 and Appendix H"
+        "checked": "2026-12-23"
+      protocol:
+        paper: world-audit
+        benchmark: benchmark-worldauditbench
+      comparisons:
+        - label: GPT-6 Astra (prior WorldAuditBench)
+          result_source: quoted
+          evidence:
+            source: https://arxiv.org/html/2611.25543v1
+            location: Section 4.2, Table 1
+            checked: '2026-12-23'
+        - label: Gemini 4 Argon alone
+          result_source: rerun
+          note: >-
+            Authors evaluated the single frontier agent in their stated configuration.
+          evidence:
+            source: https://arxiv.org/html/2611.25543v1
+            location: Section 4.2, Table 1
+            checked: '2026-12-23'
+    - "suite": "OpenEQA A-EQA"
+      "role": "used"
+      "task": "Embodied question answering on 184 questions in Habitat HM3D scans, without task-specific
+        EQA training"
+      "verification_scope": "Same movement/view actions and 40-action budget; language-model matching
+        of answers."
+      "note": "Authors report 84.4% versus 84.5% for Gemini 4 Argon alone."
+      "evidence":
+        "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Section 4.7, Table 3; Appendix I"
+        "checked": "2026-12-23"
+  "note": "The method audits existing interactive worlds; it does not construct a general predictive world
+    model or demonstrate training a world-building agent with its reward."
+"resources":
+  - "id": "official-repository"
+    "kind": "code"
+    "url": "https://github.com/UCSB-NLP-Chang/WorldAuditor"
+    "role": "official"
+    "provenance": "https://arxiv.org/html/2611.25543v1"
+    "note": "The linked repository landing page is empty; availability of implementation, training data
+      and weights is not established."
+    "reachability": "reachable"
+    "checked": "2026-12-23"
+    "evidence":
+      - "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Abstract; code link"
+        "checked": "2026-12-23"
+      - "source": "https://github.com/UCSB-NLP-Chang/WorldAuditor"
+        "location": "Repository landing page: empty repository"
+        "checked": "2026-12-23"
+"resources_checked": "2026-12-23"
+"resources_note": "The paper links an empty repository. No actual code, weights, or training data release
+  was confirmed."
+"verification":
+  "basis": "full_text"
+  "checked": "2026-12-23"
+  "source": "https://arxiv.org/html/2611.25543v1"
+  "reading_scope": "arXiv v1 main text and appendices A–J; linked official repository landing page"
+"module_coverage":
+  "bibliography":
+    "status": "partial"
+    "scope": [abstract, full_text]
+    "evidence":
+      - source: https://arxiv.org/html/2611.25543v1
+        location: Title page and abstract
+        checked: '2026-12-23'
+      - source: https://arxiv.org/abs/2611.25543
+        location: Title, authors and submission history
+        checked: '2026-12-23'
+    "note": "First arXiv submission and v1 inspected."
+  "classification":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.25543v1"
+      "location": "Sections 3–4; Appendices A–C"
+      "checked": "2026-12-23"
+    "note": "World auditing and engine-grounded checks independently assessed."
+  "resources":
+    "note": "Linked repository is empty; no artifacts verified."
+    "evidence":
+      - "source": "https://arxiv.org/html/2611.25543v1"
+        "location": "Abstract code link"
+        "checked": "2026-12-23"
+      - "source": "https://github.com/UCSB-NLP-Chang/WorldAuditor"
+        "location": "Repository landing page"
+        "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["full_text", "official_resources"]
+  "world_states":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.25543v1"
+      "location": "Appendices A–B"
+      "checked": "2026-12-23"
+    "note": "Three.js training-world navigation and anomaly examples only."
+  "models":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.25543v1"
+      "location": "Sections 3.3–3.5 and 4.1"
+      "checked": "2026-12-23"
+    "note": "Explorer, teacher and reviewer roles only."
+  "code":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.25543v1"
+      "location": "Section 3.3; Appendices A–C"
+      "checked": "2026-12-23"
+    "note": "Training-world construction and demonstration verification."
+  "training":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.25543v1"
+      "location": "Sections 3.3 and 4.1; Appendix C"
+      "checked": "2026-12-23"
+    "note": "Verified trajectory filtering and student fine-tuning."
+  "datasets":
+    "evidence":
+      "source": "https://arxiv.org/html/2611.25543v1"
+      "location": "Section 3.3 and Appendix B"
+      "checked": "2026-12-23"
+    "status": "partial"
+    "scope": ["full_text"]
+    "note": "Training trajectory counts; release unverified."
+  "evaluations":
+    "status": "partial"
+    "scope": ["full_text"]
+    "evidence":
+      "source": "https://arxiv.org/html/2611.25543v1"
+      "location": "Sections 4.1–4.7; Appendices E–J"
+      "checked": "2026-12-23"
+    "note": "Auditing and zero-shot embodied QA; paper-reported results."
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.25543v1
+      location: Appendix A, Rendering and episodes; Appendix B, Table 5
+      checked: '2026-12-23'
 added: '2026-11-24'
