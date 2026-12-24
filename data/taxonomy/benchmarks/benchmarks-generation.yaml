@@ -2,26 +2,26 @@ nodes:
   - id: benchmarks-generation
     title: Generation
     content: |
-      Select protocols by the required world artifact: a scene, executable simulator, interactive
-      environment or controlled render. Executability, visual quality and behavioral success warrant
-      separate evidence.
+      These protocols are grouped by the kind of world artifact a system has to build: a scene, an
+      executable simulator, an interactive environment, or a controlled render. Whether the output
+      runs, looks right, and behaves as intended are three separate checks.
     direction: generation
     children:
       - id: benchmark-game-interaction
         title: Playable Worlds
         content: |
-          Require actual input and functioning responses in the submitted environment. For example,
-          [WorldCoder-Bench](paper:worldcoder-bench) checks hidden runtime contracts and transition
-          behavior; a build score alone leaves playability unresolved.
+          Playable-world benchmarks feed real inputs into the generated environment and check how
+          it responds. [WorldCoder-Bench](paper:worldcoder-bench), for instance, tests hidden
+          runtime contracts and state transitions that a simple build check would miss.
       - id: benchmark-rendering
         title: Proxy-guided Video and Revisits
         content: |
-          Measure whether generated observations follow a supplied proxy and preserve appearance,
-          including revisits where relevant. A renderer's visual score does not establish the validity
-          of the world dynamics.
+          These benchmarks test how faithfully generated video follows a given proxy and keeps
+          appearance consistent when the camera revisits a place, separately from whether the
+          underlying world dynamics are physically valid.
       - id: benchmark-solver-construction
         title: Physical and Numerical Construction
         content: |
-          Check submitted simulation code for execution and the specified physical or numerical
-          criteria. Correct implementation of a supplied law differs from inferring the law from
-          observations.
+          Protocols here run submitted simulation code against specified physical or numerical
+          criteria. Implementing a given equation correctly is a different task from inferring the
+          law out of raw observations.

@@ -694,9 +694,9 @@
 /* Toolbar: type counts, then one row of controls. */
 .command-home .command-toolbar { padding:12px var(--gutter); }
 .command-home .command-toolbar-inner { max-width:var(--content); }
-.command-home .type-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
-.command-home .type-segments { display:flex; flex-wrap:wrap; gap:4px; }
-.command-home .type-segments button { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border-radius:9px; color:var(--muted); font:600 13px var(--font); }
+.command-home .type-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-bottom:10px; }
+.command-home .type-segments { display:flex; flex:1 1 max-content; min-width:0; flex-wrap:wrap; gap:4px; }
+.command-home .type-segments button { display:inline-flex; flex-shrink:0; align-items:center; gap:6px; height:36px; padding:0 8px; border-radius:9px; color:var(--muted); font:600 13px var(--font); }
 .command-home .type-segments strong { color:var(--ink); font:800 19px/1 var(--font); font-variant-numeric:tabular-nums; }
 .command-home .type-segments button:hover { background:var(--surface-soft); }
 .command-home .type-segments button[aria-pressed=true] { background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); color:var(--ink); }
@@ -788,7 +788,7 @@
 }
 @media(max-width:600px) {
   .command-home [data-query-placeholder]::before { content:"Search or filter"; }
-  .command-home .type-segments button { height:30px; padding:0 8px; }
+  .command-home .type-segments button { height:30px; }
   .command-home .type-segments strong { font-size:16px; }
 
 }
@@ -1474,11 +1474,7 @@
 .command-home .cmp-collapse:hover { background:var(--surface-hover); color:var(--accent-text); }
 .command-home .fact-tree { margin:5px 0; padding-left:10px; border-left:1px solid var(--line); }
 
-/* The two toolbar rows keep search and view actions separate. */
-.command-home .type-row { flex-wrap:nowrap; min-width:0; }
-.command-home .type-segments { flex:1; min-width:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
-.command-home .type-segments button { flex-shrink:0; }
-.command-home .toolbar-actions { display:flex; flex-shrink:0; align-items:center; gap:8px; min-width:0; }
+.command-home .toolbar-actions { display:flex; margin-left:auto; flex-shrink:0; align-items:center; gap:8px; min-width:0; }
 .command-home .toolbar-actions #result-count:not(.sr-only) { max-width:150px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .command-home .toolbar-actions #result-sort { height:40px; width:140px; padding-left:12px; }
 .command-home .toolbar-actions .view-switch svg { display:none; }
@@ -1551,7 +1547,6 @@
 }
 @media(max-width:600px) {
   .command-home .command-toolbar-inner { padding:0; }
-  .command-home .type-row { flex-wrap:wrap; gap:6px; }
   .command-home .type-segments { flex-basis:100%; }
   .command-home .toolbar-actions { flex:1; justify-content:flex-end; }
   .command-home .command-toolbar:has(#result-count:not(.sr-only)) { padding-bottom:24px; }
