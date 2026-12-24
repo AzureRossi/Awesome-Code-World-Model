@@ -17,6 +17,7 @@ jobs:
       contents: read
       issues: read
     outputs:
+      failure_reason: ${{ steps.generate.outputs.failure_reason }}
       draft_available: ${{ steps.generate.outputs.draft_available }}
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
@@ -83,3 +84,31 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: cwm internal issue submit --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH" --repository "$GITHUB_REPOSITORY"
+  feedback:
+    needs: [generate, publish]
+    if: >-
+      always() && !cancelled() && (needs.generate.result == 'failure' ||
+      needs.publish.result == 'failure' || needs.generate.outputs.draft_available == 'false')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Report draft status on the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GENERATION: ${{ needs.generate.result }}
+          PUBLICATION: ${{ needs.publish.result }}
+          REASON: ${{ needs.generate.outputs.failure_reason }}
+        run: |
+          if [[ "$PUBLICATION" == failure ]]; then
+            message="Draft publication failed. Check the draft branch and existing PRs before retrying."
+          elif [[ "$GENERATION" == failure ]]; then
+            message="Draft preparation failed. ${REASON:-Check the failed step for details.}"
+          else
+            message="Manual review required. No draft was generated. See the review notes before proceeding."
+          fi
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments" \
+            --raw-field body="$message [View workflow run]($url)" --silent

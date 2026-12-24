@@ -31,6 +31,8 @@ For a paper or project, use [Quick paper suggestion](.github/ISSUE_TEMPLATE/quic
 
 arXiv metadata can seed a draft without a model. Other sources can require model access or manual investigation. Automated intake accepts a complete validated proposal. Pydantic AI can request one correction within the original usage limits. Unresolved errors require manual follow-up. No invalid patch is silently trimmed to fit. The workflow rechecks both live labels, permissions and main revision. Both automated entry points check open PRs for matching paths and publication identifiers before creating a fresh one-file branch. If branch creation succeeds but opening the PR fails, inspect the branch and open the missing PR manually. Existing refs are never overwritten. Use only public information.
 
+If preparation or publication fails, check the bot's issue comment and the linked Actions run. Model failures stop the run and report a sanitized reason. A manual review warning means intake completed without a draft. Read the job summary for review notes. Check for an existing PR or `paper/issue-<number>` branch before retrying. Removing and reapplying `to-pr` starts a new attempt and may incur model charges.
+
 <div id="add-a-record"></div>
 <div id="technical-evidence"></div>
 

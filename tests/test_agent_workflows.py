@@ -317,6 +317,8 @@ def test_workflow_actions_are_pinned_in_sensitive_workflows():
 def test_native_workflow_handoffs():
     for name in ("issue-to-pr.yml", "maintenance.yml", "metrics.yml"):
         jobs = read_workflow(name)["jobs"]
+        if name == "issue-to-pr.yml":
+            assert jobs.pop("feedback")["permissions"] == {"issues": "write"}
         reader, writer = jobs.values()
         assert "write" not in reader.get("permissions", {}).values()
         assert not any("secrets." in str(step) for step in writer["steps"])
@@ -387,6 +389,9 @@ def test_locked_workflow_setup():
 def test_model_dependencies_are_confined_to_research_and_generation():
     for name, heavy in [("issue-to-pr.yml", "generate"), ("paper-review.yml", "research")]:
         for job_id, job in read_workflow(name)["jobs"].items():
+            if job_id == "feedback":
+                assert all("uses" not in step for step in job["steps"])
+                continue
             setup = next(step for step in job["steps"] if step.get("uses") == "./.github/actions/setup-cwm")
             profile = setup.get("with", {}).get("profile", "core")
             assert (profile == "agent") == (job_id == heavy)
@@ -563,3 +568,36 @@ def test_actions_output_requires_one_line(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         actions.output("head", "abc\ncreate=true")
     assert not path.exists()
+
+
+def test_issue_feedback_reports_failures_without_running_issue_text():
+    job = read_workflow("issue-to-pr.yml")["jobs"]["feedback"]
+    assert job["needs"] == ["generate", "publish"]
+    assert "needs.generate.result == 'failure'" in job["if"]
+    assert "needs.publish.result == 'failure'" in job["if"]
+    assert "needs.generate.outputs.draft_available == 'false'" in job["if"]
+    (step,) = job["steps"]
+    assert step["env"]["REASON"] == "${{ needs.generate.outputs.failure_reason }}"
+    assert "secrets." not in str(job) and "issue.body" not in str(job)
+    for generation, publication, expected in [
+        ("failure", "skipped", "Research timed out"),
+        ("success", "failure", "publication failed"),
+        ("success", "skipped", "Manual review required"),
+    ]:
+        result = subprocess.run(
+            ["bash", "-eu", "-c", 'gh() { printf "%s\\n" "$@"; }\n' + step["run"]],
+            env={
+                "GENERATION": generation,
+                "PUBLICATION": publication,
+                "REASON": "Research timed out.",
+                "ISSUE_NUMBER": "42",
+                "GITHUB_SERVER_URL": "https://github.com",
+                "GITHUB_REPOSITORY": "test/repo",
+                "GITHUB_RUN_ID": "123",
+            },
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert "repos/test/repo/issues/42/comments" in result.stdout
+        assert expected in result.stdout and "https://github.com/test/repo/actions/runs/123" in result.stdout

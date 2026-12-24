@@ -68,16 +68,33 @@ def review_notes(issue, evidence, uncertainties, *, draft):
     return "\n\n".join(notes) + "\n"
 
 
+def fact_check_failure(exc):
+    """Only return fixed diagnostics. Provider exceptions may contain private data."""
+    from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
+
+    cause = exc.__cause__ if isinstance(exc, InvalidProposal) else exc
+    if isinstance(cause, UsageLimitExceeded):
+        return "Research usage limit reached before validation."
+    if isinstance(cause, TimeoutError):
+        return "Research timed out before validation."
+    if isinstance(cause, UnexpectedModelBehavior):
+        return "The model did not produce a valid proposal after retries."
+    return "Automated fact check failed. Inspect the proposal manually."
+
+
 def make_draft(issue, root=ROOT, model=None):
     form = parse_issue(issue.get("body") or "")
 
-    def finish(paper, evidence, uncertainties):
+    def finish(paper, evidence, uncertainties, *, failure=None):
         context = dict(
             evidence=clipped_text("\n".join(evidence), 12000),
             uncertainties=[clipped_text(item, 1000) for item in uncertainties[:30]],
         )
         if len(uncertainties) > 30:
             context["uncertainties"].append("Further review items omitted; repeat source checks.")
+        if failure:
+            context["failure"] = failure
+            uncertainties = [failure, *uncertainties]
         return paper, review_notes(issue, evidence, uncertainties, draft=bool(paper)), context
 
     source = form.get("Primary source URL / arXiv ID", "")
@@ -140,12 +157,12 @@ def make_draft(issue, root=ROOT, model=None):
         try:
             result, paper = fact_check(metadata, form, vocabularies, model, catalog, allow_draft=True)
         except ModelHTTPError as exc:
-            fail(
-                f"Model request failed ({provider_error(exc)}). No draft created for issue #{issue['number']}."
-            )
+            reason = f"Model request failed ({provider_error(exc)})."
+            actions.output("failure_reason", reason)
+            actions.summary(reason)
+            fail(f"{reason} No draft created for issue #{issue['number']}.")
         except (AgentRunError, InvalidProposal, TimeoutError) as exc:
-            uncertainties.append(f"Automated fact check failed ({type(exc).__name__}); inspect manually.")
-            return finish(None, evidence, uncertainties)
+            return finish(None, evidence, uncertainties, failure=fact_check_failure(exc))
         evidence.extend(result.evidence)
         uncertainties.extend(result.uncertainties)
         if not paper:
@@ -255,13 +272,17 @@ def generate(*, artifact_dir: Path, issue: Path):
     model = get_model()
     try:
         paper, notes, context = make_draft(issue, model=model)
-    except ValueError as exc:
+    except ValueError:
         paper = None
-        notes = review_notes(issue, [], [str(exc)], draft=False)
+        context = {"failure": "Issue input or proposal validation failed."}
+        notes = review_notes(issue, [], [context["failure"]], draft=False)
     if paper:
         write_draft_artifact(artifact_dir, paper, context)
         print("Draft artifact prepared.")
     else:
-        print("Manual review required.")
         actions.summary(notes, echo=True)
+        if reason := context.get("failure"):
+            actions.output("failure_reason", reason)
+            fail(reason)
+        actions.warning("Manual review required. No draft was generated.")
     actions.output("draft_available", bool(paper))

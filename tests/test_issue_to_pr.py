@@ -192,13 +192,16 @@ def test_title_match_is_a_review_candidate(submission, catalog_data, monkeypatch
     assert paper_keys(paper) == ["arxiv:2610.99999"] and "possible duplicate " + existing["id"] in notes
 
 
-def test_model_http_failure_stops_generation_without_leaking_body(submission, monkeypatch, capsys):
+def test_model_http_failure_stops_generation_without_leaking_body(submission, monkeypatch, capsys, tmp_path):
     from pydantic_ai.exceptions import ModelHTTPError
 
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     error = ModelHTTPError(403, "test", {"message": "sensitive response"})
     monkeypatch.setattr(issue, "fact_check", Mock(side_effect=error))
     with pytest.raises(SystemExit):
         issue.make_draft(submission, model="fake")
+    assert output.read_text().strip() == "failure_reason=Model request failed (HTTP 403)."
     assert (
         capsys.readouterr().err.strip() == "Model request failed (HTTP 403). No draft created for issue #42."
     )
@@ -214,7 +217,7 @@ def test_model_failure_routes_to_manual_without_exposing_error(submission, monke
     assert "2610.99999" in context["evidence"]
     assert "Confirm identity" in context["uncertainties"][0]
     assert paper is None and "Manual review" in notes
-    assert "Automated fact check failed" in notes
+    assert context["failure"] in notes
     assert "secret=do-not-print" not in notes
 
 
@@ -871,3 +874,46 @@ def test_submit_exposes_artifact_errors(tmp_path, submission, monkeypatch):
     monkeypatch.setattr(issue, "validate_draft_artifact", Mock(side_effect=KeyError("unexpected")))
     with pytest.raises(KeyError, match="unexpected"):
         issue.submit(repository="org/repo", artifact_dir=tmp_path, issue=path)
+
+
+@pytest.mark.parametrize(
+    "kind, expected",
+    [("timeout", "timed out"), ("limit", "usage limit"), ("invalid", "after retries")],
+)
+def test_generation_reports_safe_failure(submission, monkeypatch, tmp_path, capsys, kind, expected):
+    from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
+
+    cause = {"timeout": TimeoutError, "limit": UsageLimitExceeded, "invalid": UnexpectedModelBehavior}[kind]
+    error = proposals.InvalidProposal("private response")
+    error.__cause__ = cause("private response")
+    monkeypatch.setattr(issue, "get_model", lambda: "fake")
+    monkeypatch.setattr(issue, "fact_check", Mock(side_effect=error))
+    monkeypatch.setattr(issue, "load_catalog", lambda root: ({"papers": []}, {}))
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps(submission))
+    output, summary = tmp_path / "output", tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    with pytest.raises(SystemExit) as failed:
+        issue.generate(artifact_dir=tmp_path / "draft", issue=event)
+    assert failed.value.code != 0
+    assert not (tmp_path / "draft").exists()
+    assert output.read_text().startswith("failure_reason=")
+    captured = capsys.readouterr()
+    assert "private response" not in captured.out
+    for text in (captured.err, output.read_text(), summary.read_text()):
+        assert expected in text and "private response" not in text
+
+
+def test_manual_intake_warns_without_failing(submission, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(issue, "get_model", lambda: None)
+    monkeypatch.setattr(issue, "load_catalog", lambda root: ({"papers": []}, {}))
+    submission["body"] = "### Primary source URL / arXiv ID\n\nhttps://publisher.example/paper"
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps(submission))
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    issue.generate(artifact_dir=tmp_path / "draft", issue=event)
+    assert "::warning::Manual review required" in capsys.readouterr().out
+    assert output.read_text().strip() == "draft_available=false"
+    assert not (tmp_path / "draft").exists()
