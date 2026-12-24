@@ -3,11 +3,45 @@
 import json
 import os
 import sqlite3
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import date
 from pathlib import Path
 
 from cwm import ROOT
 from cwm.catalog.json_source import digest
+
+MAX_WORKERS = 4
+
+
+def run_parallel(items, submit, finish):
+    """Claim and persist on the caller thread. Drain outstanding work on the first error."""
+    pending = {}
+    failure = None
+    items = iter(items)
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        while True:
+            while not failure and len(pending) < MAX_WORKERS and not any(f.done() for f in pending):
+                try:
+                    item = next(items)
+                except StopIteration:
+                    break
+                try:
+                    work = submit(item)
+                    if work is not None:
+                        pending[pool.submit(work)] = item
+                except Exception as exc:
+                    failure = exc
+            if not pending:
+                break
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in done:
+                item = pending.pop(future)
+                try:
+                    finish(item, future.result())
+                except Exception as exc:
+                    failure = failure or exc
+    if failure:
+        raise failure
 
 
 def runtime():

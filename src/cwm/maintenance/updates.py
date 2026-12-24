@@ -12,7 +12,7 @@ from cwm.intake.sources import normalized_title
 from cwm.maintenance import editions, revisions
 from cwm.maintenance.activity import inspect_activity
 from cwm.maintenance.links import filter_changes, release_links, resource_key
-from cwm.maintenance.queue import enqueue, save, state
+from cwm.maintenance.queue import MAX_WORKERS, enqueue, save, state
 
 
 def reader(max_calls=16):
@@ -125,7 +125,7 @@ def updates(db, papers, limit, make_reader=None):
     if jobs:
         conferences, failed = editions.discover(db, papers)
     # Network reads overlap. Only the calling thread updates the checkpoint.
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         for pid, current, changes, errors in pool.map(inspect_paper, jobs):
             failed += errors
             if leads := conferences.get(pid):
