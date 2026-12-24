@@ -1,40 +1,44 @@
-"id": "worldagent"
-"title": "WorldAgent: Verification-Guided Agentic Physical World Construction"
-"short_title": "WorldAgent"
-"authors":
-  - "Caoliwen Wang"
-  - "Mengdi Wang"
-  - "Yige Chen"
-  - "Zejia Wu"
-  - "Bowen Huang"
-  - "Siyuan Chen"
-  - "Guanxiong Chen"
-  - "Lifu Wei"
-  - "Heng Zhang"
-  - "Qinghai Zhang"
-  - "Yin Yang"
-  - "Guandao Yang"
-  - "Shiying Xiong"
-  - "Peng Wang"
-  - "Chenfanfu Jiang"
-  - "Peter Yichen Chen"
-"publications":
-  - "type": "preprint"
-    "venue": "arXiv"
-    "year": 2026
-    "date": "2026-09-27"
-    "version": "v1"
-    "arxiv": "2609.33208"
-    "evidence":
-      "source": "https://arxiv.org/abs/2609.33208"
-      "location": "Submission history and version"
-      "checked": "2026-12-23"
-"published": "2026-09-27"
-"date_basis": "arxiv_first_submission"
-"tldr": "An agent turns a language prompt into editable Blender scenes and numerical simulations, checking
-  geometry, simulation states and rendered views to revise failed constructions; AgenticSimBench evaluates
-  complex physical scenes and their evolution."
-"abstract": "Constructing complex physical worlds from language requires coordinating extensive 3D environments,
+id: worldagent
+title: 'WorldAgent: Verification-Guided Agentic Physical World Construction'
+short_title: WorldAgent
+authors:
+  - Caoliwen Wang
+  - Mengdi Wang
+  - Yige Chen
+  - Zejia Wu
+  - Bowen Huang
+  - Siyuan Chen
+  - Guanxiong Chen
+  - Lifu Wei
+  - Heng Zhang
+  - Qinghai Zhang
+  - Yin Yang
+  - Guandao Yang
+  - Shiying Xiong
+  - Peng Wang
+  - Chenfanfu Jiang
+  - Peter Yichen Chen
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-09-27'
+    version: v1
+    arxiv: '2609.33208'
+    evidence:
+      source: https://arxiv.org/abs/2609.33208
+      location: Submission history and version
+      checked: '2026-12-23'
+published: '2026-09-27'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agent turns a language prompt into editable Blender scenes and numerical simulations, checking geometry,
+  simulation states and rendered views to revise failed constructions; AgenticSimBench evaluates complex
+  physical scenes and their evolution.
+abstract: >-
+  Constructing complex physical worlds from language requires coordinating extensive 3D environments,
   detailed structures and objects at different spatial scales, and interacting physical processes under
   both stated goals and implicit physical constraints. We present WorldAgent, an agentic framework for
   verification-guided physical world construction from a single natural-language prompt, without iterative
@@ -44,280 +48,311 @@
   revisions to the specification and re-execution of the affected steps. Accepted worlds pass the required
   checks and remain editable for further inspection and resimulation. We introduce AgenticSimBench, on
   which WorldAgent achieves the best scores among the evaluated agent-based methods on five of seven metrics.
-  In a 26-participant user study, it receives the highest mean ratings across all four criteria."
-"track":
-  "primary": "method"
-  "secondary": ["benchmark"]
-"domains": ["physical"]
-"taxonomy":
-  - "node": "physical-scene-simulation"
-    "reason": "Links failed physical and geometric obligations to targeted construction edits."
-    "order": 3
-"technical_details":
-  "world_states":
-    - "id": "blender-simulation"
-      "scope": "Constructed Blender scene and numerical simulation, exemplified by the flooding scene
-        with liquid and rigid furniture."
-      "representation": ["geometry", "physical_parameters", "execution_state"]
-      "ownership": ["simulator"]
-      "dynamics": ["physics"]
-      "interaction": ["offline", "editable"]
-      "observations": ["video"]
-      "observability":
-        - "observer": "agent"
-          "access": "partial"
-          "scope": "The construction verifier examines geometry and simulator-state evidence and rendered
-            views for selected requirements and intervals; complete state access is not established."
-          "evidence":
-            "source": "https://arxiv.org/html/2609.33208v1"
-            "location": "Sections 3.2 and A.2"
-            "checked": "2026-12-23"
-      "note": "Authored inflow switches and forces drive the simulated sequence; the work does not establish
-        a user or policy action interface at runtime. Scene and solver revisions occur during construction."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Sections 3.1–3.2 and Appendix A.1–A.2"
-        "checked": "2026-12-23"
-  "simulation":
-    - "world_states": ["blender-simulation"]
-      "engines": ["Blender"]
-      "solvers": ["Mantaflow", "FLIP Fluids", "Bullet", "Soft Body"]
-      "mechanism": "Liquid uses FLIP through Mantaflow or FLIP Fluids; gas uses Mantaflow, rigid bodies
-        use Bullet, deformables use spring-based Soft Body, with cloth and particle systems. Coupling
-        records state transfer, direction and bake order."
-      "contact": "Collision geometry, margins, friction and time resolution are configured; dynamic surface
-        penetration is checked per frame."
-      "parameters": "Solver inputs include grid resolution, PIC/FLIP blend and time step; rigid bodies
-        specify mass, collision shape and margins, friction and constraints."
-      "note": "The paper warns that some granular, fracture, combustion and multiphysics phenomena require
-        approximations or one-way coupling."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Section 5 and Appendices A.1.2 and A.2.2"
-        "checked": "2026-12-23"
-  "models":
-    - "id": "worldagent"
-      "name": "WorldAgent"
-      "roles": ["planner", "generator"]
-      "backbones": ["GPT-5.6 Sol", "GPT-6 Astra", "Opus 5"]
-      "note": "Different backbones are evaluated as alternatives, not a jointly operating ensemble. The
-        paper does not describe model training or parameter updates."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Sections 3, 4.1–4.3, Table 3"
-        "checked": "2026-12-23"
-    - "id": "video-reviewer"
-      "name": "LLaVA-Video-7B-Qwen2"
-      "roles": ["critic"]
-      "note": "Anonymized video evaluator for causal beats, shot planning, composition and production
-        quality, not the construction backbone."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Appendix C.2–C.4 and C.7"
-        "checked": "2026-12-23"
-  "code_usage":
-    - "id": "generated-scene"
-      "role": "scene"
-      "stages": ["construction"]
-      "origin": "generated"
-      "engines": ["Blender"]
-      "world_state": "blender-simulation"
-      "note": "Agent-generated scene-specific scripts may create meshes; each scene must independently
-        open, run and render."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Appendix B, experiment prompt"
-        "checked": "2026-12-23"
-    - "id": "simulator"
-      "role": "solver"
-      "stages": ["construction"]
-      "origin": "existing"
-      "engines": ["Blender"]
-      "world_state": "blender-simulation"
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Appendix A.1.2"
-        "checked": "2026-12-23"
-  "agentic_construction":
-    "models": ["worldagent"]
-    "planning": "A JSON manifest stores world story, entity contracts, scene graph and shot plan; a specification
-      audit checks entities, solver ownership and evidence predicates."
-    "tools": ["Blender", "Mantaflow", "Bullet", "FLIP Fluids"]
-    "execution_environment": "Blender scenes, solver caches and a fresh Blender process for final read-only
-      verification."
-    "feedback": ["execution", "visual", "physical", "task"]
-    "refinement": "After each construction or simulation step the agent checks scale, overlap, support,
-      navigability, causality, physical category, numerical stability and contact. Failures identify affected
-      requirements and frames; it revises the specification and reruns affected steps. Short probes precede
-      full simulation; dependent caches and evidence are invalidated. Final acceptance reopens the exact
-      candidate and checks the entire requested frame range."
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Sections 3.1–3.2; Appendix A.1–A.2"
-      "checked": "2026-12-23"
-  "training":
-    "note": "No WorldAgent training stage, training dataset, optimizer update or fine-tuning is described
-      in the paper. The skills are developed from simulation expertise and experimentation; the paper
-      suggests learning from accepted and failed simulations as future work. This does not establish globally
-      training-free models."
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Section 3.1.2 and Section 5"
-      "checked": "2026-12-23"
-  "benchmarks":
-    - "id": "agenticsimbench"
-      "name": "AgenticSimBench"
-      "input": "13 long-form prompts describing outdoor and interior scenes, interacting entities and
-        event sequences."
-      "artifact": "Executable physical scene and simulation, plus rendered video; video-only comparators
-        provide no Blender artifact."
-      "checks": "Geometry-based normalized maximum penetration across 24 sampled frames; video causal
-        beat completion, shot planning, composition, text alignment, imaging quality and production quality."
-      "caveat": "Video-only baselines cannot be evaluated on penetration; most other metrics measure visible
-        or VLM-scored proxies rather than proving physical validity. No benchmark release URL is established."
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "taxonomy": ["benchmarks-generation"]
-  "evaluations":
-    - "suite": "AgenticSimBench"
-      "role": "used"
-      "models": ["worldagent"]
-      "task": "Construct a complex physical world from each of 13 shared prompts using GPT-5.6 Sol as
-        backbone."
-      "stages": ["construction", "state_transition", "rendering"]
-      "verification_scope": "Seven task-macro averaged metrics: penetration from Blender geometry sampled
-        at 24 frames, and six video-based scores."
-      "comparisons":
-        - "label": "SWE-Agent"
-        - "label": "Blender MCP"
-        - "label": "VIGA"
-        - "label": "Code2Worlds"
-      "note": "With GPT-5.6 Sol, WorldAgent leads four agent-based comparators on five of seven measures:
-        penetration 0.0613 and causal completion 0.4081, versus best agent baseline 0.1148 and 0.3223;
-        text alignment and imaging quality are not its best. Video-only methods are evaluated separately
-        and penetration is unavailable."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Section 4.2, Table 1 upper block, Appendix C"
-        "checked": "2026-12-23"
-    - "suite": "AgenticSimBench"
-      "role": "used"
-      "models": ["worldagent"]
-      "task": "Compare WorldAgent with GPT-6 Astra to video generators on the 13 prompts."
-      "stages": ["rendering"]
-      "verification_scope": "Six video-based measures; penetration unavailable for video-only methods
-        without Blend artifacts."
-      "comparisons":
-        - "label": "Wan 2.2"
-        - "label": "MiniMax H3"
-      "note": "Table 1 lower block uses a different WorldAgent backbone from the agent baseline comparison."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Section 4.2, Table 1 lower block, Appendix C"
-        "checked": "2026-12-23"
-    - "suite": "AgenticSimBench"
-      "role": "used"
-      "models": ["worldagent"]
-      "task": "Compare direct backbone-only agents with the complete WorldAgent framework using the corresponding
-        backbone on the same prompts."
-      "stages": ["construction", "state_transition", "rendering"]
-      "verification_scope": "The same seven benchmark metrics, including sampled geometry and rendered
-        video measures."
-      "comparisons":
-        - "label": "Backbone-only GPT-5.6 Sol"
-          "kind": "ablation"
-        - "label": "Backbone-only GPT-6 Astra"
-          "kind": "ablation"
-        - "label": "Backbone-only Opus 5"
-          "kind": "ablation"
-      "note": "Each direct-prompting row is compared with WorldAgent using the same backbone; these are
-        not the four external agent baselines."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Section 4.3, Table 3"
-        "checked": "2026-12-23"
-    - "suite": "AgenticSimBench user study"
-      "role": "used"
-      "task": "Compare six anonymized video outputs against prompts on four 1–5 rating criteria."
-      "stages": ["rendering"]
-      "note": "26 participants each saw eight randomly selected tasks and all six methods, with task and
-        method order independently randomized. Scores average each participant’s ratings and then participant
+  In a 26-participant user study, it receives the highest mean ratings across all four criteria.
+
+track:
+  primary: method
+  secondary: [benchmark]
+domains: [physical]
+taxonomy:
+  - node: physical-scene-simulation
+    reason: >-
+      Links failed physical and geometric obligations to targeted construction edits.
+    order: 3
+
+technical_details:
+  world_states:
+    - id: blender-simulation
+      scope: >-
+        Constructed Blender scene and numerical simulation, exemplified by the flooding scene with liquid
+        and rigid furniture.
+      representation: [geometry, physical_parameters, execution_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [offline, editable]
+      observations: [video]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            The construction verifier examines geometry and simulator-state evidence and rendered views
+            for selected requirements and intervals; complete state access is not established.
+          evidence:
+            source: https://arxiv.org/html/2609.33208v1
+            location: Sections 3.2 and A.2
+            checked: '2026-12-23'
+      note: >-
+        Authored inflow switches and forces drive the simulated sequence; the work does not establish
+        a user or policy action interface at runtime. Scene and solver revisions occur during construction.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Sections 3.1–3.2 and Appendix A.1–A.2
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [blender-simulation]
+      engines: [Blender]
+      solvers: [Mantaflow, FLIP Fluids, Bullet, Soft Body]
+      mechanism: >-
+        Liquid uses FLIP through Mantaflow or FLIP Fluids; gas uses Mantaflow, rigid bodies use Bullet,
+        deformables use spring-based Soft Body, with cloth and particle systems. Coupling records state
+        transfer, direction and bake order.
+      contact: >-
+        Collision geometry, margins, friction and time resolution are configured; dynamic surface penetration
+        is checked per frame.
+      parameters: >-
+        Solver inputs include grid resolution, PIC/FLIP blend and time step; rigid bodies specify mass,
+        collision shape and margins, friction and constraints.
+      note: >-
+        The paper warns that some granular, fracture, combustion and multiphysics phenomena require approximations
+        or one-way coupling.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Section 5 and Appendices A.1.2 and A.2.2
+        checked: '2026-12-23'
+  models:
+    - id: worldagent
+      name: WorldAgent
+      roles: [planner, generator]
+      backbones: [GPT-5.6 Sol, GPT-6 Astra, Opus 5]
+      note: >-
+        Different backbones are evaluated as alternatives, not a jointly operating ensemble. The paper
+        does not describe model training or parameter updates.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Sections 3, 4.1–4.3, Table 3
+        checked: '2026-12-23'
+    - id: video-reviewer
+      name: LLaVA-Video-7B-Qwen2
+      roles: [critic]
+      note: >-
+        Anonymized video evaluator for causal beats, shot planning, composition and production quality,
+        not the construction backbone.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Appendix C.2–C.4 and C.7
+        checked: '2026-12-23'
+  code_usage:
+    - id: generated-scene
+      role: scene
+      stages: [construction]
+      origin: generated
+      engines: [Blender]
+      world_state: blender-simulation
+      note: >-
+        Agent-generated scene-specific scripts may create meshes; each scene must independently open,
+        run and render.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Appendix B, experiment prompt
+        checked: '2026-12-23'
+    - id: simulator
+      role: solver
+      stages: [construction]
+      origin: existing
+      engines: [Blender]
+      world_state: blender-simulation
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Appendix A.1.2
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [worldagent]
+    planning: >-
+      A JSON manifest stores world story, entity contracts, scene graph and shot plan; a specification
+      audit checks entities, solver ownership and evidence predicates.
+    tools: [Blender, Mantaflow, Bullet, FLIP Fluids]
+    execution_environment: >-
+      Blender scenes, solver caches and a fresh Blender process for final read-only verification.
+    feedback: [execution, visual, physical, task]
+    refinement: >-
+      After each construction or simulation step the agent checks scale, overlap, support, navigability,
+      causality, physical category, numerical stability and contact. Failures identify affected requirements
+      and frames; it revises the specification and reruns affected steps. Short probes precede full simulation;
+      dependent caches and evidence are invalidated. Final acceptance reopens the exact candidate and
+      checks the entire requested frame range.
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Sections 3.1–3.2; Appendix A.1–A.2
+      checked: '2026-12-23'
+  training:
+    note: >-
+      No WorldAgent training stage, training dataset, optimizer update or fine-tuning is described in
+      the paper. The skills are developed from simulation expertise and experimentation; the paper suggests
+      learning from accepted and failed simulations as future work. This does not establish globally training-free
+      models.
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Section 3.1.2 and Section 5
+      checked: '2026-12-23'
+  benchmarks:
+    - id: agenticsimbench
+      name: AgenticSimBench
+      input: >-
+        13 long-form prompts describing outdoor and interior scenes, interacting entities and event sequences.
+      artifact: >-
+        Executable physical scene and simulation, plus rendered video; video-only comparators provide
+        no Blender artifact.
+      checks: >-
+        Geometry-based normalized maximum penetration across 24 sampled frames; video causal beat completion,
+        shot planning, composition, text alignment, imaging quality and production quality.
+      caveat: >-
+        Video-only baselines cannot be evaluated on penetration; most other metrics measure visible or
+        VLM-scored proxies rather than proving physical validity. No benchmark release URL is established.
+      source: https://arxiv.org/html/2609.33208v1
+      taxonomy: [benchmarks-generation]
+  evaluations:
+    - suite: AgenticSimBench
+      role: used
+      models: [worldagent]
+      task: >-
+        Construct a complex physical world from each of 13 shared prompts using GPT-5.6 Sol as backbone.
+      stages: [construction, state_transition, rendering]
+      verification_scope: >-
+        Seven task-macro averaged metrics: penetration from Blender geometry sampled at 24 frames, and
+        six video-based scores.
+      comparisons:
+        - label: SWE-Agent
+        - label: Blender MCP
+        - label: VIGA
+        - label: Code2Worlds
+      note: >-
+        With GPT-5.6 Sol, WorldAgent leads four agent-based comparators on five of seven measures: penetration
+        0.0613 and causal completion 0.4081, versus best agent baseline 0.1148 and 0.3223; text alignment
+        and imaging quality are not its best. Video-only methods are evaluated separately and penetration
+        is unavailable.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Section 4.2, Table 1 upper block, Appendix C
+        checked: '2026-12-23'
+    - suite: AgenticSimBench
+      role: used
+      models: [worldagent]
+      task: >-
+        Compare WorldAgent with GPT-6 Astra to video generators on the 13 prompts.
+      stages: [rendering]
+      verification_scope: >-
+        Six video-based measures; penetration unavailable for video-only methods without Blend artifacts.
+      comparisons:
+        - label: Wan 2.2
+        - label: MiniMax H3
+      note: >-
+        Table 1 lower block uses a different WorldAgent backbone from the agent baseline comparison.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Section 4.2, Table 1 lower block, Appendix C
+        checked: '2026-12-23'
+    - suite: AgenticSimBench
+      role: used
+      models: [worldagent]
+      task: >-
+        Compare direct backbone-only agents with the complete WorldAgent framework using the corresponding
+        backbone on the same prompts.
+      stages: [construction, state_transition, rendering]
+      verification_scope: >-
+        The same seven benchmark metrics, including sampled geometry and rendered video measures.
+      comparisons:
+        - label: Backbone-only GPT-5.6 Sol
+          kind: ablation
+        - label: Backbone-only GPT-6 Astra
+          kind: ablation
+        - label: Backbone-only Opus 5
+          kind: ablation
+      note: >-
+        Each direct-prompting row is compared with WorldAgent using the same backbone; these are not the
+        four external agent baselines.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Section 4.3, Table 3
+        checked: '2026-12-23'
+    - suite: AgenticSimBench user study
+      role: used
+      task: >-
+        Compare six anonymized video outputs against prompts on four 1–5 rating criteria.
+      stages: [rendering]
+      note: >-
+        26 participants each saw eight randomly selected tasks and all six methods, with task and method
+        order independently randomized. Scores average each participant’s ratings and then participant
         means. WorldAgent using GPT-5.6 Sol scored 3.647 physical plausibility, 3.484 shot planning, 3.469
-        content alignment and 3.615 aesthetics."
-      "evidence":
-        "source": "https://arxiv.org/html/2609.33208v1"
-        "location": "Section 4.2, Table 2 and Appendix D"
-        "checked": "2026-12-23"
-"resources_checked": "2026-12-23"
-"resources_note": "The paper announces a future release of agent skills, but gives no official project
-  or artifact URL; release, access, version, and license were not verified."
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2609.33208v1"
-  "reading_scope": "arXiv v1, abstract, main text, references and Appendices A–E in HTML; figure captions
-    inspected, images not independently analyzed."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract"]
-    "evidence":
-      "source": "https://arxiv.org/abs/2609.33208"
-      "location": "Title, abstract and submission history"
-      "checked": "2026-12-23"
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Sections 1 and 3–4"
-      "checked": "2026-12-23"
-  "resources":
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Reproducibility statement, references and appendices"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text"]
-  "models":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Sections 4.1–4.3 and Appendix C"
-      "checked": "2026-12-23"
-  "technical_details":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Sections 3–4 and Appendices A–E"
-      "checked": "2026-12-23"
-  "training":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Sections 3–5 and Appendices A–E"
-      "checked": "2026-12-23"
-  "code":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Sections 3 and Appendix A–B"
-      "checked": "2026-12-23"
-  "world_states":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Section 3 and Appendix A"
-      "checked": "2026-12-23"
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2609.33208v1"
-      "location": "Section 4 and Appendices B–E"
-      "checked": "2026-12-23"
-"added": "2026-10-21"
+        content alignment and 3.615 aesthetics.
+      evidence:
+        source: https://arxiv.org/html/2609.33208v1
+        location: Section 4.2, Table 2 and Appendix D
+        checked: '2026-12-23'
+
+resources_checked: '2026-12-23'
+resources_note: >-
+  The paper announces a future release of agent skills, but gives no official project or artifact URL;
+  release, access, version, and license were not verified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2609.33208v1
+  reading_scope: >-
+    arXiv v1, abstract, main text, references and Appendices A–E in HTML; figure captions inspected, images
+    not independently analyzed.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.33208
+      location: Title, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Reproducibility statement, references and appendices
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Sections 4.1–4.3 and Appendix C
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Sections 3–4 and Appendices A–E
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Sections 3–5 and Appendices A–E
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Sections 3 and Appendix A–B
+      checked: '2026-12-23'
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Section 3 and Appendix A
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.33208v1
+      location: Section 4 and Appendices B–E
+      checked: '2026-12-23'
+added: '2026-10-21'

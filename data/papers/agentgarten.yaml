@@ -1,437 +1,456 @@
-"id": "agentgarten"
-"title": "AgentGarten: Code Worlds for Evolving Agents"
-"short_title": "AgentGarten"
-"authors":
-  - "Jiawei Chi"
-  - "Shangchen Miao"
-  - "Zhiyuan Shi"
-  - "Kailu Wu"
-  - "Hanyang Wang"
-  - "Weiliang Chen"
-  - "Qiyu Dai"
-  - "Chengyang Li"
-  - "Jinshan Ren"
-  - "Jun Gao"
-  - "Mingsheng Long"
-  - "Yueqi Duan"
-  - "Jiangran Lyu"
-  - "Jialong Wu"
-  - "Fangfu Liu"
-"publications":
-  - "type": "preprint"
-    "date": "2026-10-08"
-    "updated": "2026-10-10"
-    "version": "v2"
-    "arxiv": "2610.12374"
-    "evidence":
-      "source": "https://arxiv.org/abs/2610.12374"
-      "location": "Submission history"
-      "checked": "2026-12-23"
-"published": "2026-10-08"
-"date_basis": "arxiv_first_submission"
-"tldr": "Executable simulator state and rules drive a shared geometry-conditioned video renderer, enabling
-  visual agents to practice and pass written playbooks across rounds."
-"abstract": "Interactive virtual worlds allow agents to learn through exploration and interaction. What
-  agents can learn is bounded by the environments they practice in, which must be faithful, with consistent
-  state, rules, and dynamics, and realistic, with observations that follow the real-world visual distributions.
-  Achieving both across diverse worlds remains a bottleneck.\n\nWe introduce AgentGarten, a framework
-  that couples simulators and game engines with a shared neural renderer to build real-time interactive
-  environments. Its simulation backends maintain persistent world state and execute program-defined interaction
-  rules, while the renderer generates visual observations from structured conditions exported through
-  a common interface.\n\nTo build the neural renderer, we adapt a pretrained video model to geometry conditions,
-  distill it with our proposed Adversarial Forcing, and optimize inference for real-time interaction.
-  Adversarial Forcing makes history prefilling differentiable through exact replay, so that losses on
-  later predictions update how the renderer encodes prior observations, and adds real-data adversarial
-  supervision to improve its visual quality.\n\nIn AgentGarten, agents perceive the world through visual
-  observations, interact with it in real time, and improve by distilling each round of experience into
-  playbooks that subsequent agents inherit and refine. Our empirical study demonstrates a substantial
-  gain in learning efficiency, with agents learning from just 4 rounds compared with millions for a conventional
-  reinforcement learning counterpart.\n\nAs new worlds can be written as code and rendered through the
-  same interface, environments can scale in both number and difficulty alongside their agents, a step
-  toward agents that keep evolving through interactive experience."
-"track":
-  "primary": "system"
-  "secondary": ["method"]
-"domains": ["games", "physical", "embodied", "video"]
-"taxonomy":
-  - "agent-environment-construction"
-  - "proxy-conditioned-rendering"
-  - "agent-environments-curricula"
-  - "policy-evaluation"
-"technical_details":
-  "world_states":
-    - "id": "engine-world"
-      "scope": "Code-world engine state includes object poses, articulations, task variables and observing
-        camera pose; action-driven scene rules and, in physics worlds such as hide-and-seek and quarry,
-        physical simulation advance it."
-      "representation": ["explicit_state"]
-      "ownership": ["simulator"]
-      "dynamics": ["script", "physics"]
-      "observability":
-        - "observer": "agent"
-          "access": "partial"
-          "scope": "Hide-and-seek: first-person neural-rendered RGB, own action programs and role-specific
-            playbook; no object coordinates, hidden state or opponent private observations. In other practice
-            worlds task files state goals, actions and limits; scores are hidden until termination."
-          "evidence":
-            "source": "https://arxiv.org/html/2610.12374v2"
-            "location": "Sections 5.2–5.4"
-            "checked": "2026-12-23"
-        - "observer": "renderer"
-          "access": "partial"
-          "scope": "Receives visible-geometry conditions plus appearance reference, text and visual history,
-            rather than full simulation state."
-          "evidence":
-            "source": "https://arxiv.org/html/2610.12374v2"
-            "location": "Section 2.1"
-            "checked": "2026-12-23"
-      "observations": ["rgb"]
-      "writeback": "none"
-      "interaction": ["action", "closed_loop", "editable"]
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 2.1, 5.2 and 5.4"
-        "checked": "2026-12-23"
-  "models":
-    - "id": "renderer"
-      "roles": ["renderer", "student"]
-      "name": "AgentGarten renderer video generation stream"
-      "base_models": ["Cosmos 3-Nano"]
-      "paradigm": ["autoregressive", "flow_matching"]
-      "autoregressive": true
-      "causal": true
-      "streaming": true
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 3.1–3.5 and Appendix A.1"
-        "checked": "2026-12-23"
-      "note": "The full-update claims in stage 3 apply to this video stream; the shared text stream and
-        Wan video autoencoder remain frozen."
-    - "id": "teacher"
-      "roles": ["teacher"]
-      "name": "Stage-1 bidirectional geometry-conditioned teacher"
-      "base_models": ["Cosmos 3-Nano"]
-      "bidirectional_context": true
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 3.1 and 3.4; Appendix A.1"
-        "checked": "2026-12-23"
-    - "id": "fake-score"
-      "roles": ["critic"]
-      "name": "Fake-score video generation stream"
-      "note": "Initialized from teacher and trained on detached student samples."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Section 3.4.1"
-        "checked": "2026-12-23"
-    - "id": "discriminator"
-      "roles": ["critic"]
-      "name": "Adversarial discriminator"
-      "note": "Trainable head over frozen teacher features."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Section 3.4.3 and Appendix A.1"
-        "checked": "2026-12-23"
-  "conditioning":
-    - "target": "renderer"
-      "signal": "depth"
-      "stages": ["training", "inference"]
-      "injection_methods": ["concatenation"]
-      "injection": "Encoded geometry and RGB tokens are concatenated along the sequence dimension and
-        processed by shared Transformer layers."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 2.2 and 3.2"
-        "checked": "2026-12-23"
-    - "target": "renderer"
-      "signal": "normals"
-      "stages": ["training", "inference"]
-      "injection_methods": ["concatenation"]
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 2.2 and 3.2"
-        "checked": "2026-12-23"
-    - "target": "renderer"
-      "signal": "reference_image"
-      "stages": ["training", "inference"]
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 2.1 and 3.1"
-        "checked": "2026-12-23"
-    - "target": "renderer"
-      "signal": "text"
-      "stages": ["training", "inference"]
-      "injection_methods": ["cross_attention"]
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 3.1–3.2"
-        "checked": "2026-12-23"
-  "code_usage":
-    - "id": "scene-program"
-      "role": "environment"
-      "stages": ["construction", "interaction"]
-      "world_state": "engine-world"
-      "note": "Section 2.3 describes coding-agent scene authoring from text or image and refinement using
-        rollout and verification feedback. Section 7 states report worlds were built one at a time and
-        automated world writing and revision are future work; do not infer the construction procedure
-        was deployed for the reported worlds."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Section 2.3"
-        "checked": "2026-12-23"
-  "agentic_construction":
-    "refinement": "Section 2.3 describes a coding agent inspecting probe-camera rollouts and engine contact,
-      clearance and occlusion checks and repairing poses, structures or motion. Section 7 states the reported
-      worlds were built one at a time and automated writing and revision are future work."
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 2.3 and 7"
-      "checked": "2026-12-23"
-  "training":
-    "status": "trained"
-    "note": "Training clips pair RGB with captions and estimated depth and normals; mixture contains DL3DV-10K
+id: agentgarten
+title: 'AgentGarten: Code Worlds for Evolving Agents'
+short_title: AgentGarten
+authors:
+  - Jiawei Chi
+  - Shangchen Miao
+  - Zhiyuan Shi
+  - Kailu Wu
+  - Hanyang Wang
+  - Weiliang Chen
+  - Qiyu Dai
+  - Chengyang Li
+  - Jinshan Ren
+  - Jun Gao
+  - Mingsheng Long
+  - Yueqi Duan
+  - Jiangran Lyu
+  - Jialong Wu
+  - Fangfu Liu
+
+publications:
+  - type: preprint
+    date: '2026-10-08'
+    updated: '2026-10-10'
+    version: v2
+    arxiv: '2610.12374'
+    evidence:
+      source: https://arxiv.org/abs/2610.12374
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-10-08'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Executable simulator state and rules drive a shared geometry-conditioned video renderer, enabling visual
+  agents to practice and pass written playbooks across rounds.
+abstract: |-
+  Interactive virtual worlds allow agents to learn through exploration and interaction. What agents can learn is bounded by the environments they practice in, which must be faithful, with consistent state, rules, and dynamics, and realistic, with observations that follow the real-world visual distributions. Achieving both across diverse worlds remains a bottleneck.
+
+  We introduce AgentGarten, a framework that couples simulators and game engines with a shared neural renderer to build real-time interactive environments. Its simulation backends maintain persistent world state and execute program-defined interaction rules, while the renderer generates visual observations from structured conditions exported through a common interface.
+
+  To build the neural renderer, we adapt a pretrained video model to geometry conditions, distill it with our proposed Adversarial Forcing, and optimize inference for real-time interaction. Adversarial Forcing makes history prefilling differentiable through exact replay, so that losses on later predictions update how the renderer encodes prior observations, and adds real-data adversarial supervision to improve its visual quality.
+
+  In AgentGarten, agents perceive the world through visual observations, interact with it in real time, and improve by distilling each round of experience into playbooks that subsequent agents inherit and refine. Our empirical study demonstrates a substantial gain in learning efficiency, with agents learning from just 4 rounds compared with millions for a conventional reinforcement learning counterpart.
+
+  As new worlds can be written as code and rendered through the same interface, environments can scale in both number and difficulty alongside their agents, a step toward agents that keep evolving through interactive experience.
+
+track:
+  primary: system
+  secondary: [method]
+domains: [games, physical, embodied, video]
+taxonomy:
+  - agent-environment-construction
+  - proxy-conditioned-rendering
+  - agent-environments-curricula
+  - policy-evaluation
+
+technical_details:
+  world_states:
+    - id: engine-world
+      scope: >-
+        Code-world engine state includes object poses, articulations, task variables and observing camera
+        pose; action-driven scene rules and, in physics worlds such as hide-and-seek and quarry, physical
+        simulation advance it.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [script, physics]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            Hide-and-seek: first-person neural-rendered RGB, own action programs and role-specific playbook;
+            no object coordinates, hidden state or opponent private observations. In other practice worlds
+            task files state goals, actions and limits; scores are hidden until termination.
+          evidence:
+            source: https://arxiv.org/html/2610.12374v2
+            location: Sections 5.2–5.4
+            checked: '2026-12-23'
+        - observer: renderer
+          access: partial
+          scope: >-
+            Receives visible-geometry conditions plus appearance reference, text and visual history, rather
+            than full simulation state.
+          evidence:
+            source: https://arxiv.org/html/2610.12374v2
+            location: Section 2.1
+            checked: '2026-12-23'
+      observations: [rgb]
+      writeback: none
+      interaction: [action, closed_loop, editable]
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 2.1, 5.2 and 5.4
+        checked: '2026-12-23'
+  models:
+    - id: renderer
+      roles: [renderer, student]
+      name: AgentGarten renderer video generation stream
+      base_models: [Cosmos 3-Nano]
+      paradigm: [autoregressive, flow_matching]
+      autoregressive: true
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 3.1–3.5 and Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        The full-update claims in stage 3 apply to this video stream; the shared text stream and Wan video
+        autoencoder remain frozen.
+    - id: teacher
+      roles: [teacher]
+      name: Stage-1 bidirectional geometry-conditioned teacher
+      base_models: [Cosmos 3-Nano]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 3.1 and 3.4; Appendix A.1
+        checked: '2026-12-23'
+    - id: fake-score
+      roles: [critic]
+      name: Fake-score video generation stream
+      note: Initialized from teacher and trained on detached student samples.
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Section 3.4.1
+        checked: '2026-12-23'
+    - id: discriminator
+      roles: [critic]
+      name: Adversarial discriminator
+      note: Trainable head over frozen teacher features.
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Section 3.4.3 and Appendix A.1
+        checked: '2026-12-23'
+  conditioning:
+    - target: renderer
+      signal: depth
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      injection: >-
+        Encoded geometry and RGB tokens are concatenated along the sequence dimension and processed by
+        shared Transformer layers.
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 2.2 and 3.2
+        checked: '2026-12-23'
+    - target: renderer
+      signal: normals
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 2.2 and 3.2
+        checked: '2026-12-23'
+    - target: renderer
+      signal: reference_image
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 2.1 and 3.1
+        checked: '2026-12-23'
+    - target: renderer
+      signal: text
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 3.1–3.2
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-program
+      role: environment
+      stages: [construction, interaction]
+      world_state: engine-world
+      note: >-
+        Section 2.3 describes coding-agent scene authoring from text or image and refinement using rollout
+        and verification feedback. Section 7 states report worlds were built one at a time and automated
+        world writing and revision are future work; do not infer the construction procedure was deployed
+        for the reported worlds.
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Section 2.3
+        checked: '2026-12-23'
+  agentic_construction:
+    refinement: >-
+      Section 2.3 describes a coding agent inspecting probe-camera rollouts and engine contact, clearance
+      and occlusion checks and repairing poses, structures or motion. Section 7 states the reported worlds
+      were built one at a time and automated writing and revision are future work.
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 2.3 and 7
+      checked: '2026-12-23'
+  training:
+    status: trained
+    note: >-
+      Training clips pair RGB with captions and estimated depth and normals; mixture contains DL3DV-10K
       scene captures, OpenDV driving videos, unspecified internet gameplay/navigation/robot interaction
       and a small synthetic set. Exact dataset sizes, proportions and per-stage allocation are not reported.
-      Text tower and Wan autoencoder remain frozen."
-    "stages":
-      - "id": "geometry-adaptation"
-        "models": ["teacher"]
-        "kind": "adaptation"
-        "parameter_updates_by_model":
-          - "model": "teacher"
-            "methods": ["partial"]
-            "note": "Self-attention projections and query/key norms plus condition embedding."
-        "data_disclosure": "partial"
-        "note": "Bidirectional geometry conditioning initialized from Cosmos 3-Nano; 5-second then 15-second
-          windows."
-        "evidence":
-          "source": "https://arxiv.org/html/2610.12374v2"
-          "location": "Section 3.2 and Appendix A.1, Table 5"
-          "checked": "2026-12-23"
-      - "id": "causal-adaptation"
-        "models": ["renderer"]
-        "kind": "adaptation"
-        "parameter_updates_by_model":
-          - "model": "renderer"
-            "methods": ["partial"]
-            "note": "Same projections, norms and condition embedding as stage 1."
-        "data_disclosure": "partial"
-        "note": "Block-causal teacher forcing, initialized from stage 1; 5-second then 15-second windows."
-        "evidence":
-          "source": "https://arxiv.org/html/2610.12374v2"
-          "location": "Section 3.3 and Appendix A.1, Table 5"
-          "checked": "2026-12-23"
-      - "id": "adversarial-distillation"
-        "models": ["renderer", "teacher", "fake-score", "discriminator"]
-        "kind": "post_training"
-        "methods": ["distillation"]
-        "parameter_updates_by_model":
-          - "model": "renderer"
-            "methods": ["full"]
-            "note": "Complete video stream."
-          - "model": "teacher"
-            "methods": ["frozen"]
-          - "model": "fake-score"
-            "methods": ["full"]
-            "note": "Complete video stream."
-          - "model": "discriminator"
-            "methods": ["partial"]
-            "note": "Discriminator head only; teacher backbone frozen."
-        "data_disclosure": "partial"
-        "note": "Distribution matching on self-rollouts, exact replay for history gradients and real-video
-          adversarial supervision. Student starts at stage 2; teacher and fake score start at stage 1."
-        "evidence":
-          "source": "https://arxiv.org/html/2610.12374v2"
-          "location": "Sections 3.4 and Appendix A.1, Table 5"
-          "checked": "2026-12-23"
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 3 and Appendix A.1"
-      "checked": "2026-12-23"
-  "datasets":
-    - "id": "dl3dv"
-      "name": "DL3DV-10K"
-      "origin": "existing"
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Appendix A.1"
-        "checked": "2026-12-23"
-      "note": "Scene captures form part of the reported training mixture; the exact used subset and proportions
-        are not specified."
-    - "id": "opendv"
-      "name": "OpenDV"
-      "origin": "existing"
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Appendix A.1"
-        "checked": "2026-12-23"
-      "note": "Driving videos form part of the reported training mixture; the exact used subset and proportions
-        are not specified."
-  "evaluations":
-    - "task": "Renderer visual quality and replay accuracy"
-      "role": "used"
-      "verification_scope": "Qualitative 30-second matched-condition rollouts against Self Forcing; replay
-        error and cost under one-H100 BF16 configuration."
-      "note": "Reported replay error: 0 for block-by-block SDPA vs 3.99% relative L2 for SGF-style FlexAttention,
-        with only attention execution changed."
-      "comparisons":
-        - "label": "Self Forcing"
-        - "label": "SGF-style FlexAttention"
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Sections 4.1–4.2, Figure 8 and Table 1"
-        "checked": "2026-12-23"
-    - "task": "Hide-and-seek agent practice"
-      "role": "used"
-      "verification_scope": "Sequential one-hider one-seeker; five games per round over sampled layouts
-        and seeds, first-person neural rendering and separate role playbooks."
-      "note": "Shelter construction by round 4 and ramp use by round 10. Prior 2019 self-play RL milestone
-        counts are a historical contextual comparison, not a controlled sample-efficiency ratio."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Section 5.2 and Table 3"
-        "checked": "2026-12-23"
-    - "task": "Four additional practice worlds"
-      "role": "used"
-      "verification_scope": "Companion dog, one-lane bridge, herding and quarry loader: four rounds, one
-        episode per round, with task-specific terminal outcomes."
-      "note": "From round 1 to 4 dog score 13 to 19, bridge 71 to 41 seconds, herding three to four sheep
-        penned, quarry score 30 to 90.9."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.12374v2"
-        "location": "Section 5.4 and Table 4"
-        "checked": "2026-12-23"
-  "performance_note": "Steady-state author-reported 36.5 frames/s on one H100, 480 × 832, BF16 transformer,
-    four denoising steps and tiny decoder; 16-frame served blocks and 49 latent history frames (Table
-    2)."
-"resources":
-  - "id": "project"
-    "kind": "project"
-    "url": "https://mirros-lab.github.io/agent-garten/"
-    "role": "official"
-    "provenance": "https://arxiv.org/abs/2610.12374"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://mirros-lab.github.io/agent-garten/"
-      "location": "Project page, title and paper links"
-      "checked": "2026-12-23"
-  - "id": "code"
-    "kind": "code"
-    "url": "https://github.com/MirroS-Lab/AgentGarten"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2610.12374v2"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://github.com/MirroS-Lab/AgentGarten"
-      "location": "Overview and repository files"
-      "checked": "2026-12-23"
-  - "id": "weights"
-    "kind": "weights"
-    "url": "https://huggingface.co/MirroS-Lab/AgentGarten-renderer"
-    "role": "official"
-    "provenance": "https://github.com/MirroS-Lab/AgentGarten"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://huggingface.co/MirroS-Lab/AgentGarten-renderer"
-      "location": "What is in this repository"
-      "checked": "2026-12-23"
-  - "id": "blog"
-    "kind": "blog"
-    "url": "https://mirros.ai/blog/worlds-for-evolving-agents"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2610.12374v2"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://mirros.ai/blog/worlds-for-evolving-agents"
-      "location": "Article title and project links"
-      "checked": "2026-12-23"
-"resources_checked": "2026-12-23"
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2610.12374v2"
-  "reading_scope": "Version 2 sections 1–8 and appendices A–D; PDF consulted for task files missing in
-    HTML."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract"]
-    "evidence":
-      "source": "https://arxiv.org/abs/2610.12374"
-      "location": "Submission history"
-      "checked": "2026-12-23"
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 1–2 and 5"
-      "checked": "2026-12-23"
-  "resources":
-    "evidence":
-      "source": "https://github.com/MirroS-Lab/AgentGarten"
-      "location": "Overview, News, TODO"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["official_resources"]
-  "models":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 3.1–3.4 and Appendix A.1"
-      "checked": "2026-12-23"
-  "world_states":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Section 2.1 and 5.2–5.4; Appendix D"
-      "checked": "2026-12-23"
-  "code":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 2.3 and 5; Appendix D"
-      "checked": "2026-12-23"
-  "conditioning":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 2.2 and 3.2"
-      "checked": "2026-12-23"
-  "training":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 3.3–3.4 and Appendix A.1, Table 5"
-      "checked": "2026-12-23"
-  "datasets":
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Appendix A.1"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text"]
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 4–5 and Tables 1–4"
-      "checked": "2026-12-23"
-  "technical_details":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.12374v2"
-      "location": "Sections 2–5 and Appendices A–D"
-      "checked": "2026-12-23"
-"added": "2026-10-21"
+      Text tower and Wan autoencoder remain frozen.
+    stages:
+      - id: geometry-adaptation
+        models: [teacher]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: teacher
+            methods: [partial]
+            note: >-
+              Self-attention projections and query/key norms plus condition embedding.
+        data_disclosure: partial
+        note: >-
+          Bidirectional geometry conditioning initialized from Cosmos 3-Nano; 5-second then 15-second
+          windows.
+        evidence:
+          source: https://arxiv.org/html/2610.12374v2
+          location: Section 3.2 and Appendix A.1, Table 5
+          checked: '2026-12-23'
+      - id: causal-adaptation
+        models: [renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [partial]
+            note: Same projections, norms and condition embedding as stage 1.
+        data_disclosure: partial
+        note: >-
+          Block-causal teacher forcing, initialized from stage 1; 5-second then 15-second windows.
+        evidence:
+          source: https://arxiv.org/html/2610.12374v2
+          location: Section 3.3 and Appendix A.1, Table 5
+          checked: '2026-12-23'
+      - id: adversarial-distillation
+        models: [renderer, teacher, fake-score, discriminator]
+        kind: post_training
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [full]
+            note: Complete video stream.
+          - model: teacher
+            methods: [frozen]
+          - model: fake-score
+            methods: [full]
+            note: Complete video stream.
+          - model: discriminator
+            methods: [partial]
+            note: Discriminator head only; teacher backbone frozen.
+        data_disclosure: partial
+        note: >-
+          Distribution matching on self-rollouts, exact replay for history gradients and real-video adversarial
+          supervision. Student starts at stage 2; teacher and fake score start at stage 1.
+        evidence:
+          source: https://arxiv.org/html/2610.12374v2
+          location: Sections 3.4 and Appendix A.1, Table 5
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 3 and Appendix A.1
+      checked: '2026-12-23'
+  datasets:
+    - id: dl3dv
+      name: DL3DV-10K
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        Scene captures form part of the reported training mixture; the exact used subset and proportions
+        are not specified.
+    - id: opendv
+      name: OpenDV
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        Driving videos form part of the reported training mixture; the exact used subset and proportions
+        are not specified.
+  evaluations:
+    - task: Renderer visual quality and replay accuracy
+      role: used
+      verification_scope: >-
+        Qualitative 30-second matched-condition rollouts against Self Forcing; replay error and cost under
+        one-H100 BF16 configuration.
+      note: >-
+        Reported replay error: 0 for block-by-block SDPA vs 3.99% relative L2 for SGF-style FlexAttention,
+        with only attention execution changed.
+      comparisons:
+        - label: Self Forcing
+        - label: SGF-style FlexAttention
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Sections 4.1–4.2, Figure 8 and Table 1
+        checked: '2026-12-23'
+    - task: Hide-and-seek agent practice
+      role: used
+      verification_scope: >-
+        Sequential one-hider one-seeker; five games per round over sampled layouts and seeds, first-person
+        neural rendering and separate role playbooks.
+      note: >-
+        Shelter construction by round 4 and ramp use by round 10. Prior 2019 self-play RL milestone counts
+        are a historical contextual comparison, not a controlled sample-efficiency ratio.
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Section 5.2 and Table 3
+        checked: '2026-12-23'
+    - task: Four additional practice worlds
+      role: used
+      verification_scope: >-
+        Companion dog, one-lane bridge, herding and quarry loader: four rounds, one episode per round,
+        with task-specific terminal outcomes.
+      note: >-
+        From round 1 to 4 dog score 13 to 19, bridge 71 to 41 seconds, herding three to four sheep penned,
+        quarry score 30 to 90.9.
+      evidence:
+        source: https://arxiv.org/html/2610.12374v2
+        location: Section 5.4 and Table 4
+        checked: '2026-12-23'
+  performance_note: >-
+    Steady-state author-reported 36.5 frames/s on one H100, 480 × 832, BF16 transformer, four denoising
+    steps and tiny decoder; 16-frame served blocks and 49 latent history frames (Table 2).
+
+resources:
+  - id: project
+    kind: project
+    url: https://mirros-lab.github.io/agent-garten/
+    role: official
+    provenance: https://arxiv.org/abs/2610.12374
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://mirros-lab.github.io/agent-garten/
+      location: Project page, title and paper links
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/MirroS-Lab/AgentGarten
+    role: official
+    provenance: https://arxiv.org/html/2610.12374v2
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/MirroS-Lab/AgentGarten
+      location: Overview and repository files
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/MirroS-Lab/AgentGarten-renderer
+    role: official
+    provenance: https://github.com/MirroS-Lab/AgentGarten
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/MirroS-Lab/AgentGarten-renderer
+      location: What is in this repository
+      checked: '2026-12-23'
+  - id: blog
+    kind: blog
+    url: https://mirros.ai/blog/worlds-for-evolving-agents
+    role: official
+    provenance: https://arxiv.org/html/2610.12374v2
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://mirros.ai/blog/worlds-for-evolving-agents
+      location: Article title and project links
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.12374v2
+  reading_scope: >-
+    Version 2 sections 1–8 and appendices A–D; PDF consulted for task files missing in HTML.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.12374
+      location: Submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 1–2 and 5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/MirroS-Lab/AgentGarten
+      location: Overview, News, TODO
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 3.1–3.4 and Appendix A.1
+      checked: '2026-12-23'
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Section 2.1 and 5.2–5.4; Appendix D
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 2.3 and 5; Appendix D
+      checked: '2026-12-23'
+  conditioning:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 2.2 and 3.2
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 3.3–3.4 and Appendix A.1, Table 5
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Appendix A.1
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 4–5 and Tables 1–4
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.12374v2
+      location: Sections 2–5 and Appendices A–D
+      checked: '2026-12-23'
+added: '2026-10-21'

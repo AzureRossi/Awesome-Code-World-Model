@@ -1,192 +1,210 @@
-"id": "avcodeedit"
-"title": "AVCodeEdit: Benchmarking Coding Agents on Audio-Video Editing"
-"short_title": "AVCodeEdit"
-"authors": ["Zhenghan Chen", "Zekai Shao", "Leting Cheng", "Xin Lin", "Siming Chen"]
-"publications":
-  - "type": "preprint"
-    "venue": "arXiv"
-    "year": 2026
-    "date": "2026-11-30"
-    "version": "v1"
-    "arxiv": "2611.41298"
-    "evidence":
-      "source": "https://arxiv.org/abs/2611.41298"
-      "location": "Submission history and authors"
-      "checked": "2026-12-23"
-"published": "2026-11-30"
-"date_basis": "arxiv_first_submission"
-"tldr": "A benchmark tests coding agents that reconstruct source audio-video and implement requested edits
-  as executable programs, using objective metrics and checklist-based audiovisual evaluation."
-"abstract": "Code-based audio-video editing offers precise control over visual and audio content, enabling
-  flexible modifications across extended timelines. Advances in multimodal agents have made such editing
-  increasingly practical, requiring the integration of multimodal understanding, instruction following,
-  temporal reasoning, and programmatic reconstruction. Yet existing code-based video benchmarks primarily
-  focus on video generation or visual-only reconstruction in specific domains, leaving these combined
-  capabilities insufficiently evaluated in audio-video editing. We introduce AVCodeEdit, a benchmark comprising
-  1,026 editing tasks with 3,024 editing goals, accompanied by 35,048 fine-grained checklist items. The
-  benchmark spans 11 video categories and 28 subtypes and defines a comprehensive taxonomy of 38 editing
-  operations across joint audio-video, video-only, non-speech audio, and speech editing, covering both
-  local and global modifications across varying video lengths and complexity levels. Our dual-level evaluation
-  combines objective and subjective metrics. Objective evaluation measures video and audio quality, cross-modal
+id: avcodeedit
+title: 'AVCodeEdit: Benchmarking Coding Agents on Audio-Video Editing'
+short_title: AVCodeEdit
+authors: [Zhenghan Chen, Zekai Shao, Leting Cheng, Xin Lin, Siming Chen]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-30'
+    version: v1
+    arxiv: '2611.41298'
+    evidence:
+      source: https://arxiv.org/abs/2611.41298
+      location: Submission history and authors
+      checked: '2026-12-23'
+published: '2026-11-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark tests coding agents that reconstruct source audio-video and implement requested edits as
+  executable programs, using objective metrics and checklist-based audiovisual evaluation.
+abstract: >-
+  Code-based audio-video editing offers precise control over visual and audio content, enabling flexible
+  modifications across extended timelines. Advances in multimodal agents have made such editing increasingly
+  practical, requiring the integration of multimodal understanding, instruction following, temporal reasoning,
+  and programmatic reconstruction. Yet existing code-based video benchmarks primarily focus on video generation
+  or visual-only reconstruction in specific domains, leaving these combined capabilities insufficiently
+  evaluated in audio-video editing. We introduce AVCodeEdit, a benchmark comprising 1,026 editing tasks
+  with 3,024 editing goals, accompanied by 35,048 fine-grained checklist items. The benchmark spans 11
+  video categories and 28 subtypes and defines a comprehensive taxonomy of 38 editing operations across
+  joint audio-video, video-only, non-speech audio, and speech editing, covering both local and global
+  modifications across varying video lengths and complexity levels. Our dual-level evaluation combines
+  objective and subjective metrics. Objective evaluation measures video and audio quality, cross-modal
   correspondence and synchronization, and output validity. Subjective evaluation uses checklists to evaluate
   edit correctness and the reconstruction fidelity of content outside the requested modifications, alongside
   five dimensions of audiovisual quality. Evaluations of 13 proprietary and open-weight model configurations
   reveal persistent challenges in edit correctness, reconstruction fidelity, and overall audiovisual quality,
-  particularly for audio and cross-modal requirements. Code and dataset are released at https://avcodeedit.github.io."
-"contributions":
-  - "Introduces 1,026 executable audio-video editing tasks and a taxonomy of 38 editing operations."
-  - "Combines objective quality and validity metrics with checklist-based editing and reconstruction assessment."
-  - "Evaluates 13 model configurations on a fixed 205-task subset."
-"track":
-  "primary": "benchmark"
-  "secondary": ["dataset"]
-"taxonomy": ["programmatic-video-editing"]
-"technical_details":
-  "code_usage":
-    - "role": "target"
-      "stages": ["evaluation"]
-      "origin": "generated"
-      "note": "Agents produce executable programs that reconstruct audiovisual content and implement edits,
-        then render the full edited video. Visuals and non-speech audio must be generated without source-media
-        reuse; TTS may generate speech."
-      "evidence":
-        "source": "https://arxiv.org/html/2611.41298v1"
-        "location": "Sections 3.1.1 and 4.1"
-        "checked": "2026-12-23"
-  "datasets":
-    - "id": "avcodeedit-data"
-      "name": "AVCodeEdit dataset"
-      "origin": "new"
-      "purpose": ["evaluation"]
-      "modalities": ["video", "audio", "text"]
-      "scale":
-        - "unit": "tasks"
-          "qualifier": "exact"
-          "value": 1026
-          "purpose": "evaluation"
-          "evidence":
-            "source": "https://arxiv.org/html/2611.41298v1"
-            "location": "Section 3.3"
-            "checked": "2026-12-23"
-      "annotations":
-        - "Editing instructions and goals"
-        - "Instruction-following and fidelity-preservation binary checklists"
-        - "Reconstruction and editing complexity labels"
-      "evidence":
-        - "source": "https://arxiv.org/html/2611.41298v1"
-          "location": "Sections 3.2–3.3 and 4.1"
-          "checked": "2026-12-23"
-        - "source": "https://avcodeedit.github.io/"
-          "location": "Header: dataset coming soon"
-          "checked": "2026-12-23"
-      "note": "3,024 editing goals and 35,048 checklist questions across 11 video categories and 28 subtypes.
+  particularly for audio and cross-modal requirements. Code and dataset are released at https://avcodeedit.github.io.
+contributions:
+  - >-
+    Introduces 1,026 executable audio-video editing tasks and a taxonomy of 38 editing operations.
+  - >-
+    Combines objective quality and validity metrics with checklist-based editing and reconstruction assessment.
+  - Evaluates 13 model configurations on a fixed 205-task subset.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+taxonomy: [programmatic-video-editing]
+
+technical_details:
+  code_usage:
+    - role: target
+      stages: [evaluation]
+      origin: generated
+      note: >-
+        Agents produce executable programs that reconstruct audiovisual content and implement edits, then
+        render the full edited video. Visuals and non-speech audio must be generated without source-media
+        reuse; TTS may generate speech.
+      evidence:
+        source: https://arxiv.org/html/2611.41298v1
+        location: Sections 3.1.1 and 4.1
+        checked: '2026-12-23'
+  datasets:
+    - id: avcodeedit-data
+      name: AVCodeEdit dataset
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, audio, text]
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 1026
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2611.41298v1
+            location: Section 3.3
+            checked: '2026-12-23'
+      annotations:
+        - Editing instructions and goals
+        - Instruction-following and fidelity-preservation binary checklists
+        - Reconstruction and editing complexity labels
+      evidence:
+        - source: https://arxiv.org/html/2611.41298v1
+          location: Sections 3.2–3.3 and 4.1
+          checked: '2026-12-23'
+        - source: https://avcodeedit.github.io/
+          location: 'Header: dataset coming soon'
+          checked: '2026-12-23'
+      note: >-
+        3,024 editing goals and 35,048 checklist questions across 11 video categories and 28 subtypes.
         The fixed evaluation subset comprises 205 tasks. Source page lists dataset as coming soon; release
-        remains unresolved."
-  "benchmarks":
-    - "id": "benchmark-avcodeedit"
-      "name": "AVCodeEdit"
-      "input": "A source video with original soundtrack and a natural-language instruction specifying
-        one or more compatible editing goals."
-      "artifact": "An executable program and its complete rendered edited audio-video output; visual and
-        non-speech audio content must be programmatically generated without reuse of source media, while
-        text-to-speech is permitted."
-      "checks": "Ten objective measures cover output validity, video and audio quality, audiovisual correspondence
+        remains unresolved.
+  benchmarks:
+    - id: benchmark-avcodeedit
+      name: AVCodeEdit
+      input: >-
+        A source video with original soundtrack and a natural-language instruction specifying one or more
+        compatible editing goals.
+      artifact: >-
+        An executable program and its complete rendered edited audio-video output; visual and non-speech
+        audio content must be programmatically generated without reuse of source media, while text-to-speech
+        is permitted.
+      checks: >-
+        Ten objective measures cover output validity, video and audio quality, audiovisual correspondence
         and synchronization. A multimodal judge scores binary instruction-following and fidelity-preservation
-        checklists and five audiovisual quality dimensions. Invalid outputs receive zero scores."
-      "caveat": "The reported main evaluation uses a fixed 205-task subset of the 1,026 tasks, with an
-        MLLM judge for subjective measures; the benchmark assesses rendered edits and does not require
-        interactive world dynamics."
-      "source": "https://arxiv.org/html/2611.41298v1"
-      "outputs": ["code", "video", "audio"]
-      "scale":
-        - "unit": "tasks"
-          "qualifier": "exact"
-          "value": 1026
-          "evidence":
-            "source": "https://arxiv.org/html/2611.41298v1"
-            "location": "Sections 3.3 and 4.1"
-            "checked": "2026-12-23"
-  "evaluations":
-    - "suite": "AVCodeEdit"
-      "task": "Code-based audiovisual reconstruction and editing"
-      "split": "Fixed 205-task subset"
-      "role": "used"
-      "datasets": ["avcodeedit-data"]
-      "verification_scope": "Output validity, objective audiovisual quality, edit instruction following,
-        preservation of unedited content, and subjective quality ratings. Source videos were used as a
-        reference."
-      "note": "13 proprietary and open-weight configurations across eight agent harnesses; 90 minutes
-        per run, unlimited tool calls and standardized resources. Highest reported instruction-following
-        score was 86.73%, highest fidelity preservation 58.60%, and highest overall audiovisual quality
-        2.99/5. Judge was evaluated against blinded human comparisons."
-      "evidence":
-        "source": "https://arxiv.org/html/2611.41298v1"
-        "location": "Sections 3.4, 4.1–4.2 and 5.6; Tables 2 and 4"
-        "checked": "2026-12-23"
-"resources":
-  - "id": "project"
-    "kind": "project"
-    "url": "https://avcodeedit.github.io/"
-    "role": "official"
-    "provenance": "https://arxiv.org/abs/2611.41298"
-    "note": "Project page labels code and dataset as coming soon, despite the release statement in the
-      paper."
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://avcodeedit.github.io/"
-      "location": "Project page, header and release links"
-      "checked": "2026-12-23"
-"resources_checked": "2026-12-23"
-"resources_note": "The project page labels code and dataset coming soon; actual files and access could
-  not be verified."
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2611.41298v1"
-  "reading_scope": "Version 1, sections 1–6 and references; PDF has 12 pages and no appendix. Official
-    project page also inspected."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract"]
-    "evidence":
-      "source": "https://arxiv.org/abs/2611.41298"
-      "location": "Title, authors, abstract and submission history"
-      "checked": "2026-12-23"
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.41298v1"
-      "location": "Sections 1 and 3.1"
-      "checked": "2026-12-23"
-  "resources":
-    "evidence":
-      "source": "https://avcodeedit.github.io/"
-      "location": "Project header and code/data links"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["official_resources"]
-  "datasets":
-    "evidence":
-      "source": "https://arxiv.org/html/2611.41298v1"
-      "location": "Sections 3.2–3.3 and 4.1"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text"]
-  "code":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.41298v1"
-      "location": "Sections 3.1.1 and 4.1"
-      "checked": "2026-12-23"
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.41298v1"
-      "location": "Sections 3.4, 4 and 5.6; Tables 2 and 4"
-      "checked": "2026-12-23"
-"added": "2026-12-08"
+        checklists and five audiovisual quality dimensions. Invalid outputs receive zero scores.
+      caveat: >-
+        The reported main evaluation uses a fixed 205-task subset of the 1,026 tasks, with an MLLM judge
+        for subjective measures; the benchmark assesses rendered edits and does not require interactive
+        world dynamics.
+      source: https://arxiv.org/html/2611.41298v1
+      outputs: [code, video, audio]
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 1026
+          evidence:
+            source: https://arxiv.org/html/2611.41298v1
+            location: Sections 3.3 and 4.1
+            checked: '2026-12-23'
+  evaluations:
+    - suite: AVCodeEdit
+      task: Code-based audiovisual reconstruction and editing
+      split: Fixed 205-task subset
+      role: used
+      datasets: [avcodeedit-data]
+      verification_scope: >-
+        Output validity, objective audiovisual quality, edit instruction following, preservation of unedited
+        content, and subjective quality ratings. Source videos were used as a reference.
+      note: >-
+        13 proprietary and open-weight configurations across eight agent harnesses; 90 minutes per run,
+        unlimited tool calls and standardized resources. Highest reported instruction-following score
+        was 86.73%, highest fidelity preservation 58.60%, and highest overall audiovisual quality 2.99/5.
+        Judge was evaluated against blinded human comparisons.
+      evidence:
+        source: https://arxiv.org/html/2611.41298v1
+        location: Sections 3.4, 4.1–4.2 and 5.6; Tables 2 and 4
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://avcodeedit.github.io/
+    role: official
+    provenance: https://arxiv.org/abs/2611.41298
+    note: >-
+      Project page labels code and dataset as coming soon, despite the release statement in the paper.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://avcodeedit.github.io/
+      location: Project page, header and release links
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  The project page labels code and dataset coming soon; actual files and access could not be verified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.41298v1
+  reading_scope: >-
+    Version 1, sections 1–6 and references; PDF has 12 pages and no appendix. Official project page also
+    inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.41298
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41298v1
+      location: Sections 1 and 3.1
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://avcodeedit.github.io/
+      location: Project header and code/data links
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2611.41298v1
+      location: Sections 3.2–3.3 and 4.1
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41298v1
+      location: Sections 3.1.1 and 4.1
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41298v1
+      location: Sections 3.4, 4 and 5.6; Tables 2 and 4
+      checked: '2026-12-23'
+added: '2026-12-08'

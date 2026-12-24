@@ -1,40 +1,45 @@
-"id": "blenderfacebench"
-"title": "BlenderFaceBench: Evaluating Multimodal Coding Agents on Interactive Fine-Grained 3D Head Reconstruction"
-"short_title": "BlenderFaceBench"
-"authors":
-  - "Haochen Zhao"
-  - "Yuanmeng Zhang"
-  - "Dawei Zhu"
-  - "Yifan Li"
-  - "Zimo Meng"
-  - "Zheng Li"
-  - "Ruitao Liu"
-  - "Bowen Qin"
-  - "Yuhao Cheng"
-  - "Haosheng Zou"
-  - "Jeff Chen"
-  - "Sujian Li"
-"institutions":
-  - "Peking University"
-  - "Tencent"
-  - "Renmin University of China"
-  - "Tsinghua University"
-"publications":
-  - "type": "preprint"
-    "venue": "arXiv"
-    "year": 2026
-    "date": "2026-11-26"
+id: blenderfacebench
+title: >-
+  BlenderFaceBench: Evaluating Multimodal Coding Agents on Interactive Fine-Grained 3D Head Reconstruction
+short_title: BlenderFaceBench
+authors:
+  - Haochen Zhao
+  - Yuanmeng Zhang
+  - Dawei Zhu
+  - Yifan Li
+  - Zimo Meng
+  - Zheng Li
+  - Ruitao Liu
+  - Bowen Qin
+  - Yuhao Cheng
+  - Haosheng Zou
+  - Jeff Chen
+  - Sujian Li
+institutions:
+  - Peking University
+  - Tencent
+  - Renmin University of China
+  - Tsinghua University
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-26'
     updated: '2026-11-26'
-    "version": "v1"
-    "arxiv": "2611.36353"
-"published": "2026-11-26"
-"date_basis": "arxiv_first_submission"
-"tldr": "A benchmark tests whether multimodal coding agents can reconstruct a specific 3D head from one
-  frontal image by iteratively editing replayable Blender code, with canonical-space and held-out-view
-  geometry checks."
-"abstract": "We introduce BlenderFaceBench, an interactive benchmark for evaluating the fine-grained 3D
-  geometry reconstruction capabilities of multimodal coding agents. The benchmark contains 130 canonicalized
-  heads across four data domains: ICT, FaceScape public, FLAME, and MPFB. Given a single frontal orthographic
+    version: v1
+    arxiv: '2611.36353'
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark tests whether multimodal coding agents can reconstruct a specific 3D head from one frontal
+  image by iteratively editing replayable Blender code, with canonical-space and held-out-view geometry
+  checks.
+abstract: >-
+  We introduce BlenderFaceBench, an interactive benchmark for evaluating the fine-grained 3D geometry
+  reconstruction capabilities of multimodal coding agents. The benchmark contains 130 canonicalized heads
+  across four data domains: ICT, FaceScape public, FLAME, and MPFB. Given a single frontal orthographic
   clay render, each task requires an agent to reconstruct a specific target head by writing Blender python
   code and inspecting multiview previews of its own output. This task requires agents to distinguish subtle
   craniofacial and facial-feature differences and translate visual judgments into continuous, executable
@@ -48,223 +53,247 @@
   initialization priors, reasoning effort, and local structural quality. Using face reconstruction as
   a testbed, BlenderFaceBench provides a reproducible platform for studying and improving target-driven,
   fine-grained 3D reconstruction by multimodal coding agents, laying a foundation for the next generation
-  of multimodal coding agents with stronger geometric perception and coding capabilities."
-"contributions":
-  - "A 130-head benchmark across ICT, FaceScape, FLAME and MPFB with mean-face and empty-scene starting
-    conditions."
-  - "An isolated iterative preview protocol and offline replay with strict geometry, region and hidden-view
-    measurements."
-  - "An evaluation of ten model configurations and four harnesses with analysis of initialization, visual
-    diagnosis and editing failures."
-"track":
-  "primary": "benchmark"
-  "secondary": ["dataset", "analysis"]
-"tasks": ["visual_reconstruction", "executable_verification"]
-"taxonomy": ["inverse-graphics", "executable-verification"]
-"technical_details":
-  "reconstruction":
-    - "observations": ["image", "camera"]
-      "target": "Target-specific canonical 3D head surface reconstructed by each evaluated agent as a
-        replayable Blender script"
-      "geometry": "Mean ICT head or empty scene; geometry is revised using the agent’s own multiview renders"
-      "evidence":
-        "source": "https://arxiv.org/html/2611.36353v1"
-        "location": "sections 3.1–3.2 and Appendix I"
-        "checked": "2026-12-23"
-  "code_usage":
-    - "id": "head-script"
-      "role": "scene"
-      "stages": ["construction", "evaluation"]
-      "origin": "generated"
-      "languages": ["Python"]
-      "engines": ["Blender"]
-      "note": "An agent writes or edits a self-contained script; a fresh process replays it to construct
-        the scored geometry."
-      "evidence":
-        "source": "https://arxiv.org/html/2611.36353v1"
-        "location": "section 3.1 and Appendix I"
-        "checked": "2026-12-23"
-  "agentic_construction":
-    "feedback": ["execution", "visual"]
-    "tools": ["Blender", "bench-preview", "bench-check"]
-    "execution_environment": "Isolated CPU container, 60 minutes; offline verifier replays final script
-      in a fresh Blender process."
-    "refinement": "Agent may inspect requested multiview renders of its own output and revise its Python
-      script; no target mesh or additional target views are available."
-    "evidence":
-      "source": "https://arxiv.org/html/2611.36353v1"
-      "location": "section 3.1 and Appendix I"
-      "checked": "2026-12-23"
-  "datasets":
-    - "id": "head-data"
-      "name": "BlenderFaceBench heads"
-      "version": "1.2"
-      "origin": "new"
-      "purpose": ["evaluation"]
-      "modalities": ["image", "geometry", "camera"]
-      "scale":
-        - "unit": "samples"
-          "qualifier": "exact"
-          "value": 130
-          "scope": "100 ICT and 10 each FaceScape, FLAME and MPFB"
-          "purpose": "evaluation"
-          "evidence":
-            "source": "https://arxiv.org/html/2611.36353v1"
-            "location": "section 3.2 and Figure 2"
-            "checked": "2026-12-23"
-      "resource": "data"
-      "evidence":
-        "source": "https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md"
-        "location": "sections 1 and 4–6"
-        "checked": "2026-12-23"
-      "note": "The dataset card describes mixed source licenses and explicitly warns against public redistribution
-        of the ten FaceScape-derived meshes. The visible card alone does not establish access to all data."
-  "benchmarks":
-    - "id": "benchmark-blenderfacebench"
-      "name": "BlenderFaceBench"
-      "input": "One 512 × 512 frontal orthographic clay render, camera parameters, canonical coordinates
-        and task limits."
-      "artifact": "A self-contained Blender Python script building the target head in the canonical frame,
-        either from a mean-face script or an empty scene."
-      "checks": "Offline clean replay; 100,000 area-sampled surface points; canonical F-score at 0.5%
-        and 2% of ground-truth diagonal; ten held-out-view silhouette IoUs and face-region scores; prior-relative
-        gain and identity references."
-      "caveat": "Canonical placement affects scores; strict whole-head surface scores can miss local defects;
-        positive identity or cross-domain gain alone does not establish individual recovery."
-      "source": "https://arxiv.org/html/2611.36353v1"
-      "taxonomy": ["benchmark-inverse-graphics"]
-  "evaluations":
-    - "suite": "BlenderFaceBench"
-      "task": "Fine-grained single-view head reconstruction"
-      "split": "ICT100 mean-face main set; ICT20 empty and harness comparisons; 10 targets in each of
-        three cross-domain sets"
-      "role": "used"
-      "datasets": ["head-data"]
-      "verification_scope": "10 configurations of eight models and four harnesses; clean script replay,
-        canonical whole-head and regional geometry, held-out-view silhouettes and prior-relative references."
-      "note": "On ICT100 mean-face initialization GPT-6 Astra high reaches F@0.5% 0.321 versus 0.229 initialization.
+  of multimodal coding agents with stronger geometric perception and coding capabilities.
+contributions:
+  - >-
+    A 130-head benchmark across ICT, FaceScape, FLAME and MPFB with mean-face and empty-scene starting
+    conditions.
+  - >-
+    An isolated iterative preview protocol and offline replay with strict geometry, region and hidden-view
+    measurements.
+  - >-
+    An evaluation of ten model configurations and four harnesses with analysis of initialization, visual
+    diagnosis and editing failures.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+tasks: [visual_reconstruction, executable_verification]
+taxonomy: [inverse-graphics, executable-verification]
+
+technical_details:
+  reconstruction:
+    - observations: [image, camera]
+      target: >-
+        Target-specific canonical 3D head surface reconstructed by each evaluated agent as a replayable
+        Blender script
+      geometry: >-
+        Mean ICT head or empty scene; geometry is revised using the agent’s own multiview renders
+      evidence:
+        source: https://arxiv.org/html/2611.36353v1
+        location: sections 3.1–3.2 and Appendix I
+        checked: '2026-12-23'
+  code_usage:
+    - id: head-script
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        An agent writes or edits a self-contained script; a fresh process replays it to construct the
+        scored geometry.
+      evidence:
+        source: https://arxiv.org/html/2611.36353v1
+        location: section 3.1 and Appendix I
+        checked: '2026-12-23'
+  agentic_construction:
+    feedback: [execution, visual]
+    tools: [Blender, bench-preview, bench-check]
+    execution_environment: >-
+      Isolated CPU container, 60 minutes; offline verifier replays final script in a fresh Blender process.
+    refinement: >-
+      Agent may inspect requested multiview renders of its own output and revise its Python script; no
+      target mesh or additional target views are available.
+    evidence:
+      source: https://arxiv.org/html/2611.36353v1
+      location: section 3.1 and Appendix I
+      checked: '2026-12-23'
+  datasets:
+    - id: head-data
+      name: BlenderFaceBench heads
+      version: '1.2'
+      origin: new
+      purpose: [evaluation]
+      modalities: [image, geometry, camera]
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 130
+          scope: 100 ICT and 10 each FaceScape, FLAME and MPFB
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2611.36353v1
+            location: section 3.2 and Figure 2
+            checked: '2026-12-23'
+      resource: data
+      evidence:
+        source: >-
+          https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md
+        location: sections 1 and 4–6
+        checked: '2026-12-23'
+      note: >-
+        The dataset card describes mixed source licenses and explicitly warns against public redistribution
+        of the ten FaceScape-derived meshes. The visible card alone does not establish access to all data.
+  benchmarks:
+    - id: benchmark-blenderfacebench
+      name: BlenderFaceBench
+      input: >-
+        One 512 × 512 frontal orthographic clay render, camera parameters, canonical coordinates and task
+        limits.
+      artifact: >-
+        A self-contained Blender Python script building the target head in the canonical frame, either
+        from a mean-face script or an empty scene.
+      checks: >-
+        Offline clean replay; 100,000 area-sampled surface points; canonical F-score at 0.5% and 2% of
+        ground-truth diagonal; ten held-out-view silhouette IoUs and face-region scores; prior-relative
+        gain and identity references.
+      caveat: >-
+        Canonical placement affects scores; strict whole-head surface scores can miss local defects; positive
+        identity or cross-domain gain alone does not establish individual recovery.
+      source: https://arxiv.org/html/2611.36353v1
+      taxonomy: [benchmark-inverse-graphics]
+  evaluations:
+    - suite: BlenderFaceBench
+      task: Fine-grained single-view head reconstruction
+      split: >-
+        ICT100 mean-face main set; ICT20 empty and harness comparisons; 10 targets in each of three cross-domain
+        sets
+      role: used
+      datasets: [head-data]
+      verification_scope: >-
+        10 configurations of eight models and four harnesses; clean script replay, canonical whole-head
+        and regional geometry, held-out-view silhouettes and prior-relative references.
+      note: >-
+        On ICT100 mean-face initialization GPT-6 Astra high reaches F@0.5% 0.321 versus 0.229 initialization.
         Only 3 of 200 ICT20 empty-scene runs beat the random-individual reference. Each cross-domain set
-        has only ten cases."
-      "evidence":
-        "source": "https://arxiv.org/html/2611.36353v1"
-        "location": "sections 3–5, Tables 2–4 and Appendices B–H"
-        "checked": "2026-12-23"
-"resources":
-  - "id": "code"
-    "kind": "code"
-    "url": "https://github.com/BlenderFaceBench/BlenderFaceBench-Open"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2611.36353v1"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://github.com/BlenderFaceBench/BlenderFaceBench-Open"
-      "location": "README, News and Layout"
-      "checked": "2026-12-23"
-  - "id": "data"
-    "kind": "data"
-    "url": "https://huggingface.co/datasets/VectorZhao/BlenderFaceBench"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2611.36353v1"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md"
-      "location": "Dataset card, sections 1, 4–6"
-      "checked": "2026-12-23"
-  - "id": "project"
-    "kind": "project"
-    "url": "https://blenderfacebench.github.io/"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2611.36353v1"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://arxiv.org/html/2611.36353v1"
-      "location": "Figure 1 homepage link"
-      "checked": "2026-12-23"
-"components":
-  - "id": "evaluation-code"
-    "kind": "evaluation"
-    "resource": "code"
-    "release":
-      "released": true
-      "coverage": "partial"
-      "access": "public"
-      "evidence":
-        "source": "https://github.com/BlenderFaceBench/BlenderFaceBench-Open"
-        "location": "README News and Layout"
-        "checked": "2026-12-23"
-    "evidence":
-      "source": "https://github.com/BlenderFaceBench/BlenderFaceBench-Open"
-      "location": "README News, How it works and Layout"
-      "checked": "2026-12-23"
-"resources_checked": "2026-12-23"
-"resources_note": "Paper linked exact project, code and data; data card warns that FaceScape-derived meshes
-  are not publicly redistributable. Do not infer blanket data access from the visible card."
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2611.36353v1"
-  "reading_scope": "arXiv v1 main paper and supplementary sections A–J; exact author-linked repository
-    and dataset card"
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract", "full_text"]
-    "evidence":
-      "source": "https://arxiv.org/abs/2611.36353"
-      "location": "metadata and submission history"
-      "checked": "2026-12-23"
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.36353v1"
-      "location": "sections 1 and 3"
-      "checked": "2026-12-23"
-  "resources":
-    "evidence":
-      - "source": "https://github.com/BlenderFaceBench/BlenderFaceBench-Open"
-        "location": "README"
-        "checked": "2026-12-23"
-      - "source": "https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md"
-        "location": "dataset card"
-        "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text", "official_resources", "data_card"]
-  "datasets":
-    "evidence":
-      - "source": "https://arxiv.org/html/2611.36353v1"
-        "location": "section 3.2"
-        "checked": "2026-12-23"
-      - "source": "https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md"
-        "location": "section 1"
-        "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text", "data_card"]
-  "technical_details":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.36353v1"
-      "location": "sections 3–5 and Appendices A–J"
-      "checked": "2026-12-23"
-  "code":
-    "status": "partial"
-    "scope": ["full_text", "official_resources"]
-    "evidence":
-      - "source": "https://arxiv.org/html/2611.36353v1"
-        "location": "sections 3.1 and Appendix I"
-        "checked": "2026-12-23"
-      - "source": "https://github.com/BlenderFaceBench/BlenderFaceBench-Open"
-        "location": "README How it works"
-        "checked": "2026-12-23"
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.36353v1"
-      "location": "sections 3–5, Tables 2–4 and Appendices B–H"
-      "checked": "2026-12-23"
+        has only ten cases.
+      evidence:
+        source: https://arxiv.org/html/2611.36353v1
+        location: sections 3–5, Tables 2–4 and Appendices B–H
+        checked: '2026-12-23'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+    role: official
+    provenance: https://arxiv.org/html/2611.36353v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+      location: README, News and Layout
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/VectorZhao/BlenderFaceBench
+    role: official
+    provenance: https://arxiv.org/html/2611.36353v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: >-
+        https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md
+      location: Dataset card, sections 1, 4–6
+      checked: '2026-12-23'
+  - id: project
+    kind: project
+    url: https://blenderfacebench.github.io/
+    role: official
+    provenance: https://arxiv.org/html/2611.36353v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2611.36353v1
+      location: Figure 1 homepage link
+      checked: '2026-12-23'
+components:
+  - id: evaluation-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+        location: README News and Layout
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+      location: README News, How it works and Layout
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Paper linked exact project, code and data; data card warns that FaceScape-derived meshes are not publicly
+  redistributable. Do not infer blanket data access from the visible card.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.36353v1
+  reading_scope: >-
+    arXiv v1 main paper and supplementary sections A–J; exact author-linked repository and dataset card
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.36353
+      location: metadata and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36353v1
+      location: sections 1 and 3
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+        location: README
+        checked: '2026-12-23'
+      - source: >-
+          https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md
+        location: dataset card
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources, data_card]
+  datasets:
+    evidence:
+      - source: https://arxiv.org/html/2611.36353v1
+        location: section 3.2
+        checked: '2026-12-23'
+      - source: >-
+          https://huggingface.co/datasets/VectorZhao/BlenderFaceBench/raw/main/README.md
+        location: section 1
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36353v1
+      location: sections 3–5 and Appendices A–J
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.36353v1
+        location: sections 3.1 and Appendix I
+        checked: '2026-12-23'
+      - source: https://github.com/BlenderFaceBench/BlenderFaceBench-Open
+        location: README How it works
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36353v1
+      location: sections 3–5, Tables 2–4 and Appendices B–H
+      checked: '2026-12-23'
 added: '2026-12-08'

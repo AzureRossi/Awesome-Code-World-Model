@@ -23,24 +23,26 @@ tldr: >-
   A learned local 3D state model commits geometry and entity updates to persistent world memory while
   a separate diffusion renderer produces interactive Doom views; explicit state also supports programmed
   interventions.
-abstract: 'Building a playable world requires more than generating plausible video: it demands responsive
-  control, persistent spatial structure, and coherent interactions with dynamic entities. Using generated
-  frames as the sole recurrent world representation ties these requirements to view-dependent appearance
-  synthesis, making it difficult to maintain long-term spatial and temporal consistency in generation
-  and interaction. We present PlayGen2, a real-time interactive world model that separates learned 3D
-  state evolution from neural rendering. PlayGen2 maintains a persistent world memory comprising static
-  geometry represented by a volumetric occupancy grid and identity-indexed 3D states for the player and
-  other entities. Within a fixed-size local region, its world-state model jointly learns action-conditioned
-  entity dynamics, geometry completion, and entity discovery, committing updates to a persistent world
-  memory. A separate neural renderer synthesizes first-person observations from depth and semantic projections
-  of the world state, without feeding generated images back into state prediction. Using Doom as a testbed,
-  we demonstrate that the model successfully learns world dynamics including geometry-aware player motion
-  and player–NPC interactions. The framework is computationally efficient, enabling the complete simulation
-  and rendering pipeline to achieve approximately 160 ms backend latency on a MacBook Pro with an M4 Pro
-  chip. Beyond single-player interaction, we demonstrate zero-shot deployment on unseen Doom maps, multiplayer
-  interaction through the composition of single-player models, and programmable gameplay through rule-based
-  state interventions. These capabilities demonstrate the transferability and extensibility of the learned
-  game-world model. Code and pretrained model weights are publicly available.'
+abstract: >-
+  Building a playable world requires more than generating plausible video: it demands responsive control,
+  persistent spatial structure, and coherent interactions with dynamic entities. Using generated frames
+  as the sole recurrent world representation ties these requirements to view-dependent appearance synthesis,
+  making it difficult to maintain long-term spatial and temporal consistency in generation and interaction.
+  We present PlayGen2, a real-time interactive world model that separates learned 3D state evolution from
+  neural rendering. PlayGen2 maintains a persistent world memory comprising static geometry represented
+  by a volumetric occupancy grid and identity-indexed 3D states for the player and other entities. Within
+  a fixed-size local region, its world-state model jointly learns action-conditioned entity dynamics,
+  geometry completion, and entity discovery, committing updates to a persistent world memory. A separate
+  neural renderer synthesizes first-person observations from depth and semantic projections of the world
+  state, without feeding generated images back into state prediction. Using Doom as a testbed, we demonstrate
+  that the model successfully learns world dynamics including geometry-aware player motion and player–NPC
+  interactions. The framework is computationally efficient, enabling the complete simulation and rendering
+  pipeline to achieve approximately 160 ms backend latency on a MacBook Pro with an M4 Pro chip. Beyond
+  single-player interaction, we demonstrate zero-shot deployment on unseen Doom maps, multiplayer interaction
+  through the composition of single-player models, and programmable gameplay through rule-based state
+  interventions. These capabilities demonstrate the transferability and extensibility of the learned game-world
+  model. Code and pretrained model weights are publicly available.
+
 
 track:
   primary: method
@@ -57,8 +59,9 @@ taxonomy:
 technical_details:
   world_states:
     - id: persistent-state
-      scope: 'Doom prototype: occupancy and availability voxel grids plus player and identity-indexed
-        entity records; player-centered crop for learned updates.'
+      scope: >-
+        Doom prototype: occupancy and availability voxel grids plus player and identity-indexed entity
+        records; player-centered crop for learned updates.
       representation: [program_variables, geometry]
       ownership: [program]
       models: [state-model]
@@ -496,10 +499,11 @@ technical_details:
         location: Sections 4.1–4.2; Appendices C–D
         checked: '2026-12-23'
       datasets: [seen-eval, scythe]
-  performance_note: 'M4 Pro MPS FP32 at 160×120: four denoising steps serial 6.19 FPS and 161.2 ms mean
-    backend latency; pipelined 8.97 FPS and 212.5 ms. At default eight steps, serial 4.98 FPS and 200.6
-    ms; pipelined 7.16 FPS and 275.7 ms. Two 60-frame repeats after warmup; excludes initialization, network
-    and display (Appendix C.3).'
+  performance_note: >-
+    M4 Pro MPS FP32 at 160×120: four denoising steps serial 6.19 FPS and 161.2 ms mean backend latency;
+    pipelined 8.97 FPS and 212.5 ms. At default eight steps, serial 4.98 FPS and 200.6 ms; pipelined 7.16
+    FPS and 275.7 ms. Two 60-frame repeats after warmup; excludes initialization, network and display
+    (Appendix C.3).
   code_roles: [none]
   world_representation:
     representations: [state_program]

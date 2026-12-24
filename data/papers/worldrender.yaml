@@ -1,216 +1,231 @@
-"id": "worldrender"
-"title": "WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling"
-"short_title": "WorldRender"
-"authors":
-  - "Chaofan Luo"
-  - "Zihao Yang"
-  - "Wangbo Yu"
-  - "Wenbo Hu"
-  - "Xiao-Lei Li"
-  - "Yiran Wang"
-  - "Zhihang Zhong"
-  - "Shaofeng Zhang"
-  - "Ying Shan"
-  - "Yanyong Zhang"
-"publications":
-  - "type": "preprint"
-    "venue": "arXiv"
-    "year": 2026
-    "date": "2026-12-07"
-    "updated": "2026-12-07"
-    "version": "v1"
-    "arxiv": "2612.11702"
-    "evidence":
-      "source": "https://arxiv.org/abs/2612.11702"
-      "location": "Submission history"
-      "checked": "2026-12-23"
-"published": "2026-12-07"
-"date_basis": "arxiv_first_submission"
-"tldr": "WorldRender provides paired multi-fidelity proxy and RGB trajectories, a geometry-guided appearance
-  memory renderer, and a revisit benchmark."
-"abstract": "Recent advances in LLM-based 3D modeling have made it possible to pair agent-built coarse
-  proxies with video diffusion renderers, enabling a hybrid generation paradigm for interactive video
-  world models. Scaling this paradigm requires models to handle diverse proxy types and varying levels
-  of detail while maintaining consistent appearance across long trajectories and repeated visits. However,
-  existing datasets are limited in scale and cover a narrow range of proxy fidelities and modalities,
-  with short trajectories that lack sufficient loop closures for learning long-term consistency. To address
-  these limitations, we introduce WorldRender, a comprehensive dataset for proxy-conditioned world modeling.
-  It pairs RGB videos with colored and white-box proxies at three levels of detail, covering diverse local
-  revisits and long traversals in both first- and third-person views. Each sequence also includes aligned
-  ground-truth depth, normals, optical flow, and material buffers. To improve long-horizon consistency,
-  we also develop a geometry-guided memory mechanism that retrieves complementary historical views as
-  references for subsequent generation. Trained on WorldRender, the resulting model produces high-quality
-  videos and surpasses state-of-the-art closed-source models in revisit consistency. Finally, we introduce
-  a benchmark to evaluate appearance memory across scenes and revisit intervals, enabling systematic comparisons
-  of how well models retain generated content under proxy control."
-"track":
-  "primary": "dataset"
-  "secondary": ["method", "benchmark"]
+id: worldrender
+title: >-
+  WorldRender: A Multi-Modal and Multi-Fidelity Dataset for Proxy-Conditioned World Modeling
+short_title: WorldRender
+authors:
+  - Chaofan Luo
+  - Zihao Yang
+  - Wangbo Yu
+  - Wenbo Hu
+  - Xiao-Lei Li
+  - Yiran Wang
+  - Zhihang Zhong
+  - Shaofeng Zhang
+  - Ying Shan
+  - Yanyong Zhang
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-07'
+    updated: '2026-12-07'
+    version: v1
+    arxiv: '2612.11702'
+    evidence:
+      source: https://arxiv.org/abs/2612.11702
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  WorldRender provides paired multi-fidelity proxy and RGB trajectories, a geometry-guided appearance
+  memory renderer, and a revisit benchmark.
+abstract: >-
+  Recent advances in LLM-based 3D modeling have made it possible to pair agent-built coarse proxies with
+  video diffusion renderers, enabling a hybrid generation paradigm for interactive video world models.
+  Scaling this paradigm requires models to handle diverse proxy types and varying levels of detail while
+  maintaining consistent appearance across long trajectories and repeated visits. However, existing datasets
+  are limited in scale and cover a narrow range of proxy fidelities and modalities, with short trajectories
+  that lack sufficient loop closures for learning long-term consistency. To address these limitations,
+  we introduce WorldRender, a comprehensive dataset for proxy-conditioned world modeling. It pairs RGB
+  videos with colored and white-box proxies at three levels of detail, covering diverse local revisits
+  and long traversals in both first- and third-person views. Each sequence also includes aligned ground-truth
+  depth, normals, optical flow, and material buffers. To improve long-horizon consistency, we also develop
+  a geometry-guided memory mechanism that retrieves complementary historical views as references for subsequent
+  generation. Trained on WorldRender, the resulting model produces high-quality videos and surpasses state-of-the-art
+  closed-source models in revisit consistency. Finally, we introduce a benchmark to evaluate appearance
+  memory across scenes and revisit intervals, enabling systematic comparisons of how well models retain
+  generated content under proxy control.
+
+track:
+  primary: dataset
+  secondary: [method, benchmark]
 domains: [video]
-"taxonomy": ["proxy-conditioned-rendering", "appearance-persistence-revisits"]
-"technical_details":
-  "models":
-    - "id": "renderer"
-      "name": "WorldRender proxy-conditioned video world model"
-      "roles": ["renderer", "world_model"]
-      "base_models": ["MiniMax H3 Ref2VA"]
-      "generates": ["video"]
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Sections 4 and 6"
-        "checked": "2026-12-23"
-  "memory":
-    - "models": ["renderer"]
-      "content": "Historical generated keyframes and their proxy depths and cameras"
-      "retrieval": "Target pixels are lifted using proxy depth, projected into historical cameras and
-        tested for depth consistency; greedy selection maximizes uncovered target surface."
-      "update": "New keyframes appended to history."
-      "read": "Selected history images enter the diffusion self-attention as references; prompt identifies
-        reappearance."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Section 4 and Appendix E.1"
-        "checked": "2026-12-23"
-  "proxies":
-    - "id": "proxy-maps"
-      "source": "engine"
-      "engine": "Unreal Engine"
-      "representation": "Three independently constructed asset proxy levels assembled in original instance
-        transforms; white-box or flat-color video and metric depth rendered by replaying recorded camera
-        paths."
-      "modalities": ["video", "depth", "geometry"]
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Section 3.1 and Appendix A.1–A.3"
-        "checked": "2026-12-23"
-  "conditioning":
-    - "target": "renderer"
-      "signal": "proxy_video"
-      "role": "input"
-      "stages": ["training", "inference"]
-      "proxy": "proxy-maps"
-      "injection": "Proxy and target tokens at corresponding patches share RoPE coordinates."
-      "purpose": "Guide scene structure and camera motion"
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Sections 4 and 6; Appendix C.1"
-        "checked": "2026-12-23"
-    - "target": "renderer"
-      "signal": "reference_image"
-      "role": "input"
-      "stages": ["training", "inference"]
-      "injection_methods": ["context_reference"]
-      "injection": "Historical references supplied as self-attention context; training uses prior original
-        RGB and inference uses previously generated frames."
-      "purpose": "Preserve appearance on revisits"
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Sections 4–6; Appendix A.5"
-        "checked": "2026-12-23"
-    - "target": "renderer"
-      "signal": "text"
-      "role": "input"
-      "stages": ["training", "inference"]
-      "purpose": "Structured prompt identifies proxy and memory references and describes target content
-        and reappearance."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Section 4; Appendices A.5 and C.1"
-        "checked": "2026-12-23"
-  "code_usage":
-    - "role": "proxy"
-      "stages": ["construction"]
-      "origin": "generated"
-      "proxy": "proxy-maps"
-      "engines": ["Blender", "Unreal Engine"]
-      "note": "Agent writes Blender code for proxy geometry, reviews assembled scenes, and revises proxy
-        construction. Unreal places proxy assets using original transforms."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Section 3.1 and Appendix A.1"
-        "checked": "2026-12-23"
-  "training":
-    "status": "trained"
-    "stages":
-      - "id": "task-lora"
-        "models": ["renderer"]
-        "kind": "finetuning"
-        "parameter_updates_by_model":
-          - "model": "renderer"
-            "methods": ["lora"]
-            "evidence":
-              "source": "https://arxiv.org/html/2612.11702v1"
-              "location": "Section 6"
-              "checked": "2026-12-23"
-        "data":
-          - "dataset": "paper-corpus"
-            "evidence":
-              "source": "https://arxiv.org/html/2612.11702v1"
-              "location": "Section 6"
-              "checked": "2026-12-23"
-        "data_disclosure": "partial"
-        "note": "MiniMax H3 Ref2VA initialization; 158-frame clips at 1344×768 and 24 fps; DeCFG training
-          adapter removed at inference. Original aligned RGB is target, coarse white-box proxy video and
-          structured caption inputs; historical original RGB used when available. Independent step-600
-          coarse-only and multi-detail branches compared in Appendix E.3; mix ratios not stated. DMAD
-          4-step used for sampling; training of that external adapter is not attributed to this stage."
-        "evidence":
-          "source": "https://arxiv.org/html/2612.11702v1"
-          "location": "Section 6; Appendices A.5, C.1 and E.3"
-          "checked": "2026-12-23"
-  "datasets":
-    - "id": "paper-corpus"
-      "name": "WorldRender paper corpus"
-      "origin": "new"
-      "purpose": ["training"]
-      "modalities": ["video", "rgb", "depth", "normals", "flow", "material", "camera", "text"]
+taxonomy: [proxy-conditioned-rendering, appearance-persistence-revisits]
+
+technical_details:
+  models:
+    - id: renderer
+      name: WorldRender proxy-conditioned video world model
+      roles: [renderer, world_model]
+      base_models: [MiniMax H3 Ref2VA]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Sections 4 and 6
+        checked: '2026-12-23'
+  memory:
+    - models: [renderer]
+      content: Historical generated keyframes and their proxy depths and cameras
+      retrieval: >-
+        Target pixels are lifted using proxy depth, projected into historical cameras and tested for depth
+        consistency; greedy selection maximizes uncovered target surface.
+      update: New keyframes appended to history.
+      read: >-
+        Selected history images enter the diffusion self-attention as references; prompt identifies reappearance.
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Section 4 and Appendix E.1
+        checked: '2026-12-23'
+  proxies:
+    - id: proxy-maps
+      source: engine
+      engine: Unreal Engine
+      representation: >-
+        Three independently constructed asset proxy levels assembled in original instance transforms;
+        white-box or flat-color video and metric depth rendered by replaying recorded camera paths.
+      modalities: [video, depth, geometry]
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Section 3.1 and Appendix A.1–A.3
+        checked: '2026-12-23'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      proxy: proxy-maps
+      injection: >-
+        Proxy and target tokens at corresponding patches share RoPE coordinates.
+      purpose: Guide scene structure and camera motion
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Sections 4 and 6; Appendix C.1
+        checked: '2026-12-23'
+    - target: renderer
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      injection: >-
+        Historical references supplied as self-attention context; training uses prior original RGB and
+        inference uses previously generated frames.
+      purpose: Preserve appearance on revisits
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Sections 4–6; Appendix A.5
+        checked: '2026-12-23'
+    - target: renderer
+      signal: text
+      role: input
+      stages: [training, inference]
+      purpose: >-
+        Structured prompt identifies proxy and memory references and describes target content and reappearance.
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Section 4; Appendices A.5 and C.1
+        checked: '2026-12-23'
+  code_usage:
+    - role: proxy
+      stages: [construction]
+      origin: generated
+      proxy: proxy-maps
+      engines: [Blender, Unreal Engine]
+      note: >-
+        Agent writes Blender code for proxy geometry, reviews assembled scenes, and revises proxy construction.
+        Unreal places proxy assets using original transforms.
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: task-lora
+        models: [renderer]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2612.11702v1
+              location: Section 6
+              checked: '2026-12-23'
+        data:
+          - dataset: paper-corpus
+            evidence:
+              source: https://arxiv.org/html/2612.11702v1
+              location: Section 6
+              checked: '2026-12-23'
+        data_disclosure: partial
+        note: >-
+          MiniMax H3 Ref2VA initialization; 158-frame clips at 1344×768 and 24 fps; DeCFG training adapter
+          removed at inference. Original aligned RGB is target, coarse white-box proxy video and structured
+          caption inputs; historical original RGB used when available. Independent step-600 coarse-only
+          and multi-detail branches compared in Appendix E.3; mix ratios not stated. DMAD 4-step used
+          for sampling; training of that external adapter is not attributed to this stage.
+        evidence:
+          source: https://arxiv.org/html/2612.11702v1
+          location: Section 6; Appendices A.5, C.1 and E.3
+          checked: '2026-12-23'
+  datasets:
+    - id: paper-corpus
+      name: WorldRender paper corpus
+      origin: new
+      purpose: [training]
+      modalities: [video, rgb, depth, normals, flow, material, camera, text]
       scale:
         - unit: scenes
           qualifier: exact
           value: 461
           scope: Unique paper source maps
           evidence:
-            "source": "https://arxiv.org/html/2612.11702v1"
-            "location": "Figure 1, Section 3.2 and Section 6"
-            "checked": "2026-12-23"
+            source: https://arxiv.org/html/2612.11702v1
+            location: Figure 1, Section 3.2 and Section 6
+            checked: '2026-12-23'
           purpose: training
         - unit: trajectories
           qualifier: exact
           value: 4110
           scope: Paper corpus trajectories
           evidence:
-            "source": "https://arxiv.org/html/2612.11702v1"
-            "location": "Figure 1, Section 3.2 and Section 6"
-            "checked": "2026-12-23"
+            source: https://arxiv.org/html/2612.11702v1
+            location: Figure 1, Section 3.2 and Section 6
+            checked: '2026-12-23'
           purpose: training
         - unit: hours
           qualifier: exact
           value: 30.48
           scope: Retained captioned clips duration
           evidence:
-            "source": "https://arxiv.org/html/2612.11702v1"
-            "location": "Figure 1, Section 3.2 and Section 6"
-            "checked": "2026-12-23"
+            source: https://arxiv.org/html/2612.11702v1
+            location: Figure 1, Section 3.2 and Section 6
+            checked: '2026-12-23'
           purpose: training
-      "scale_note": "461 maps, 4,110 trajectories and 30.48 hours of retained captioned clips; 3,699 local
-        revisit trajectories; 10% of trajectories are long traversals and supply 32.9% of footage."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Figure 1, Section 3.2 and Section 6"
-        "checked": "2026-12-23"
-      "taxonomy": ["generation-paired-data"]
-      "note": "The main experiment trains on this paper-described corpus; exact train partition size and
-        any mixture ratios are not specified. It is not established that the later staged 473-scene package
-        contains this exact corpus."
-    - "id": "dataset-worldrender-main-training-dataset"
-      "name": "WorldRender main training dataset"
-      "origin": "new"
-      "purpose": ["training"]
-      "modalities": ["video", "rgb", "camera", "text"]
-      "access": "restricted"
-      "scale_note": "ModelScope card describes 473 populated scenes, 4,399 trajectories and 17,990 unique
-        158-frame windows, 32.90 clip hours, staged before publication."
-      "resource": "data"
+      scale_note: >-
+        461 maps, 4,110 trajectories and 30.48 hours of retained captioned clips; 3,699 local revisit
+        trajectories; 10% of trajectories are long traversals and supply 32.9% of footage.
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Figure 1, Section 3.2 and Section 6
+        checked: '2026-12-23'
+      taxonomy: [generation-paired-data]
+      note: >-
+        The main experiment trains on this paper-described corpus; exact train partition size and any
+        mixture ratios are not specified. It is not established that the later staged 473-scene package
+        contains this exact corpus.
+    - id: dataset-worldrender-main-training-dataset
+      name: WorldRender main training dataset
+      origin: new
+      purpose: [training]
+      modalities: [video, rgb, camera, text]
+      access: restricted
+      scale_note: >-
+        ModelScope card describes 473 populated scenes, 4,399 trajectories and 17,990 unique 158-frame
+        windows, 32.90 clip hours, staged before publication.
+      resource: data
       releases:
         - subset: ModelScope main staged package
           released: null
@@ -220,332 +235,348 @@ domains: [video]
               value: 473
               scope: Populated scenes in staged card
               evidence:
-                "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender"
-                "location": "Dataset Summary and Release Status"
-                "checked": "2026-12-23"
+                source: https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender
+                location: Dataset Summary and Release Status
+                checked: '2026-12-23'
             - unit: trajectories
               qualifier: exact
               value: 4399
               scope: Trajectories in staged card
               evidence:
-                "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender"
-                "location": "Dataset Summary and Release Status"
-                "checked": "2026-12-23"
+                source: https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender
+                location: Dataset Summary and Release Status
+                checked: '2026-12-23'
             - unit: clips
               qualifier: exact
               value: 17990
               scope: Unique 158-frame windows
               evidence:
-                "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender"
-                "location": "Dataset Summary and Release Status"
-                "checked": "2026-12-23"
+                source: https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender
+                location: Dataset Summary and Release Status
+                checked: '2026-12-23'
             - unit: hours
               qualifier: exact
               value: 32.9
               scope: Staged clip hours
               evidence:
-                "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender"
-                "location": "Dataset Summary and Release Status"
-                "checked": "2026-12-23"
+                source: https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender
+                location: Dataset Summary and Release Status
+                checked: '2026-12-23'
           evidence:
-            - "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender"
-              "location": "Dataset Summary and Release Status"
-              "checked": "2026-12-23"
-            - "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender/repo?Revision=master&FilePath=index%2Fclips_158.parquet"
-              "location": "Anonymous range GET returned HTTP 403, no dataset read permission"
-              "checked": "2026-12-23"
-            - "source": "https://github.com/TencentARC/WorldRender"
-              "location": "README Training data and release checklist"
-              "checked": "2026-12-23"
-      "license": "WorldRender Dataset License: non-commercial academic research only; whole-dataset and
-        derived-dataset redistribution prohibited."
-      "evidence":
-        - "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender"
-          "location": "Dataset Summary and Release Status"
-          "checked": "2026-12-23"
-        - "source": "https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender/repo?Revision=master&FilePath=index%2Fclips_158.parquet"
-          "location": "Anonymous range GET returned HTTP 403, no dataset read permission"
-          "checked": "2026-12-23"
-        - "source": "https://github.com/TencentARC/WorldRender"
-          "location": "README Training data and release checklist"
-          "checked": "2026-12-23"
-      "taxonomy": ["generation-paired-data", "worldrender-main-training-data"]
-      "note": "Official README declares the main package available; cached ModelScope card calls this
-        package staged before publication. Anonymous index range request returned HTTP 403 with no read
-        permission. Extent and relationship to the 461-map paper corpus remain unverified."
-    - "id": "dataset-worldrender-aux"
-      "name": "WorldRender-Aux"
-      "origin": "new"
-      "modalities": ["depth", "normals", "flow", "material"]
-      "releases":
-        - "subset": "Auxiliary modality package"
-          "released": false
-          "plan": "announced"
-          "evidence":
-            "source": "https://github.com/TencentARC/WorldRender"
-            "location": "Training data"
-            "checked": "2026-12-23"
-      "evidence":
-        "source": "https://github.com/TencentARC/WorldRender"
-        "location": "Training data"
-        "checked": "2026-12-23"
-      "note": "Companion first-person buffer package announced as pending; not a documented input to the
-        renderer training."
-    - "id": "dataset-worldrender-memory-benchmark"
-      "name": "WorldRender Memory Benchmark data"
-      "origin": "new"
-      "purpose": ["evaluation"]
-      "modalities": ["video", "image", "camera", "depth"]
+            - source: https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender
+              location: Dataset Summary and Release Status
+              checked: '2026-12-23'
+            - source: >-
+                https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender/repo?Revision=master&FilePath=index%2Fclips_158.parquet
+              location: Anonymous range GET returned HTTP 403, no dataset read permission
+              checked: '2026-12-23'
+            - source: https://github.com/TencentARC/WorldRender
+              location: README Training data and release checklist
+              checked: '2026-12-23'
+      license: >-
+        WorldRender Dataset License: non-commercial academic research only; whole-dataset and derived-dataset
+        redistribution prohibited.
+      evidence:
+        - source: https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender
+          location: Dataset Summary and Release Status
+          checked: '2026-12-23'
+        - source: >-
+            https://www.modelscope.cn/api/v1/datasets/WorldRender-team/WorldRender/repo?Revision=master&FilePath=index%2Fclips_158.parquet
+          location: Anonymous range GET returned HTTP 403, no dataset read permission
+          checked: '2026-12-23'
+        - source: https://github.com/TencentARC/WorldRender
+          location: README Training data and release checklist
+          checked: '2026-12-23'
+      taxonomy: [generation-paired-data, worldrender-main-training-data]
+      note: >-
+        Official README declares the main package available; cached ModelScope card calls this package
+        staged before publication. Anonymous index range request returned HTTP 403 with no read permission.
+        Extent and relationship to the 461-map paper corpus remain unverified.
+    - id: dataset-worldrender-aux
+      name: WorldRender-Aux
+      origin: new
+      modalities: [depth, normals, flow, material]
+      releases:
+        - subset: Auxiliary modality package
+          released: false
+          plan: announced
+          evidence:
+            source: https://github.com/TencentARC/WorldRender
+            location: Training data
+            checked: '2026-12-23'
+      evidence:
+        source: https://github.com/TencentARC/WorldRender
+        location: Training data
+        checked: '2026-12-23'
+      note: >-
+        Companion first-person buffer package announced as pending; not a documented input to the renderer
+        training.
+    - id: dataset-worldrender-memory-benchmark
+      name: WorldRender Memory Benchmark data
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, image, camera, depth]
       scale:
         - unit: events
           qualifier: exact
           value: 55
           scope: Cross-view revisit events
           evidence:
-            "source": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-            "location": "Dataset card, suite coverage and license"
-            "checked": "2026-12-23"
+            source: https://huggingface.co/datasets/abc235/WorldRender-bench
+            location: Dataset card, suite coverage and license
+            checked: '2026-12-23'
           purpose: evaluation
         - unit: scenes
           qualifier: exact
           value: 11
           scope: Cross-view suite scenes
           evidence:
-            "source": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-            "location": "Dataset card, suite coverage and license"
-            "checked": "2026-12-23"
+            source: https://huggingface.co/datasets/abc235/WorldRender-bench
+            location: Dataset card, suite coverage and license
+            checked: '2026-12-23'
           purpose: evaluation
         - unit: trajectories
           qualifier: exact
           value: 12
           scope: Same-pose trajectories
           evidence:
-            "source": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-            "location": "Dataset card, suite coverage and license"
-            "checked": "2026-12-23"
+            source: https://huggingface.co/datasets/abc235/WorldRender-bench
+            location: Dataset card, suite coverage and license
+            checked: '2026-12-23'
           purpose: evaluation
         - unit: scenes
           qualifier: exact
           value: 9
           scope: Same-pose suite scenes
           evidence:
-            "source": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-            "location": "Dataset card, suite coverage and license"
-            "checked": "2026-12-23"
+            source: https://huggingface.co/datasets/abc235/WorldRender-bench
+            location: Dataset card, suite coverage and license
+            checked: '2026-12-23'
           purpose: evaluation
-      "scale_note": "55 cross-view events across 11 scenes; 12 same-pose trajectories across 9 scenes."
-      "resource": "data-2"
-      "license": "WorldRender Memory Benchmark Terms: non-commercial academic evaluation; training, fine-tuning
-        and distillation prohibited."
-      "evidence":
-        "source": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-        "location": "Dataset card, suite coverage and license"
-        "checked": "2026-12-23"
-      "taxonomy": ["generation-rendering-evaluation-data"]
-  "benchmarks":
-    - "id": "benchmark-worldrender-appearance-memory-benchmark"
-      "name": "WorldRender appearance-memory benchmark"
-      "input": "Proxy-controlled revisit sequences: 55 cross-view events across 11 scenes and 12 same-pose
-        trajectories across 9 scenes (144 frame pairs)."
-      "artifact": "Generated video under proxy control"
-      "checks": "Cross-view bidirectional DINOv2 and reprojected SigLIP on occlusion-aware corresponding
-        surfaces; same-pose PSNR, LPIPS, DINOv2 and SigLIP on matching generated frames. Report suites
-        separately."
-      "caveat": "Measures appearance retention under proxy control; reserve reference videos and evaluation-only
-        files for scoring. Same-pose full-frame scores may include continuously visible content."
-      "source": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-      "taxonomy": ["benchmark-rendering"]
-  "evaluations":
-    - "suite": "WorldRender cross-view revisit"
-      "role": "used"
-      "models": ["renderer"]
-      "datasets": ["dataset-worldrender-memory-benchmark"]
-      "verification_scope": "55 events (29 short, 20 middle, 6 long). Authors report 0.6241 DINOv2 and
-        0.7323 SigLIP versus SolarRenderer 0.5001 and 0.6831; all models get the same white-box proxy.
-        Auxiliary metrics show different leaders in generic temporal stability and aesthetics."
-      "comparisons":
-        - "label": "SolarRenderer"
-        - "label": "MiniMax H3"
-        - "label": "Seedance 2.5"
-        - "label": "Wan 3.0"
-        - "label": "Kling 4.0"
-        - "label": "Ours w/o memory"
-          "kind": "ablation"
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Sections 5–6, Table 2 and Appendix D, Table S1"
-        "checked": "2026-12-23"
-      "protocol":
-        "paper": "worldrender"
-        "benchmark": "benchmark-worldrender-appearance-memory-benchmark"
-    - "suite": "WorldRender same-pose revisit"
-      "role": "used"
-      "models": ["renderer"]
-      "datasets": ["dataset-worldrender-memory-benchmark"]
-      "verification_scope": "12 trajectories and 144 mirrored pairs; authors report 18.85 dB PSNR for
-        their model against 12.45 for SolarRenderer."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Section 5–6 and Table 3"
-        "checked": "2026-12-23"
-      "protocol":
-        "paper": "worldrender"
-        "benchmark": "benchmark-worldrender-appearance-memory-benchmark"
-    - "suite": "Mixed-detail cross-view ablation"
-      "role": "used"
-      "models": ["renderer"]
-      "datasets": ["dataset-worldrender-memory-benchmark"]
-      "verification_scope": "55 events: 19 coarse, 18 medium and 18 fine proxy inputs; step-600 coarse-only
-        and multi-detail models use identical cameras, coarse proxy depth, captions, sampler and memory;
-        multi-detail improves six of seven reported aggregate metrics, with worse flicker."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.11702v1"
-        "location": "Appendix E.3, Table S5"
-        "checked": "2026-12-23"
-      "protocol":
-        "paper": "worldrender"
-        "benchmark": "benchmark-worldrender-appearance-memory-benchmark"
-"resources":
-  - "id": "project"
-    "kind": "project"
-    "url": "https://luocfprime.github.io/WorldRender/"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2612.11702v1"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Author list project link"
-      "checked": "2026-12-23"
-  - "id": "code"
-    "kind": "code"
-    "url": "https://github.com/TencentARC/WorldRender"
-    "role": "official"
-    "provenance": "https://luocfprime.github.io/WorldRender/"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://github.com/TencentARC/WorldRender"
-      "location": "README and repository description"
-      "checked": "2026-12-23"
-  - "id": "weights"
-    "kind": "weights"
-    "url": "https://huggingface.co/TencentARC/WorldRender"
-    "role": "official"
-    "provenance": "https://github.com/TencentARC/WorldRender"
-    "note": "Proxy-control LoRA; files gated by acceptance of MiniMax H3 terms and geographic restrictions."
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://huggingface.co/TencentARC/WorldRender"
-      "location": "Model card and gated access notice"
-      "checked": "2026-12-23"
-  - "id": "data-2"
-    "kind": "data"
-    "url": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-    "role": "official"
-    "provenance": "https://github.com/TencentARC/WorldRender"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://huggingface.co/datasets/abc235/WorldRender-bench"
-      "location": "Dataset card and files"
-      "checked": "2026-12-23"
-  - "id": "data"
-    "kind": "data"
-    "url": "https://www.modelscope.cn/datasets/WorldRender-team/WorldRender"
-    "role": "official"
-    "provenance": "https://github.com/TencentARC/WorldRender"
-    "note": "Repository README says available; card says staged. Anonymous index request returned HTTP
-      403 with no dataset read permission; release scope remains unresolved."
-    "evidence":
-      "source": "https://github.com/TencentARC/WorldRender"
-      "location": "README training data"
-      "checked": "2026-12-23"
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2612.11702v1"
-  "reading_scope": "Version 1, sections 1–7 and supplementary appendices A–E; official resource cards
-    inspected separately."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Title and abstract; arXiv submission history"
-      "checked": "2026-12-23"
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Sections 1, 3–6"
-      "checked": "2026-12-23"
-  "resources":
-    "note": "Project, code, model card, benchmark card and ModelScope metadata inspected; data file access
-      untested."
-    "evidence":
-      "source": "https://github.com/TencentARC/WorldRender"
-      "location": "README, Training data"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["official_resources", "data_card", "model_card"]
-  "datasets":
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Section 3 and Appendix A"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text"]
-  "models":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Sections 4 and 6; Appendices C and E"
-      "checked": "2026-12-23"
-  "technical_details":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Sections 3–6 and Appendices A–E"
-      "checked": "2026-12-23"
-  "conditioning":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Sections 4 and 6; Appendices A.5 and C"
-      "checked": "2026-12-23"
-  "training":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Section 6 and Appendices C and E"
-      "checked": "2026-12-23"
-  "code":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Section 3.1 and Appendix A"
-      "checked": "2026-12-23"
-  "proxies":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Section 3 and Appendix A.3"
-      "checked": "2026-12-23"
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.11702v1"
-      "location": "Sections 5–6 and Appendices B, D–E"
-      "checked": "2026-12-23"
-"added": "2026-12-08"
+      scale_note: >-
+        55 cross-view events across 11 scenes; 12 same-pose trajectories across 9 scenes.
+      resource: data-2
+      license: >-
+        WorldRender Memory Benchmark Terms: non-commercial academic evaluation; training, fine-tuning
+        and distillation prohibited.
+      evidence:
+        source: https://huggingface.co/datasets/abc235/WorldRender-bench
+        location: Dataset card, suite coverage and license
+        checked: '2026-12-23'
+      taxonomy: [generation-rendering-evaluation-data]
+  benchmarks:
+    - id: benchmark-worldrender-appearance-memory-benchmark
+      name: WorldRender appearance-memory benchmark
+      input: >-
+        Proxy-controlled revisit sequences: 55 cross-view events across 11 scenes and 12 same-pose trajectories
+        across 9 scenes (144 frame pairs).
+      artifact: Generated video under proxy control
+      checks: >-
+        Cross-view bidirectional DINOv2 and reprojected SigLIP on occlusion-aware corresponding surfaces;
+        same-pose PSNR, LPIPS, DINOv2 and SigLIP on matching generated frames. Report suites separately.
+      caveat: >-
+        Measures appearance retention under proxy control; reserve reference videos and evaluation-only
+        files for scoring. Same-pose full-frame scores may include continuously visible content.
+      source: https://huggingface.co/datasets/abc235/WorldRender-bench
+      taxonomy: [benchmark-rendering]
+  evaluations:
+    - suite: WorldRender cross-view revisit
+      role: used
+      models: [renderer]
+      datasets: [dataset-worldrender-memory-benchmark]
+      verification_scope: >-
+        55 events (29 short, 20 middle, 6 long). Authors report 0.6241 DINOv2 and 0.7323 SigLIP versus
+        SolarRenderer 0.5001 and 0.6831; all models get the same white-box proxy. Auxiliary metrics show
+        different leaders in generic temporal stability and aesthetics.
+      comparisons:
+        - label: SolarRenderer
+        - label: MiniMax H3
+        - label: Seedance 2.5
+        - label: Wan 3.0
+        - label: Kling 4.0
+        - label: Ours w/o memory
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Sections 5–6, Table 2 and Appendix D, Table S1
+        checked: '2026-12-23'
+      protocol:
+        paper: worldrender
+        benchmark: benchmark-worldrender-appearance-memory-benchmark
+    - suite: WorldRender same-pose revisit
+      role: used
+      models: [renderer]
+      datasets: [dataset-worldrender-memory-benchmark]
+      verification_scope: >-
+        12 trajectories and 144 mirrored pairs; authors report 18.85 dB PSNR for their model against 12.45
+        for SolarRenderer.
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Section 5–6 and Table 3
+        checked: '2026-12-23'
+      protocol:
+        paper: worldrender
+        benchmark: benchmark-worldrender-appearance-memory-benchmark
+    - suite: Mixed-detail cross-view ablation
+      role: used
+      models: [renderer]
+      datasets: [dataset-worldrender-memory-benchmark]
+      verification_scope: >-
+        55 events: 19 coarse, 18 medium and 18 fine proxy inputs; step-600 coarse-only and multi-detail
+        models use identical cameras, coarse proxy depth, captions, sampler and memory; multi-detail improves
+        six of seven reported aggregate metrics, with worse flicker.
+      evidence:
+        source: https://arxiv.org/html/2612.11702v1
+        location: Appendix E.3, Table S5
+        checked: '2026-12-23'
+      protocol:
+        paper: worldrender
+        benchmark: benchmark-worldrender-appearance-memory-benchmark
+
+resources:
+  - id: project
+    kind: project
+    url: https://luocfprime.github.io/WorldRender/
+    role: official
+    provenance: https://arxiv.org/html/2612.11702v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Author list project link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/TencentARC/WorldRender
+    role: official
+    provenance: https://luocfprime.github.io/WorldRender/
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/TencentARC/WorldRender
+      location: README and repository description
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/TencentARC/WorldRender
+    role: official
+    provenance: https://github.com/TencentARC/WorldRender
+    note: >-
+      Proxy-control LoRA; files gated by acceptance of MiniMax H3 terms and geographic restrictions.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/TencentARC/WorldRender
+      location: Model card and gated access notice
+      checked: '2026-12-23'
+  - id: data-2
+    kind: data
+    url: https://huggingface.co/datasets/abc235/WorldRender-bench
+    role: official
+    provenance: https://github.com/TencentARC/WorldRender
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/abc235/WorldRender-bench
+      location: Dataset card and files
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://www.modelscope.cn/datasets/WorldRender-team/WorldRender
+    role: official
+    provenance: https://github.com/TencentARC/WorldRender
+    note: >-
+      Repository README says available; card says staged. Anonymous index request returned HTTP 403 with
+      no dataset read permission; release scope remains unresolved.
+    evidence:
+      source: https://github.com/TencentARC/WorldRender
+      location: README training data
+      checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.11702v1
+  reading_scope: >-
+    Version 1, sections 1–7 and supplementary appendices A–E; official resource cards inspected separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Title and abstract; arXiv submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Sections 1, 3–6
+      checked: '2026-12-23'
+  resources:
+    note: >-
+      Project, code, model card, benchmark card and ModelScope metadata inspected; data file access untested.
+    evidence:
+      source: https://github.com/TencentARC/WorldRender
+      location: README, Training data
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card, model_card]
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Section 3 and Appendix A
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Sections 4 and 6; Appendices C and E
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Sections 3–6 and Appendices A–E
+      checked: '2026-12-23'
+  conditioning:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Sections 4 and 6; Appendices A.5 and C
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Section 6 and Appendices C and E
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Section 3.1 and Appendix A
+      checked: '2026-12-23'
+  proxies:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Section 3 and Appendix A.3
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11702v1
+      location: Sections 5–6 and Appendices B, D–E
+      checked: '2026-12-23'
+added: '2026-12-08'

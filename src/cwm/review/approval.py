@@ -28,7 +28,8 @@ def independent_approval(client, snap, since):
     return approved
 
 
-def strict_ci_passed(client, snap):
+def validated_run(client, snap):
+    """The validate job may have finished before its downstream dispatch job exits."""
     runs = client.pages(
         client.repo("/actions/workflows/check.yml/runs"),
         {"event": "pull_request", "head_sha": snap.head_sha},
@@ -36,26 +37,27 @@ def strict_ci_passed(client, snap):
     )
     # Never fall back to an older green run after a failed or pending validation.
     run = next((r for r in runs if any(p["number"] == snap.number for p in r["pull_requests"])), None)
-    if (
-        not run
-        or run["conclusion"] != "success"
-        or not any(
-            p["number"] == snap.number
-            and p["head"]["sha"] == snap.head_sha
-            and p["base"]["sha"] == snap.base_sha
-            for p in run["pull_requests"]
-        )
+    if not run or not any(
+        p["number"] == snap.number and p["head"]["sha"] == snap.head_sha and p["base"]["sha"] == snap.base_sha
+        for p in run["pull_requests"]
     ):
-        return False
+        return None
     jobs = client.pages(client.repo(f"/actions/runs/{run['id']}/jobs"), key="jobs")
-    return any(
+    if any(
         job["conclusion"] == "success"
         and any(
             step["name"].startswith("[cwm-strict] ") and step["conclusion"] == "success"
             for step in job["steps"]
         )
         for job in jobs
-    )
+    ):
+        return run
+    return None
+
+
+def strict_ci_passed(client, snap):
+    run = validated_run(client, snap)
+    return bool(run and run["conclusion"] == "success")
 
 
 def readiness(client, pr):

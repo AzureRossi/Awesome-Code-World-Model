@@ -1,410 +1,443 @@
-"id": "anygamerenderer"
-"title": "AnyGameRenderer: Entity-Consistent Generative Rendering Across Games and an Entity-Level Benchmark"
-"short_title": "AnyGameRenderer"
-"authors": ["Ruicong Liu", "Liangyang Ouyang", "Fengbo Lan", "Zhixiang Wang", "Kaipeng Zhang"]
-"institutions": ["Alaya Lab", "Shanghai Innovation Institute"]
-"publications":
-  - "type": "preprint"
-    "year": 2026
-    "date": "2026-10-22"
-    "updated": "2026-10-28"
-    "version": "v3"
-    "arxiv": "2610.31466"
-    "evidence":
-      "source": "https://arxiv.org/abs/2610.31466"
-      "location": "Submission history and abstract"
-      "checked": "2026-12-23"
-"published": "2026-10-22"
-"date_basis": "arxiv_first_submission"
-"tldr": "Fine-tunes a reference-video model to render crude game footage in a chosen style, and evaluates
-  entity timing, position and count against held-out annotated videos."
-"abstract": "AI coding agents can now build small playable games in minutes, but the results usually look
-  like programmer art: gray blockouts, colored geometric primitives, and flat semantic blobs. We present
-  AnyGameRenderer, a video-to-video generative renderer that turns such footage into high-quality visuals
-  with characters, motion detail, and effects. Throughout, it keeps the layout, camera, and every entity's
-  position and timing intact. Our AnyGameRenderer generalizes across a wide range of genres that agents
-  build, such as tower defense, auto-battlers, top-down survivors, turn-based battles, kart racing, and
-  crowd runners. AnyGameRenderer takes plain video as its game-state input, with no complex representations
-  such as engine G-buffers, per-object class labels, or low-poly proxies. Gray blockouts, colored primitives,
-  semantic maps, and wireframes all work as input. It also preserves entity correspondence: group counts
-  stay correct, and entities appear and disappear on the right frame. We implement AnyGameRenderer by
-  LoRA fine-tuning MiniMax-H3 ref2va, a 33B reference-video-conditioned video generation model. Training
-  uses ~10k paired clips from three sources: (i) multi-stream rendering data from 38 agent-made games;
-  (ii) two-stream rendering data from Unreal Engine, with programmatically controlled crowds, count changes,
-  and entity scales; and (iii) real gameplay recordings, with pairs reconstructed via 3D-box detection.
-  To evaluate the entity correspondence, we propose an entity-level benchmark of 59 held-out cases with
-  753 entities, scored against ground-truth boxes. Compared with the base model, AnyGameRenderer better
-  preserves entity correspondence: temporal match rises from 50.9% to 62.9%, missed count changes fall
-  from 34.7% to 21.3%, and fewer entities are hallucinated or left unrendered. Project page: https://alaya-lab.github.io/AnyGameRenderer/."
-"contributions":
-  - "A single video-to-video renderer conditions on crude gameplay video, a structured caption and optionally
-    a style anchor."
-  - "A 10,330-clip training mixture pairs crude and finished footage from agent-made games, Unreal Engine
-    scenes and reconstructed real-game footage."
-  - "An entity-level correspondence benchmark evaluates 59 held-out cases with 753 annotated entities."
-"track":
-  "primary": "method"
-  "secondary": ["dataset", "benchmark"]
-"tasks": ["controlled_rendering", "observation_rendering"]
-"domains": ["games", "video"]
-"taxonomy": ["proxy-conditioned-rendering"]
-"technical_details":
-  "models":
-    - "id": "renderer"
-      "name": "AnyGameRenderer"
-      "roles": ["renderer"]
-      "base_models": ["MiniMax-H3 ref2va"]
-      "paradigm": ["flow_matching"]
-      "note": "33B reference-video conditioned model with rank-128 LoRA on all transformer blocks; only
-        adapters trained. 20-step Euler sampling reported."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1–3.3 and Figure 2"
-        "checked": "2026-12-23"
-  "proxies":
-    - "id": "game-video"
-      "source": "engine"
-      "representation": "Recorded crude gameplay video; engine-rendered primitive, coarse, semantic, or
-        blockout footage; Unreal paired renders share simulation and camera."
-      "modalities": ["video"]
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 4 and Table 1"
-        "checked": "2026-12-23"
-    - "id": "detected-video"
-      "source": "model"
-      "representation": "3D boxes detected from recorded gameplay and rendered as boxes, wireframes, cylinders
-        or ellipsoids on checkerboard ground."
-      "modalities": ["video"]
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 4 and Table 1"
-        "checked": "2026-12-23"
-  "conditioning":
-    - "target": "renderer"
-      "signal": "proxy_video"
-      "role": "input"
-      "stages": ["training", "inference"]
-      "timing": "precomputed"
-      "purpose": "Recorded engine-produced primitive or blockout video conditions layout, camera and entities."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1–3.3 and Figure 2"
-        "checked": "2026-12-23"
-      "proxy": "game-video"
-    - "target": "renderer"
-      "signal": "proxy_video"
-      "role": "input"
-      "stages": ["training", "inference"]
-      "timing": "precomputed"
-      "purpose": "Video rendered from detections in recorded gameplay conditions layout, camera and entities."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1 and 4.3"
-        "checked": "2026-12-23"
-      "proxy": "detected-video"
-    - "target": "renderer"
-      "signal": "text"
-      "role": "input"
-      "stages": ["training", "inference"]
-      "purpose": "Six-segment caption maps crude entities to subjects and describes retention and style."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1–3.3 and Figure 2"
-        "checked": "2026-12-23"
-    - "target": "renderer"
-      "signal": "reference_image"
-      "role": "input"
-      "stages": ["training"]
-      "required": true
-      "purpose": "The target first frame anchors training samples."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1–3.3 and Figure 2"
-        "checked": "2026-12-23"
-    - "target": "renderer"
-      "signal": "reference_image"
-      "role": "input"
-      "stages": ["inference"]
-      "required": false
-      "purpose": "Optional style reference at inference."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1–3.3 and Figure 2"
-        "checked": "2026-12-23"
-  "training":
-    "status": "trained"
-    "stages":
-      - "id": "lora-finetuning"
-        "models": ["renderer"]
-        "kind": "finetuning"
-        "parameter_updates_by_model":
-          - "model": "renderer"
-            "methods": ["lora"]
-            "note": "Rank 128 on self-attention and feed-forward layers of the frozen base."
-            "evidence":
-              "source": "https://arxiv.org/html/2610.31466v3"
-              "location": "Sections 3.1–3.3 and Figure 2"
-              "checked": "2026-12-23"
-        "data":
-          - "dataset": "agent-games"
-          - "dataset": "unreal-scenes"
-          - "dataset": "real-recordings"
-        "data_disclosure": "complete"
-        "note": "10,330 clips, three epochs, global batch 16, 124 frames at 24 fps and 1344×768; 16 H200
-          GPUs, about 48 hours. Agent-game training uses primitive and target passes only. Source counts
-          are 3,221, 3,910, and 3,199 clips respectively; source shares are approximate clip proportions,
-          not documented per-step sampling probabilities."
-        "evidence":
-          - "source": "https://arxiv.org/html/2610.31466v3"
-            "location": "Sections 3.1–3.3 and Figure 2"
-            "checked": "2026-12-23"
-          - "source": "https://arxiv.org/html/2610.31466v3"
-            "location": "Section 4 and Table 1"
-            "checked": "2026-12-23"
-  "datasets":
-    - "id": "agent-games"
-      "name": "Agent-made games paired training clips"
-      "origin": "new"
-      "purpose": ["training"]
-      "modalities": ["video", "text"]
-      "scale_note": "3,221 clips from 38 games; five aligned passes, caption, anchor and 3D boxes; primitive-to-target
-        pair used for training."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 4 and Table 1"
-        "checked": "2026-12-23"
-      "taxonomy": ["generation-paired-data"]
-    - "id": "unreal-scenes"
-      "name": "Unreal Engine paired training clips"
-      "origin": "new"
-      "purpose": ["training"]
-      "modalities": ["video", "text"]
-      "scale_note": "3,910 clips; scripted crowds, count changes and varying sizes rendered as blockouts
-        and full frames from same simulation and camera."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 4 and Table 1"
-        "checked": "2026-12-23"
-      "taxonomy": ["generation-paired-data"]
-    - "id": "real-recordings"
-      "name": "Reconstructed real gameplay paired training clips"
-      "origin": "new"
-      "purpose": ["training"]
-      "modalities": ["video", "text"]
-      "scale_note": "3,199 real gameplay recording clips; detected 3D boxes rendered as varied crude proxies
-        with original game video as target. Real gameplay does not mean physical-world video."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 4 and Table 1"
-        "checked": "2026-12-23"
-      "taxonomy": ["generation-paired-data"]
-  "benchmarks":
-    - "id": "entity-sync"
-      "name": "Entity-level correspondence benchmark"
-      "input": "Crude held-out video, captions and annotated ground-truth entity boxes."
-      "artifact": "Generated styled video aligned with the input."
-      "checks": "Temporal and position match, unrendered and hallucination rates; secondary onset, missing-entity
-        and missed count-change statistics."
-      "caveat": "Detection and matching are imperfect: even ground-truth footage scores 80.9% temporal
-        match and 34.1% hallucination rate."
-      "source": "https://arxiv.org/html/2610.31466v3"
-      "taxonomy": ["benchmark-rendering"]
-      "note": "59 cases and 753 entities: 34 from six held-out agent-made games, 11 Unreal, 14 real recordings."
-  "evaluations":
-    - "role": "used"
-      "task": "Entity-level correspondence on held-out clips"
-      "models": ["renderer"]
-      "suite": "Entity-level correspondence benchmark"
-      "split": "59 clips, 753 entities; 34 multi-stream, 11 Unreal two-stream, 14 real recordings. Source
-        clips excluded from training, styles or characters unseen in training."
-      "verification_scope": "SAM3 detections tracked and matched to 2D ground-truth boxes; ignore entities
-        under 12 frames; same seed, 20 steps and captions across models. GT RGB processed through the
-        same pipeline."
-      "comparisons":
-        - "label": "Zero-shot MiniMax-H3 ref2va"
-          "kind": "comparison"
-          "evidence":
-            "source": "https://arxiv.org/html/2610.31466v3"
-            "location": "Section 5.1–5.3 and Table 2"
-            "checked": "2026-12-23"
-      "note": "All-case temporal match 62.9% vs 50.9%, position 61.9% vs 57.1%, unrendered 2.9% vs 4.1%,
-        hallucination 46.0% vs 52.1%; missed count changes 21.3% vs 34.7%. Real-game temporal match 51.1%
-        vs 46.5%; missed changes unchanged at 20%. On real recordings unrendered rate worsens from 2.6%
-        to 2.9%; results are author-reported."
-      "evidence":
-        "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 5.1–5.3 and Table 2"
-        "checked": "2026-12-23"
-"resources":
-  - "id": "project"
-    "kind": "project"
-    "url": "https://alaya-lab.github.io/AnyGameRenderer/"
-    "role": "official"
-    "provenance": "https://arxiv.org/abs/2610.31466"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://alaya-lab.github.io/AnyGameRenderer/"
-      "location": "Project page: links and Training data"
-      "checked": "2026-12-23"
-  - "id": "code"
-    "kind": "code"
-    "url": "https://github.com/AlayaLab/AnyGameRenderer"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2610.31466v3"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://github.com/AlayaLab/AnyGameRenderer"
-      "location": "README: repository files, Quick Start and Requirements"
-      "checked": "2026-12-23"
-  - "id": "lora"
-    "kind": "weights"
-    "url": "https://huggingface.co/AlayaLab/AnyGameRenderer"
-    "role": "official"
-    "provenance": "https://alaya-lab.github.io/AnyGameRenderer/"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://huggingface.co/AlayaLab/AnyGameRenderer"
-      "location": "Model card: Files and License"
-      "checked": "2026-12-23"
-  - "id": "data-link"
-    "kind": "data"
-    "url": "https://huggingface.co/datasets/AlayaLab/AnyGameRenderer-data"
-    "role": "official"
-    "provenance": "https://alaya-lab.github.io/AnyGameRenderer/"
-    "note": "Project labels this Dataset; retrieval tool failed to access it, so release extent and entitlement
-      are unverified."
-    "reachability": "unknown"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://alaya-lab.github.io/AnyGameRenderer/"
-      "location": "Project page: links and Training data"
-      "checked": "2026-12-23"
-"components":
-  - "id": "inference-code"
-    "kind": "inference"
-    "resource": "code"
-    "evidence":
-      "source": "https://github.com/AlayaLab/AnyGameRenderer"
-      "location": "README: repository files, Quick Start and Requirements"
-      "checked": "2026-12-23"
-    "note": "Public repository exposes inference and caption-building code and examples."
-  - "id": "adapter-weights"
-    "kind": "weights"
-    "resource": "lora"
-    "model": "renderer"
-    "evidence":
-      "source": "https://huggingface.co/AlayaLab/AnyGameRenderer"
-      "location": "Model card: Files and License"
-      "checked": "2026-12-23"
-    "note": "Model card lists a 2.4 GB LoRA; base weights obtained separately subject to MiniMax-H3 Community
-      License."
-"resources_checked": "2026-12-23"
-"resources_note": "Directly inspected project page, GitHub repository and model card; dataset link retrieval
-  failed."
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2610.31466v3"
-  "reading_scope": "arXiv v3 abstract, complete main text, figures and tables via HTML; no appendix listed;
-    official project, code README, and model card."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract", "full_text"]
-    "evidence":
-      "source": "https://arxiv.org/abs/2610.31466"
-      "location": "Submission history and abstract"
-      "checked": "2026-12-23"
-    "note": "v1 and v3 arXiv metadata checked."
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.31466v3"
-      "location": "Sections 3.1–3.3 and Figure 2"
-      "checked": "2026-12-23"
-    "note": "Proxy-conditioned rendering; no live interactive transition is established."
-  "resources":
-    "note": "Dataset link inaccessible to retrieval tool."
-    "evidence":
-      - "source": "https://github.com/AlayaLab/AnyGameRenderer"
-        "location": "README: repository files, Quick Start and Requirements"
-        "checked": "2026-12-23"
-      - "source": "https://huggingface.co/AlayaLab/AnyGameRenderer"
-        "location": "Model card: Files and License"
-        "checked": "2026-12-23"
-      - "source": "https://alaya-lab.github.io/AnyGameRenderer/"
-        "location": "Project page: links and Training data"
-        "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["official_resources", "model_card"]
-  "models":
-    "status": "partial"
-    "scope": ["full_text", "model_card"]
-    "evidence":
-      - "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1–3.3 and Figure 2"
-        "checked": "2026-12-23"
-      - "source": "https://huggingface.co/AlayaLab/AnyGameRenderer"
-        "location": "Model card: Files and License"
-        "checked": "2026-12-23"
-    "note": "Renderer and base binding."
-  "conditioning":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.31466v3"
-      "location": "Sections 3.1–3.3 and Figure 2"
-      "checked": "2026-12-23"
-    "note": "Video, caption and anchor."
-  "proxies":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.31466v3"
-      "location": "Section 4 and Table 1"
-      "checked": "2026-12-23"
-    "note": "Engine footage and detection-derived footage."
-  "training":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      - "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Sections 3.1–3.3 and Figure 2"
-        "checked": "2026-12-23"
-      - "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 4 and Table 1"
-        "checked": "2026-12-23"
-    "note": "LoRA fine-tuning and source mixture."
-  "datasets":
-    "evidence":
-      "source": "https://arxiv.org/html/2610.31466v3"
-      "location": "Section 4 and Table 1"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text"]
-    "note": "Training mixture, without verified release entitlement."
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2610.31466v3"
-      "location": "Section 5.1–5.3 and Table 2"
-      "checked": "2026-12-23"
-    "note": "Entity-level protocol and comparison."
-  "code":
-    "status": "partial"
-    "scope": ["full_text", "official_resources"]
-    "evidence":
-      - "source": "https://arxiv.org/html/2610.31466v3"
-        "location": "Section 4 and Table 1"
-        "checked": "2026-12-23"
-      - "source": "https://github.com/AlayaLab/AnyGameRenderer"
-        "location": "README: repository files, Quick Start and Requirements"
-        "checked": "2026-12-23"
-    "note": "Engine-rendered pairs and public inference repository."
-"added": "2026-11-24"
+id: anygamerenderer
+title: >-
+  AnyGameRenderer: Entity-Consistent Generative Rendering Across Games and an Entity-Level Benchmark
+short_title: AnyGameRenderer
+authors: [Ruicong Liu, Liangyang Ouyang, Fengbo Lan, Zhixiang Wang, Kaipeng Zhang]
+institutions: [Alaya Lab, Shanghai Innovation Institute]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-10-22'
+    updated: '2026-10-28'
+    version: v3
+    arxiv: '2610.31466'
+    evidence:
+      source: https://arxiv.org/abs/2610.31466
+      location: Submission history and abstract
+      checked: '2026-12-23'
+published: '2026-10-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Fine-tunes a reference-video model to render crude game footage in a chosen style, and evaluates entity
+  timing, position and count against held-out annotated videos.
+abstract: >-
+  AI coding agents can now build small playable games in minutes, but the results usually look like programmer
+  art: gray blockouts, colored geometric primitives, and flat semantic blobs. We present AnyGameRenderer,
+  a video-to-video generative renderer that turns such footage into high-quality visuals with characters,
+  motion detail, and effects. Throughout, it keeps the layout, camera, and every entity's position and
+  timing intact. Our AnyGameRenderer generalizes across a wide range of genres that agents build, such
+  as tower defense, auto-battlers, top-down survivors, turn-based battles, kart racing, and crowd runners.
+  AnyGameRenderer takes plain video as its game-state input, with no complex representations such as engine
+  G-buffers, per-object class labels, or low-poly proxies. Gray blockouts, colored primitives, semantic
+  maps, and wireframes all work as input. It also preserves entity correspondence: group counts stay correct,
+  and entities appear and disappear on the right frame. We implement AnyGameRenderer by LoRA fine-tuning
+  MiniMax-H3 ref2va, a 33B reference-video-conditioned video generation model. Training uses ~10k paired
+  clips from three sources: (i) multi-stream rendering data from 38 agent-made games; (ii) two-stream
+  rendering data from Unreal Engine, with programmatically controlled crowds, count changes, and entity
+  scales; and (iii) real gameplay recordings, with pairs reconstructed via 3D-box detection. To evaluate
+  the entity correspondence, we propose an entity-level benchmark of 59 held-out cases with 753 entities,
+  scored against ground-truth boxes. Compared with the base model, AnyGameRenderer better preserves entity
+  correspondence: temporal match rises from 50.9% to 62.9%, missed count changes fall from 34.7% to 21.3%,
+  and fewer entities are hallucinated or left unrendered. Project page: https://alaya-lab.github.io/AnyGameRenderer/.
+contributions:
+  - >-
+    A single video-to-video renderer conditions on crude gameplay video, a structured caption and optionally
+    a style anchor.
+  - >-
+    A 10,330-clip training mixture pairs crude and finished footage from agent-made games, Unreal Engine
+    scenes and reconstructed real-game footage.
+  - >-
+    An entity-level correspondence benchmark evaluates 59 held-out cases with 753 annotated entities.
+
+track:
+  primary: method
+  secondary: [dataset, benchmark]
+tasks: [controlled_rendering, observation_rendering]
+domains: [games, video]
+taxonomy: [proxy-conditioned-rendering]
+
+technical_details:
+  models:
+    - id: renderer
+      name: AnyGameRenderer
+      roles: [renderer]
+      base_models: [MiniMax-H3 ref2va]
+      paradigm: [flow_matching]
+      note: >-
+        33B reference-video conditioned model with rank-128 LoRA on all transformer blocks; only adapters
+        trained. 20-step Euler sampling reported.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+  proxies:
+    - id: game-video
+      source: engine
+      representation: >-
+        Recorded crude gameplay video; engine-rendered primitive, coarse, semantic, or blockout footage;
+        Unreal paired renders share simulation and camera.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Section 4 and Table 1
+        checked: '2026-12-23'
+    - id: detected-video
+      source: model
+      representation: >-
+        3D boxes detected from recorded gameplay and rendered as boxes, wireframes, cylinders or ellipsoids
+        on checkerboard ground.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Section 4 and Table 1
+        checked: '2026-12-23'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      timing: precomputed
+      purpose: >-
+        Recorded engine-produced primitive or blockout video conditions layout, camera and entities.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+      proxy: game-video
+    - target: renderer
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      timing: precomputed
+      purpose: >-
+        Video rendered from detections in recorded gameplay conditions layout, camera and entities.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1 and 4.3
+        checked: '2026-12-23'
+      proxy: detected-video
+    - target: renderer
+      signal: text
+      role: input
+      stages: [training, inference]
+      purpose: >-
+        Six-segment caption maps crude entities to subjects and describes retention and style.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+    - target: renderer
+      signal: reference_image
+      role: input
+      stages: [training]
+      required: true
+      purpose: The target first frame anchors training samples.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+    - target: renderer
+      signal: reference_image
+      role: input
+      stages: [inference]
+      required: false
+      purpose: Optional style reference at inference.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: lora-finetuning
+        models: [renderer]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [lora]
+            note: Rank 128 on self-attention and feed-forward layers of the frozen base.
+            evidence:
+              source: https://arxiv.org/html/2610.31466v3
+              location: Sections 3.1–3.3 and Figure 2
+              checked: '2026-12-23'
+        data:
+          - dataset: agent-games
+          - dataset: unreal-scenes
+          - dataset: real-recordings
+        data_disclosure: complete
+        note: >-
+          10,330 clips, three epochs, global batch 16, 124 frames at 24 fps and 1344×768; 16 H200 GPUs,
+          about 48 hours. Agent-game training uses primitive and target passes only. Source counts are
+          3,221, 3,910, and 3,199 clips respectively; source shares are approximate clip proportions,
+          not documented per-step sampling probabilities.
+        evidence:
+          - source: https://arxiv.org/html/2610.31466v3
+            location: Sections 3.1–3.3 and Figure 2
+            checked: '2026-12-23'
+          - source: https://arxiv.org/html/2610.31466v3
+            location: Section 4 and Table 1
+            checked: '2026-12-23'
+  datasets:
+    - id: agent-games
+      name: Agent-made games paired training clips
+      origin: new
+      purpose: [training]
+      modalities: [video, text]
+      scale_note: >-
+        3,221 clips from 38 games; five aligned passes, caption, anchor and 3D boxes; primitive-to-target
+        pair used for training.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Section 4 and Table 1
+        checked: '2026-12-23'
+      taxonomy: [generation-paired-data]
+    - id: unreal-scenes
+      name: Unreal Engine paired training clips
+      origin: new
+      purpose: [training]
+      modalities: [video, text]
+      scale_note: >-
+        3,910 clips; scripted crowds, count changes and varying sizes rendered as blockouts and full frames
+        from same simulation and camera.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Section 4 and Table 1
+        checked: '2026-12-23'
+      taxonomy: [generation-paired-data]
+    - id: real-recordings
+      name: Reconstructed real gameplay paired training clips
+      origin: new
+      purpose: [training]
+      modalities: [video, text]
+      scale_note: >-
+        3,199 real gameplay recording clips; detected 3D boxes rendered as varied crude proxies with original
+        game video as target. Real gameplay does not mean physical-world video.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Section 4 and Table 1
+        checked: '2026-12-23'
+      taxonomy: [generation-paired-data]
+  benchmarks:
+    - id: entity-sync
+      name: Entity-level correspondence benchmark
+      input: >-
+        Crude held-out video, captions and annotated ground-truth entity boxes.
+      artifact: Generated styled video aligned with the input.
+      checks: >-
+        Temporal and position match, unrendered and hallucination rates; secondary onset, missing-entity
+        and missed count-change statistics.
+      caveat: >-
+        Detection and matching are imperfect: even ground-truth footage scores 80.9% temporal match and
+        34.1% hallucination rate.
+      source: https://arxiv.org/html/2610.31466v3
+      taxonomy: [benchmark-rendering]
+      note: >-
+        59 cases and 753 entities: 34 from six held-out agent-made games, 11 Unreal, 14 real recordings.
+  evaluations:
+    - role: used
+      task: Entity-level correspondence on held-out clips
+      models: [renderer]
+      suite: Entity-level correspondence benchmark
+      split: >-
+        59 clips, 753 entities; 34 multi-stream, 11 Unreal two-stream, 14 real recordings. Source clips
+        excluded from training, styles or characters unseen in training.
+      verification_scope: >-
+        SAM3 detections tracked and matched to 2D ground-truth boxes; ignore entities under 12 frames;
+        same seed, 20 steps and captions across models. GT RGB processed through the same pipeline.
+      comparisons:
+        - label: Zero-shot MiniMax-H3 ref2va
+          kind: comparison
+          evidence:
+            source: https://arxiv.org/html/2610.31466v3
+            location: Section 5.1–5.3 and Table 2
+            checked: '2026-12-23'
+      note: >-
+        All-case temporal match 62.9% vs 50.9%, position 61.9% vs 57.1%, unrendered 2.9% vs 4.1%, hallucination
+        46.0% vs 52.1%; missed count changes 21.3% vs 34.7%. Real-game temporal match 51.1% vs 46.5%;
+        missed changes unchanged at 20%. On real recordings unrendered rate worsens from 2.6% to 2.9%;
+        results are author-reported.
+      evidence:
+        source: https://arxiv.org/html/2610.31466v3
+        location: Section 5.1–5.3 and Table 2
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/AnyGameRenderer/
+    role: official
+    provenance: https://arxiv.org/abs/2610.31466
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://alaya-lab.github.io/AnyGameRenderer/
+      location: 'Project page: links and Training data'
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/AnyGameRenderer
+    role: official
+    provenance: https://arxiv.org/html/2610.31466v3
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/AlayaLab/AnyGameRenderer
+      location: 'README: repository files, Quick Start and Requirements'
+      checked: '2026-12-23'
+  - id: lora
+    kind: weights
+    url: https://huggingface.co/AlayaLab/AnyGameRenderer
+    role: official
+    provenance: https://alaya-lab.github.io/AnyGameRenderer/
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/AlayaLab/AnyGameRenderer
+      location: 'Model card: Files and License'
+      checked: '2026-12-23'
+  - id: data-link
+    kind: data
+    url: https://huggingface.co/datasets/AlayaLab/AnyGameRenderer-data
+    role: official
+    provenance: https://alaya-lab.github.io/AnyGameRenderer/
+    note: >-
+      Project labels this Dataset; retrieval tool failed to access it, so release extent and entitlement
+      are unverified.
+    reachability: unknown
+    checked: '2026-12-23'
+    evidence:
+      source: https://alaya-lab.github.io/AnyGameRenderer/
+      location: 'Project page: links and Training data'
+      checked: '2026-12-23'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    evidence:
+      source: https://github.com/AlayaLab/AnyGameRenderer
+      location: 'README: repository files, Quick Start and Requirements'
+      checked: '2026-12-23'
+    note: >-
+      Public repository exposes inference and caption-building code and examples.
+  - id: adapter-weights
+    kind: weights
+    resource: lora
+    model: renderer
+    evidence:
+      source: https://huggingface.co/AlayaLab/AnyGameRenderer
+      location: 'Model card: Files and License'
+      checked: '2026-12-23'
+    note: >-
+      Model card lists a 2.4 GB LoRA; base weights obtained separately subject to MiniMax-H3 Community
+      License.
+resources_checked: '2026-12-23'
+resources_note: >-
+  Directly inspected project page, GitHub repository and model card; dataset link retrieval failed.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.31466v3
+  reading_scope: >-
+    arXiv v3 abstract, complete main text, figures and tables via HTML; no appendix listed; official project,
+    code README, and model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.31466
+      location: Submission history and abstract
+      checked: '2026-12-23'
+    note: v1 and v3 arXiv metadata checked.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.31466v3
+      location: Sections 3.1–3.3 and Figure 2
+      checked: '2026-12-23'
+    note: >-
+      Proxy-conditioned rendering; no live interactive transition is established.
+  resources:
+    note: Dataset link inaccessible to retrieval tool.
+    evidence:
+      - source: https://github.com/AlayaLab/AnyGameRenderer
+        location: 'README: repository files, Quick Start and Requirements'
+        checked: '2026-12-23'
+      - source: https://huggingface.co/AlayaLab/AnyGameRenderer
+        location: 'Model card: Files and License'
+        checked: '2026-12-23'
+      - source: https://alaya-lab.github.io/AnyGameRenderer/
+        location: 'Project page: links and Training data'
+        checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, model_card]
+  models:
+    status: partial
+    scope: [full_text, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+      - source: https://huggingface.co/AlayaLab/AnyGameRenderer
+        location: 'Model card: Files and License'
+        checked: '2026-12-23'
+    note: Renderer and base binding.
+  conditioning:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.31466v3
+      location: Sections 3.1–3.3 and Figure 2
+      checked: '2026-12-23'
+    note: Video, caption and anchor.
+  proxies:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.31466v3
+      location: Section 4 and Table 1
+      checked: '2026-12-23'
+    note: Engine footage and detection-derived footage.
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.31466v3
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.31466v3
+        location: Section 4 and Table 1
+        checked: '2026-12-23'
+    note: LoRA fine-tuning and source mixture.
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2610.31466v3
+      location: Section 4 and Table 1
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+    note: Training mixture, without verified release entitlement.
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.31466v3
+      location: Section 5.1–5.3 and Table 2
+      checked: '2026-12-23'
+    note: Entity-level protocol and comparison.
+  code:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.31466v3
+        location: Section 4 and Table 1
+        checked: '2026-12-23'
+      - source: https://github.com/AlayaLab/AnyGameRenderer
+        location: 'README: repository files, Quick Start and Requirements'
+        checked: '2026-12-23'
+    note: Engine-rendered pairs and public inference repository.
+added: '2026-11-24'

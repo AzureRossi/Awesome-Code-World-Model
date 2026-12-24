@@ -1,28 +1,33 @@
-"id": "3d-gamedev-arena"
-"title": "3D GameDev Arena: Benchmarking Coding Agents That Plan, Build, and Playtest extreme Long-Horizon
-  Browser Games"
-"short_title": "3D GameDev Arena"
-"authors": ["Bizhe Bai", "Jiliang Jian", "Yuqing Yan", "Tao Chen", "Ying Wen"]
-"publications":
-  - "type": "preprint"
-    "venue": "arXiv"
-    "year": 2026
-    "date": "2026-11-18"
+id: 3d-gamedev-arena
+title: >-
+  3D GameDev Arena: Benchmarking Coding Agents That Plan, Build, and Playtest extreme Long-Horizon Browser
+  Games
+short_title: 3D GameDev Arena
+authors: [Bizhe Bai, Jiliang Jian, Yuqing Yan, Tao Chen, Ying Wen]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-18'
     updated: '2026-11-18'
-    "version": "v1"
-    "arxiv": "2611.24073"
-    "evidence":
-      "source": "https://arxiv.org/abs/2611.24073"
-      "location": "Submission history and bibliographic metadata"
-      "checked": "2026-12-23"
-"published": "2026-11-18"
-"date_basis": "arxiv_first_submission"
-"tldr": "A 108-task benchmark evaluates coding agents building playable browser games from specifications
-  with production-code tests, agent playtesting and blind human preference."
-"abstract": "Coding agents now resolve repository issues and generate compact playable games, but whether
-  they can build a large 3D game from scratch remains open. Such games tightly couple mechanics, scenes,
-  assets, and interaction logic, and their quality rests on player enjoyment, which existing benchmarks
-  rarely assess. Thus, we introduce 3D GameDev Arena, a first extreme long-horizon benchmark of 108 from-scratch
+    version: v1
+    arxiv: '2611.24073'
+    evidence:
+      source: https://arxiv.org/abs/2611.24073
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-23'
+published: '2026-11-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 108-task benchmark evaluates coding agents building playable browser games from specifications with
+  production-code tests, agent playtesting and blind human preference.
+abstract: >-
+  Coding agents now resolve repository issues and generate compact playable games, but whether they can
+  build a large 3D game from scratch remains open. Such games tightly couple mechanics, scenes, assets,
+  and interaction logic, and their quality rests on player enjoyment, which existing benchmarks rarely
+  assess. Thus, we introduce 3D GameDev Arena, a first extreme long-horizon benchmark of 108 from-scratch
   game-development tasks across 14 genres. Given only a text specification and UI/UX reference images,
   a fully automated plan--implement--test--repair pipeline builds each task into a self-contained browser
   game. Runs average ~1,000 LLM calls; the longest uses 14,407 calls, 2.13B tokens, and 608 assets. Evaluation
@@ -30,197 +35,218 @@
   QA and playtesting of 3D presentation and playability, and (3) blind pairwise Bradley-Terry human preference
   in a public arena. The preliminary findings indicate that long-horizon 3D game development remains far
   from solved, and code-level correctness alone does not dictate player preference. The public arena is
-  hosted online."
-"contributions":
-  - "Introduces 108 long-horizon game-development tasks across 14 genres and two difficulty tiers, with
-    specifications and from-scratch browser-game deliverables."
-  - "Combines candidate-adapted functional tests, recorded agent playtesting and blind pairwise human
-    preference to evaluate generated games."
-"track":
-  "primary": "benchmark"
-"tasks": ["world_construction", "executable_verification"]
-"domains": ["games"]
-"taxonomy": ["interactive-worlds", "game-authoring-playability"]
-"technical_details":
-  "world_states":
-    - "id": "candidate-game-state"
-      "scope": "State and transition behavior required and tested in candidate-generated browser games;
-        individual implementations may differ."
-      "representation": ["program_variables"]
-      "ownership": ["program"]
-      "interaction": ["action"]
-      "note": "Specifications tie player inputs to state variables, entity interactions and win/loss/retry
-        transitions; candidate-adapted tests exercise production logic. Example tasks check health, timers
-        and booster state. No uniform implementation or persistence beyond the documented tests is established."
-      "evidence":
-        "source": "https://arxiv.org/html/2611.24073v1"
-        "location": "Sections 3.2, 4.1 and Appendix B, Table 8"
-        "checked": "2026-12-23"
-  "code_usage":
-    - "id": "generated-game"
-      "role": "environment"
-      "stages": ["interaction", "evaluation"]
-      "origin": "generated"
-      "note": "Coding agents create self-contained games from empty workspaces; game code implements and
-        executes task-specific player interactions."
-      "evidence":
-        "source": "https://arxiv.org/html/2611.24073v1"
-        "location": "Sections 3.2–3.3 and 4.1"
-        "checked": "2026-12-23"
-    - "id": "adapted-tests"
-      "role": "verifier"
-      "stages": ["evaluation"]
-      "origin": "authored"
-      "note": "Candidate-specific tests and adapters exercise production logic under a frozen rubric;
-        adapters must not implement game rules."
-      "evidence":
-        "source": "https://arxiv.org/html/2611.24073v1"
-        "location": "Section 4.1 and Appendix C"
-        "checked": "2026-12-23"
-  "agentic_construction":
-    "strategy": ["multi_agent"]
-    "feedback": ["execution", "visual", "task"]
-    "planning": "A lead agent writes a blueprint for mechanics, state, controls and asset sourcing before
-      execution."
-    "execution_environment": "Empty workspace, free stack choice, index.html entry requirement; agents
-      build a self-contained browser game."
-    "refinement": "Execution subagents implement the plan and run builds, browser verification and playtesting
-      against acceptance criteria."
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Section 3.3 and Appendix F.1"
-      "checked": "2026-12-23"
-  "benchmarks":
-    - "id": "benchmark-3d-gamedev-arena"
-      "name": "3D GameDev Arena"
-      "input": "Task specification with game mechanics, state, player controls and acceptance criteria;
-        reference images where provided; empty workspace without starter code or assets."
-      "artifact": "Self-contained playable browser game and its source."
-      "checks": "Frozen specification-derived rubric tested against candidate production code; recorded
-        browser play rated for 3D presentation and control/flow; blind same-task pairwise human preferences
-        fit with a weighted Bradley–Terry model."
-      "caveat": "Medium tasks include 2D and 2.5D as well as 3D; 63% of recorded playtest moments used
-        assistance and missing moments are excluded from playability scores. Evaluation is costly and
-        functional checks alone do not establish usability."
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "taxonomy": ["benchmark-game-interaction"]
-      "scale":
-        - "unit": "tasks"
-          "qualifier": "exact"
-          "value": 108
-          "scope": "14 genres, two difficulty tiers"
-          "evidence":
-            "source": "https://arxiv.org/html/2611.24073v1"
-            "location": "Sections 3.1–3.2"
-            "checked": "2026-12-23"
-  "evaluations":
-    - "suite": "3D GameDev Arena"
-      "role": "used"
-      "task": "From-scratch game development across four harness–model configurations."
-      "verification_scope": "Specification-derived functional tests, 3D presentation and playability using
-        recorded moments, and blind same-task human pairwise preference."
-      "note": "Table 2 reports functional / presentation / playability / Bradley–Terry scores out of 100:
-        Codex GPT-6.1 Sol 64.7 / 57.8 / 68.4 / 69.11; Codex GPT-6 Astra 59.4 / 58.5 / 69.5 / 69.24; Kimi
-        K3 59.8 / 42.3 / 64.9 / 25.86; Zcode GLM-5.3 51.2 / 23.5 / 54.9 / 35.78. These are harness–model
-        configurations, not isolated model comparisons."
-      "comparisons":
-        - "label": "codex-gpt-6.1-sol"
-        - "label": "codex-gpt-6-astra"
-        - "label": "kimi-k3"
-        - "label": "zcode-glm-5.3"
-      "evidence":
-        "source": "https://arxiv.org/html/2611.24073v1"
-        "location": "Sections 3.3, 4–5, Table 2 and Appendix F Table 13"
-        "checked": "2026-12-23"
-  "performance_note": "Reported playtest coverage is 91.3–95.9% by configuration. Across configurations,
-    37% of recorded moments were reached naturally and 63% with evaluation-time assistance; about 6% of
-    planned moments were not recorded (Appendix D.4)."
-"resources":
-  - "id": "arena"
-    "kind": "demo"
-    "url": "https://www.baibizhe.github.io/gamearena/"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2611.24073v1"
-    "reachability": "unreachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Abstract footnote 1 identifies the public arena; TLS request to this exact hostname
-        fails certificate hostname verification."
-      "checked": "2026-12-23"
-"resources_checked": "2026-12-23"
-"resources_note": "The exact www hostname printed in the paper failed TLS hostname validation. A non-www
-  spelling serves a redirect to an IP-hosted landing and voting interface; equivalence and functional
-  voting were not independently confirmed. No benchmark task download or implementation repository was
-  established."
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2611.24073v1"
-  "reading_scope": "arXiv v1, main text and appendices A–G; bibliographic identity cross-checked against
-    abstract and submission history."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Abstract and submission history"
-      "checked": "2026-12-23"
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Sections 1, 3–4 and Appendix B"
-      "checked": "2026-12-23"
-  "resources":
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Abstract footnote 1 and Sections 1, 4.3; exact project URL checked"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text"]
-  "technical_details":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Sections 3–6 and Appendices B–G"
-      "checked": "2026-12-23"
-  "world_states":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Sections 3.2, 4.1 and Appendix B"
-      "checked": "2026-12-23"
-  "code":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Sections 3.3–4 and Appendices C, F"
-      "checked": "2026-12-23"
-  "models":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Section 3.3 and Appendix F, Table 13"
-      "checked": "2026-12-23"
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Sections 4–6, Tables 2–3 and Appendices C–E"
-      "checked": "2026-12-23"
-  "training":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2611.24073v1"
-      "location": "Sections 3.3, 4 and Appendix F; workflow and configurations only"
-      "checked": "2026-12-23"
+  hosted online.
+contributions:
+  - >-
+    Introduces 108 long-horizon game-development tasks across 14 genres and two difficulty tiers, with
+    specifications and from-scratch browser-game deliverables.
+  - >-
+    Combines candidate-adapted functional tests, recorded agent playtesting and blind pairwise human preference
+    to evaluate generated games.
+
+track:
+  primary: benchmark
+tasks: [world_construction, executable_verification]
+domains: [games]
+taxonomy: [interactive-worlds, game-authoring-playability]
+
+technical_details:
+  world_states:
+    - id: candidate-game-state
+      scope: >-
+        State and transition behavior required and tested in candidate-generated browser games; individual
+        implementations may differ.
+      representation: [program_variables]
+      ownership: [program]
+      interaction: [action]
+      note: >-
+        Specifications tie player inputs to state variables, entity interactions and win/loss/retry transitions;
+        candidate-adapted tests exercise production logic. Example tasks check health, timers and booster
+        state. No uniform implementation or persistence beyond the documented tests is established.
+      evidence:
+        source: https://arxiv.org/html/2611.24073v1
+        location: Sections 3.2, 4.1 and Appendix B, Table 8
+        checked: '2026-12-23'
+  code_usage:
+    - id: generated-game
+      role: environment
+      stages: [interaction, evaluation]
+      origin: generated
+      note: >-
+        Coding agents create self-contained games from empty workspaces; game code implements and executes
+        task-specific player interactions.
+      evidence:
+        source: https://arxiv.org/html/2611.24073v1
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-23'
+    - id: adapted-tests
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      note: >-
+        Candidate-specific tests and adapters exercise production logic under a frozen rubric; adapters
+        must not implement game rules.
+      evidence:
+        source: https://arxiv.org/html/2611.24073v1
+        location: Section 4.1 and Appendix C
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, task]
+    planning: >-
+      A lead agent writes a blueprint for mechanics, state, controls and asset sourcing before execution.
+    execution_environment: >-
+      Empty workspace, free stack choice, index.html entry requirement; agents build a self-contained
+      browser game.
+    refinement: >-
+      Execution subagents implement the plan and run builds, browser verification and playtesting against
+      acceptance criteria.
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Section 3.3 and Appendix F.1
+      checked: '2026-12-23'
+  benchmarks:
+    - id: benchmark-3d-gamedev-arena
+      name: 3D GameDev Arena
+      input: >-
+        Task specification with game mechanics, state, player controls and acceptance criteria; reference
+        images where provided; empty workspace without starter code or assets.
+      artifact: Self-contained playable browser game and its source.
+      checks: >-
+        Frozen specification-derived rubric tested against candidate production code; recorded browser
+        play rated for 3D presentation and control/flow; blind same-task pairwise human preferences fit
+        with a weighted Bradley–Terry model.
+      caveat: >-
+        Medium tasks include 2D and 2.5D as well as 3D; 63% of recorded playtest moments used assistance
+        and missing moments are excluded from playability scores. Evaluation is costly and functional
+        checks alone do not establish usability.
+      source: https://arxiv.org/html/2611.24073v1
+      taxonomy: [benchmark-game-interaction]
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 108
+          scope: 14 genres, two difficulty tiers
+          evidence:
+            source: https://arxiv.org/html/2611.24073v1
+            location: Sections 3.1–3.2
+            checked: '2026-12-23'
+  evaluations:
+    - suite: 3D GameDev Arena
+      role: used
+      task: >-
+        From-scratch game development across four harness–model configurations.
+      verification_scope: >-
+        Specification-derived functional tests, 3D presentation and playability using recorded moments,
+        and blind same-task human pairwise preference.
+      note: >-
+        Table 2 reports functional / presentation / playability / Bradley–Terry scores out of 100: Codex
+        GPT-6.1 Sol 64.7 / 57.8 / 68.4 / 69.11; Codex GPT-6 Astra 59.4 / 58.5 / 69.5 / 69.24; Kimi K3
+        59.8 / 42.3 / 64.9 / 25.86; Zcode GLM-5.3 51.2 / 23.5 / 54.9 / 35.78. These are harness–model
+        configurations, not isolated model comparisons.
+      comparisons:
+        - label: codex-gpt-6.1-sol
+        - label: codex-gpt-6-astra
+        - label: kimi-k3
+        - label: zcode-glm-5.3
+      evidence:
+        source: https://arxiv.org/html/2611.24073v1
+        location: Sections 3.3, 4–5, Table 2 and Appendix F Table 13
+        checked: '2026-12-23'
+  performance_note: >-
+    Reported playtest coverage is 91.3–95.9% by configuration. Across configurations, 37% of recorded
+    moments were reached naturally and 63% with evaluation-time assistance; about 6% of planned moments
+    were not recorded (Appendix D.4).
+
+resources:
+  - id: arena
+    kind: demo
+    url: https://www.baibizhe.github.io/gamearena/
+    role: official
+    provenance: https://arxiv.org/html/2611.24073v1
+    reachability: unreachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: >-
+        Abstract footnote 1 identifies the public arena; TLS request to this exact hostname fails certificate
+        hostname verification.
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  The exact www hostname printed in the paper failed TLS hostname validation. A non-www spelling serves
+  a redirect to an IP-hosted landing and voting interface; equivalence and functional voting were not
+  independently confirmed. No benchmark task download or implementation repository was established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.24073v1
+  reading_scope: >-
+    arXiv v1, main text and appendices A–G; bibliographic identity cross-checked against abstract and
+    submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Sections 1, 3–4 and Appendix B
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Abstract footnote 1 and Sections 1, 4.3; exact project URL checked
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Sections 3–6 and Appendices B–G
+      checked: '2026-12-23'
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Sections 3.2, 4.1 and Appendix B
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Sections 3.3–4 and Appendices C, F
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Section 3.3 and Appendix F, Table 13
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Sections 4–6, Tables 2–3 and Appendices C–E
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24073v1
+      location: Sections 3.3, 4 and Appendix F; workflow and configurations only
+      checked: '2026-12-23'
 added: '2026-11-24'

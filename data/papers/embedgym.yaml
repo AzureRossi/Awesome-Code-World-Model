@@ -1,5 +1,6 @@
 id: embedgym
-title: 'EmbedGym: Letting Coding Agents Develop and Debug Embedded Firmware Without Physical Hardware'
+title: >-
+  EmbedGym: Letting Coding Agents Develop and Debug Embedded Firmware Without Physical Hardware
 short_title: EmbedGym
 authors:
   - Minghui Zhao
@@ -30,25 +31,26 @@ tldr: >-
   EmbedGym couples instruction-level MCU emulation, stateful peripheral models, analog circuit solving,
   and virtual network peers to let coding agents test firmware interactively; its benchmark evaluates
   firmware using hidden timed hardware-state assertions.
-abstract: 'Modern coding agents perform well on general software benchmarks because they can run code
-  and unit tests in a closed loop. Embedded firmware development, however, breaks this loop: a program
-  that compiles can still fail on real hardware due to pin polarity, bus protocol, timing, or networking
-  bugs that an agent at a text terminal cannot observe. Existing embedded coding agents either skip hardware
-  execution, drive GPIO-only simulators with multi-second delays, or test on physical boards in a static
-  environment. In this paper, we present EmbedGym, an interactive virtual hardware environment that lets
-  coding agents develop and debug embedded firmware without physical hardware. EmbedGym uses instruction-level
-  microcontroller unit (MCU) emulators to execute the same binary that would be flashed onto a physical
-  board, connects them to 41 peripheral models, an analog circuit simulator, and virtual WiFi/Bluetooth
-  Low Energy (BLE) endpoints, and exposes an interface for agents to change sensor inputs, press buttons,
-  and inspect hardware states. On top of it, we build EmbedGym-Bench, which consists of 598 tasks across
-  6 MCU-framework pairs graded by hidden timed test vectors, using a five-stage multi-agent workflow that
-  synthesizes peripheral models and tasks from datasheets and driver libraries. We expose EmbedGym to
-  a coding agent at three levels and evaluate eight models over more than 14K trajectories. Even when
-  compilation succeeds 99.7% of the time, 19.9% of compiled firmwares fail at runtime (up to 73% on individual
-  targets). In contrast, interactive hardware testing in EmbedGym increases pass rates across models by
-  +4.9% to +14.7% (up to +31% on individual targets). Our results also show that an agent with EmbedGym
-  outperforms prior embedded agent frameworks, and lightweight models with EmbedGym match frontier models
-  without it at 30-70x lower cost.'
+abstract: >-
+  Modern coding agents perform well on general software benchmarks because they can run code and unit
+  tests in a closed loop. Embedded firmware development, however, breaks this loop: a program that compiles
+  can still fail on real hardware due to pin polarity, bus protocol, timing, or networking bugs that an
+  agent at a text terminal cannot observe. Existing embedded coding agents either skip hardware execution,
+  drive GPIO-only simulators with multi-second delays, or test on physical boards in a static environment.
+  In this paper, we present EmbedGym, an interactive virtual hardware environment that lets coding agents
+  develop and debug embedded firmware without physical hardware. EmbedGym uses instruction-level microcontroller
+  unit (MCU) emulators to execute the same binary that would be flashed onto a physical board, connects
+  them to 41 peripheral models, an analog circuit simulator, and virtual WiFi/Bluetooth Low Energy (BLE)
+  endpoints, and exposes an interface for agents to change sensor inputs, press buttons, and inspect hardware
+  states. On top of it, we build EmbedGym-Bench, which consists of 598 tasks across 6 MCU-framework pairs
+  graded by hidden timed test vectors, using a five-stage multi-agent workflow that synthesizes peripheral
+  models and tasks from datasheets and driver libraries. We expose EmbedGym to a coding agent at three
+  levels and evaluate eight models over more than 14K trajectories. Even when compilation succeeds 99.7%
+  of the time, 19.9% of compiled firmwares fail at runtime (up to 73% on individual targets). In contrast,
+  interactive hardware testing in EmbedGym increases pass rates across models by +4.9% to +14.7% (up to
+  +31% on individual targets). Our results also show that an agent with EmbedGym outperforms prior embedded
+  agent frameworks, and lightweight models with EmbedGym match frontier models without it at 30-70x lower
+  cost.
 contributions:
   - >-
     Interactive virtual hardware couples instruction-level emulation to shared peripheral models, analog
@@ -80,8 +82,9 @@ taxonomy:
 technical_details:
   world_states:
     - id: avr-hardware
-      scope: 'ATmega328P or ATmega2560 with Arduino: MCU execution and applicable connected peripheral
-        and circuit configuration during a firmware test run.'
+      scope: >-
+        ATmega328P or ATmega2560 with Arduino: MCU execution and applicable connected peripheral and circuit
+        configuration during a firmware test run.
       representation: [execution_state, program_variables]
       ownership: [simulator, program]
       dynamics: [script, physics]
@@ -106,8 +109,9 @@ technical_details:
           Sections 3.1–3.3 and 6, containerized agent environment and test runner
         checked: '2026-12-23'
     - id: esp-hardware
-      scope: 'ESP32-S3 with Arduino or ESP-IDF: MCU execution and applicable connected peripheral and
-        circuit configuration during a firmware test run.'
+      scope: >-
+        ESP32-S3 with Arduino or ESP-IDF: MCU execution and applicable connected peripheral and circuit
+        configuration during a firmware test run.
       representation: [execution_state, program_variables]
       ownership: [simulator, program]
       dynamics: [script, physics]
@@ -132,8 +136,9 @@ technical_details:
           Sections 3.1–3.3 and 6, containerized agent environment and test runner
         checked: '2026-12-23'
     - id: nrf-hardware
-      scope: 'nRF52840 with Arduino or Zephyr: MCU execution and applicable connected peripheral and circuit
-        configuration during a firmware test run.'
+      scope: >-
+        nRF52840 with Arduino or Zephyr: MCU execution and applicable connected peripheral and circuit
+        configuration during a firmware test run.
       representation: [execution_state, program_variables]
       ownership: [simulator, program]
       dynamics: [script, physics]

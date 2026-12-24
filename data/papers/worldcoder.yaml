@@ -1,308 +1,340 @@
-"id": "worldcoder"
-"title": "WorldCoder, a Model-Based LLM Agent: Building World Models by Writing Code and Interacting with
-  the Environment"
-"short_title": "WorldCoder"
-"authors": ["Hao Tang", "Darren Key", "Kevin Ellis"]
-"institutions": ["Cornell University"]
-"publications":
-  - "type": "conference"
-    "venue": "NeurIPS"
-    "year": 2024
-    "doi": "10.52202/079017-2243"
-    "evidence":
-      "source": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/820c61a0cd419163ccbd2c33b268816e-Abstract-Conference.html"
-      "location": "Proceedings entry"
-      "checked": "2026-12-23"
-  - "type": "preprint"
-    "venue": "arXiv"
-    "year": 2024
-    "date": "2024-02-19"
-    "updated": "2024-09-20"
-    "version": "v3"
-    "arxiv": "2402.12275"
-    "evidence":
-      "source": "https://arxiv.org/abs/2402.12275"
-      "location": "Submission history"
-      "checked": "2026-12-23"
-"published": "2024-02-19"
-"date_basis": "arxiv_first_submission"
-"tldr": "WorldCoder uses GPT-4 to synthesize and refine executable Python transition and goal-conditioned
-  reward functions from interaction, then plans with the learned models and transfers them across tasks."
-"abstract": "We give a model-based agent that builds a Python program representing its knowledge of the
-  world based on its interactions with the environment. The world model tries to explain its interactions,
-  while also being optimistic about what reward it can achieve. We define this optimism as a logical constraint
-  between a program and a planner. We study our agent on gridworlds, and on task planning, finding our
-  approach is more sample-efficient compared to deep RL, more compute-efficient compared to ReAct-style
-  agents, and that it can transfer its knowledge across environments by editing its code."
-"track":
-  "primary": "method"
-"tasks": ["rule_induction", "planning"]
-"domains": ["games", "embodied"]
-"taxonomy": ["rule-induction", "planning-world-models", "model-reliability"]
-"technical_details":
-  "world_states":
-    - "id": "planned-state"
-      "scope": "Symbolic state in simulated candidate action trajectories, distinct from the real environment
-        state."
-      "representation": ["symbolic_state", "program_variables"]
-      "ownership": ["program"]
-      "dynamics": ["script"]
-      "stochasticity": "deterministic"
-      "note": "State comprises objects and attributes, including positions and door status; the synthesized
-        transition predicts the next state. AlfWorld is represented by fluents."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Sections 2.1, 3 and Appendices D–E"
-        "checked": "2026-12-23"
-      "models": ["python-world-model"]
-  "models":
-    - "id": "gpt4"
-      "name": "GPT-4"
-      "roles": ["generator"]
-      "note": "Generates and repairs candidate Python models; the paper does not report parameter updates
-        to GPT-4."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Section 2.5 and Appendix F"
-        "checked": "2026-12-23"
-    - "id": "python-world-model"
-      "name": "WorldCoder transition and reward programs"
-      "roles": ["world_model"]
-      "note": "Synthesized transition and goal-dependent reward subroutines; their code is revised from
-        interaction data."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Sections 2.1–2.5"
-        "checked": "2026-12-23"
-  "code_usage":
-    - "id": "transition"
-      "role": "transition"
-      "stages": ["construction", "inference", "interaction"]
-      "origin": "generated"
-      "model": "python-world-model"
-      "world_state": "planned-state"
-      "languages": ["Python"]
-      "note": "GPT-4 proposes and repairs executable transition code against collected state-action-next-state
-        tuples."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Sections 2.1–2.5; Appendices A.1 and D"
-        "checked": "2026-12-23"
-    - "id": "reward"
-      "role": "hypothesis"
-      "stages": ["construction", "inference", "interaction"]
-      "origin": "generated"
-      "model": "python-world-model"
-      "languages": ["Python"]
-      "note": "Separate context-specific reward and done code is synthesized and refined against experience."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Sections 2.1–2.5; Appendix F"
-        "checked": "2026-12-23"
-  "agentic_construction":
-    "models": ["gpt4"]
-    "strategy": ["single_agent"]
-    "feedback": ["execution", "trajectory", "task"]
-    "planning": "Depth-limited value iteration in simpler domains; modified MCTS with an online BM25 goal–trajectory
-      heuristic for AlfWorld."
-    "refinement": "The replay buffer records state, action, reward, next state, goal and termination.
-      Candidate programs are tested on the data; mismatches and errors prompt repair. REx balances exploration
-      and exploitation of candidates. The optimism objective also seeks a plan predicting positive terminal
-      reward."
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2.2–2.5 and Appendix B"
-      "checked": "2026-12-23"
-  "training":
-    "note": "Online world-model learning consists of generating and revising Python code against collected
-      interactions, not an evidenced gradient update to GPT-4. Pretraining data and training of GPT-4
-      are outside the reported experimental method."
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2.2–2.5"
-      "checked": "2026-12-23"
-  "evaluations":
-    - "suite": "Sokoban"
-      "role": "used"
-      "task": "Learn from interaction and solve test levels, including a teleport-gate variant and levels
-        with more boxes."
-      "generalization": ["new_rules", "new_entities"]
-      "verification_scope": "Solve rate and interaction cost; token cost compared with ReAct; teleport
-        variant tests changed transition rules. The model does not solve very hard levels with five or
-        more boxes, attributed by the authors to planning difficulty."
-      "comparisons":
-        - "label": "ReAct"
-          "note": "15% ± 8% on basic levels as reported in Section 3."
-        - "label": "PPO"
-          "note": "Appendix C.2 describes Stable Baselines3, 256 parallel environments and RGB grid input."
-        - "label": "DreamerV3"
-          "note": "Appendix C.3 describes one environment and default hyperparameters."
-        - "label": "without optimism"
-          "kind": "ablation"
-          "note": "Optimism has little effect in dense-reward Sokoban."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Section 3, Figure 3 and Appendices C.2–C.3"
-        "checked": "2026-12-23"
-      "models": ["python-world-model"]
-    - "suite": "MiniGrid"
-      "role": "used"
-      "task": "Transfer across empty, door_key, unlock, fetch and unlock_pickup tasks with randomly generated
-        levels."
-      "generalization": ["new_tasks", "new_rules", "new_entities"]
-      "verification_scope": "Learning curves compare curriculum transfer and independent learning; new
-        goals and dynamics have different transfer requirements."
-      "comparisons":
-        - "label": "PPO"
-          "note": "Tuned RL Baselines3 Zoo hyperparameters, same symbolic memory state; 10^4–10^5 steps
-            for valid policies in most environments; UnlockPickup unsolved after 3×10^8 steps."
-        - "label": "without curriculum"
-          "kind": "ablation"
-        - "label": "without optimism"
-          "kind": "ablation"
-        - "label": "prompt4reward"
-          "kind": "ablation"
-          "note": "Direct GPT-4 reward generation struggles on the door_key to unlock transfer."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Section 3, Figure 4 and Appendix C.1, Figure 6"
-        "checked": "2026-12-23"
-      "models": ["python-world-model"]
-    - "suite": "ALFWorld"
-      "role": "used"
-      "task": "Pick-Place, Heat-Place, Cool-Place and Pick-Two-Place household tasks with symbolic fluent
-        state."
-      "generalization": ["new_tasks", "new_rules", "long_horizon"]
-      "verification_scope": "Episode reward and steps averaged over three seeds; code refinement across
-        task types; MCTS uses BM25 goal-text heuristic."
-      "comparisons":
-        - "label": "without optimism"
-          "kind": "ablation"
-          "note": "Reported as necessary for nonzero performance on the shown tasks."
-      "evidence":
-        "source": "https://arxiv.org/pdf/2402.12275v3"
-        "location": "Section 3, Figure 5 and Appendix B"
-        "checked": "2026-12-23"
-      "models": ["python-world-model"]
-"resources":
-  - "id": "project"
-    "kind": "project"
-    "url": "https://haotang1995.github.io/projects/worldcoder"
-    "role": "official"
-    "provenance": "https://www.cs.cornell.edu/~ellisk/"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://www.cs.cornell.edu/~ellisk/"
-      "location": "WorldCoder project link"
-      "checked": "2026-12-23"
-  - "id": "code"
-    "kind": "code"
-    "url": "https://github.com/haotang1995/WorldCoder"
-    "role": "official"
-    "provenance": "https://haotang1995.github.io/projects/worldcoder"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      "source": "https://github.com/haotang1995/WorldCoder"
-      "location": "README: official codebase and run instructions"
-      "checked": "2026-12-23"
-"components":
-  - "id": "agent-code"
-    "kind": "inference"
-    "resource": "code"
-    "release":
-      "released": true
-      "coverage": "partial"
-      "access": "public"
-      "evidence":
-        "source": "https://github.com/haotang1995/WorldCoder"
-        "location": "README and public repository root"
-        "checked": "2026-12-23"
-    "note": "Official repository provides agent code and advertises a Sokoban run command; its environment
-      directory lists MiniGrid but no Sokoban directory. Experimental reproducibility and release coverage
-      remain unverified."
-"resources_checked": "2026-12-23"
-"resources_note": "Project and linked repository inspected. Its README advertises Sokoban, but the environment
-  directory lists MiniGrid and no Sokoban directory; the advertised command was not run. No release of
-  weights or experience data is established."
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/pdf/2402.12275v3"
-  "reading_scope": "Version 3 main text and selected method, experiment, planner and code appendices;
-    no experimental reproduction."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract", "full_text"]
-    "evidence":
-      "source": "https://arxiv.org/abs/2402.12275"
-      "location": "Version history"
-      "checked": "2026-12-23"
-    "note": "Version metadata and proceedings entry checked."
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2–3"
-      "checked": "2026-12-23"
-    "note": "Executable dynamics and planning examined."
-  "resources":
-    "note": "Project and linked repository examined; full artifact inventory not established."
-    "evidence":
-      "source": "https://github.com/haotang1995/WorldCoder"
-      "location": "README and repository root"
-      "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["official_resources"]
-  "models":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2.1 and 2.5"
-      "checked": "2026-12-23"
-    "note": "GPT-4 and generated code roles."
-  "world_states":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2.1 and 3"
-      "checked": "2026-12-23"
-    "note": "Symbolic planning state only."
-  "code":
-    "status": "partial"
-    "scope": ["full_text", "official_resources"]
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2.1–2.5 and Appendices D–E"
-      "checked": "2026-12-23"
-    "note": "Generated programs and linked codebase."
-  "training":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2.2–2.5"
-      "checked": "2026-12-23"
-    "note": "Interaction-driven program refinement; neural training is not documented."
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Section 3 and Appendix C"
-      "checked": "2026-12-23"
-    "note": "Three domain experiments, selected comparisons and reported limitations."
-  "technical_details":
-    "note": "Partial extraction, especially planning and refinement."
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/pdf/2402.12275v3"
-      "location": "Sections 2–3 and Appendices A–F"
-      "checked": "2026-12-23"
-"added": "2026-12-16"
+id: worldcoder
+title: >-
+  WorldCoder, a Model-Based LLM Agent: Building World Models by Writing Code and Interacting with the
+  Environment
+short_title: WorldCoder
+authors: [Hao Tang, Darren Key, Kevin Ellis]
+institutions: [Cornell University]
+
+publications:
+  - type: conference
+    venue: NeurIPS
+    year: 2024
+    doi: 10.52202/079017-2243
+    evidence:
+      source: >-
+        https://proceedings.neurips.cc/paper_files/paper/2024/hash/820c61a0cd419163ccbd2c33b268816e-Abstract-Conference.html
+      location: Proceedings entry
+      checked: '2026-12-23'
+  - type: preprint
+    venue: arXiv
+    year: 2024
+    date: '2024-02-19'
+    updated: '2024-09-20'
+    version: v3
+    arxiv: '2402.12275'
+    evidence:
+      source: https://arxiv.org/abs/2402.12275
+      location: Submission history
+      checked: '2026-12-23'
+published: '2024-02-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  WorldCoder uses GPT-4 to synthesize and refine executable Python transition and goal-conditioned reward
+  functions from interaction, then plans with the learned models and transfers them across tasks.
+abstract: >-
+  We give a model-based agent that builds a Python program representing its knowledge of the world based
+  on its interactions with the environment. The world model tries to explain its interactions, while also
+  being optimistic about what reward it can achieve. We define this optimism as a logical constraint between
+  a program and a planner. We study our agent on gridworlds, and on task planning, finding our approach
+  is more sample-efficient compared to deep RL, more compute-efficient compared to ReAct-style agents,
+  and that it can transfer its knowledge across environments by editing its code.
+
+track:
+  primary: method
+tasks: [rule_induction, planning]
+domains: [games, embodied]
+taxonomy: [rule-induction, planning-world-models, model-reliability]
+
+technical_details:
+  world_states:
+    - id: planned-state
+      scope: >-
+        Symbolic state in simulated candidate action trajectories, distinct from the real environment
+        state.
+      representation: [symbolic_state, program_variables]
+      ownership: [program]
+      dynamics: [script]
+      stochasticity: deterministic
+      note: >-
+        State comprises objects and attributes, including positions and door status; the synthesized transition
+        predicts the next state. AlfWorld is represented by fluents.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Sections 2.1, 3 and Appendices D–E
+        checked: '2026-12-23'
+      models: [python-world-model]
+  models:
+    - id: gpt4
+      name: GPT-4
+      roles: [generator]
+      note: >-
+        Generates and repairs candidate Python models; the paper does not report parameter updates to
+        GPT-4.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Section 2.5 and Appendix F
+        checked: '2026-12-23'
+    - id: python-world-model
+      name: WorldCoder transition and reward programs
+      roles: [world_model]
+      note: >-
+        Synthesized transition and goal-dependent reward subroutines; their code is revised from interaction
+        data.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Sections 2.1–2.5
+        checked: '2026-12-23'
+  code_usage:
+    - id: transition
+      role: transition
+      stages: [construction, inference, interaction]
+      origin: generated
+      model: python-world-model
+      world_state: planned-state
+      languages: [Python]
+      note: >-
+        GPT-4 proposes and repairs executable transition code against collected state-action-next-state
+        tuples.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Sections 2.1–2.5; Appendices A.1 and D
+        checked: '2026-12-23'
+    - id: reward
+      role: hypothesis
+      stages: [construction, inference, interaction]
+      origin: generated
+      model: python-world-model
+      languages: [Python]
+      note: >-
+        Separate context-specific reward and done code is synthesized and refined against experience.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Sections 2.1–2.5; Appendix F
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [gpt4]
+    strategy: [single_agent]
+    feedback: [execution, trajectory, task]
+    planning: >-
+      Depth-limited value iteration in simpler domains; modified MCTS with an online BM25 goal–trajectory
+      heuristic for AlfWorld.
+    refinement: >-
+      The replay buffer records state, action, reward, next state, goal and termination. Candidate programs
+      are tested on the data; mismatches and errors prompt repair. REx balances exploration and exploitation
+      of candidates. The optimism objective also seeks a plan predicting positive terminal reward.
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2.2–2.5 and Appendix B
+      checked: '2026-12-23'
+  training:
+    note: >-
+      Online world-model learning consists of generating and revising Python code against collected interactions,
+      not an evidenced gradient update to GPT-4. Pretraining data and training of GPT-4 are outside the
+      reported experimental method.
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2.2–2.5
+      checked: '2026-12-23'
+  evaluations:
+    - suite: Sokoban
+      role: used
+      task: >-
+        Learn from interaction and solve test levels, including a teleport-gate variant and levels with
+        more boxes.
+      generalization: [new_rules, new_entities]
+      verification_scope: >-
+        Solve rate and interaction cost; token cost compared with ReAct; teleport variant tests changed
+        transition rules. The model does not solve very hard levels with five or more boxes, attributed
+        by the authors to planning difficulty.
+      comparisons:
+        - label: ReAct
+          note: 15% ± 8% on basic levels as reported in Section 3.
+        - label: PPO
+          note: >-
+            Appendix C.2 describes Stable Baselines3, 256 parallel environments and RGB grid input.
+        - label: DreamerV3
+          note: Appendix C.3 describes one environment and default hyperparameters.
+        - label: without optimism
+          kind: ablation
+          note: Optimism has little effect in dense-reward Sokoban.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Section 3, Figure 3 and Appendices C.2–C.3
+        checked: '2026-12-23'
+      models: [python-world-model]
+    - suite: MiniGrid
+      role: used
+      task: >-
+        Transfer across empty, door_key, unlock, fetch and unlock_pickup tasks with randomly generated
+        levels.
+      generalization: [new_tasks, new_rules, new_entities]
+      verification_scope: >-
+        Learning curves compare curriculum transfer and independent learning; new goals and dynamics have
+        different transfer requirements.
+      comparisons:
+        - label: PPO
+          note: >-
+            Tuned RL Baselines3 Zoo hyperparameters, same symbolic memory state; 10^4–10^5 steps for valid
+            policies in most environments; UnlockPickup unsolved after 3×10^8 steps.
+        - label: without curriculum
+          kind: ablation
+        - label: without optimism
+          kind: ablation
+        - label: prompt4reward
+          kind: ablation
+          note: >-
+            Direct GPT-4 reward generation struggles on the door_key to unlock transfer.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Section 3, Figure 4 and Appendix C.1, Figure 6
+        checked: '2026-12-23'
+      models: [python-world-model]
+    - suite: ALFWorld
+      role: used
+      task: >-
+        Pick-Place, Heat-Place, Cool-Place and Pick-Two-Place household tasks with symbolic fluent state.
+      generalization: [new_tasks, new_rules, long_horizon]
+      verification_scope: >-
+        Episode reward and steps averaged over three seeds; code refinement across task types; MCTS uses
+        BM25 goal-text heuristic.
+      comparisons:
+        - label: without optimism
+          kind: ablation
+          note: Reported as necessary for nonzero performance on the shown tasks.
+      evidence:
+        source: https://arxiv.org/pdf/2402.12275v3
+        location: Section 3, Figure 5 and Appendix B
+        checked: '2026-12-23'
+      models: [python-world-model]
+
+resources:
+  - id: project
+    kind: project
+    url: https://haotang1995.github.io/projects/worldcoder
+    role: official
+    provenance: https://www.cs.cornell.edu/~ellisk/
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://www.cs.cornell.edu/~ellisk/
+      location: WorldCoder project link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/haotang1995/WorldCoder
+    role: official
+    provenance: https://haotang1995.github.io/projects/worldcoder
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/haotang1995/WorldCoder
+      location: 'README: official codebase and run instructions'
+      checked: '2026-12-23'
+components:
+  - id: agent-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/haotang1995/WorldCoder
+        location: README and public repository root
+        checked: '2026-12-23'
+    note: >-
+      Official repository provides agent code and advertises a Sokoban run command; its environment directory
+      lists MiniGrid but no Sokoban directory. Experimental reproducibility and release coverage remain
+      unverified.
+resources_checked: '2026-12-23'
+resources_note: >-
+  Project and linked repository inspected. Its README advertises Sokoban, but the environment directory
+  lists MiniGrid and no Sokoban directory; the advertised command was not run. No release of weights or
+  experience data is established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2402.12275v3
+  reading_scope: >-
+    Version 3 main text and selected method, experiment, planner and code appendices; no experimental
+    reproduction.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2402.12275
+      location: Version history
+      checked: '2026-12-23'
+    note: Version metadata and proceedings entry checked.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2–3
+      checked: '2026-12-23'
+    note: Executable dynamics and planning examined.
+  resources:
+    note: >-
+      Project and linked repository examined; full artifact inventory not established.
+    evidence:
+      source: https://github.com/haotang1995/WorldCoder
+      location: README and repository root
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2.1 and 2.5
+      checked: '2026-12-23'
+    note: GPT-4 and generated code roles.
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2.1 and 3
+      checked: '2026-12-23'
+    note: Symbolic planning state only.
+  code:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2.1–2.5 and Appendices D–E
+      checked: '2026-12-23'
+    note: Generated programs and linked codebase.
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2.2–2.5
+      checked: '2026-12-23'
+    note: >-
+      Interaction-driven program refinement; neural training is not documented.
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Section 3 and Appendix C
+      checked: '2026-12-23'
+    note: >-
+      Three domain experiments, selected comparisons and reported limitations.
+  technical_details:
+    note: Partial extraction, especially planning and refinement.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.12275v3
+      location: Sections 2–3 and Appendices A–F
+      checked: '2026-12-23'
+added: '2026-12-16'

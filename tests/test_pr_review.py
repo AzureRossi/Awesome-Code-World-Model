@@ -640,6 +640,75 @@ def test_feedback_closes_required_edits_and_limits_optional_work(github):
     assert review.Report().verdict == "Review incomplete"
 
 
+def test_bot_dispatch_requires_approved_strict_run_and_consumes_revision_once(github, monkeypatch, tmp_path):
+    from cwm.review.approval import strict_ci_passed
+
+    bot = "github-actions[bot]"
+    github.pr.update(draft=False, user=dict(login=bot, type="Bot", id=1))
+    github.pr["head"].update(ref="paper/intake-example", repo=dict(full_name=REPOSITORY))
+    link = dict(number=7, head=dict(sha=HEAD), base=dict(sha=BASE))
+    run = dict(
+        id=123,
+        run_attempt=2,
+        actor=dict(login=bot),
+        triggering_actor=dict(login="owner"),
+        head_repository=dict(full_name=REPOSITORY),
+        head_sha=HEAD,
+        conclusion=None,
+        pull_requests=[link],
+    )
+    first = dict(conclusion="action_required")
+    step = dict(name="[cwm-strict] Check", conclusion="success")
+    statuses = []
+    pages, get = github.pages, github.get
+
+    def responses(path, params=None, **kw):
+        if path.endswith("/check.yml/runs"):
+            assert params == {"event": "pull_request", "head_sha": HEAD}
+            return [run]
+        if path.endswith(f"/runs/{run['id']}/jobs"):
+            return [dict(conclusion="success", steps=[step])]
+        if path.endswith(f"/{HEAD}/statuses"):
+            return statuses
+        return pages(path, **kw)
+
+    github.pages = responses
+    github.get = lambda path, **kw: first if path.endswith("/runs/123/attempts/1") else get(path, **kw)
+    github.post = Mock()
+    monkeypatch.setattr(review, "GitHub", lambda *_: github)
+    monkeypatch.setenv("GITHUB_TOKEN", "offline")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "result"))
+    monkeypatch.setenv("APPROVED_CI", "123")
+    for item, key, value in [
+        (first, "conclusion", "failure"),
+        (run, "id", 456),
+        (run, "run_attempt", 3),
+        (run, "conclusion", "cancelled"),
+        (run, "actor", dict(login="owner")),
+        (run, "triggering_actor", dict(login="contributor")),
+        (link["base"], "sha", HEAD),
+        (link["head"], "sha", BASE),
+        (step, "conclusion", "skipped"),
+        (github.pr["head"]["repo"], "full_name", FORK),
+    ]:
+        with monkeypatch.context() as m:
+            m.setitem(item, key, value)
+            with pytest.raises(api.GitHubError, match="approved CI"):
+                review.run("start", REPOSITORY, 7, None, None, bot)
+    github.post.assert_not_called()
+    # A finished validation job can dispatch while the workflow is still running, but cannot authorize merge.
+    assert not strict_ci_passed(github, context.snapshot(github, 7, inspect=False))
+    review.run("start", REPOSITORY, 7, None, None, bot)
+    assert (tmp_path / "result").read_text() == f"head={HEAD}\n"
+    run["conclusion"] = "success"
+    for state in ("pending", "failure", "success"):
+        statuses[:] = [
+            dict(context="Paper review #7", creator=dict(login=bot), state=state, description=f"Base {BASE}")
+        ]
+        review.run("start", REPOSITORY, 7, None, None, bot)
+    github.post.assert_called_once()
+
+
 def test_duplicate_ci_review_skips_only_current_pass(github, monkeypatch, tmp_path):
     github.pr["draft"] = False
     snap = context.snapshot(github, 7, inspect=False)

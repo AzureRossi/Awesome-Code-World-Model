@@ -1,28 +1,31 @@
-"id": "acemd-engine"
-"title": "AI agents write the fastest GPU molecular dynamics engine"
-"short_title": "ACEMD Engine"
-"authors": ["Gianni De Fabritiis", "Stefan Doerr"]
-"publications":
-  - "type": "preprint"
-    "venue": "arXiv"
-    "year": 2026
-    "date": "2026-12-09"
+id: acemd-engine
+title: AI agents write the fastest GPU molecular dynamics engine
+short_title: ACEMD Engine
+authors: [Gianni De Fabritiis, Stefan Doerr]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-09'
     updated: '2026-12-09'
-    "version": "v1"
-    "arxiv": "2612.15283"
-    "evidence":
-      "source": "https://arxiv.org/abs/2612.15283"
-      "location": "Submission history"
-      "checked": "2026-12-23"
-"published": "2026-12-09"
-"date_basis": "arxiv_first_submission"
-"tldr": "Coding agents iteratively optimize an existing GPU molecular dynamics engine under an evolving
-  independent physics verifier, producing a fast CUDA solver with explicit limitations on tested systems
-  and accuracy."
-"abstract": "AI coding agents can write a molecular dynamics (MD) engine that is faster than the fastest
-  GPU code that we know of when their only constraint is to respect the physics: starting from the source
-  of the 2009 ACEMD code, groups of up to 20 agents working in parallel wrote a GPU engine, acemd-engine,
-  in about 49 hours of elapsed time, free to change any algorithm. A verifier that they could not modify
+    version: v1
+    arxiv: '2612.15283'
+    evidence:
+      source: https://arxiv.org/abs/2612.15283
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-09'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Coding agents iteratively optimize an existing GPU molecular dynamics engine under an evolving independent
+  physics verifier, producing a fast CUDA solver with explicit limitations on tested systems and accuracy.
+abstract: >-
+  AI coding agents can write a molecular dynamics (MD) engine that is faster than the fastest GPU code
+  that we know of when their only constraint is to respect the physics: starting from the source of the
+  2009 ACEMD code, groups of up to 20 agents working in parallel wrote a GPU engine, acemd-engine, in
+  about 49 hours of elapsed time, free to change any algorithm. A verifier that they could not modify
   accepted a version only if its energies and forces were at least as accurate as those of OpenMM with
   default settings, and if its dynamics held the temperature and conserved energy within fixed limits;
   twice the agents produced faster engines that passed only because the tests were too weak, and each
@@ -33,242 +36,265 @@
   as those of AToM-OpenMM on the CDK2 and p38 benchmarks, with an edge running 6.5 to 6.8 times faster.
   acemd-engine is open source under the MIT license, and anyone can direct their own agents at the GitHub
   repository to make it faster while still respecting the physics; the time of hand-written computational
-  chemistry codes may be over."
-"contributions":
-  - "Agent-led optimization of an existing molecular dynamics engine with a physics verifier that evolved
-    after two test weaknesses were exposed."
-  - "A CUDA molecular dynamics engine with a jointly fitted two-mesh electrostatics split and site-specific
-    pair-list travel allowances."
-  - "Author-reported speed, force, energy, dynamics, hidden-suite, and downstream relative binding free-energy
-    tests."
-"track":
-  "primary": "system"
-"domains": ["physical"]
-"taxonomy": ["scientific-engineering-simulation"]
-"technical_details":
-  "world_states":
-    - "id": "molecular-state"
-      "scope": "Molecular dynamics state for the evaluated solvated systems."
-      "representation": ["program_variables", "physical_parameters"]
-      "ownership": ["simulator"]
-      "dynamics": ["physics"]
-      "note": "The engine advances molecular positions under forces and constraints; the paper discusses
-        trajectory positions and integrator state."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Sections 2.1, 3 and S2–S3"
-        "checked": "2026-12-23"
-  "simulation":
-    - "world_states": ["molecular-state"]
-      "engines": ["ACEMD Engine"]
-      "solvers": ["LangevinMiddle", "M-SHAKE"]
-      "mechanism": "CUDA integration with constrained molecular dynamics, compact Coulomb split on interleaved
-        meshes fitted to box and water model, and site-specific pair lists. Larger boxes use a prolate
-        split and triclinic boxes B-spline PME."
-      "constraints": "Rigid water and bonds to hydrogen; engine paths depend on system settings."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Section 3 and S3"
-        "checked": "2026-12-23"
-  "models":
-    - "id": "opus"
-      "name": "Claude Opus 5.5"
-      "roles": ["generator"]
-      "note": "Claude Code agent in the first development phase."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Section 2 and Declaration of the use of AI"
-        "checked": "2026-12-23"
-    - "id": "gpt"
-      "name": "gpt-6.2-sol"
-      "roles": ["generator"]
-      "note": "Agents in the second and third development phases."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Section 2 and Declaration of the use of AI"
-        "checked": "2026-12-23"
-  "code_usage":
-    - "id": "solver-code"
-      "role": "solver"
-      "stages": ["construction", "inference"]
-      "origin": "edited"
-      "component": "engine"
-      "world_state": "molecular-state"
-      "languages": ["CUDA", "C", "Python"]
-      "note": "Agents ported and rewrote ACEMD 2, modifying algorithms and implementation; the resulting
-        library runs minimization and MD."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Sections 2–3"
-        "checked": "2026-12-23"
-    - "id": "physics-checks"
-      "role": "verifier"
-      "stages": ["construction", "evaluation"]
-      "note": "A separately run verifier built candidates, checked physics against fixed limits and measured
-        speed; its tests were extended after failures."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Sections 2 and 2.1"
-        "checked": "2026-12-23"
-  "agentic_construction":
-    "models": ["opus", "gpt"]
-    "strategy": ["single_agent", "multi_agent"]
-    "feedback": ["execution", "physical"]
-    "execution_environment": "CUDA implementation; swarm verifier on a separate NVIDIA L40S GPU."
-    "refinement": "Initially one agent ported and optimized ACEMD 2; groups of 5–20 agents exchanged results
-      and submitted variants to the verifier; ten agents later optimized the open repository. Humans defined
-      tests and removed unjustified special-case guards."
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Section 2 and Declaration of the use of AI"
-      "checked": "2026-12-23"
-  "evaluations":
-    - "task": "Single-GPU MD speed and physical fidelity on solvated protein systems and ApoA1"
-      "role": "used"
-      "verification_scope": "NVT speed, step-0 energies and force error, applied forces from NVE trajectories,
-        temperature, drift and fluctuation; OpenMM high-precision PME is the accuracy reference."
-      "comparisons":
-        - "label": "OpenMM 8.4"
-          "result_source": "rerun"
-          "note": "Single-precision same-GPU NVT timing; accuracy reference uses OpenMM 8.6.1."
-        - "label": "OpenMM 8.4 with cuPotential 0.3.5"
-          "result_source": "rerun"
-          "note": "Same-GPU single-precision NVT timing; different Lennard-Jones switch."
-      "note": "On one L40S and constant-volume tested proteins, authors report 3.8–4.4 times OpenMM and
-        1.22–1.32 times OpenMM with cuPotential. Force errors rose after speed optimization. CHARMM force
-        fields unsupported in the engine; other settings may use earlier paths."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Sections 2.1, 3 and 4.1–4.3; Tables 1–4 and S2"
-        "checked": "2026-12-23"
-    - "suite": "ACEMD 4 undisclosed test suite"
-      "role": "used"
-      "verification_scope": "ACEMD 5 package built on the engine, including hidden energy and long-run
-        dynamics checks."
-      "note": "328 of 332 ordinary tests passed; 41 of 44 separately run long tests passed. 4 fs drift
-        and a weak thermostat caused the long-test failures; 21 long tests were not run."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Section 4.4 and S7"
-        "checked": "2026-12-23"
-    - "task": "Relative binding free energies on CDK2 and p38"
-      "role": "used"
-      "verification_scope": "ACEMD 5 on this engine compared with experiment and provided AToM-OpenMM
-        results on the same ligand networks and poses; timing uses two edges on RTX 4090."
-      "comparisons":
-        - "label": "AToM-OpenMM"
-          "note": "Reference free energies supplied to the authors; two selected edges were timed by both
-            codes on the same node."
-      "note": "Reported RMSEs were 0.87 versus 0.85 kcal/mol on CDK2 and 0.76 versus 0.77 on p38; two
-        selected edge replicates ran 6.5–6.8 times faster including preparation."
-      "evidence":
-        "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Section 4.5 and S9"
-        "checked": "2026-12-23"
-  "performance_note": "All reported outcomes are author measurements and apply to the documented versions,
-    configurations and hardware."
-"resources":
-  - "id": "code"
-    "kind": "code"
-    "url": "https://github.com/acellera/acemd-engine"
-    "role": "official"
-    "provenance": "https://arxiv.org/html/2612.15283v1"
-    "reachability": "reachable"
-    "checked": "2026-12-23"
-    "evidence":
-      - "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Section 1 and Data and Software Availability"
-        "checked": "2026-12-23"
-      - "source": "https://github.com/acellera/acemd-engine"
-        "location": "Public repository landing page"
-        "checked": "2026-12-23"
-"components":
-  - "id": "engine"
-    "kind": "inference"
-    "resource": "code"
-    "release":
-      "released": true
-      "coverage": "full"
-      "access": "public"
-      "resource": "code"
-      "evidence":
-        - "source": "https://arxiv.org/html/2612.15283v1"
-          "location": "Data and Software Availability"
-          "checked": "2026-12-23"
-        - "source": "https://github.com/acellera/acemd-engine"
-          "location": "Public repository and MIT license"
-          "checked": "2026-12-23"
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Sections 3 and 5"
-      "checked": "2026-12-23"
-"resources_checked": "2026-12-23"
-"resources_note": "Paper version reference-2 is open source under MIT; ACEMD 5 is a separate commercial
-  package."
-"verification":
-  "basis": "full_text"
-  "checked": "2026-12-23"
-  "source": "https://arxiv.org/html/2612.15283v1"
-  "reading_scope": "Version 1, sections 1–6 and supporting information S1–S9; official repository and
-    tagged README, license, and verifier source."
-"module_coverage":
-  "bibliography":
-    "status": "partial"
-    "scope": ["abstract", "full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Title, abstract and submission history"
-      "checked": "2026-12-23"
-  "classification":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Sections 1–4"
-      "checked": "2026-12-23"
-  "resources":
-    "evidence":
-      - "source": "https://arxiv.org/html/2612.15283v1"
-        "location": "Data and Software Availability"
-        "checked": "2026-12-23"
-      - "source": "https://github.com/acellera/acemd-engine"
-        "location": "Public repository"
-        "checked": "2026-12-23"
-    "status": "partial"
-    "scope": ["full_text", "official_resources"]
-  "models":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Section 2 and Declaration of the use of AI"
-      "checked": "2026-12-23"
-  "technical_details":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Sections 2–4 and S1–S9"
-      "checked": "2026-12-23"
-  "code":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Sections 2–3 and 5"
-      "checked": "2026-12-23"
-  "world_states":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Sections 2.1, 3 and S2–S3"
-      "checked": "2026-12-23"
-  "evaluations":
-    "status": "partial"
-    "scope": ["full_text"]
-    "evidence":
-      "source": "https://arxiv.org/html/2612.15283v1"
-      "location": "Sections 4.1–4.5 and S4–S9"
-      "checked": "2026-12-23"
+  chemistry codes may be over.
+contributions:
+  - >-
+    Agent-led optimization of an existing molecular dynamics engine with a physics verifier that evolved
+    after two test weaknesses were exposed.
+  - >-
+    A CUDA molecular dynamics engine with a jointly fitted two-mesh electrostatics split and site-specific
+    pair-list travel allowances.
+  - >-
+    Author-reported speed, force, energy, dynamics, hidden-suite, and downstream relative binding free-energy
+    tests.
+
+track:
+  primary: system
+domains: [physical]
+taxonomy: [scientific-engineering-simulation]
+
+technical_details:
+  world_states:
+    - id: molecular-state
+      scope: Molecular dynamics state for the evaluated solvated systems.
+      representation: [program_variables, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      note: >-
+        The engine advances molecular positions under forces and constraints; the paper discusses trajectory
+        positions and integrator state.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Sections 2.1, 3 and S2–S3
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [molecular-state]
+      engines: [ACEMD Engine]
+      solvers: [LangevinMiddle, M-SHAKE]
+      mechanism: >-
+        CUDA integration with constrained molecular dynamics, compact Coulomb split on interleaved meshes
+        fitted to box and water model, and site-specific pair lists. Larger boxes use a prolate split
+        and triclinic boxes B-spline PME.
+      constraints: >-
+        Rigid water and bonds to hydrogen; engine paths depend on system settings.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Section 3 and S3
+        checked: '2026-12-23'
+  models:
+    - id: opus
+      name: Claude Opus 5.5
+      roles: [generator]
+      note: Claude Code agent in the first development phase.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Section 2 and Declaration of the use of AI
+        checked: '2026-12-23'
+    - id: gpt
+      name: gpt-6.2-sol
+      roles: [generator]
+      note: Agents in the second and third development phases.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Section 2 and Declaration of the use of AI
+        checked: '2026-12-23'
+  code_usage:
+    - id: solver-code
+      role: solver
+      stages: [construction, inference]
+      origin: edited
+      component: engine
+      world_state: molecular-state
+      languages: [CUDA, C, Python]
+      note: >-
+        Agents ported and rewrote ACEMD 2, modifying algorithms and implementation; the resulting library
+        runs minimization and MD.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Sections 2–3
+        checked: '2026-12-23'
+    - id: physics-checks
+      role: verifier
+      stages: [construction, evaluation]
+      note: >-
+        A separately run verifier built candidates, checked physics against fixed limits and measured
+        speed; its tests were extended after failures.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Sections 2 and 2.1
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [opus, gpt]
+    strategy: [single_agent, multi_agent]
+    feedback: [execution, physical]
+    execution_environment: CUDA implementation; swarm verifier on a separate NVIDIA L40S GPU.
+    refinement: >-
+      Initially one agent ported and optimized ACEMD 2; groups of 5–20 agents exchanged results and submitted
+      variants to the verifier; ten agents later optimized the open repository. Humans defined tests and
+      removed unjustified special-case guards.
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Section 2 and Declaration of the use of AI
+      checked: '2026-12-23'
+  evaluations:
+    - task: >-
+        Single-GPU MD speed and physical fidelity on solvated protein systems and ApoA1
+      role: used
+      verification_scope: >-
+        NVT speed, step-0 energies and force error, applied forces from NVE trajectories, temperature,
+        drift and fluctuation; OpenMM high-precision PME is the accuracy reference.
+      comparisons:
+        - label: OpenMM 8.4
+          result_source: rerun
+          note: >-
+            Single-precision same-GPU NVT timing; accuracy reference uses OpenMM 8.6.1.
+        - label: OpenMM 8.4 with cuPotential 0.3.5
+          result_source: rerun
+          note: Same-GPU single-precision NVT timing; different Lennard-Jones switch.
+      note: >-
+        On one L40S and constant-volume tested proteins, authors report 3.8–4.4 times OpenMM and 1.22–1.32
+        times OpenMM with cuPotential. Force errors rose after speed optimization. CHARMM force fields
+        unsupported in the engine; other settings may use earlier paths.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Sections 2.1, 3 and 4.1–4.3; Tables 1–4 and S2
+        checked: '2026-12-23'
+    - suite: ACEMD 4 undisclosed test suite
+      role: used
+      verification_scope: >-
+        ACEMD 5 package built on the engine, including hidden energy and long-run dynamics checks.
+      note: >-
+        328 of 332 ordinary tests passed; 41 of 44 separately run long tests passed. 4 fs drift and a
+        weak thermostat caused the long-test failures; 21 long tests were not run.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Section 4.4 and S7
+        checked: '2026-12-23'
+    - task: Relative binding free energies on CDK2 and p38
+      role: used
+      verification_scope: >-
+        ACEMD 5 on this engine compared with experiment and provided AToM-OpenMM results on the same ligand
+        networks and poses; timing uses two edges on RTX 4090.
+      comparisons:
+        - label: AToM-OpenMM
+          note: >-
+            Reference free energies supplied to the authors; two selected edges were timed by both codes
+            on the same node.
+      note: >-
+        Reported RMSEs were 0.87 versus 0.85 kcal/mol on CDK2 and 0.76 versus 0.77 on p38; two selected
+        edge replicates ran 6.5–6.8 times faster including preparation.
+      evidence:
+        source: https://arxiv.org/html/2612.15283v1
+        location: Section 4.5 and S9
+        checked: '2026-12-23'
+  performance_note: >-
+    All reported outcomes are author measurements and apply to the documented versions, configurations
+    and hardware.
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/acellera/acemd-engine
+    role: official
+    provenance: https://arxiv.org/html/2612.15283v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      - source: https://arxiv.org/html/2612.15283v1
+        location: Section 1 and Data and Software Availability
+        checked: '2026-12-23'
+      - source: https://github.com/acellera/acemd-engine
+        location: Public repository landing page
+        checked: '2026-12-23'
+components:
+  - id: engine
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: full
+      access: public
+      resource: code
+      evidence:
+        - source: https://arxiv.org/html/2612.15283v1
+          location: Data and Software Availability
+          checked: '2026-12-23'
+        - source: https://github.com/acellera/acemd-engine
+          location: Public repository and MIT license
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Sections 3 and 5
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Paper version reference-2 is open source under MIT; ACEMD 5 is a separate commercial package.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.15283v1
+  reading_scope: >-
+    Version 1, sections 1–6 and supporting information S1–S9; official repository and tagged README, license,
+    and verifier source.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Title, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Sections 1–4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2612.15283v1
+        location: Data and Software Availability
+        checked: '2026-12-23'
+      - source: https://github.com/acellera/acemd-engine
+        location: Public repository
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Section 2 and Declaration of the use of AI
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Sections 2–4 and S1–S9
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Sections 2–3 and 5
+      checked: '2026-12-23'
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Sections 2.1, 3 and S2–S3
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15283v1
+      location: Sections 4.1–4.5 and S4–S9
+      checked: '2026-12-23'
 added: '2026-12-19'
