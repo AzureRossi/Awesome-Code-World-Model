@@ -9,20 +9,26 @@ authors:
   - Brian Yang
   - Yidi Zhang
   - Katerina Fragkiadaki
+institutions: [Carnegie Mellon University]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-09'
     updated: '2026-12-09'
+    version: v1
     arxiv: '2612.15479'
+    evidence:
+      source: https://arxiv.org/abs/2612.15479
+      location: Submission history and abstract
+      checked: '2026-12-23'
 published: '2026-12-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Turns robot-policy evaluation into deterministic task programs evaluated against privileged physical
-  simulator state. Single-image scene reconstruction provides interactive digital twins, and generated
-  milestones expose partial progress and scoring differences.
-
+  Reconstructs interactive robot manipulation scenes from single DROID images and synthesizes simulator-state
+  scoring programs to evaluate six policies across 20 environments.
 abstract: >-
   Evaluating robot policies at scale remains a fundamental bottleneck: real-world testing is costly and
   difficult to reproduce, while simulation benchmarks require substantial environment engineering and
@@ -42,28 +48,360 @@ abstract: >-
   RobotArena$\infty$ 360 turns existing robot datasets into programmable evaluation platforms even under
   limited camera views or lack of complete environment or object scans, while substantially reducing human
   effort and cost.
+contributions:
+  - >-
+    Reconstruction from a reference image, camera calibration and known robot geometry yields collision-aware,
+    metrically aligned digital twins for policy rollouts.
+  - >-
+    Task-specific deterministic state-based evaluators synthesized by a coding agent and checked by a
+    human.
+  - >-
+    A 20-environment DROID-derived policy benchmark and sensitivity studies.
 
+track:
+  primary: benchmark
+  secondary: [method]
 domains: [embodied]
-taxonomy: [policy-evaluation]
+taxonomy: [policy-evaluation, real-to-sim-identification]
 
 technical_details:
+  world_states:
+    - id: sim-state
+      scope: >-
+        DROID-derived manipulation benchmark rollouts: rigid object and robot dynamics in Eden/Genesis;
+        static Gaussian background for appearance plus collision mesh and support surfaces.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action, closed_loop]
+      observability:
+        - observer: policy
+          access: partial
+          scope: >-
+            Calibrated exterior RGB, wrist RGB, proprioception and instruction; Cosmos3 receives a second
+            exterior view.
+          evidence:
+            source: https://arxiv.org/html/2612.15479v1
+            location: Appendix B.2
+            checked: '2026-12-23'
+        - observer: evaluator
+          access: partial
+          scope: >-
+            Privileged robot/end-effector state, gripper actions, object poses, extents and task geometry;
+            not established as complete simulator state.
+          evidence:
+            source: https://arxiv.org/html/2612.15479v1
+            location: Sections 3.2 and Appendix D.1–D.2
+            checked: '2026-12-23'
+      evidence:
+        source: https://arxiv.org/html/2612.15479v1
+        location: Sections 3.1 and 4.1; Appendices A.7 and B.2
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [sim-state]
+      engines: [Eden, Genesis]
+      mechanism: >-
+        Rigid-body manipulation with colliders and fitted support surfaces; Gaussian splats provide background
+        appearance.
+      contact: >-
+        Penalty-based contacts plus an object–finger weld while both inward pad forces exceed 1 N and
+        closure exceeds 0.5; released after four consecutive violating frames.
+      parameters: >-
+        4 ms physics step with four substeps, 100 solver iterations; plant and PD 50 Hz, 40 ms command
+        FIFO; 64 ms policy action period except Galaxea 1/15 s; fixed reset with no initial-state randomization.
+      evidence:
+        source: https://arxiv.org/html/2612.15479v1
+        location: Appendix A.7, Table 2
+        checked: '2026-12-23'
+  reconstruction:
+    - world_states: [sim-state]
+      observations: [rgb, camera]
+      target: >-
+        Interactive scene with separate textured foreground objects, 3D Gaussian background, collider
+        and fitted operation surfaces.
+      geometry: >-
+        SAM3 masks and SAM3D-Objects assets; generated Gaussian background converted to collision mesh
+        by density splatting or screened Poisson reconstruction.
+      parameter_estimation: >-
+        Camera calibration and known robot geometry provide metric depth and alignment; coarse object
+        mass and friction predicted by Gemini.
+      optimization: >-
+        Image-space fitting and up to five VLM review and physics settling rounds refine the layout; pose
+        and scale are aligned to image features and calibrated depth.
+      evidence:
+        source: https://arxiv.org/html/2612.15479v1
+        location: Sections 3.1; Appendix A.1–A.5, Algorithms 1–4
+        checked: '2026-12-23'
+      models: [reconstruction-vlm, sam, asset-generator]
+  models:
+    - id: reconstruction-vlm
+      name: Gemini
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §3.1.1
+        checked: '2026-12-23'
+    - id: sam
+      name: SAM3
+      roles: [generator]
+      generates: [segmentation]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §3.1.1
+        checked: '2026-12-23'
+    - id: policy-0
+      name: π0.5
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1; Appendix B.2
+        checked: '2026-12-23'
+    - id: policy-1
+      name: π0-FAST
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1; Appendix B.2
+        checked: '2026-12-23'
+    - id: policy-2
+      name: MolmoAct-2
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1; Appendix B.2
+        checked: '2026-12-23'
+    - id: policy-3
+      name: GR00T-N1.7
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1; Appendix B.2
+        checked: '2026-12-23'
+    - id: policy-4
+      name: Galaxea G0.5
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1; Appendix B.2
+        checked: '2026-12-23'
+    - id: policy-5
+      name: Cosmos3
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1; Appendix B.2
+        checked: '2026-12-23'
+    - id: asset-generator
+      name: SAM3D-Objects
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §3.1.1
+        checked: '2026-12-23'
+    - id: evaluator-author
+      name: Claude Code
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §3.2; Appendix D.1
+        checked: '2026-12-23'
+    - id: gvl
+      name: Gemini (GVL)
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.4 Fig. 6
+        checked: '2026-12-23'
+  code_usage:
+    - id: task-scorers
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      languages: [Python]
+      world_state: sim-state
+      note: >-
+        Claude Code composes task-specific evaluators from primitives; human checks and may correct success
+        conditions before freezing. Frozen scoring uses state alone.
+      evidence:
+        source: https://arxiv.org/html/2612.15479v1
+        location: Section 3.2 and Appendix D.1, D.5
+        checked: '2026-12-23'
+      model: evaluator-author
+  datasets:
+    - id: droid
+      name: DROID reference scenes
+      origin: existing
+      purpose: [evaluation]
+      modalities: [image, state, text]
+      scale:
+        - unit: scenes
+          value: 20
+          qualifier: exact
+          scope: selected reference scenes
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1; Appendix B
+        checked: '2026-12-23'
+    - id: twins
+      name: RobotArena∞ 360 reconstructed scenes
+      origin: new
+      purpose: [evaluation]
+      modalities: [geometry, state, text]
+      scale:
+        - unit: environments
+          value: 20
+          qualifier: exact
+      evidence:
+        source: https://arxiv.org/pdf/2612.15479v1
+        location: §4.1 and Appendix B
+        checked: '2026-12-23'
+      note: >-
+        Twenty reconstructed paper benchmark environments. The current asset card lists all 20 scene IDs
+        plus two additional scenes; exact paper-run artifact revision and complete package access are
+        unverified.
+    - id: twins-asset-release
+      name: RobotArena360 Assets
+      version: >-
+        Hugging Face main revision a00862e1b0dcb7883588eb010b28e75ada06feee (dataset API)
+      origin: new
+      purpose: [evaluation]
+      modalities: [geometry, pose, trajectory, text, camera]
+      resource: data
+      releases:
+        - subset: Current digital-twin asset dataset
+          released: true
+          coverage: unknown
+          access: unknown
+          purpose: [evaluation]
+          scale:
+            - unit: scenes
+              qualifier: exact
+              value: 22
+              scope: Current asset card; the paper benchmark uses 20 scenes.
+              evidence:
+                source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+                location: Scenes and tasks
+                checked: '2026-12-23'
+          evidence:
+            - source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+              location: >-
+                Dataset card, layout, scenes and tasks, and object placement refinement
+              checked: '2026-12-23'
+            - source: https://huggingface.co/api/datasets/pcseanlo/RobotArena360_Assets
+              location: Dataset API main revision SHA, public and ungated flags
+              checked: '2026-12-23'
+            - source: >-
+                https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets/resolve/main/droid2/metadata/lang.txt
+              location: >-
+                Unauthenticated HTTP 200 on one instruction file; entire package not downloaded
+              checked: '2026-12-23'
+      license: CC BY 4.0 (dataset card)
+      evidence:
+        - source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+          location: >-
+            Dataset card, layout, scenes and tasks, and object placement refinement
+          checked: '2026-12-23'
+        - source: https://huggingface.co/api/datasets/pcseanlo/RobotArena360_Assets
+          location: Dataset API main revision SHA, public and ungated flags
+          checked: '2026-12-23'
+        - source: >-
+            https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets/resolve/main/droid2/metadata/lang.txt
+          location: >-
+            Unauthenticated HTTP 200 on one instruction file; entire package not downloaded
+          checked: '2026-12-23'
+      note: >-
+        The card lists all 20 benchmark scene names plus droid26 and droid138; 21 placements are refined,
+        with droid26 unrefined. Earlier pre-refinement revision ceced1cdebf9cfd033784e1430922c47885e4abb.
+        Dataset API reports public and ungated; droid2/metadata/lang.txt was retrieved unauthenticated,
+        but the full package was not downloaded or verified. The card describes approximately 4.3 GB;
+        the two additional scenes are not established as benchmarked in the paper.
   benchmarks:
     - id: benchmark-robotarena-360
-      name: RobotArena∞ 360
+      name: RobotArena∞ 360 policy benchmark
       input: >-
-        Twenty DROID-derived interactive manipulation environments reconstructed from single images, with
-        natural-language tasks and policy actions
-      artifact: Policy rollouts in aligned simulator twins
+        Task instruction, exterior and wrist camera images and proprioception, with an additional exterior
+        view for Cosmos3.
+      artifact: >-
+        Policy produces absolute joint positions for a simulated Franka arm with a Robotiq 2F-85 gripper;
+        the paper calls the arm Franka FR3, whereas current repository documents call it a hand-less Franka
+        Panda.
       checks: >-
-        Deterministic task programs over privileged state, reporting binary completion and milestone/progress
-        measures; comparison to human judgments
+        Frozen task-specific state programs measure sustained terminal success and continuous progress
+        across 20 DROID-derived environments.
       caveat: >-
-        Simulation-native scoring is sensitive to controller dynamics, appearance and timing differences
-        relative to hardware.
-      source: https://arxiv.org/abs/2612.15479
-
+        Rigid-object simulation; pour and scrub use kinematic proxies. Rendering, controller and timing
+        affect results. Main text and Appendix D.4 Table 9 disagree on scoring; the current repository
+        uses a different documented time base and its relation to paper runs is unresolved.
+      source: https://arxiv.org/html/2612.15479v1
       taxonomy: [benchmarks-applications]
-
+      scale:
+        - unit: environments
+          qualifier: exact
+          value: 20
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.15479v1
+            location: Section 4.1 and Appendix B.1
+            checked: '2026-12-23'
+  evaluations:
+    - suite: RobotArena∞ 360 DROID policy benchmark
+      role: used
+      protocol:
+        paper: robotarena360
+        benchmark: benchmark-robotarena-360
+      verification_scope: >-
+        Six official DROID-finetuned policy checkpoints without extra adaptation, six rollouts per task,
+        1200 actions each. Studies vary shadow receiver and controller gains on three policies and synchronous
+        versus asynchronous execution on two.
+      note: >-
+        The policies are π0.5, π0-FAST, MolmoAct-2, GR00T-N1.7, Galaxea G0.5 and Cosmos3. Baseline has
+        six rollouts per policy/task; sensitivity variants have three. The project says no async score-difference
+        interval excludes zero. Main text, Appendix D.4 Table 9, and current repository differ in scoring
+        and timing; exact run-version relationship remains unresolved. Main text excludes initially satisfied
+        milestones, applies a per-milestone strict floor and causal smoothing, and includes final-state
+        fallback. Table 9 assigns the DROID benchmark kept milestones, no per-stage floor, centered smoothing,
+        and no failed-episode final-state fallback; it specifies 30 telemetry steps at 50 Hz (0.6 s),
+        or 15 for the pour tasks. The separate RobotArena∞ validation uses 10 steps at 5 fps (2 s). Current
+        README calls 30 control steps about 2 s; no paper-run revision is established.
+      evidence:
+        - source: https://arxiv.org/html/2612.15479v1
+          location: Sections 4.1–4.3 and Appendix B.2, C
+          checked: '2026-12-23'
+        - source: https://arxiv.org/html/2612.15479v1
+          location: Section 3.2; Appendix D.4, Table 9, distinct scoring/time conventions
+          checked: '2026-12-23'
+        - source: https://github.com/pcseanlo/RobotArena360#success-and-scoring
+          location: README success and scoring; 30 control steps
+          checked: '2026-12-23'
+        - source: https://robotarena360.github.io/#results
+          location: >-
+            Project results, synchronous and asynchronous score-difference intervals
+          checked: '2026-12-23'
+      models: [policy-0, policy-1, policy-2, policy-3, policy-4, policy-5]
+      datasets: [twins]
+    - suite: RobotArena∞ human agreement study
+      role: used
+      verification_scope: >-
+        Scorer agreement with human absolute progress ratings and 2,551 majority-vote pairwise preferences,
+        compared with GVL supplied simulation state. The separate RobotArena∞ scenes and scoring settings
+        differ from the 20-environment benchmark.
+      note: Authors report pairwise accuracy 0.768 versus 0.684 for GVL.
+      evidence:
+        source: https://arxiv.org/html/2612.15479v1
+        location: Section 4.4, Figure 6, Appendix D.4 and D.6, Tables 9–10
+        checked: '2026-12-23'
+      models: [gvl]
+    - suite: Controller identification on real trajectories
+      role: used
+      verification_scope: >-
+        Simulation replay on 22 held-out real DROID joint trajectories evaluates fitted controller gains.
+        sysid-A fits 78 episodes, with 22 held out; sysid-B fits five demonstrations. This is controller
+        validation, not a physical rollout trial of the six evaluated policies or a real-world task-success
+        validation.
+      evidence:
+        source: https://arxiv.org/html/2612.15479v1
+        location: Appendix C.1
+        checked: '2026-12-23'
   code_roles: [verifier, environment]
   world_representation:
     representations: [state_program, physics_program]
@@ -76,18 +414,125 @@ resources:
   - id: project
     kind: project
     url: https://robotarena360.github.io/
+    role: official
     provenance: https://arxiv.org/abs/2612.15479
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://robotarena360.github.io/
+      location: Header, method and leaderboard
+      checked: '2026-12-23'
   - id: code
     kind: code
     url: https://github.com/pcseanlo/RobotArena360
+    role: official
     provenance: https://robotarena360.github.io/
-resources_checked: '2026-12-19'
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/pcseanlo/RobotArena360
+      location: README and repository file listing
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+    role: official
+    provenance: https://github.com/pcseanlo/RobotArena360
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      - source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+        location: Dataset card, scenes and tasks, download
+        checked: '2026-12-23'
+      - source: https://huggingface.co/api/datasets/pcseanlo/RobotArena360_Assets
+        location: Dataset API main revision SHA, public and ungated flags
+        checked: '2026-12-23'
+      - source: >-
+          https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets/resolve/main/droid2/metadata/lang.txt
+        location: >-
+          Unauthenticated HTTP 200 on one instruction file; entire package not downloaded
+        checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Author project links the official repo, which contains the evaluation package, configs, scripts and
-  tests. No standalone new dataset release was confirmed.
+  The public README states code is MIT licensed; the dataset card declares CC BY 4.0 for assets. The API
+  marks the assets public and ungated; one instruction file was retrieved unauthenticated, not the complete
+  package. The asset card lists 22 scenes; the paper benchmark uses 20.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2612.15479
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.15479v1
+  reading_scope: >-
+    arXiv v1 main text and extracted technical appendices A–D; figures via captions. Official project,
+    repository README, scoring and reference-run documents, asset card, dataset API and one small asset
+    file; no code execution or full package download.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.15479
+      location: Abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15479v1
+      location: Sections 3–4 and Appendices A–D
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://github.com/pcseanlo/RobotArena360
+        location: README, assets and scoring
+        checked: '2026-12-23'
+      - source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+        location: Dataset card and file listing
+        checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card]
+  datasets:
+    evidence:
+      source: https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets
+      location: Layout and scenes and tasks
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, data_card]
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15479v1
+      location: Sections 3.1, 4.1 and Appendices A.7, B.2
+      checked: '2026-12-23'
+  technical_details:
+    note: >-
+      Appendices A–D read from extracted PDF text; full module review remains partial.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15479v1
+      location: Sections 3–4 and Appendices A–D
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.15479v1
+      location: Section 3.2 and Appendix D
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15479v1
+      location: Sections 4.1–4.4 and Appendices B–D
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.15479v1
+      location: §3.1, §4.1
+      checked: '2026-12-23'
 added: '2026-12-19'

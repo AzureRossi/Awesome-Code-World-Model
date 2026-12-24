@@ -11,19 +11,21 @@ authors:
   - Cheng-Yu Hsieh
   - Raviteja Vemulapalli
   - Alexander Toshev
+institutions: [Apple]
 
 publications:
   - type: preprint
     date: '2026-10-27'
     updated: '2026-10-27'
+    version: v1
     arxiv: '2610.37648'
 published: '2026-10-27'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Controls tool, task and database diversity in synthesized environments to study how training-data composition
-  affects tool-use agent generalization.
-
+  SynthAPI synthesizes executable Python tool apps with persistent data objects, verifiers and solvability-checked
+  task instances, then distills successful expert trajectories into tool-use students while studying compute-optimal
+  environment composition.
 abstract: >-
   We explore how to build performant large language model (LLM) tool-use agents that complete complex,
   multi-step tasks. Specifically, we study how data composition in synthetically generated tool-use environments
@@ -37,11 +39,1101 @@ abstract: >-
   data complexity yields larger gains. Scaling according to these findings yields agents that outperform
   models trained on data from prior work in large-scale tool-use agent and synthetic environment generation
   across four evaluation benchmarks.
+contributions:
+  - >-
+    Constructs database schemas and read/write API functions as code; instructions, initial databases,
+    verifiers and oracle solvers form feasible tasks.
+  - >-
+    Separately controls number of apps, instruction count per app, database variants per instruction and
+    distractor batches; N=A×T×S, D changes complexity without adding tasks.
+  - >-
+    Uses retained successful expert trajectories for SFT and tests scaling predictions plus transfer to
+    four tool-use benchmark settings.
 
+track:
+  primary: method
+  secondary: [analysis, dataset, benchmark]
+tasks: [environment_construction, experience_generation, supervision]
 domains: [software]
-taxonomy: [agent-environment-construction]
+taxonomy:
+  - node: agent-environment-construction
+    reason: Executable API functions read and mutate persistent database objects.
+  - node: agent-environments-curricula
+    reason: Generated environments and tasks provide agent training trajectories.
+  - node: program-derived-supervision
+    reason: Executable verifiers select successful expert trajectories for SFT.
 
 technical_details:
+  world_states:
+    - id: app-database
+      scope: >-
+        Instantiated Python database objects and state history within each Gymnasium task episode
+      representation: [program_variables, execution_state]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      observations: [state, text]
+      observability:
+        - observer: evaluator
+          access: full
+          scope: >-
+            Verifier function receives starting and current database state, episode state history and
+            optional answer; complete at scope of specified database objects.
+          evidence:
+            source: https://arxiv.org/html/2610.37648v1
+            location: §3.2
+            checked: '2026-12-23'
+      note: >-
+        Builder synthesizes oracle given complete starting database, privileged IDs, and same APIs. Oracle
+        feasibility does not establish policy performance; valid task requires initially false and oracle-final
+        true verifier. The emulator is deterministic given initial database and action sequence (Appendix
+        A.3); Python session variables persist across turns. Verifier scope is the database, not all interpreter
+        variables. The documented policy interface exposes tool discovery and execution output, with observations
+        truncated at 2,048 tokens; the Database object is also bound in the persistent Python namespace.
+        The effective ability to inspect it directly and any enforcement boundary are not established.
+        The oracle-generation prompt prohibits direct database manipulation, which is not evidence of
+        runtime isolation.
+      evidence:
+        - source: https://arxiv.org/html/2610.37648v1
+          location: §3.1–3.2
+          checked: '2026-12-23'
+        - source: https://arxiv.org/html/2610.37648v1
+          location: >-
+            Appendix A.3 p.18: deterministic execution and persistent session namespace
+          checked: '2026-12-23'
+      stochasticity: deterministic
+  models:
+    - id: builder
+      name: Gemini 3.1 Pro
+      roles: [generator]
+      frameworks: [Gemini CLI]
+      note: >-
+        Generates app metadata, data schema, tools, tasks, verifier and oracle. Internet access disabled;
+        CLI harness for app creation.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §3.1–3.2; Appendix A.1
+        checked: '2026-12-23'
+    - id: expert
+      name: GLM-5.2
+      roles: [teacher, policy]
+      note: >-
+        Up to four attempts using same task interface as agent; retain first verified successful trace.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Appendix B
+        checked: '2026-12-23'
+    - id: scaling-population-2b
+      name: Qwen3.5 scaling-run (2B)
+      base_models: [Qwen3.5-2B]
+      roles: [student, policy]
+      note: >-
+        Part of 849 total independently trained models across all four sizes over varying task subsets;
+        one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization. This
+        object is the 2B size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1–4.3; Appendix B
+        checked: '2026-12-23'
+    - id: scaling-population-4b
+      name: Qwen3.5 scaling-run (4B)
+      base_models: [Qwen3.5-4B]
+      roles: [student, policy]
+      note: >-
+        Part of 849 total independently trained models across all four sizes over varying task subsets;
+        one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization. This
+        object is the 4B size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1–4.3; Appendix B
+        checked: '2026-12-23'
+    - id: scaling-population-9b
+      name: Qwen3.5 scaling-run (9B)
+      base_models: [Qwen3.5-9B]
+      roles: [student, policy]
+      note: >-
+        Part of 849 total independently trained models across all four sizes over varying task subsets;
+        one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization. This
+        object is the 9B size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1–4.3; Appendix B
+        checked: '2026-12-23'
+    - id: scaling-population-27b
+      name: Qwen3.5 scaling-run (27B)
+      base_models: [Qwen3.5-27B]
+      roles: [student, policy]
+      note: >-
+        Part of 849 total independently trained models across all four sizes over varying task subsets;
+        one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization. This
+        object is the 27B size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1–4.3; Appendix B
+        checked: '2026-12-23'
+    - id: qwen35-subopt-4b
+      name: SynthAPI-SubOpt Qwen3.5 (4B)
+      base_models: [Qwen3.5-4B]
+      roles: [student, policy]
+      note: >-
+        Independent size variants trained on 32,768 tasks, A=32 T=1024 S=1 D=2. This object is the 4B
+        size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: qwen35-subopt-9b
+      name: SynthAPI-SubOpt Qwen3.5 (9B)
+      base_models: [Qwen3.5-9B]
+      roles: [student, policy]
+      note: >-
+        Independent size variants trained on 32,768 tasks, A=32 T=1024 S=1 D=2. This object is the 9B
+        size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: qwen35-subopt-27b
+      name: SynthAPI-SubOpt Qwen3.5 (27B)
+      base_models: [Qwen3.5-27B]
+      roles: [student, policy]
+      note: >-
+        Independent size variants trained on 32,768 tasks, A=32 T=1024 S=1 D=2. This object is the 27B
+        size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: qwen35-opt-4b
+      name: SynthAPI-Opt Qwen3.5 (4B)
+      base_models: [Qwen3.5-4B]
+      roles: [student, policy]
+      note: >-
+        Independent size variants trained on 32,768 tasks, A=64 T=128 S=4 D=4. This object is the 4B size
+        within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: qwen35-opt-9b
+      name: SynthAPI-Opt Qwen3.5 (9B)
+      base_models: [Qwen3.5-9B]
+      roles: [student, policy]
+      note: >-
+        Independent size variants trained on 32,768 tasks, A=64 T=128 S=4 D=4. This object is the 9B size
+        within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: qwen35-opt-27b
+      name: SynthAPI-Opt Qwen3.5 (27B)
+      base_models: [Qwen3.5-27B]
+      roles: [student, policy]
+      note: >-
+        Independent size variants trained on 32,768 tasks, A=64 T=128 S=4 D=4. This object is the 27B
+        size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: qwen35-big-4b
+      name: SynthAPI-Big Qwen3.5 (4B)
+      base_models: [Qwen3.5-4B]
+      roles: [student, policy]
+      note: >-
+        Full generated expert dataset, maximum 4 epochs, validation and increased nodes. This object is
+        the 4B size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1; Appendix B
+        checked: '2026-12-23'
+    - id: qwen35-big-9b
+      name: SynthAPI-Big Qwen3.5 (9B)
+      base_models: [Qwen3.5-9B]
+      roles: [student, policy]
+      note: >-
+        Full generated expert dataset, maximum 4 epochs, validation and increased nodes. This object is
+        the 9B size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1; Appendix B
+        checked: '2026-12-23'
+    - id: qwen35-big-27b
+      name: SynthAPI-Big Qwen3.5 (27B)
+      base_models: [Qwen3.5-27B]
+      roles: [student, policy]
+      note: >-
+        Full generated expert dataset, maximum 4 epochs, validation and increased nodes. This object is
+        the 27B size within the documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1; Appendix B
+        checked: '2026-12-23'
+    - id: qwen3-big-4b
+      name: SynthAPI-Big Qwen3 (4B)
+      base_models: [Qwen3-4B]
+      roles: [student, policy]
+      note: >-
+        Independent models for BFCL direct prior-work comparison. This object is the 4B size within the
+        documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 2
+        checked: '2026-12-23'
+    - id: qwen3-big-8b
+      name: SynthAPI-Big Qwen3 (8B)
+      base_models: [Qwen3-8B]
+      roles: [student, policy]
+      note: >-
+        Independent models for BFCL direct prior-work comparison. This object is the 8B size within the
+        documented recipe cohort; not a jointly optimized model set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 2
+        checked: '2026-12-23'
+    - id: nemotron-student-4b
+      name: Nemotron-trained Qwen3.5 (4B)
+      base_models: [Qwen3.5-4B]
+      roles: [student, policy]
+      note: >-
+        Full Nemotron-Agentic baseline dataset; distinct from SynthAPI corpus and its release status.
+        This object is the 4B size within the documented recipe cohort; not a jointly optimized model
+        set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: nemotron-student-9b
+      name: Nemotron-trained Qwen3.5 (9B)
+      base_models: [Qwen3.5-9B]
+      roles: [student, policy]
+      note: >-
+        Full Nemotron-Agentic baseline dataset; distinct from SynthAPI corpus and its release status.
+        This object is the 9B size within the documented recipe cohort; not a jointly optimized model
+        set.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 1
+        checked: '2026-12-23'
+    - id: simsat-student
+      name: SimSAT-trained auxiliary agent (variant unspecified)
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: Appendix E.3; Fig. 10
+        checked: '2026-12-23'
+  code_usage:
+    - role: environment
+      stages: [construction, interaction]
+      origin: generated
+      model: builder
+      world_state: app-database
+      languages: [Python]
+      note: >-
+        Generated db.py types and apis.py functions; no LLM needed to simulate tool replies at runtime.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §3.1; Appendix A.1
+        checked: '2026-12-23'
+    - role: verifier
+      stages: [construction, training, evaluation]
+      origin: generated
+      world_state: app-database
+      languages: [Python]
+      note: >-
+        Binary task success and episode-history checks; initial unsatisfied and oracle completion required.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §3.2; Appendix A.2
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [builder]
+    strategy: [single_agent]
+    feedback: [execution, task]
+    planning: >-
+      App metadata, typed database schema and API implementation; independent instruction, verifier and
+      initial database; oracle solution; execute feasibility filtering.
+    tools: [Python, Gymnasium, Gemini CLI]
+    refinement: >-
+      Reject initially solved tasks or oracle solutions that fail verifier. Distractor batches and alternate
+      DB profiles vary starting state without changing instruction/solver.
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: §3; Appendix A
+      checked: '2026-12-23'
+  frameworks: [Python, Gymnasium, Gemini CLI, vLLM]
+  training:
+    status: trained
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: §4.1; §4.4; Appendix B
+      checked: '2026-12-23'
+    stages:
+      - id: scaling-population-2b-sft
+        models: [scaling-population-2b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Part of 849 total independently trained models across all four sizes over varying task subsets;
+          one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization.
+          For SynthAPI, GLM-5.2's successful reasoning/action tokens teach the student; environment tokens
+          are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.1–4.3; Appendix B
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: scaling-population-2b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: scaling-population-4b-sft
+        models: [scaling-population-4b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Part of 849 total independently trained models across all four sizes over varying task subsets;
+          one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization.
+          For SynthAPI, GLM-5.2's successful reasoning/action tokens teach the student; environment tokens
+          are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.1–4.3; Appendix B
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: scaling-population-4b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: scaling-population-9b-sft
+        models: [scaling-population-9b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Part of 849 total independently trained models across all four sizes over varying task subsets;
+          one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization.
+          For SynthAPI, GLM-5.2's successful reasoning/action tokens teach the student; environment tokens
+          are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.1–4.3; Appendix B
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: scaling-population-9b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: scaling-population-27b-sft
+        models: [scaling-population-27b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Part of 849 total independently trained models across all four sizes over varying task subsets;
+          one epoch maximum, early stopping, validation. Aggregate cohort, not one joint optimization.
+          For SynthAPI, GLM-5.2's successful reasoning/action tokens teach the student; environment tokens
+          are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.1–4.3; Appendix B
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: scaling-population-27b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-subopt-4b-sft
+        models: [qwen35-subopt-4b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: subopt
+        note: >-
+          Independent size variants trained on 32,768 tasks, A=32 T=1024 S=1 D=2. For SynthAPI, GLM-5.2's
+          successful reasoning/action tokens teach the student; environment tokens are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-subopt-4b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-subopt-9b-sft
+        models: [qwen35-subopt-9b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: subopt
+        note: >-
+          Independent size variants trained on 32,768 tasks, A=32 T=1024 S=1 D=2. For SynthAPI, GLM-5.2's
+          successful reasoning/action tokens teach the student; environment tokens are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-subopt-9b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-subopt-27b-sft
+        models: [qwen35-subopt-27b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: subopt
+        note: >-
+          Independent size variants trained on 32,768 tasks, A=32 T=1024 S=1 D=2. For SynthAPI, GLM-5.2's
+          successful reasoning/action tokens teach the student; environment tokens are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-subopt-27b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-opt-4b-sft
+        models: [qwen35-opt-4b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: opt
+        note: >-
+          Independent size variants trained on 32,768 tasks, A=64 T=128 S=4 D=4. For SynthAPI, GLM-5.2's
+          successful reasoning/action tokens teach the student; environment tokens are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-opt-4b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-opt-9b-sft
+        models: [qwen35-opt-9b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: opt
+        note: >-
+          Independent size variants trained on 32,768 tasks, A=64 T=128 S=4 D=4. For SynthAPI, GLM-5.2's
+          successful reasoning/action tokens teach the student; environment tokens are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-opt-9b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-opt-27b-sft
+        models: [qwen35-opt-27b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: opt
+        note: >-
+          Independent size variants trained on 32,768 tasks, A=64 T=128 S=4 D=4. For SynthAPI, GLM-5.2's
+          successful reasoning/action tokens teach the student; environment tokens are masked.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-opt-27b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-big-4b-sft
+        models: [qwen35-big-4b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Full generated expert dataset, maximum 4 epochs, validation and increased nodes. For SynthAPI,
+          GLM-5.2's successful reasoning/action tokens teach the student; environment tokens are masked.
+          The exact treatment of the 4,000-trajectory validation holdout in the full-data branch is unspecified.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1; Appendix B
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-big-4b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-big-9b-sft
+        models: [qwen35-big-9b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Full generated expert dataset, maximum 4 epochs, validation and increased nodes. For SynthAPI,
+          GLM-5.2's successful reasoning/action tokens teach the student; environment tokens are masked.
+          The exact treatment of the 4,000-trajectory validation holdout in the full-data branch is unspecified.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1; Appendix B
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-big-9b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen35-big-27b-sft
+        models: [qwen35-big-27b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Full generated expert dataset, maximum 4 epochs, validation and increased nodes. For SynthAPI,
+          GLM-5.2's successful reasoning/action tokens teach the student; environment tokens are masked.
+          The exact treatment of the 4,000-trajectory validation holdout in the full-data branch is unspecified.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1; Appendix B
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen35-big-27b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen3-big-4b-sft
+        models: [qwen3-big-4b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Independent models for BFCL direct prior-work comparison. For SynthAPI, GLM-5.2's successful
+          reasoning/action tokens teach the student; environment tokens are masked. The exact treatment
+          of the 4,000-trajectory validation holdout in the full-data branch is unspecified.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 2
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen3-big-4b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: qwen3-big-8b-sft
+        models: [qwen3-big-8b, expert]
+        methods: [sft, distillation]
+        kind: finetuning
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Independent models for BFCL direct prior-work comparison. For SynthAPI, GLM-5.2's successful
+          reasoning/action tokens teach the student; environment tokens are masked. The exact treatment
+          of the 4,000-trajectory validation holdout in the full-data branch is unspecified.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 2
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: qwen3-big-8b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: nemotron-student-4b-sft
+        models: [nemotron-student-4b]
+        methods: [sft]
+        kind: finetuning
+        data:
+          - dataset: nemotron
+        note: >-
+          Full Nemotron-Agentic baseline dataset; distinct from SynthAPI corpus and its release status.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: nemotron-student-4b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: nemotron-student-9b-sft
+        models: [nemotron-student-9b]
+        methods: [sft]
+        kind: finetuning
+        data:
+          - dataset: nemotron
+        note: >-
+          Full Nemotron-Agentic baseline dataset; distinct from SynthAPI corpus and its release status.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: §4.4; Table 1
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: nemotron-student-9b
+            methods: [not_reported]
+            evidence:
+              source: https://arxiv.org/html/2610.37648v1
+              location: >-
+                §4.1; Appendix B: student SFT settings; parameter-update extent not specified
+              checked: '2026-12-23'
+      - id: simsat-auxiliary-fit
+        models: [simsat-student]
+        data:
+          - dataset: simsat-auxiliary
+        note: >-
+          Appendix E.3 samples varying app counts and budgets; the student size and detailed training
+          procedure for this auxiliary analysis are unspecified.
+        evidence:
+          source: https://arxiv.org/html/2610.37648v1
+          location: Appendix E.3; Fig. 10
+          checked: '2026-12-23'
+    note: >-
+      Uses SFT rather than running RL for every composition; environments support verifiable rewards but
+      capability is not a reported RL stage. Cohort rows reflect independent runs by model family/recipe,
+      not a single stage with jointly updated models. Exact 849 trial-to-dataset hyperparameter matrix
+      is not represented.
+  datasets:
+    - id: generated-tasks
+      name: SynthAPI generated environment tasks
+      origin: new
+      purpose: [training]
+      modalities: [code, text, state, action]
+      access: unknown
+      scale:
+        - unit: tasks
+          value: 458752
+          qualifier: exact
+        - unit: environments
+          value: 64
+          qualifier: exact
+          scope: generated apps
+      scale_note: >-
+        10,472 APIs: 6,266 write and 4,206 read. Counts of APIs are not tasks. A,T,S vary task count;
+        D controls distractor batches.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Appendix A.4
+        checked: '2026-12-23'
+    - id: sft-corpus
+      name: SynthAPI retained GLM-5.2 expert trajectory corpus
+      origin: new
+      purpose: [training, validation]
+      modalities: [trajectory, code, text, action]
+      access: unknown
+      scale:
+        - unit: tokens
+          value: 5900000000
+          qualifier: approximate
+          scope: total tokens
+        - unit: tokens
+          value: 721000000
+          qualifier: approximate
+          scope: reasoning and action supervision tokens
+        - unit: trajectories
+          value: 4000
+          qualifier: approximate
+          scope: random held-out validation trajectories, not training input
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Appendix B
+        checked: '2026-12-23'
+      note: >-
+        One trajectory per task used in analysis, first successful attempt of up to four; failed episodes
+        discarded. Random holdout of 4k trajectories for validation; no released file extent confirmed.
+        Big is described as using the full generated dataset; the treatment of the separate validation
+        holdout for Big is not specified.
+      taxonomy:
+        - node: datasets-applications
+          reason: >-
+            Expert trajectories from executable environments supervise tool-use agents.
+    - id: subopt
+      name: SynthAPI-SubOpt recipe
+      parent: sft-corpus
+      origin: new
+      purpose: [training]
+      scale:
+        - unit: tasks
+          value: 32768
+          qualifier: exact
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4
+        checked: '2026-12-23'
+      note: >-
+        Subset recipe A=32 apps, T=1024 instructions/app, S=1 DB per instruction, D=2 data batches.
+    - id: opt
+      name: SynthAPI-Opt recipe
+      parent: sft-corpus
+      origin: new
+      purpose: [training]
+      scale:
+        - unit: tasks
+          value: 32768
+          qualifier: exact
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4
+        checked: '2026-12-23'
+      note: Subset recipe A=64, T=128, S=4, D=4.
+    - id: nemotron
+      name: Nemotron-Agentic dataset
+      origin: existing
+      purpose: [training]
+      modalities: [trajectory, text]
+      resource: nemotron-data
+      evidence:
+        - source: https://arxiv.org/html/2610.37648v1
+          location: Section 4.4 and NVIDIA 2025 reference
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/nvidia/Nemotron-Agentic-v1
+          location: NVIDIA dataset card
+          checked: '2026-12-23'
+      note: >-
+        Paper cites the NVIDIA Nemotron-Agentic-v1 dataset and says it trains on the full Nemotron-Agentic
+        dataset; exact dataset revision used is not established. This is a comparator input, not SynthAPI
+        data.
+    - id: holdout
+      name: SynthAPI-Holdout
+      origin: new
+      purpose: [evaluation]
+      modalities: [state, text, action, code]
+      access: unknown
+      scale:
+        - unit: environments
+          value: 4
+          qualifier: exact
+          scope: new apps
+        - unit: tasks
+          value: 100
+          qualifier: exact
+          scope: 25 maximum-complexity tasks per app
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Appendix D
+        checked: '2026-12-23'
+    - id: appworld-eval
+      name: AppWorld evaluation splits
+      origin: existing
+      purpose: [evaluation]
+      scale:
+        - unit: environments
+          value: 9
+          qualifier: exact
+          scope: apps
+        - unit: tasks
+          value: 168
+          qualifier: exact
+          scope: Test-N
+        - unit: tasks
+          value: 417
+          qualifier: exact
+          scope: Test-C
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Appendix D/E
+        checked: '2026-12-23'
+    - id: bfcl-eval
+      name: BFCLv3 multi-turn split
+      origin: existing
+      purpose: [evaluation]
+      scale:
+        - unit: tasks
+          value: 800
+          qualifier: exact
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Appendix D
+        checked: '2026-12-23'
+    - id: astra-eval
+      name: ASTRA-Bench High
+      origin: existing
+      purpose: [evaluation]
+      scale:
+        - unit: tasks
+          value: 939
+          qualifier: exact
+          scope: High complexity setting
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Appendix D
+        checked: '2026-12-23'
+    - id: simsat-auxiliary
+      name: SimSAT sampled task populations
+      origin: existing
+      purpose: [training]
+      modalities: [trajectory, text, action]
+      access: unknown
+      scale_note: >-
+        50 apps upstream; independently sample 8, 16 or 32 apps at task budgets 128, 256, 512 or 1024.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: Appendix E.3; Fig. 10
+        checked: '2026-12-23'
+  benchmarks:
+    - id: synthapi-holdout
+      name: SynthAPI-Holdout
+      input: Four new apps, 25 maximum-complexity instructions/instances per app
+      artifact: Agent Python action sequence and answer if required
+      checks: >-
+        Task-verifier success over held-out apps Require complete_task termination and verifier success
+        within 32 steps; reaching goal without completion is insufficient.
+      caveat: >-
+        Within-distribution cross-app generalization, not transfer to arbitrary real apps.
+      source: https://arxiv.org/html/2610.37648v1
+      scale:
+        - unit: tasks
+          value: 100
+          qualifier: exact
+        - unit: environments
+          value: 4
+          qualifier: exact
+      stages: [downstream]
+      taxonomy:
+        - node: benchmarks-applications
+          reason: >-
+            Measures external policy generalization across held-out executable apps.
+  evaluations:
+    - suite: AppWorld
+      task: Tool-use generalization
+      role: used
+      split: Test-N and Test-C
+      datasets: [appworld-eval]
+      models:
+        - scaling-population-2b
+        - scaling-population-4b
+        - scaling-population-9b
+        - scaling-population-27b
+        - qwen35-subopt-4b
+        - qwen35-subopt-9b
+        - qwen35-subopt-27b
+        - qwen35-opt-4b
+        - qwen35-opt-9b
+        - qwen35-opt-27b
+        - qwen35-big-4b
+        - qwen35-big-9b
+        - qwen35-big-27b
+        - nemotron-student-4b
+        - nemotron-student-9b
+      stages: [downstream]
+      generalization: [new_tasks, new_entities]
+      comparisons:
+        - label: Zero-shot
+        - label: Nemotron
+          result_source: rerun
+        - label: SynthAPI-SubOpt
+          kind: ablation
+        - label: SynthAPI-Opt
+          kind: ablation
+        - label: ToolACE
+          result_source: quoted
+        - label: ToolAlpaca
+          result_source: quoted
+        - label: SimSAT
+          result_source: quoted
+      verification_scope: >-
+        50 step maximum, task goal completion. Distinct test applications; Table 4 prior-work comparison
+        uses 4B/9B Qwen3.5.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1–4.4; Appendix D; Table 1; Table 4
+        checked: '2026-12-23'
+    - suite: BFCL
+      task: Qwen3.5 multistep tool-use
+      role: used
+      version: v3
+      split: Multi-Turn
+      datasets: [bfcl-eval]
+      models:
+        - qwen35-subopt-4b
+        - qwen35-subopt-9b
+        - qwen35-subopt-27b
+        - qwen35-opt-4b
+        - qwen35-opt-9b
+        - qwen35-opt-27b
+        - qwen35-big-4b
+        - qwen35-big-9b
+        - qwen35-big-27b
+        - nemotron-student-4b
+        - nemotron-student-9b
+      stages: [downstream]
+      generalization: [new_tasks]
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; §4.4; Appendix D; Table 1
+        checked: '2026-12-23'
+    - suite: BFCL
+      task: Qwen3 direct prior work comparison
+      role: used
+      version: v3
+      split: Multi-Turn
+      datasets: [bfcl-eval]
+      models: [qwen3-big-4b, qwen3-big-8b]
+      stages: [downstream]
+      generalization: [new_tasks]
+      comparisons:
+        - label: Zero-shot
+        - label: Agent World Model
+          result_source: quoted
+        - label: EnvScaler
+          result_source: quoted
+        - label: EnvFactory
+          result_source: quoted
+      verification_scope: >-
+        Qwen3-4B/8B comparison; data budgets and SFT/RL regimes differ among prior works, so does not
+        isolate data-generation effect.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.4; Table 2
+        checked: '2026-12-23'
+    - suite: ASTRA-Bench
+      task: Persona-driven tasks
+      role: used
+      split: High
+      datasets: [astra-eval]
+      models:
+        - qwen35-subopt-4b
+        - qwen35-subopt-9b
+        - qwen35-subopt-27b
+        - qwen35-opt-4b
+        - qwen35-opt-9b
+        - qwen35-opt-27b
+        - qwen35-big-4b
+        - qwen35-big-9b
+        - qwen35-big-27b
+        - nemotron-student-4b
+        - nemotron-student-9b
+      stages: [downstream]
+      generalization: [new_tasks]
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1; Table 1; Appendix D
+        checked: '2026-12-23'
+    - suite: SynthAPI-Holdout
+      task: Held-out new apps
+      role: used
+      protocol:
+        paper: synthapi
+        benchmark: synthapi-holdout
+      datasets: [holdout]
+      models:
+        - scaling-population-2b
+        - scaling-population-4b
+        - scaling-population-9b
+        - scaling-population-27b
+        - qwen35-subopt-4b
+        - qwen35-subopt-9b
+        - qwen35-subopt-27b
+        - qwen35-opt-4b
+        - qwen35-opt-9b
+        - qwen35-opt-27b
+        - qwen35-big-4b
+        - qwen35-big-9b
+        - qwen35-big-27b
+        - nemotron-student-4b
+        - nemotron-student-9b
+      stages: [downstream]
+      generalization: [new_tasks, new_entities]
+      verification_scope: >-
+        Diagnostic for composition and scaling along with AppWorld; hold out top 25% training FLOPs for
+        regression extrapolation.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.1–4.3; Table 1
+        checked: '2026-12-23'
+    - suite: SynthAPI scaling-law analysis
+      task: Compute extrapolation on top 25% FLOPs
+      role: used
+      models:
+        - scaling-population-2b
+        - scaling-population-4b
+        - scaling-population-9b
+        - scaling-population-27b
+      datasets: [appworld-eval, holdout]
+      stages: [system]
+      comparisons:
+        - label: Data-quantity-only scaling law
+      verification_scope: >-
+        Fits per student size to lower 75% FLOP budgets; diagnostic normalized downstream scores; reported
+        16× compute extrapolation. Does not establish parameter scaling across all model architectures.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: §4.3; Eq. 4.1–4.2; Appendix C/E
+        checked: '2026-12-23'
+    - task: Auxiliary SimSAT data-composition transfer
+      role: used
+      models: [simsat-student]
+      datasets: [simsat-auxiliary]
+      stages: [downstream]
+      verification_scope: >-
+        SimSAT task budgets 128, 256, 512, 1024 with 8/16/32 apps; comparison of app diversity at fixed
+        number of tasks. The exact downstream benchmark and split are not established by the inspected
+        text/caption.
+      evidence:
+        source: https://arxiv.org/html/2610.37648v1
+        location: Appendix E.3; Fig. 10
+        checked: '2026-12-23'
   code_roles: [environment]
   world_representation:
     representations: [state_program]
@@ -49,14 +1141,118 @@ technical_details:
   refinement_signals: [execution, task]
   interaction: [closed_loop]
   evaluation_targets: [functional, execution]
+  note: >-
+    Generated apps, DB schemas, task instances, oracle solvers and retained expert trajectories are different
+    artifacts. A/T/S/D and model-size population are structured experimental coordinates not supported
+    as controlled fields; scale measures and notes preserve them without representing API counts as tasks.
+    No proof that SynthAPI code, corpus, or fine-tuned weights are released. Single-app and no-user-interaction
+    restrictions apply to SynthAPI-generated tasks; downstream benchmarks may involve multiple apps.
 
-resources_checked: '2026-11-24'
+resources:
+  - id: nemotron-data
+    kind: data
+    url: https://huggingface.co/datasets/nvidia/Nemotron-Agentic-v1
+    role: upstream
+    provenance: https://arxiv.org/html/2610.37648v1
+    note: >-
+      Paper-cited upstream comparator dataset, not SynthAPI data. The dataset page was accessible; access
+      to complete files and exact training revision were not tested.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/nvidia/Nemotron-Agentic-v1
+      location: NVIDIA dataset card opened without login
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The inspected paper does not identify a verified SynthAPI code, dataset or weights release; absence
+  of a located release is not proof of nonexistence. The paper-cited upstream Nemotron dataset page was
+  reachable; actual data-file access and training revision were not checked.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.37648
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.37648v1
+  reading_scope: >-
+    arXiv v1 HTML main text, tables and Appendices A–E as extracted in the blind pass; arXiv abstract
+    and NVIDIA dataset card additionally opened during reconciliation. No PDF inspection, code execution
+    or independent reproduction.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: Title page and arXiv version history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: Abstract, method and experiments
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: Publication and inspected source resources
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37648v1
+      location: >-
+        Method, experiments and relevant supplemental sections; see object locators
+      checked: '2026-12-23'
 added: '2026-11-24'

@@ -2,20 +2,22 @@ id: codeartist
 title: Can Code Carry Artistic Style? Executable Programs as Transferable Art
 short_title: CodeArtist
 authors: [Siru Jiang, Yongzhe Lyu, Shuo Lu, Yubin Wang, Jian Liang]
+institutions: ['NLPR & MAIS, CASIA', PKU, HKUST]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-28'
     updated: '2026-11-28'
+    version: v1
     arxiv: '2611.38908'
 published: '2026-11-28'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Packages artistic styles (palettes, brushwork, textures) as reusable modules of a Python painting engine
-  decoupled from scene content and motion, testing transfer to new scenes and sharing across models. Code
-  carries style rather than world state.
-
+  A Python painting engine separates reusable procedural style modules from executable scene scripts,
+  allowing coding agents to render editable scenes and animations in shared artistic styles.
 abstract: >-
   Coding agents are increasingly adopted for visual content generation, with growing interest in enhancing
   them with expressive artistic styles. However, existing style transfer skills mainly rely on textual
@@ -33,29 +35,274 @@ abstract: >-
   we take a preliminary step toward exploring code as transferable art, offering new insights into how
   aesthetics can persist, be shared, and evolve across models and tasks.
 
+track:
+  primary: system
+tasks: [scene_construction, controlled_rendering]
 domains: [video]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      Agent-authored Python shot scripts retain scene layout and motion and can be reused with different
+      procedural styles.
+
 
 technical_details:
+  models:
+    - id: deepseek-v4-flash
+      name: DeepSeek-V4-Flash
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Experimental setup; Table 1, model-specific comparisons
+        checked: '2026-12-23'
+    - id: deepseek-v41-flash
+      name: DeepSeek-V4.1-Flash
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Experimental setup; Table 1, model-specific comparisons
+        checked: '2026-12-23'
+    - id: gpt56-sol
+      name: GPT-5.6-Sol
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Experimental setup; Table 1, model-specific comparisons
+        checked: '2026-12-23'
+    - id: gpt6-astra
+      name: GPT-6-Astra
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Experimental setup; Table 1, model-specific comparisons
+        checked: '2026-12-23'
+    - id: claude-haiku55
+      name: Claude-Haiku-5.5
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Experimental setup; Table 1, model-specific comparisons
+        checked: '2026-12-23'
+    - id: claude-opus55
+      name: Claude-Opus-5.5
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Experimental setup; Table 1, model-specific comparisons
+        checked: '2026-12-23'
+    - id: gemini38-flash
+      name: Gemini-3.8-Flash
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Metric; visual score and pairwise preference assessment
+        checked: '2026-12-23'
+  code_usage:
+    - id: shot-scripts
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      note: >-
+        The agent writes shot scripts that generate style-agnostic drawing primitives at each timestamp;
+        a separate style program renders them.
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 3.1, Overall workflow; Figure 2
+        checked: '2026-12-23'
+  agentic_construction:
+    planning: >-
+      A coding agent turns a natural-language request into a timeline of shots and implements their layouts
+      and local-time motion in Python.
+    refinement: >-
+      A demonstrated cross-model refinement updates shared brush and palette functions after user feedback;
+      the scene-generating model then reuses the updated implementation.
+    evidence:
+      - source: https://arxiv.org/html/2611.38908v1
+        location: Section 3.1, Overall workflow
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.38908v1
+        location: Section 4.2 and Figure 6
+        checked: '2026-12-23'
+    feedback: [visual]
+  evaluations:
+    - task: >-
+        Visual-score, runtime, cost and human/VLM preference comparison on 30 author-evaluated tasks
+      role: used
+      models:
+        - deepseek-v4-flash
+        - deepseek-v41-flash
+        - gpt56-sol
+        - gpt6-astra
+        - claude-haiku55
+        - claude-opus55
+      verification_scope: >-
+        Six coding models evaluated in Harbor, with low reasoning effort. The baseline gets reference
+        artwork and reconstructs the requested scene directly; CodeArtist gets existing style code without
+        the reference artwork during scene generation. Gemini-3.8-Flash scores six visual criteria. Human/VLM
+        agreement is measured on non-tied pairs. This is not a matched-input comparison.
+      comparisons:
+        - label: Direct reference-artwork implementation baseline
+          note: >-
+            All six model-specific baselines are evaluated with access to reference artwork; the focal
+            method uses reusable style code instead.
+          evidence:
+            source: https://arxiv.org/html/2611.38908v1
+            location: Section 4, Baseline and Table 1
+            checked: '2026-12-23'
+      note: >-
+        Authors report mean visual score 38.42 versus 34.93, mean runtime 4.10 versus 8.07 minutes and
+        mean cost $0.2053 versus $0.4036. The report describes 30 tasks but does not establish their public
+        release.
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4, Experimental setup and Metric; Section 4.1 and Table 1
+        checked: '2026-12-23'
+    - task: Cross-model style program refinement
+      role: used
+      models: [gpt56-sol, deepseek-v41-flash]
+      verification_scope: >-
+        User feedback on two indoor scenes prompted DeepSeek-V4.1-Flash to update shared brush and palette
+        functions; GPT-5.6-Sol drew the scenes before and after the revision. Demonstrated localized refinement.
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4.2 and Figure 6
+        checked: '2026-12-23'
+    - task: Style substitution on shared scene/animation
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Same authored flower and animated running-dog scenes rendered using different style code while
+        retaining scene structure and prescribed motion.
+      evidence:
+        source: https://arxiv.org/html/2611.38908v1
+        location: Section 4.4 and Figures 9–10
+        checked: '2026-12-23'
   code_roles: [scene]
   world_representation:
     representations: [scene_program]
     dynamics: [unknown]
-  refinement_signals: [none]
   interaction: [editable]
   evaluation_targets: [visual]
 
 resources:
   - id: project
-    kind: project
+    kind: code
     url: https://github.com/sirujiang/CodeArtist
+    role: official
     provenance: https://arxiv.org/html/2611.38908v1
-resources_checked: '2026-12-08'
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/sirujiang/CodeArtist
+      location: Repository root and README; engine/src/artstyle source listing
+      checked: '2026-12-23'
+  - id: project-site
+    kind: project
+    url: https://sirujiang.github.io/CodeArtist/
+    role: official
+    provenance: https://github.com/sirujiang/CodeArtist
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://sirujiang.github.io/CodeArtist/
+      location: Official project page, direct HTTP 200; media not inspected
+      checked: '2026-12-23'
+components:
+  - id: current-rendering-engine
+    kind: inference
+    resource: project
+    note: >-
+      Currently public painting-engine package 0.8.1; exact paper-evaluation revision, completeness and
+      license unverified. No code executed.
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        - source: >-
+            https://raw.githubusercontent.com/sirujiang/CodeArtist/b82ffe17e8cc8f4f2566ef872c40e85cde5db55c/engine/src/artstyle/api.py
+          location: HTTP 200 and Python source for the artstyle rendering API
+          checked: '2026-12-23'
+        - source: >-
+            https://raw.githubusercontent.com/sirujiang/CodeArtist/b82ffe17e8cc8f4f2566ef872c40e85cde5db55c/engine/pyproject.toml
+          location: HTTP 200; package metadata, version 0.8.1
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2611.38908v1
+      location: >-
+        Paper author block, Source Code link to official CodeArtist repository
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Official repository linked from the arXiv HTML; it currently holds a README and project website only,
-  no engine code. No code execution or independent reproduction.
+  The original 2026-12-08 review found a README and website without engine code. On 2026-12-23 the official
+  repository includes publicly retrievable engine source, including artstyle API and package metadata
+  0.8.1 at commit b82ffe17e8cc8f4f2566ef872c40e85cde5db55c; code license, evaluation artifacts, exact
+  evaluated revision and completeness remain unverified.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.38908
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.38908v1
+  reading_scope: >-
+    Full HTML text, sections 1–5, figures and tables as text captions, and references; no appendix appears
+    in the HTML.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38908v1
+      location: Title, affiliations, abstract and v1 paper identity
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38908v1
+      location: Abstract, Section 3.1, Section 4.4
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38908v1
+      location: Sections 3.1, 4.2–4.4; Figures 2, 6, 9–10
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38908v1
+      location: Section 3.1 and Figure 2
+      checked: '2026-12-23'
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38908v1
+      location: Section 4, Experimental setup and Metric; Table 1
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38908v1
+      location: Sections 4, 4.1–4.4; Table 1 and Figures 6, 9–10
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2611.38908v1
+        location: Paper author block, linked repository
+        checked: '2026-12-23'
+      - source: >-
+          https://raw.githubusercontent.com/sirujiang/CodeArtist/b82ffe17e8cc8f4f2566ef872c40e85cde5db55c/engine/src/artstyle/api.py
+        location: Pinned artstyle API file accessible without gate
+        checked: '2026-12-23'
+      - source: >-
+          https://raw.githubusercontent.com/sirujiang/CodeArtist/b82ffe17e8cc8f4f2566ef872c40e85cde5db55c/engine/pyproject.toml
+        location: Versioned package metadata
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
 added: '2026-12-08'

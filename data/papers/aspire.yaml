@@ -6,16 +6,22 @@ authors: [Erik Derner, Jiří Kubalík, Robert Babuška]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-09'
     updated: '2026-11-09'
+    version: v1
     arxiv: '2611.13114'
+    evidence:
+      source: https://arxiv.org/abs/2611.13114
+      location: Submission history; version 1
+      checked: '2026-12-23'
 published: '2026-11-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Uses an LLM agent to select and execute nonlinear system-identification methods, producing closed-form
-  models with estimation records and independently checked physical requirements.
-
+  ASPIRE uses an LLM agent to infer executable closed-form physical system models from measurements, with
+  a harness that evaluates held-out trajectories and checks formal requirements.
 abstract: >-
   System identification requires expert decisions on the identification method, incorporation of prior
   physical knowledge, and model validation. We propose ASPIRE, a framework for nonlinear system identification
@@ -34,24 +40,308 @@ abstract: >-
   18. The most frequent discrepancy, found in nine models, concerned inaccurate or unsupported claims
   about model structure selection.
 
-domains: [physical]
+track:
+  primary: system
+tasks: [system_identification, physical_parameter_identification]
+domains: [physical, embodied]
+taxonomy: [world-reconstruction, real-to-sim-identification, model-reliability]
 
 technical_details:
-  code_roles: [hypothesis, solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [trajectory, physical]
-  interaction: [offline]
-  evaluation_targets: [physical, reasoning]
+  world_states:
+    - id: robot-pose
+      scope: Mobile-robot dynamic candidate during trajectory simulation
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        State is x, y and heading; recorded forward and angular velocity commands are inputs. One discrete
+        update expression per state advances the model.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 3, 4.5, 5.1; Appendix B.1
+        checked: '2026-12-23'
+    - id: friction-state
+      scope: Friction system dynamic candidate during trajectory simulation
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        Disc angle and angular velocity are evolved by identified continuous-time derivative expressions
+        under recorded motor voltage; numerical integration advances state.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 3, 4.5, 5.2; Appendix B.2
+        checked: '2026-12-23'
+    - id: fermenter-state
+      scope: Fermenter dynamic candidate during trajectory simulation
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        Headspace pressure evolves under an identified pressure derivative with recorded inlet flow and
+        outlet valve position as inputs.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 3, 4.5, 5.3; Appendix B.3
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [robot-pose, friction-state, fermenter-state]
+      solvers: [fourth-order Runge–Kutta]
+      mechanism: >-
+        Trajectory simulation initializes state from measurements and propagates it under recorded inputs
+        without further measured-state correction. The default for continuous-time models is one fourth-order
+        Runge–Kutta step per sample with inputs held constant; discrete-time models use their update equations.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 3 and 4.5
+        checked: '2026-12-23'
+  reconstruction:
+    - world_states: [robot-pose, friction-state, fermenter-state]
+      target: >-
+        Closed-form continuous or discrete state evolution equations from measured trajectories, with
+        fitted parameters and optional physical constraints.
+      parameter_estimation: >-
+        Agent selects and executes estimation methods; in the reported runs it fitted self-written structures,
+        sometimes by least squares on self-chosen libraries.
+      methods: [parameter_fitting, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 3, 4.3–4.4, 6.2
+        checked: '2026-12-23'
+  models:
+    - id: identification-agent
+      name: gpt-6.1-sol
+      roles: [generator]
+      note: >-
+        Language model acting as the identification agent in all 30 autonomous runs, with medium reasoning
+        effort; helpers are additional instances. This does not identify the training data or weights
+        of the language model.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 4.4 and 5.7
+        checked: '2026-12-23'
+  code_usage:
+    - id: identified-transition
+      role: transition
+      stages: [construction, evaluation]
+      origin: generated
+      note: >-
+        The agent writes candidate closed-form dynamics and scripts, and the harness delivers executable
+        models and evaluates them.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 4.1–4.5, 6.2
+        checked: '2026-12-23'
+    - id: verification-harness
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      note: >-
+        Harness checks candidate records, evaluates sealed test data and verifies formal physical requirements
+        symbolically where possible or through sampling; no sampled violation is inconclusive.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 4.3–4.5
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [identification-agent]
+    strategy: [single_agent, multi_agent]
+    feedback: [execution, physical, trajectory]
+    tools: [Python, SciPy, gplearn, PySINDy]
+    execution_environment: >-
+      Harness executes agent commands in a working directory; test data remain inaccessible to the agent.
+    refinement: >-
+      The agent proposes and fits structures and may request helpers or user clarification. Harness can
+      return rejection reasons once if all delivered candidates fail; user feedback may initiate another
+      round, marked test-informed if the user has seen test results. The installed gplearn and PySINDy
+      were not executed in the 30 runs.
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 4.4–4.6 and 6.2
+      checked: '2026-12-23'
+  training:
+    note: >-
+      No LLM training or adaptation stages are specified. The agent fits numerical parameters of candidate
+      equations to measured data; this is system identification rather than evidence of an LLM weight
+      update. For 18 of 20 friction and fermenter runs, the recommended model was fitted on training and
+      validation data together after validation had served structure comparison. One fermenter example
+      used derivative fitting, then training simulation fitting, then joint training-and-validation simulation
+      fitting.
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 4.3, 6.2 and 6.3
+      checked: '2026-12-23'
+  datasets:
+    - id: robot-measurements
+      name: Mobile robot task measurements
+      origin: new
+      purpose: [training, evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Section 5.1 and Table 3; repository README Experiments
+        checked: '2026-12-23'
+      taxonomy: [understanding-physical-observation-data]
+      note: >-
+        Authors recorded five TurtleBot 2 trajectories of 150 samples at 0.2 seconds; three train and
+        two are split into twelve test trajectories of 25 samples.
+    - id: friction-measurements
+      name: Rotational dry-friction task measurements
+      origin: new
+      purpose: [training, validation, evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Section 5.2 and Table 3; repository README Experiments
+        checked: '2026-12-23'
+      taxonomy: [understanding-physical-observation-data]
+      note: >-
+        Author-recorded driven and free-decay trajectories contain measured angle, derived velocity and
+        acceleration, and motor voltage.
+    - id: fermenter-measurements
+      name: Fermenter pressure task measurements
+      origin: existing
+      purpose: [training, validation, evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Section 5.3 and Table 3; repository README Experiments
+        checked: '2026-12-23'
+      taxonomy: [understanding-physical-observation-data]
+      note: >-
+        Pressure, flow, valve position and derived pressure derivative; one trajectory each for training,
+        validation and test. The repository cites van Can et al. 1995 DOI 10.1016/0009-2509(95)00083-H
+        as the source.
+  evaluations:
+    - task: >-
+        Closed-form system identification on mobile robot, dry-friction rotational motion and fermenter
+        pressure, each with and without physical descriptions
+      role: used
+      datasets: [robot-measurements, friction-measurements, fermenter-measurements]
+      models: [identification-agent]
+      split: >-
+        Six tasks, five autonomous runs per task; held-out test trajectories are sealed from the agent.
+      verification_scope: >-
+        RMSE on simulated measured outputs; record validity and physical requirements separately. The
+        described friction task has three formal requirements; the described fermenter task has five natural-language
+        requirements assessed separately over a grid. Sampling without a violation is inconclusive, not
+        proof.
+      comparisons:
+        - label: PySINDy (default and matched threshold)
+          result_source: rerun
+          note: >-
+            Polynomial degree 2; matched threshold chosen by training simulation error.
+          evidence:
+            source: https://arxiv.org/html/2611.13114v1
+            location: Sections 5.5 and 6.1; Table 6
+            checked: '2026-12-23'
+        - label: PySR (default and matched functions)
+          result_source: rerun
+          note: >-
+            Five seeded runs; matched expression selected from Pareto front by training simulation error.
+          evidence:
+            source: https://arxiv.org/html/2611.13114v1
+            location: Sections 5.5 and 6.1; Table 6
+            checked: '2026-12-23'
+      note: >-
+        All 30 runs produced valid pools; 126 candidates were eligible. Recommendation was fixed before
+        test data; the lowest test error in the pool is an oracle selection. Authors had used the test
+        data during task and framework development.
+      evidence:
+        source: https://arxiv.org/html/2611.13114v1
+        location: Sections 4.5, 5.4–5.7, 6 and 7.4; Tables 5–6
+        checked: '2026-12-23'
 
-resources_checked: '2026-11-24'
+resources:
+  - id: official-repository
+    kind: code
+    url: https://github.com/erik-derner/aspire-sysid
+    role: official
+    provenance: https://arxiv.org/html/2611.13114v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/erik-derner/aspire-sysid
+      location: Sections 5 and Data availability; repository README
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The author-linked public repository provides the harness, tasks, data, experiment records and comparison
+  scripts. No separate model weights were established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.13114
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.13114v1
+  reading_scope: >-
+    Version 1 sections 1–8, appendices A–C and author repository README; references and related work skimmed.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.13114
+      location: Abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 1, 3–6
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/erik-derner/aspire-sysid
+      location: 'README: repository contents, experiments, licence'
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 4.4 and 5.7
+      checked: '2026-12-23'
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 3, 4.5 and 5.1–5.3
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 3–6, Appendix B
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 4.1–4.5, 6.2
+      checked: '2026-12-23'
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Section 5; repository README, experiments
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: Sections 4.5 and 5–7; Tables 3–7
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.13114v1
+      location: >-
+        Sections 4.3, 5.7, 6.2–6.3; the paper does not disclose base LLM training data
+      checked: '2026-12-23'
 added: '2026-11-24'

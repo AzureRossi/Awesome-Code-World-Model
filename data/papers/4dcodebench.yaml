@@ -14,16 +14,22 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-02'
     updated: '2026-10-02'
+    version: v1
     arxiv: '2610.03715'
+    evidence:
+      source: https://arxiv.org/abs/2610.03715
+      location: Submission history
+      checked: '2026-12-23'
 published: '2026-10-02'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  200 real and synthetic videos test dynamic inverse graphics through executable programs. Separate geometry
-  and motion metrics expose failures that a convincing static reconstruction can hide.
-
+  A benchmark tests coding agents on reconstructing dynamic videos as executable, inspectable 4D scene
+  programs, using 100 real videos and 100 synthetic scenes with 4D references.
 abstract: >-
   We introduce 4DCodeBench, a benchmark for 4D inverse graphics through code generation, in which agents
   reconstruct dynamic scenes from video as executable graphics programs. To accomplish this, agents must
@@ -33,54 +39,267 @@ abstract: >-
   including deformation, fluid flow, and fracture. We perform extensive benchmarking of frontier models,
   finding that strong static reconstruction capabilities do not yet translate into reliable reconstruction
   of complex dynamics. 4DCodeBench provides a testbed for tracking progress toward agents that can interpret
-  the dynamics of the world through code. Our benchmark is available at https://github.com/4DCodeBench/4DCodeBench
+  the dynamics of the world through code. Our benchmark is available at https://github.com/4DCodeBench/4DCodeBench.
 
 track:
   primary: benchmark
-
-domains: [physical]
+  secondary: [dataset, analysis]
+tasks: [visual_reconstruction, executable_verification]
+taxonomy: [inverse-graphics, executable-verification]
 
 technical_details:
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Executable 4D scene reconstruction with per-frame geometry and motion, rendered to match the reference.
+      methods: [inverse_graphics, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2610.03715v1
+        location: Sections 2.1 and 3.1; Appendix G.3
+        checked: '2026-12-23'
+  code_usage:
+    - id: generated-scene
+      role: scene
+      stages: [inference, evaluation]
+      origin: generated
+      engines: [Blender]
+      note: >-
+        Agent-written build program reconstructs and renders the geometry and its time evolution; implementation
+        may use physical simulation, analytical motion or keyframes.
+      evidence:
+        source: https://arxiv.org/html/2610.03715v1
+        location: Sections 2.1, 3.1 and Appendix G.3
+        checked: '2026-12-23'
+  agentic_construction:
+    tools: [Blender, Taichi, Warp, format checker]
+    execution_environment: >-
+      One GPU in an isolated container; reference video and task files are read-only; six-hour timeout.
+      Native agent CLIs for proprietary models; Stirrup for open-weight models.
+    refinement: >-
+      Agents can render, inspect and revise their programs; exact dynamics implementation is unrestricted.
+    evidence:
+      source: https://arxiv.org/html/2610.03715v1
+      location: Section 3.1; Appendices A and G.1–G.3
+      checked: '2026-12-23'
+  datasets:
+    - id: benchmark-scenes
+      name: 4DCodeBench scenes
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, geometry, trajectory]
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 200
+          purpose: evaluation
+          scope: 100 real videos and 100 synthetic scenes
+      evidence:
+        - source: https://arxiv.org/html/2610.03715v1
+          location: Sections 2.2–2.3 and Appendix C
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/4DCodeBench/Dataset-Real-World
+          location: Layout and Completing the videos
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/4DCodeBench/Dataset-Synthetic
+          location: Layout and What a world holds
+          checked: '2026-12-23'
+      taxonomy: [understanding-scene-observation-data]
+      note: >-
+        Real videos have annotated moving masks but no 4D ground truth; synthetic worlds provide per-frame
+        geometry and moving-matter trajectories. The real package excludes 23 videos that must be rebuilt
+        from source; released synthetic package includes reference videos and packed worlds.
   benchmarks:
     - id: benchmark-4dcodebench
       name: 4DCodeBench
-      input: 100 real + 100 synthetic videos
-      artifact: Executable dynamic graphics program
+      input: >-
+        Reference RGB video and fixed task and output-format instructions, with scene metadata withheld.
+      artifact: >-
+        Executable standalone build program regenerating a Blender render and explicit 4D world: camera,
+        per-frame meshes, and moving-matter trajectories or liquid solver bake.
       checks: >-
-        Appearance, 2D/3D geometry and motion; synthetic reference-world comparisons
+        Video and world format validity; visual and dynamic-mask fidelity; real-video estimated depth,
+        flow and tracks; synthetic-reference 3D surface and motion; VLM and human pairwise judgments;
+        geometry diagnostics.
       caveat: >-
-        Matching observed dynamics does not uniquely identify the governing mechanism.
-      source: https://github.com/4DCodeBench/4DCodeBench
-
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [hybrid]
-  refinement_signals: [execution, visual]
-  interaction: [editable, offline]
-  evaluation_targets: [visual, physical]
+        Animation and prescribed trajectories are allowed; fidelity on observed video does not establish
+        correct physical mechanisms, intervention performance, or long-horizon generalization. Real videos
+        lack 4D ground truth.
+      source: https://arxiv.org/html/2610.03715v1
+      taxonomy: [benchmark-inverse-graphics]
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 200
+  evaluations:
+    - suite: 4DCodeBench
+      task: Reconstruct dynamic scenes from video as executable graphics programs
+      role: used
+      datasets: [benchmark-scenes]
+      verification_scope: >-
+        One run per evaluated model setting on each of 200 scenes; five metric families, separate VQA
+        and preference judgments, format and geometry checks.
+      comparisons:
+        - label: GPT-6 Astra [Max]
+          result_source: rerun
+        - label: GPT-6 Astra [High]
+          result_source: rerun
+        - label: GPT-6 Astra [Low]
+          result_source: rerun
+        - label: Claude Fable 5.1 [High]
+          result_source: rerun
+        - label: Claude Opus 5 [High]
+          result_source: rerun
+        - label: Claude Opus 5.5 [High]
+          result_source: rerun
+        - label: GPT-5.6 Sol [High]
+          result_source: rerun
+        - label: GPT-5.6 Luna [Max]
+          result_source: rerun
+        - label: GPT-5.6 Terra [High]
+          result_source: rerun
+        - label: Gemini 3.8 Flash [High]
+          result_source: rerun
+        - label: Qwen3.8 Flash-Next [XHigh]
+          result_source: rerun
+        - label: DeepSeek v4.1 Flash [High]
+          result_source: rerun
+        - label: GLM 5.3 Flash [Max]
+          result_source: rerun
+        - label: MiniMax M3 [Def]
+          result_source: rerun
+        - label: MiMo v2.5 [Def]
+          result_source: rerun
+        - label: Muse Glimmer [High]
+          result_source: rerun
+        - label: Gemma-4 31B
+          result_source: rerun
+        - label: Mistral Medium 3.5
+          result_source: rerun
+      note: >-
+        Authors report 90.1% fully executable submissions. Static families outperform dynamic families
+        across all evaluated settings; Astra [Max] scores 0.91 static versus 0.67 dynamic. Human study
+        has 3,587 judgments from 76 participants and excludes Opus 5.5.
+      evidence:
+        source: https://arxiv.org/html/2610.03715v1
+        location: Sections 3.1–4.2; Appendices D.1 and E
+        checked: '2026-12-23'
+  performance_note: >-
+    Pooled solution types: 67% analytic motion, 19% custom simulation, 10% Blender physics and 3% keyframing;
+    other approaches cause rounding or non-total rows (Appendix F.4).
 
 resources:
-  - id: code
-    kind: code
-    url: https://github.com/4DCodeBench/4DCodeBench
-    provenance: https://github.com/4DCodeBench/4DCodeBench
   - id: project
     kind: project
     url: https://4dcodebench.com/
-    provenance: https://github.com/4DCodeBench/4DCodeBench
+    role: official
+    provenance: https://arxiv.org/html/2610.03715v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://4dcodebench.com/
+      location: Project page and examples
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/4DCodeBench/4DCodeBench
+    role: official
+    provenance: https://arxiv.org/html/2610.03715v1
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/4DCodeBench/4DCodeBench
+      location: README, repository layout
+      checked: '2026-12-23'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/4DCodeBench/Dataset-Real-World
+    role: official
     provenance: https://github.com/4DCodeBench/4DCodeBench
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/4DCodeBench/Dataset-Real-World
+      location: Dataset card, layout and completing videos
+      checked: '2026-12-23'
   - id: data-2
     kind: data
     url: https://huggingface.co/datasets/4DCodeBench/Dataset-Synthetic
+    role: official
     provenance: https://github.com/4DCodeBench/4DCodeBench
-resources_checked: '2026-10-21'
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/4DCodeBench/Dataset-Synthetic
+      location: Dataset card, layout and what a world holds
+      checked: '2026-12-23'
+  - id: estimates
+    kind: data
+    url: https://huggingface.co/datasets/4DCodeBench/Dataset-Model-Estimation
+    role: official
+    provenance: https://github.com/4DCodeBench/4DCodeBench
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/4DCodeBench/Dataset-Model-Estimation
+      location: Dataset card, layout and using them with the benchmark
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 
 verification:
-  basis: official_project
-  checked: '2026-10-21'
-  source: https://github.com/4DCodeBench/4DCodeBench
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.03715v1
+  reading_scope: >-
+    Version 1 main text and appendices A–G; author project, repository README, and three linked dataset
+    cards.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.03715
+      location: Metadata, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.03715v1
+      location: Sections 1–2 and 6
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/4DCodeBench/4DCodeBench
+      location: README and linked dataset cards
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card]
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2610.03715v1
+      location: Sections 2.2–2.3 and Appendix C
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.03715v1
+      location: Sections 2–4 and Appendices A, C–G
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.03715v1
+      location: Sections 2.1 and 3.1, Appendices A and G
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.03715v1
+      location: Sections 2.4 and 3–4, Appendices D–G
+      checked: '2026-12-23'
 added: '2026-10-21'

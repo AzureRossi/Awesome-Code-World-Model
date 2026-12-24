@@ -14,50 +14,504 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-01'
-    updated: '2026-12-04'
+    updated: '2026-12-21'
+    version: v4
     arxiv: '2612.01144'
+    doi: 10.48550/arXiv.2612.01144
+    evidence:
+      source: https://arxiv.org/abs/2612.01144
+      location: Submission history and arXiv-issued DOI
+      checked: '2026-12-23'
 published: '2026-12-01'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Couples per-chunk state-transition code patches over explicit 3D proxies with a few-step KV-cached streaming
-  video renderer, so user edits branch from cached state instead of recompiling, and verifier feedback
-  on renders trains the code policy.
-
+  A code policy emits state-transition patches for an explicit 3D simulator synchronized with a causal
+  video renderer; offline physical and visual feedback trains suffix repairs for single-pass inference.
 abstract: >-
   Code world models combine executable scene programs with video diffusion for physically structured simulation,
   yet existing pipelines compile full scripts before offline rendering. Consequently, mid-stream user
   edits take minutes and force full prefix recomputation, while open-loop execution prevents the code
   policy from learning from rendered frames. We introduce FastCWM, a chunk-synchronized code world model
   that allows users to steer a simulation in seconds without re-rendering prefix history and learns from
-  its own rendered feedback. At each $17$-frame causal chunk, a code agent emits compact state-transition
-  patches $Δc_t$ over explicit $3$D proxies, while a $4$-step streaming renderer synthesizes matching
-  video frames over a sliding key-value cache so edits branch immediately from cached memory. One-to-one
-  chunk alignment further enables render-in-the-loop learning during offline training, where physical
-  and visual verifiers localize errors to individual patches and resample suffixes from cached states
-  before distilling repairs into single-pass inference. Evaluated on our FastCWM-Bench suite across five
-  rigid-body and articulated domains plus a held-out split, FastCWM runs at $0.38\times$ real-time playback
-  pacing ($1.85$ s per $0.71$ s chunk on five H$100$ GPUs) while keeping interactive edit latency to $3.73$
-  s ($4.3$ s warm start) and reaching $83.1\%$ task success. We plan to release the model weights and
-  source code.
+  its own rendered feedback. At each 17-frame causal chunk, a code agent emits compact state-transition
+  patches Δc_t over explicit 3D proxies, while a 4-step streaming renderer synthesizes matching video
+  frames over a sliding key-value cache so edits branch immediately from cached memory. One-to-one chunk
+  alignment further enables render-in-the-loop learning during offline training, where physical and visual
+  verifiers localize errors to individual patches and resample suffixes from cached states before distilling
+  repairs into single-pass inference. Evaluated on our FastCWM-Bench suite across five rigid-body and
+  articulated domains plus a held-out split, FastCWM runs at 0.38× real-time playback pacing (1.85 s per
+  0.71 s chunk on five H100 GPUs) while keeping interactive edit latency to 3.73 s (4.3 s warm start)
+  and reaching 83.1% task success. We plan to release the model weights and source code.
 
-domains: [video, physical]
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+domains: [physical, embodied, games, video]
+taxonomy: [code-guided-visual-generation, proxy-conditioned-rendering]
 
 technical_details:
-  acceleration:
-    - supported: null
+  world_states:
+    - id: dsl-state
+      scope: >-
+        Chunk-synchronized rigid-body and articulated World-DSL state, initialized from simulator state
+        or lifted RGB anchor.
+      representation: [program_variables, geometry]
+      ownership: [simulator]
+      models: [code-policy]
+      dynamics: [script]
+      writeback: none
+      interaction: [editable]
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
+        The policy proposes a patch from the serialized active state and live instruction; geometry engine
+        E executes it, enforces contact constraints, and commits the next state. Runtime renders feed
+        the renderer cache; verifier feedback improves the policy offline, not the current authoritative
+        state. Future-only edits preserve the prefix; retrospective contradictions require resetting it.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1, 3.2 and 3.4
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [dsl-state]
+      mechanism: >-
+        Rigid-body and articulated kinematics engine applies World-DSL updates and rasterizes structural
+        proxies.
+      contact: Engine enforces contact constraints.
+      note: >-
+        World-DSL excludes fluids and deformable fracture; simulator-specific trajectory and collision/torque
+        checks are evaluation mechanisms.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.2, 5.3 and Appendix D
+        checked: '2026-12-23'
+  reconstruction:
+    - models: [sam2-init, depth-init]
+      observations: [image]
+      target: >-
+        Estimated initial 3D primitives when explicit simulator state is unavailable; masks, depth, back-projection
+        and RANSAC/PCA fitting.
+      world_states: [dsl-state]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 3.1 and Appendix D
+        checked: '2026-12-23'
+  models:
+    - id: code-policy
+      name: FastCWM-Code
+      roles: [policy]
+      backbones: [Qwen3-Coder-30B-A3B]
+      architecture: >-
+        Frozen 128-expert Top-8 sparse MoE backbone with rank-16 attention LoRA and rank-16 shared dense
+        residual kinematic adapter.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.2, 5.1; Appendix D
+        checked: '2026-12-23'
+    - id: renderer
+      name: FastCWM-Render
+      roles: [renderer, student]
+      backbones: [MiniMax-H3 Ref2VA]
+      paradigm: [diffusion, autoregressive]
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1, 3.3 and 5.1
+        checked: '2026-12-23'
+    - id: teacher
+      name: 35-step causal diffusion teacher
+      roles: [teacher]
+      backbones: [MiniMax-H3 Ref2VA]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 3.3 and Figure 3
+        checked: '2026-12-23'
+    - id: gpt6-code-teacher
+      name: GPT-6
+      roles: [teacher]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 5.1 and LLM usage statement
+        checked: '2026-12-23'
+    - id: sam2-init
+      name: SAM 2
+      roles: [encoder]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 3.1 and Appendix D
+        checked: '2026-12-23'
+    - id: depth-init
+      name: Video Depth Anything
+      roles: [encoder]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 3.1 and Appendix D
+        checked: '2026-12-23'
+  memory:
+    - models: [renderer]
+      representation: Rolling key-value cache plus a static anchor and text sink
+      content: >-
+        Five previous 17-frame chunks and persistent initial anchor and text tokens
+      history_window: 85 frames, 3.54 seconds at 24 fps
+      update: >-
+        Causal render updates cache each chunk; prior cache reused when branching future edits.
+      note: >-
+        The anchor helps preserve appearance after transient details leave the cache; this is not evidence
+        that rendered pixels update the authoritative 3D state.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1, 3.3 and 5.2
+        checked: '2026-12-23'
+  acceleration:
+    - models: [renderer]
+      sampling_steps: 4
+      few_step_distillation: true
+      causal_distillation: true
+      techniques:
+        - 4-way tensor parallelism
+        - FlashAttention-3
+        - precomputed AdaLN lookup
+        - tile-sharded parallel VAE decoding
+        - rolling KV cache and RoPE position shift
+      cache: Five chunks with a static sink for initial anchor and text.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 3.3 and Appendix D
+        checked: '2026-12-23'
+      video_configurations: [deployment, renderer-only]
+  proxies:
+    - id: kinematic-proxy
+      source: engine
+      representation: >-
+        Rasterized semantic, metric depth and grey-clay geometry; low-pass Gaussian and high-frequency
+        Laplacian computed from geometric proxies, never RGB. Channels vary by domain.
+      rendering: rasterization
+      world_states: [dsl-state]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.2–3.3
+        checked: '2026-12-23'
+  conditioning:
+    - target: renderer
+      signal: geometry
+      role: input
+      stages: [inference]
+      timing: online
+      proxy: kinematic-proxy
+      note: >-
+        At each chunk the engine produces structural proxies, including low- and high-frequency maps.
+        Paper does not specify the injection mechanism.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.3
+        checked: '2026-12-23'
+      configuration: deployment
+    - target: renderer
+      signal: reference_image
+      role: input
+      stages: [inference]
+      note: >-
+        Anchor a0 is held in a static sink alongside text while five-chunk rolling KV history is maintained.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-23'
+      configuration: deployment
+    - target: renderer
+      signal: text
+      role: input
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 3.3 and Figure 3
+        checked: '2026-12-23'
+      configuration: deployment
+    - target: code-policy
+      signal: action
+      role: input
+      stages: [inference]
+      timing: online
+      note: Live instruction u_t directs the next patch or edit.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.2 and Figure S6
+        checked: '2026-12-23'
+    - target: code-policy
+      signal: state
+      role: input
+      stages: [inference]
+      timing: online
+      note: Serialized active state s_(t−1) conditions the next patch.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.2 and Figure S6
+        checked: '2026-12-23'
   video_generation:
     configurations:
-      - delivery: [streaming]
+      - id: deployment
+        models: [renderer]
+        delivery: [streaming_generation]
+        streaming: true
+        real_time: false
+        chunk_frames: 17
+        context_frames: 85
+        resolution: 1344 × 768
+        frame_rate: 24
+        generation_throughput: 9.2
+        context: Five-chunk KV window and persistent anchor/text sink.
+        note: >-
+          Five H100 80 GB GPUs: 1 code, 4 renderer/VAE; 1.85 s end-to-end per 17-frame chunk, 4.3 s warm
+          first chunk, 3.73 s first edited RGB. Renderer-only 1.61 s/chunk including VAE.
+        evidence:
+          source: https://arxiv.org/html/2612.01144v4
+          location: Sections 5.1–5.2, Tables 1–2 and 5
+          checked: '2026-12-23'
+      - id: renderer-only
+        models: [renderer]
+        streaming: true
+        real_time: false
+        chunk_frames: 17
+        frame_rate: 24
+        resolution: 1344 × 768
+        generation_throughput: 10.6
+        note: >-
+          Four H100 GPUs; 1.61 s per chunk including VAE decoding, 1.26 s sampling alone; author-reported.
+        evidence:
+          source: https://arxiv.org/html/2612.01144v4
+          location: Section 5.2 and Table 5
+          checked: '2026-12-23'
+  code_usage:
+    - id: patches
+      role: transition
+      stages: [inference, interaction, training]
+      origin: generated
+      model: code-policy
+      world_state: dsl-state
+      note: >-
+        One-time World-DSL initialization creates geometry and camera; later compact {op, target, args}
+        patches affect active variables.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 3.1–3.2 and Figure S6
+        checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: code-sft
+        models: [code-policy, gpt6-code-teacher]
+        kind: finetuning
+        methods: [sft, distillation]
+        parameter_updates_by_model:
+          - model: code-policy
+            methods: [lora, adapter]
+            note: >-
+              Frozen base projections, experts and router; train rank-16 attention LoRA and shared rank-16
+              dense adapter.
+        data:
+          - dataset: fastcwm-bench-train
+            note: Verified GPT-6 teacher rollouts for Stage-1 SFT.
+        data_disclosure: partial
+        note: 64 H100 GPU-hours.
+        evidence:
+          source: https://arxiv.org/html/2612.01144v4
+          location: Sections 3.2 and 5.1, LLM Usage Statement; Appendix D
+          checked: '2026-12-23'
+      - id: code-repair
+        models: [code-policy, renderer]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: code-policy
+            methods: [lora, adapter]
+            note: >-
+              Group-relative positive-advantage suffix objective with KL regularization to Stage-1 policy.
+        note: >-
+          Three offline rounds; G=8; failures under executability/physics gates exit before diffusion,
+          others use physical and visual rewards and suffix resampling from cached state; 320 additional
+          H100 GPU-hours, half-resolution previews. Inference uses one policy pass, without resampling.
+        evidence:
+          source: https://arxiv.org/html/2612.01144v4
+          location: Sections 3.4 and 5.1; Figure 4
+          checked: '2026-12-23'
+      - id: causal-teacher
+        models: [teacher]
+        kind: adaptation
+        note: >-
+          Causal diffusion forcing adapts a frozen MiniMax-H3 Ref2VA backbone to the 35-step teacher.
+          The teacher update method is not specified here.
+        evidence:
+          source: https://arxiv.org/html/2612.01144v4
+          location: Section 3.3 and Figure 3
+          checked: '2026-12-23'
+      - id: renderer-distillation
+        models: [teacher, renderer]
+        kind: adaptation
+        methods: [distillation, step_distillation]
+        note: >-
+          Causal diffusion forcing creates a 35-step teacher from frozen MiniMax-H3 Ref2VA; self-forcing
+          DMD with a spectral loss trains a four-step student on self-generated rollouts. Training clips
+          reported from CARLA, ManiSkill3, BridgeData V2, TartanAir and Code2Worlds-2. No cross-branch
+          chronology is asserted.
+        evidence:
+          source: https://arxiv.org/html/2612.01144v4
+          location: Sections 3.3 and 5.1; Figure 3
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [adapter]
+            note: Student adapter trained during distillation and merged for inference.
+            evidence:
+              source: https://arxiv.org/html/2612.01144v4
+              location: Section 3.3 and Figure 3
+              checked: '2026-12-23'
+        data:
+          - dataset: data-0
+            note: >-
+              Source of renderer training clips; exact subset and sampling proportion unspecified.
+          - dataset: data-1
+            note: >-
+              Source of renderer training clips; exact subset and sampling proportion unspecified.
+          - dataset: data-2
+            note: >-
+              Source of renderer training clips; exact subset and sampling proportion unspecified.
+          - dataset: data-3
+            note: >-
+              Source of renderer training clips; exact subset and sampling proportion unspecified.
+          - dataset: data-4
+            note: >-
+              Source of renderer training clips; exact subset and sampling proportion unspecified.
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 3.2–3.4 and 5.1
+      checked: '2026-12-23'
+  datasets:
+    - id: fastcwm-bench
+      name: FastCWM-Bench
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [text, code, geometry, rgb, video]
+      scale_note: >-
+        2,000 in-distribution training and 400 in-distribution test instances, plus 200 held-out tasks;
+        each instance aligns instructions, executable patches, proxies and RGB plus a counterfactual branch.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 4 and Appendix A, Table S1
+        checked: '2026-12-23'
+      taxonomy: [generation-paired-data, generation-rendering-evaluation-data]
+      note: >-
+        Sources include CARLA, nuScenes, ManiSkill3, BridgeData V2, TartanAir, Code2Worlds-2 and SolarRenderer.
+        The article does not establish public access to this assembled corpus.
+    - id: data-0
+      name: CARLA
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 5.1
+        checked: '2026-12-23'
+    - id: data-1
+      name: ManiSkill3
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 5.1
+        checked: '2026-12-23'
+    - id: data-2
+      name: BridgeData V2
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 5.1
+        checked: '2026-12-23'
+    - id: data-3
+      name: TartanAir
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 5.1
+        checked: '2026-12-23'
+    - id: data-4
+      name: Code2Worlds-2
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Section 5.1
+        checked: '2026-12-23'
+    - id: fastcwm-bench-train
+      name: FastCWM-Bench in-distribution training split
+      parent: fastcwm-bench
+      origin: new
+      purpose: [training]
+      scale:
+        - qualifier: exact
+          unit: clips
+          value: 2000
+          scope: In-distribution training clips
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2612.01144v4
+            location: Section 5.1 and Appendix A, Table S1
+            checked: '2026-12-23'
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Sections 4 and 5.1; Appendix A
+        checked: '2026-12-23'
+      note: >-
+        Documented training split within FastCWM-Bench; not a separate verified distribution or public
+        release.
+  benchmarks:
+    - id: benchmark-fastcwm
+      name: FastCWM-Bench
+      input: >-
+        Initial RGB anchor, instructions and a mid-stream counterfactual edit; simulator state is available
+        in the main setup.
+      artifact: >-
+        Executable World-DSL transitions, state and chunk-aligned rendered video.
+      checks: >-
+        Executability, collision-free and task success, edit fidelity, proxy-to-RGB alignment, simulator
+        kinematics and physical violations; automated screening and blinded human study.
+      caveat: >-
+        Five rigid-body/articulated domains; held-out environments, assets and prompts remain within those
+        domains. Visual metrics do not by themselves establish physical behavior.
+      source: https://arxiv.org/html/2612.01144v4
+      taxonomy: [benchmark-rendering]
+      note: >-
+        2,000 train, 400 ID test and 200 held-out tasks; six failure probes and six screening gates. See
+        Table 1, Table 4 and Appendix A.
+  evaluations:
+    - suite: FastCWM-Bench
+      role: used
+      models: [code-policy, renderer]
+      datasets: [fastcwm-bench]
+      split: 400 ID test tasks with 3 seeds; 200 held-out tasks
+      generalization: [new_scenes, new_entities, counterfactual_actions]
+      verification_scope: >-
+        Physical execution and collision/torque checks, task success, fidelity to edits, simulated trajectories,
+        and visual quality; blinded study uses 30 multi-turn clips and 15 raters.
+      note: >-
+        Authors report 83.1 ± 0.9% ID task success and 74.5% held-out task success; comparisons are author-reported,
+        not independent reproduction.
+      evidence:
+        source: https://arxiv.org/html/2612.01144v4
+        location: Tables 1, 3–4 and Appendix D
+        checked: '2026-12-23'
+      protocol:
+        paper: fastcwm
+        benchmark: benchmark-fastcwm
   performance_note: >-
-    0.38x real-time playback pacing (1.85 s per 0.71 s chunk on five H100 GPUs) and 3.73 s interactive
-    edit latency (4.3 s warm start), on the FastCWM-Bench suite.
-
+    On FastCWM-Bench, author-reported end-to-end pacing is 0.38× real-time playback: 1.85 s per 0.71 s
+    (17-frame) chunk at 1344 × 768 and 24 fps on five H100 GPUs. First edited RGB takes 3.73 s; warm time
+    to first chunk is 4.3 s. Renderer-only with decoding takes 1.61 s per chunk on four H100 GPUs; sampling
+    alone is 1.26 s. Retrospective edits require reset. Reported failures include missing thin structures
+    in coarse proxies, open-loop drift and non-rigid impact smearing (Sections 3.1, 5.2, 5.5 and Appendix
+    C).
   code_roles: [transition, proxy]
   world_representation:
     representations: [state_program, proxy_video, video_latents]
@@ -71,17 +525,117 @@ resources:
     kind: project
     url: https://alexander-wu.github.io/FastCWM/
     provenance: https://github.com/Alexander-wu/FastCWM
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://alexander-wu.github.io/FastCWM/
+      location: Title, authors and arXiv link; project page loaded
+      checked: '2026-12-23'
   - id: project-2
     kind: project
     url: https://github.com/Alexander-wu/FastCWM
     provenance: https://github.com/Alexander-wu/FastCWM
-resources_checked: '2026-12-08'
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Alexander-wu/FastCWM
+      location: Project README and repository page loaded
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Project page and its GitHub repository found via GitHub search; README lists the arXiv paper and states
-  model weights and source code are coming soon. No code execution or independent reproduction.
+  Project website and its repository are reachable; the repository hosts the project page and says model
+  weights and source code are coming soon. This does not establish release or licensing of implementation,
+  weights or benchmark data, or rule out another official artifact.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.01144
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.01144v4
+  reading_scope: >-
+    Version 4, full paper and supplementary sections A–D; arXiv v1 and v4 metadata and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.01144
+      location: Metadata and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 1, 3–5 and Appendix A
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/Alexander-wu/FastCWM
+      location: Project README and repository page
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Section 4, Section 5.1 and Appendix A
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 3.2–3.4, 5.1 and Appendix D
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 3–5 and Appendices A–D
+      checked: '2026-12-23'
+  conditioning:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Section 3.3 and Appendix B
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 3.3–3.4, 5.1 and Appendix D
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 3.1–3.2 and Appendix A
+      checked: '2026-12-23'
+  world_states:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 3.1–3.2 and Appendix D
+      checked: '2026-12-23'
+  proxies:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 3.1–3.3 and Appendices A–C
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01144v4
+      location: Sections 4–5 and Appendices A–D
+      checked: '2026-12-23'
 added: '2026-12-08'

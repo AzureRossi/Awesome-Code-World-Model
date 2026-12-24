@@ -24,17 +24,21 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-15'
-    updated: '2026-10-15'
+    version: v1
     arxiv: '2610.22341'
+    evidence:
+      source: https://arxiv.org/abs/2610.22341
+      location: Submission history and identifier
+      checked: '2026-12-23'
 published: '2026-10-15'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A 3D coding corpus and verification harness connect editable assets to spatial inspection. The project
-  reports 269,597 executable programs expanded into roughly 2.03M code–condition pairs, with 3DCodeBench
-  evaluation splits held out; those are distinct counting units.
-
+  A multi-agent harness constructs and verifies editable 3D programs, alongside a large executable-code
+  corpus and fine-tuned coding models.
 abstract: >-
   We introduce 3DCodeVerse, a research ecosystem that enables coding agents to create editable and verifiable
   3D content at scale. 3DCodeVerse comprises large-scale, high-quality datasets of executable 3D code,
@@ -53,65 +57,363 @@ abstract: >-
   pairwise human evaluations, when both are utilized by Claude Opus 5.5.
 
 track:
-  primary: dataset
-
-domains: [general]
+  primary: system
+  secondary: [dataset, analysis]
+tasks: [scene_construction, simulation_authoring]
+taxonomy:
+  - scene-asset-programs
+  - physical-scene-simulation
+  - proxy-conditioned-rendering
 
 technical_details:
+  models:
+    - id: qwen9
+      name: Qwen3.5-9B
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2610.22341v1
+        location: Section 5.2 and Table 10
+        checked: '2026-12-23'
+    - id: qwen27
+      name: Qwen3.8-27B
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2610.22341v1
+        location: Section 5.2 and Table 10
+        checked: '2026-12-23'
+  code_usage:
+    - id: generated-scenes
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Blender Python, CadQuery, Three.js, URDF, GLSL, Python]
+      note: >-
+        Programs build editable geometry, articulated assets, scenes or graphics; runtime and output depend
+        on track.
+      evidence:
+        source: https://arxiv.org/html/2610.22341v1
+        location: Section 4 and Appendix A.1, A.7–A.8
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    planning: >-
+      A planner decomposes a specification into a file-scoped DAG of coding and assembly jobs; pluggable
+      planner, coding agent and VLM judge have distinct roles.
+    tools:
+      - Execution and lint checks
+      - Geometric measurements
+      - Joint sweeps
+      - Multi-view rendering
+    refinement: >-
+      Prioritize deterministic gate failures and checklist items, then perceptual issues; perform bounded
+      repairs and choose the best judged round.
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Section 4 and Appendix A.1–A.5
+      checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: sft9
+        models: [qwen9]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: qwen9
+            methods: [lora]
+        data:
+          - dataset: training-pairs
+            note: >-
+              Multiple mixtures, including 270,173 pairs; see Table 5. Bootstrap programs are also used
+              in some mixtures.
+        note: >-
+          Independent SFT mixture experiments; no inferred chronology among mixtures.
+        evidence:
+          source: https://arxiv.org/html/2610.22341v1
+          location: Appendix C.1 Table 5 and C.4 Table 10
+          checked: '2026-12-23'
+      - id: sft27
+        models: [qwen27]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: qwen27
+            methods: [lora]
+        data:
+          - dataset: training-pairs
+            note: >-
+              104K mixture includes a 40% Blender share and restored bootstrap programs.
+        evidence:
+          source: https://arxiv.org/html/2610.22341v1
+          location: Appendix C.1 Table 5 and C.4 Table 10
+          checked: '2026-12-23'
+      - id: dpo27
+        models: [qwen27]
+        kind: post_training
+        methods: [dpo]
+        parameter_updates_by_model:
+          - model: qwen27
+            methods: [lora]
+        note: >-
+          Execution-preference DPO initializes from the merged SFT checkpoint; other preference experiments
+          use distinct signals and branches.
+        evidence:
+          source: https://arxiv.org/html/2610.22341v1
+          location: Appendix C.1 and C.4 Tables 10–11
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Section 5.2 and Appendix C.1–C.4
+      checked: '2026-12-23'
   datasets:
     - id: dataset-3dcodeverse-2m
       name: 3DCodeVerse-2M
       origin: new
-      access: public
-      scale_note: 269,597 executable programs; about 2.03M code–condition pairs
+      purpose: [training]
+      scale:
+        - unit: programs
+          qualifier: exact
+          value: 269597
+          scope: Packaged catalogue snapshot; Appendix B.1 and Table 4
+          evidence:
+            source: https://arxiv.org/html/2610.22341v1
+            location: Appendix B.1, Table 4
+            checked: '2026-12-23'
+        - unit: samples
+          qualifier: exact
+          value: 2028286
+          scope: Unified text export rows, not unique programs
+          evidence:
+            source: https://arxiv.org/html/2610.22341v1
+            location: Appendix B.1
+            checked: '2026-12-23'
       resource: data
-      taxonomy:
-        - node: generation-executable-corpora
-          reason: >-
-            The corpus contains executable programs and corresponding conditions, distinct from held-out
-            evaluation splits.
-          order: 0
+      license: CC BY-NC-SA 4.0; source-specific terms also apply
+      evidence:
+        - source: https://arxiv.org/html/2610.22341v1
+          location: Section 3 and Appendix B.1–B.2
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
+          location: Contents and layout
+          checked: '2026-12-23'
+      taxonomy: [generation-executable-corpora]
+      note: >-
+        Programs span static objects, articulated mechanisms, scenes and graphics; the text export expands
+        representation and caption views. Later dataset card adds folders outside the merged text split.
+    - id: training-pairs
+      name: 3DCodeVerse-2M benchmark training pairs
+      parent: dataset-3dcodeverse-2m
+      purpose: [training]
+      scale:
+        - unit: pairs
+          qualifier: exact
+          value: 768596
+          scope: Deduplicated benchmark training split
+          evidence:
+            source: https://arxiv.org/html/2610.22341v1
+            location: Appendix B.1
+            checked: '2026-12-23'
+      exclusions:
+        - >-
+          3DCodeBench procedural factories and seeded instances, and per-dialect evaluation suites
+      evidence:
+        source: https://arxiv.org/html/2610.22341v1
+        location: Appendix B.1 and C.1 contamination control
+        checked: '2026-12-23'
     - id: dataset-3dcodeverse-awesome-showcase
       name: 3DCodeVerse Awesome Showcase
       origin: new
-      access: public
-      scale_note: null
       resource: data-2
-
-
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [execution, visual]
+      license: CC BY-NC-SA 4.0
+      evidence:
+        source: >-
+          https://huggingface.co/datasets/3dcodeverse/3dcodeverse-awesome-showcase
+        location: Dataset card
+        checked: '2026-12-23'
+      note: >-
+        Separate later showcase of code-generated videos with source and agent logs; not identified as
+        part of the 2M training corpus.
+  evaluations:
+    - suite: 3DCodeBench and held-out dialect suites
+      role: used
+      models: [qwen9, qwen27]
+      verification_scope: >-
+        Programs run or shaders compile; generated meshes are additionally assessed with F-score and render
+        similarity. 212 3DCodeBench tasks; fixed test sets and one sampled seed at temperature 0.7 for
+        Table 10.
+      note: >-
+        The 27B model reaches 92.9% execution on 3DCodeBench after the 104K SFT mixture; execution DPO
+        also gives 92.9%.
+      evidence:
+        source: https://arxiv.org/html/2610.22341v1
+        location: Section 5.2 Table 2 and Appendix C.3–C.4 Table 10
+        checked: '2026-12-23'
+    - task: 3D object, articulated object, scene and graphics generation
+      role: used
+      verification_scope: >-
+        Anonymized human pairwise preference, VLM judge, and rubric score; native harnesses are compared
+        with the proposed harness at the same backbone.
+      note: >-
+        Authors report 90% human preference against Claude Design with Claude Opus 5.5 on the object comparison;
+        ties are split equally.
+      evidence:
+        source: https://arxiv.org/html/2610.22341v1
+        location: Section 5.1 and Appendix C.3 pairwise preference protocol
+        checked: '2026-12-23'
+    - task: Articulated geometry under robot controls
+      role: used
+      verification_scope: >-
+        Twelve MuJoCo cases from two assets, two initial states and three control sequences; fixed door-and-handle
+        geometry detector, with UWM VAE reconstruction and static-frame controls.
+      note: >-
+        A generated asset is evaluated alongside a native reference; static frame also passes 12/12, so
+        contour preservation alone does not establish motion accuracy.
+      evidence:
+        source: https://arxiv.org/html/2610.22341v1
+        location: Section 6 and Appendix D, Table 17
+        checked: '2026-12-23'
 
 resources:
   - id: project
     kind: project
     url: https://3dcodeverse.com/
+    role: official
     provenance: https://arxiv.org/abs/2610.22341
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2610.22341
+      location: 'Comments: project page'
+      checked: '2026-12-23'
   - id: code
     kind: code
     url: https://github.com/gaoypeng/3dcodeverse
+    role: official
     provenance: https://3dcodeverse.com/
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/gaoypeng/3dcodeverse
+      location: README and repository title
+      checked: '2026-12-23'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
-    provenance: https://github.com/gaoypeng/3dcodeverse
+    role: official
+    provenance: https://3dcodeverse.com/
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
+      location: Dataset card and viewer
+      checked: '2026-12-23'
   - id: data-2
     kind: data
     url: >-
       https://huggingface.co/datasets/3dcodeverse/3dcodeverse-awesome-showcase
+    role: official
     provenance: https://github.com/gaoypeng/3dcodeverse
-resources_checked: '2026-11-24'
-resources_note: >-
-  Rechecked official README/project: corrected the 3DCodeVerse-2M dataset namespace and linked the executable
-  showcase with agent logs. HF URLs are verified as official references, not downloaded.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/gaoypeng/3dcodeverse
+      location: Awesome Showcase and linked Hugging Face dataset
+      checked: '2026-12-23'
+  - id: weights-27b
+    kind: weights
+    url: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.8-27b-lora
+    role: official
+    provenance: https://huggingface.co/datasets/3dcodeverse/3dcodeverse-2m
+    note: >-
+      Adapter only; its correspondence to main-table SFT or DPO checkpoints is not established.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.8-27b-lora
+      location: Model details and Files
+      checked: '2026-12-23'
+  - id: weights-36
+    kind: weights
+    url: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.6-27b-lora
+    role: official
+    provenance: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.8-27b-lora
+    note: Sibling adapter; not a checkpoint evaluated in the paper main tables.
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/3dcodeverse/3dcodeverse-qwen3.6-27b-lora
+      location: Model details and Files
+      checked: '2026-12-23'
 
 verification:
-  basis: official_project
-  checked: '2026-11-24'
-  source: https://github.com/gaoypeng/3dcodeverse
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.22341v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–D; official project, repository and dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.22341
+      location: Title, abstract and publication history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Sections 1, 4 and 6
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://3dcodeverse.com/
+      location: Project links and dataset card
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card]
+  datasets:
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Appendix B, Table 4 and dataset card
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, data_card]
+  models:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Sections 5.2 and appendix C
+      checked: '2026-12-23'
+  training:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Section 5.2 and Appendix C.1–C.4
+      checked: '2026-12-23'
+  code:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Sections 3–4 and appendices A, D
+      checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Sections 5–6 and appendices C–D
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.22341v1
+      location: Sections 5–6 and appendices C–D
+      checked: '2026-12-23'
 added: '2026-10-21'

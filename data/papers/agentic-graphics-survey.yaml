@@ -1,6 +1,6 @@
 id: agentic-graphics-survey
 title: Advances in Agentic Computer Graphics
-short_title: Agentic Computer Graphics
+short_title: Advances in Agentic Computer Graphics
 authors:
   - Hengyu Liu
   - Jihyeon Je
@@ -19,17 +19,17 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-01'
     updated: '2026-11-01'
+    version: v1
     arxiv: '2611.01860'
 published: '2026-11-01'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Reviews how graphics agents create, inspect and revise assets and scenes. A program can check joint
-  limits directly, while a simulation can test stability under gravity. The 4DCodeBench discussion explains
-  why different mechanisms can reproduce similar motion.
-
+  A survey of feedback-driven LLM agents for graphics introduces a four-part design taxonomy and an agentic
+  literature survey system, then synthesizes systems for 2D graphics and static and dynamic 3D assets.
 abstract: >-
   Computer graphics is built on code. Large language model (LLM) agents can now generate graphics code
   and iteratively refine it through various feedback. This capability opens the door to a potentially
@@ -45,33 +45,72 @@ abstract: >-
   trends and discuss open challenges in coordinating agents and tools across graphics tasks, designing
   interfaces and representations for human-agent collaboration, sustaining long-horizon planning and refinement,
   and reliably evaluating interactive graphics systems.
+contributions:
+  - >-
+    Defines agentic graphics by LLM-directed actions, execution in a graphics environment, and feedback
+    that influences later actions; organizes systems by specification, base model, harness, and graphics
+    interface and tooling.
+  - >-
+    Presents an agentic literature survey system for discovery, evidence-based annotation, and curation;
+    reports a 350-paper corpus with manual relevance verification.
+  - >-
+    Synthesizes benchmarks and design tradeoffs across 2D graphics, static 3D objects, CAD and scenes,
+    and dynamic articulation, animation and simulation, and discusses open problems.
 
 track:
   primary: survey
-domains: [general, physical]
+  secondary: [system, analysis]
 taxonomy:
   - node: survey-agentic-graphics-survey
     reason: >-
-      Organizes graphics-agent work around creation, inspection and revision, including physical checks.
-    order: 0
-
-technical_details:
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [hybrid]
-  refinement_signals: [none]
-  interaction: [unknown]
-  evaluation_targets: [execution, visual, physical]
-
-resources_checked: '2026-12-15'
-resources_note: >-
-  No author-linked project, code, data or weights identified on the arXiv page or in the paper. Third-party
-  reading lists are excluded.
+      Sections 2–9 synthesize agentic graphics execution, observation, evaluation and iterative revision,
+      including scene and physical programs.
 
 verification:
   basis: full_text
-  checked: '2026-12-15'
-  source: https://arxiv.org/abs/2611.01860
-  reading_scope: Abstract and selected passages in v1, pp. 5, 8 and 19.
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.01860v1
+  reading_scope: >-
+    arXiv v1 HTML: abstract, sections 1–10, tables and figure captions; publication metadata checked on
+    arXiv abstract page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.01860
+      location: Title, authors, abstract and submission history, v1
+      checked: '2026-12-23'
+    note: >-
+      arXiv v1 metadata and first submission checked; other publication history not independently established.
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.01860v1
+      location: Sections 2–9
+      checked: '2026-12-23'
+    note: >-
+      Survey inclusion and scope checked; this work synthesizes a broader field than executable world
+      models.
+  resources:
+    note: >-
+      The paper states a plan to release its survey system; no direct official system artifact URL was
+      identified in the paper.
+    evidence:
+      source: https://arxiv.org/html/2611.01860v1
+      location: Section 4 and article links
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.01860v1
+      location: Sections 4.2 and 5
+      checked: '2026-12-23'
+    note: >-
+      Read reported corpus analysis and survey of other benchmarks; do not treat surveyed benchmarks as
+      introduced or run by this report.
 added: '2026-12-15'
