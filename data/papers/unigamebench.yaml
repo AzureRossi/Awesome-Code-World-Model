@@ -1,0 +1,168 @@
+id: unigamebench
+title: >-
+  UniGameBench: Unified Benchmark for Diverse Game Generation with Fine-Grained Vision-Grounded Verification
+short_title: UniGameBench
+authors:
+  - Qixiang Yin
+  - Huanjin Yao
+  - Cai Yuchen
+  - Defan Xue
+  - Jianghao Chen
+  - Ziyi Wang
+  - Fei Su
+  - Zhicheng Zhao
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-07'
+    arxiv: '2612.10323'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.10323
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark of 100 game-generation tasks evaluates generated games through adaptive gameplay trajectories
+  and independent evidence-based checkpoint review.
+abstract: >-
+  Large language models can generate increasingly complex games, yet evaluating whether these games function
+  correctly throughout gameplay remains challenging. Successful execution and convincing visuals alone
+  do not establish that interacting mechanics, state transitions, and multi-stage objectives are implemented
+  as specified. To this end, we introduce UniGameBench, a unified benchmark for game generation with skill-guided,
+  vision-grounded functional verification. UniGameBench comprises 100 human-reviewed, requirement-rich
+  tasks spanning 18 genres, seven implementation technologies, and 2D, 2.5D, and 3D presentation formats.
+  Task requirements are mapped to 782 interaction trajectories containing 2,198 checkpoints across nine
+  diagnostic capabilities. Execution skills guide adaptive interaction and recovery, while checkpoints
+  specify the observable behaviors to verify. An execution subagent collects timestamped gameplay evidence,
+  which a separate review subagent assesses against fixed checkpoint criteria. Experiments across eight
+  models and two agent harnesses show that configurations with 99% launch success can pass fewer than
+  60% of checkpoints, exposing a substantial gap between launchability and verified functionality. Functional
+  performance and generation efficiency vary substantially across model-harness configurations. An ablation
+  on DeepSeek V4 Flash further shows that increasing reasoning effort improves pass rates across all nine
+  capabilities. Case analysis reveals inconsistent rule enforcement, incomplete state restoration, and
+  broken state-dependent feedback during multi-stage gameplay. UniGameBench links task requirements to
+  interaction evidence, enabling fine-grained assessment of generated games throughout gameplay.
+contributions:
+  - >-
+    Introduces 100 requirement-rich game-generation tasks across 18 genres, seven implementation technologies
+    and three presentation dimensions.
+  - >-
+    Pairs 782 adaptive interaction trajectories with 2,198 fixed-criterion checkpoints, evaluated by an
+    execution subagent and a separate evidence-review subagent.
+  - >-
+    Evaluates model and harness configurations and reports checkpoint-level human agreement and lifecycle-dependent
+    failure cases.
+
+track:
+  primary: benchmark
+tasks: [world_construction, verification, executable_verification]
+domains: [games]
+taxonomy: [game-authoring-playability, executable-verification]
+
+technical_details:
+  benchmarks:
+    - taxonomy: [benchmark-game-interaction]
+      id: benchmark-unigamebench
+      name: UniGameBench
+      input: >-
+        Natural-language creative briefs, core gameplay requirements and runtime-delivery constraints
+        for 100 game tasks.
+      artifact: >-
+        A playable game implementation in the specified engine or framework, including its required runtime
+        delivery.
+      checks: >-
+        Fixed checkpoints specify conditions, interactions and observable outcomes across adaptive multi-stage
+        gameplay trajectories; a separate agent reviews timestamped visual evidence and action records,
+        with read-only state telemetry as supplemental evidence where specified. Reports checkpoint-weighted
+        and capability scores and launch success.
+      caveat: >-
+        Failures to collect sufficient evidence after retries score NO but remain evaluation exceptions,
+        not confirmed game defects. The reported human agreement covers a 300-checkpoint sample. State
+        readout and screen capture are non-atomic; telemetry cannot replace visual evidence. Launch success
+        alone is called playability in the paper and does not establish functional completeness.
+      source: https://arxiv.org/html/2612.10323v1
+      note: >-
+        The frozen protocol contains 782 trajectories and 2,198 checkpoints across nine diagnostic capabilities.
+        Appendix E provides the full Memory Cartographer task and verification trajectories.
+  evaluations:
+    - suite: UniGameBench
+      role: used
+      task: >-
+        Generate and assess games across 100 tasks using two agent harnesses and eight models; seven models
+        appear in both harnesses.
+      verification_scope: >-
+        Adaptive gameplay checks observable mechanics, controls, state transitions, recovery and delivery.
+        Execution and separate review use Claude Opus 5 in Claude Code; launch success is measured separately.
+      note: >-
+        Under Claude Code, DeepSeek V4 Pro achieves 99.0% launch success and 58.9% checkpoint pass rate.
+        A 300-checkpoint sample reports 96.3% agreement between the execution–review pipeline and adjudicated
+        human labels; human reviewers independently play the games.
+      evidence:
+        source: https://arxiv.org/html/2612.10323v1
+        location: Sections 3.2–4.3, Tables 3–4
+        checked: '2026-12-24'
+    - suite: UniGameBench
+      role: used
+      task: >-
+        DeepSeek V4 Flash reasoning-effort ablation under both generation harnesses.
+      verification_scope: >-
+        Overall and nine capability-specific checkpoint pass rates at Low, High and Max effort.
+      note: >-
+        The paper reports monotonically higher scores across all nine capabilities with increased effort;
+        overall scores rise from 40.3% to 66.6% under Claude Code and 46.1% to 69.2% under Codex.
+      evidence:
+        source: https://arxiv.org/html/2612.10323v1
+        location: Section 4.4 and Figure 3(c)
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.10323v1
+  reading_scope: >-
+    arXiv v1 main paper and appendices A–F, supplemented by PDF; abstract page for version history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.10323
+      location: Abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10323v1
+      location: Sections 1 and 3; Appendix E
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2612.10323v1
+      location: Full text, appendices and linked resources
+      checked: '2026-12-24'
+    note: >-
+      No official benchmark repository or project URL was identified in the paper or arXiv entry; availability
+      remains unresolved.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10323v1
+      location: Sections 3–4 and Appendices A–F
+      checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10323v1
+      location: Sections 3.2–4.5; Appendices B, E and F
+      checked: '2026-12-24'
+added: '2026-12-08'

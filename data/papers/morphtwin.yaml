@@ -1,0 +1,278 @@
+id: morphtwin
+title: >-
+  MorphTwin: Enriching Deformable Material Responses from Videos for Morphable and Interactive Physical
+  Twins
+short_title: MorphTwin
+authors:
+  - Haoqin Hong
+  - Ding Fan
+  - Fubin Dou
+  - Tianyu Huang
+  - Yuzhuo Chen
+  - Zhemeng Zhang
+  - Hanxiao Jiang
+  - Congcong Zhu
+  - Gerhard Petrus Hancke
+  - Jingrun Chen
+  - Rynson W.H. Lau
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-19'
+    arxiv: '2611.25963'
+    version: v1
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Reconstructs deformable interactive physical twins from sparse video by augmenting explicit spring graphs
+  with relaxable response carriers, then calibrating and fitting material responses for editing and transfer.
+contributions:
+  - >-
+    Enriches local spring-graph deformation modes using bulk and shear response carriers while preserving
+    explicit simulation.
+  - >-
+    Calibrates graph-specific stiffness updates to shared relative material responses and fits physics
+    before Gaussian appearance.
+  - >-
+    Introduces 15 aligned egocentric stereo and RGB-D interaction sequences and evaluates reconstruction,
+    prediction, material recovery and reuse.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks:
+  - system_identification
+  - physical_parameter_identification
+  - visual_reconstruction
+domains: [physical, embodied]
+taxonomy: [real-to-sim-identification, identifiability-coverage]
+
+technical_details:
+  world_states:
+    - id: spring-graph
+      scope: >-
+        Fitted object twin, including augmented physical and auxiliary nodes and spring connectivity;
+        interaction and fracture demonstrations.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action, editable]
+      note: >-
+        The explicit simulation advances node positions and velocities; failed springs are removed irreversibly
+        in the fracture demonstration. Gaussian appearance is transported from the graph.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Sections 4.1–4.4; Appendix C.2 and E.3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [spring-graph]
+      mechanism: >-
+        Central-force mass-spring dynamics, damping, gravity and interaction forces; semi-implicit Euler
+        with 667 substeps per frame at 5e-5 s.
+      contact: >-
+        Fitted friction and restitution for ground and self-contact; force-limited grasp springs.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Section 4.4; Appendix C.2
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [spring-graph]
+      observations: [video, depth, trajectory]
+      target: >-
+        Interactive deformable object geometry, spring dynamics and material responses.
+      geometry: >-
+        Grounded-SAM 2 masks, CoTracker3 tracks lifted with depth, and aligned TRELLIS shape prior initialize
+        the graph.
+      parameter_estimation: >-
+        Offline graph-specific bulk and shear response calibration, then joint fitting of response change,
+        backbone stiffness and interaction parameters; masses remain fixed. Independent local control
+        requires a full-rank response Jacobian; energy minimization is offline.
+      optimization: >-
+        CMA-ES initialization, Adam physics fitting to geometry and 3D tracks; physics frozen for RGB
+        Gaussian appearance optimization.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Sections 4.1–4.4; Appendix C.2–C.3
+        checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-physical-observation-data]
+      id: egocentric-interactions
+      name: MorphTwin egocentric interaction benchmark recordings
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 5740
+          scope: Temporal samples across 15 sequences, not summed across camera views.
+          evidence:
+            source: https://arxiv.org/pdf/2611.25963v1
+            location: Appendix D and E.1
+            checked: '2026-12-24'
+        - unit: videos
+          qualifier: exact
+          value: 15
+          scope: Recorded interaction sequences.
+          evidence:
+            source: https://arxiv.org/pdf/2611.25963v1
+            location: Appendix D
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      modalities: [rgb, depth, pose]
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Section 5.1; Appendix D and E.1
+        checked: '2026-12-24'
+      note: >-
+        Stereo Quest 3 and external RGB-D, aligned in post-processing; approximately 70/30 observation/future
+        temporal split. Observed frames supervise per-scene reconstruction and appearance fitting; the
+        held-out future interval supports evaluation. Availability and license not established.
+  benchmarks:
+    - taxonomy: [benchmark-physical-identification]
+      id: egocentric-protocol
+      name: MorphTwin egocentric interaction benchmark
+      input: >-
+        Observed portion of each recorded interaction in all-view, stereo-only or single RGB-D input configuration.
+      artifact: Reconstructed deformable twin and future simulation rollout.
+      checks: >-
+        Foreground PSNR, SSIM, LPIPS, directed Chamfer distance and tracking error in reconstruction and
+        future intervals.
+      caveat: >-
+        Future interaction controls are calibrated using the complete recording and then held fixed; future
+        object geometry, motion and appearance are not used for fitting. Real-world ground-truth material
+        parameters are unavailable.
+      source: https://arxiv.org/pdf/2611.25963v1
+      reference_basis: >-
+        15 aligned recorded object interactions, approximately 70/30 temporal split.
+  evaluations:
+    - role: used
+      task: Real-world reconstruction and future prediction on 20 PhysTwin scenes
+      verification_scope: >-
+        Visual fidelity and geometric and tracking errors; future interaction is prescribed.
+      comparisons:
+        - label: PhysTwin
+        - label: DeformMaster
+        - label: PGND
+        - label: Boba
+        - label: MatPhys
+      note: >-
+        Table 1 reports future tracking error 0.0221 m versus 0.0230 m for PhysTwin; these are paper-reported
+        results.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Section 5.1–5.2 and Table 1; Appendix E.1
+        checked: '2026-12-24'
+    - role: used
+      task: >-
+        Reconstruction and future prediction on egocentric interaction sequences
+      datasets: [egocentric-interactions]
+      verification_scope: >-
+        Three input-view configurations with image metrics evaluated on all views; reconstruction and
+        future prediction.
+      comparisons:
+        - label: PhysTwin
+        - label: PGND
+        - label: GIC
+      note: >-
+        Under single RGB-D future prediction tracking error is 0.0322 m versus 0.0376 m for PhysTwin;
+        controls use the complete recording.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Section 5.2 Table 2; Appendix E.1
+        checked: '2026-12-24'
+    - role: used
+      task: Synthetic material recovery on 14 Spring-Gaus development scenes
+      verification_scope: >-
+        Known Young modulus and Poisson ratio, identical inverse frontend and fixed density; real-world
+        material ground truth unavailable.
+      comparisons:
+        - label: PhysTwin
+      note: >-
+        Authors report 75.8% lower Poisson ratio mean absolute error and 22.1% lower Young modulus mean
+        relative error. Absolute modulus depends on assumed density.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Abstract, Section 5.4 Table 4 and Appendix E.1
+        checked: '2026-12-24'
+    - role: used
+      task: >-
+        Graph-specific material response transfer and fracture-aware appearance diagnostics
+      verification_scope: >-
+        72 non-identity transfers across objects and resolutions, and nine prescribed opening-field conditions
+        for appearance binding.
+      note: >-
+        Tests response preservation and tracer error under controlled conditions; transfer and interface
+        preset import differ.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25963v1
+        location: Appendix E.2 Table 11; E.3 Table 12 and F
+        checked: '2026-12-24'
+  performance_note: >-
+    On one RTX 4090, Table 3 reports mean interactive FPS of 62.87, 21.47 and 45.98 for 1D, 2D and 3D
+    scene groups respectively; per-scene physics optimization costs 10.82, 109.20 and 16.32 minutes.
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  PDF and arXiv abstract provide no author project, repository, model or dataset URL; release status cannot
+  be inferred.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.25963v1
+  reading_scope: >-
+    arXiv v1 PDF main text and appendices A–F; abstract page and PDF link annotations inspected. Supplementary
+    videos were not accessed.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.25963v1
+      location: First page and arXiv abstract submission history
+      checked: '2026-12-24'
+    note: Only v1 preprint established.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.25963v1
+      location: Sections 3–5 and Appendix E
+      checked: '2026-12-24'
+    note: Reconstructs executable physical behavior from observed deformation.
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.25963v1
+      location: PDF and its URL annotations
+      checked: '2026-12-24'
+    note: >-
+      No official project or artifact URL located; availability remains unresolved.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    note: >-
+      Selected explicit graph, reconstruction and evaluation facts; not exhaustive. Object graph and demonstrated
+      fracture. New recorded interaction collection and use; release not established.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.25963v1
+        location: Sections 3–5; Appendices C–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.25963v1
+        location: Section 4.4; Appendices C.2 and E.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.25963v1
+        location: Appendices D and E.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.25963v1
+      location: Sections 5.1–5.4; Appendix E
+      checked: '2026-12-24'
+    note: Selected evaluation protocols and controlled diagnostics.
+added: '2026-11-24'

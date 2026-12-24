@@ -1,0 +1,300 @@
+id: proxygenbench
+title: 'ProxyGenBench: Benchmarking Proxy-Guided Video Generation'
+short_title: ProxyGenBench
+authors:
+  - Zhenchen Tang
+  - Haolin Lu
+  - Songlin Yang
+  - Xiaotong Zhao
+  - Ran Zhang
+  - Bo Peng
+  - Shuai Li
+  - Haotian Fan
+  - Haobin Zhong
+  - Yanni Zhang
+  - Songlian Li
+  - Ning Zhang
+  - Xun Gao
+  - Alan Zhao
+  - Jing Dong
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-25'
+    arxiv: '2611.34457'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.34457
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-25'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark evaluates whether video generators preserve the structure of imperfect 3D-derived proxies
+  while completing missing details and binding multimodal conditions.
+abstract: >-
+  Recent video generators produce realistic videos, yet controlling how scenes unfold remains challenging.
+  Structural proxies, such as animated 3D blockouts, guide generation by specifying scene layout, motion,
+  camera behavior, and event order. However, these coarse inputs leave details unspecified and may contain
+  artifacts that should not be reproduced. Successful proxy-guided generation must therefore Preserve
+  intended structure, Complete missing content and correct proxy artifacts, and Bind text, image, and
+  audio conditions to the right entities and events. We introduce ProxyGenBench to study these interacting
+  requirements, with 312 evaluation cases from 60 scenes across three scene tasks and controlled variations
+  in proxy fidelity, text detail, and multimodal inputs. We evaluate five video generators using verified,
+  case-specific checklists. Experiments show that proxies improve spatiotemporal control, but greater
+  proxy detail can coincide with poorer completion, while strong structural adherence does not ensure
+  correct binding.
+contributions:
+  - >-
+    A 60-scene benchmark varies structural proxy fidelity, text detail, and multimodal references across
+    312 evaluation cases.
+  - >-
+    Verified case-specific checklists assess preservation, completion, and binding, with a structure-sensitive
+    Strict score.
+  - >-
+    Five video generators are compared under matched and targeted input variations.
+
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+tasks: [controlled_rendering]
+domains: [video]
+
+technical_details:
+  proxies:
+    - id: blender-proxy
+      source: program
+      representation: >-
+        Animated Blender scene rendered to a structural proxy video at up to three geometry and motion
+        fidelity levels.
+      modalities: [video]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2611.34457v1
+        location: Appendix A.1–A.2 and A.5
+        checked: '2026-12-24'
+  code_usage:
+    - id: blender-authoring
+      role: proxy
+      stages: [construction]
+      origin: generated
+      proxy: blender-proxy
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Applies to Blender-authored examples; game and studio assets have separate workflows.
+      evidence:
+        source: https://arxiv.org/html/2611.34457v1
+        location: Appendix A.5, proxy-level construction
+        checked: '2026-12-24'
+  agentic_construction:
+    tools: [Blender]
+    planning: >-
+      An agent expands a story brief into a timed storyboard and authors executable Blender scenes and
+      prompts.
+    execution_environment: >-
+      A harness executes generated bpy code and returns errors, scene information and requested preview
+      renders.
+    refinement: >-
+      Iterative inspection and targeted correction; source timelines and rendered frames are cross-checked
+      where available. This workflow applies to Blender-authored scenes.
+    evidence:
+      source: https://arxiv.org/html/2611.34457v1
+      location: Appendix A.5 and Figure 8
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-rendering-evaluation-data]
+      id: benchmark-cases
+      name: ProxyGenBench evaluation cases
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 60
+          purpose: evaluation
+        - unit: samples
+          qualifier: exact
+          value: 312
+          scope: evaluation cases
+          purpose: evaluation
+      purpose: [evaluation]
+      modalities: [video, text, image, audio]
+      annotations: [Case-specific verified checklists]
+      releases:
+        - subset: Public input release
+          released: true
+          coverage: partial
+          access: public
+          resource: dataset-hub
+          purpose: [evaluation]
+          evidence:
+            source: https://huggingface.co/datasets/2kxx/ProxyGenBench
+            location: Dataset card, public release
+            checked: '2026-12-24'
+      resource: dataset-hub
+      evidence:
+        source: https://arxiv.org/html/2611.34457v1
+        location: Sections 3.2–3.3 and Appendix A.3
+        checked: '2026-12-24'
+      note: >-
+        The public package is described as 50 scenes and 300 configurations, excluding Studio 3D; these
+        counts differ from the paper's full 60 scenes and 312 cases.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-proxygenbench
+      name: ProxyGenBench
+      input: >-
+        A proxy video, text prompt, and optional image or independent audio references; 18 matched no-proxy
+        cases are used as controls.
+      artifact: Generated video, including audio where applicable.
+      checks: >-
+        Case-specific criteria assess spatial and temporal preservation, completion and correction of
+        proxy artifacts, and binding of text, image and audio. Strict weights the mean dimension score
+        by the squared critical Preserve pass fraction; Joint tests all critical Preserve checks.
+      caveat: >-
+        Proxy fidelity changes geometry and motion together. VLM judgments have limitations for subtle
+        physical interaction and audiovisual timing; scene specifications are hidden from generators and
+        checklists use input-grounded requirements. The public evaluation guide describes an exact-pass
+        Strict factor; the paper specifies critical-check pass thresholds.
+      source: https://arxiv.org/html/2611.34457v1
+      stages: [rendering]
+      outputs: [video]
+  evaluations:
+    - suite: ProxyGenBench
+      task: Proxy-guided video generation under matched and targeted conditions
+      role: used
+      datasets: [benchmark-cases]
+      stages: [rendering]
+      verification_scope: >-
+        Five generators are assessed on supported configurations, with fixed case-specific checklists;
+        50 matched proxy/no-proxy video pairs receive separate control metrics. Kling-4.0 does not support
+        the independent-audio group.
+      comparisons:
+        - label: Seedance-2.5
+        - label: Kling-4.0
+        - label: Wan-3.0
+        - label: Seedance-2.0
+        - label: MiniMax-H3
+      note: >-
+        On 31 matched scenes, Pr2 versus Pr0 improves Preserve and reduces Complete for each model. Joint
+        success is limited; outputs absent from supported configurations score zero, while unevaluable
+        cases are excluded.
+      evidence:
+        source: https://arxiv.org/html/2611.34457v1
+        location: Sections 4.1–4.6, Tables 2–5 and Appendix C
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://2kxx.github.io/ProxyGenBench/
+    provenance: https://arxiv.org/html/2611.34457v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.34457v1
+      location: Title and project page
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/2kxx/ProxyGenBench
+    provenance: https://2kxx.github.io/ProxyGenBench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/2kxx/ProxyGenBench
+      location: Release and Evaluate Your Model
+      checked: '2026-12-24'
+  - id: dataset-hub
+    kind: data
+    url: https://huggingface.co/datasets/2kxx/ProxyGenBench
+    provenance: https://2kxx.github.io/ProxyGenBench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/2kxx/ProxyGenBench
+      location: Dataset card and public dataset page
+      checked: '2026-12-24'
+components:
+  - id: evaluator
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/2kxx/ProxyGenBench
+        location: Release and Evaluate Your Model
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/2kxx/ProxyGenBench/blob/main/EVALUATION.md
+      location: Sections 1–5
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The public inputs exclude Studio 3D. Dataset card reachable directly by HTTP; no license or complete
+  source-asset release was established.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.34457v1
+  reading_scope: >-
+    Version 1 main paper and appendices A–F; official project, evaluation repository and dataset card
+    also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.34457
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.34457v1
+      location: Sections 1 and 3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/2kxx/ProxyGenBench
+      location: Release section
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.34457v1
+        location: Sections 3–4 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/2kxx/ProxyGenBench
+        location: Dataset card, public release
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34457v1
+        location: Appendix A.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34457v1
+        location: Section 3.2 and Appendix A.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.34457v1
+      location: Sections 3–4 and Appendices B–F
+      checked: '2026-12-24'
+added: '2026-12-08'

@@ -1,0 +1,83 @@
+id: filmflow
+title: 'FilmFlow: Agentic System for 3D Virtual Film Cinematography'
+short_title: FilmFlow
+authors:
+  - Yiming Zhang
+  - Jiarui Guo
+  - Haojia Wei
+  - Yifei Liu
+  - Yifan Yang
+  - Hongjie Zhang
+  - Xue Yang
+  - Zhihang Zhong
+
+publications:
+  - type: preprint
+    date: '2026-10-22'
+    updated: '2026-10-22'
+    arxiv: '2610.30753'
+published: '2026-10-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Generates executable 3D camera plans from language or reference videos using specialized agents and
+  visual critique; CinemaBench evaluates text-directed and reference-directed cinematography.
+
+abstract: >-
+  Complex camera motion is central to visual storytelling, yet translating cinematographic intent into
+  controllable, executable camera trajectories remains challenging. We introduce FilmFlow, an agentic
+  framework that converts natural-language instructions or reference videos into explicit camera trajectories
+  for dynamic 3D environments. To generate these trajectories, a Director agent constructs executable
+  camera plans by composing high-level motions from concurrent atomic operations that jointly control
+  translation, rotation, and framing. The Director is supported by three specialized agents: an Interpreter
+  that extracts scene-grounded cinematographic intent, a Scout that selects initial viewpoints, and a
+  Critic that evaluates rendered results and provides visual feedback for iterative plan refinement. We
+  also introduce CinemaBench, comprising 150 Blender scenes from self-created and licensed sources, with
+  five camera instructions per scene for 750 text-directed tasks and 60 reference videos associated with
+  a subset of scenes. CinemaBench supports evaluation of both text-directed camera generation and video
+  reference-directed camera generation. Across a diverse set of evaluated baselines, FilmFlow achieves
+  the strongest benchmark performance and the highest user preference, demonstrating effective spatial
+  reasoning, temporal coordination, and visual composition for executable 3D cinematography.
+
+track:
+  primary: system
+domains: [video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-cinemabench
+      name: CinemaBench
+      input: 150 Blender scenes, 750 text-directed tasks and 60 reference videos
+      artifact: Executable camera plans and rendered shots
+      checks: Instruction/reference alignment and cinematographic quality
+      caveat: >-
+        Reference-video and text-directed settings have different input information.
+      source: https://arxiv.org/abs/2610.30753
+
+  code_roles: [scene, proxy]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script]
+  refinement_signals: [visual]
+  interaction: [editable, offline]
+  evaluation_targets: [visual]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.30753
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.30753v1
+      location: Sections 1, 3–5 and Appendix G
+      checked: '2026-12-24'
+    note: Primary track only. Inclusion or scope pending editorial decision.
+added: '2026-11-24'

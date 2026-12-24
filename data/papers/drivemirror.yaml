@@ -1,0 +1,361 @@
+id: drivemirror
+title: >-
+  DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language
+short_title: DriveMirror
+authors:
+  - Xin Zhou
+  - Zongchuang Zhao
+  - Zhibo Yang
+  - Zhaohai Li
+  - Dingkang Liang
+  - Xiang Bai
+
+publications:
+  - type: preprint
+    date: '2026-12-17'
+    arxiv: '2612.29442'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.29442
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-17'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark tests coding agents on reconstructing or imagining executable driving scenes in Blender
+  from real driving clips and demonstrates policy evaluation and adaptation on edited scenes.
+abstract: >-
+  Coding agents can build 3D scenes through executable programs, but their ability to construct dynamic
+  driving scenes from visual and textual inputs has not been systematically evaluated. Unlike static objects
+  or rooms, driving scenes require separating ego and participant motion, preserving traffic interactions,
+  and keeping motion plausible beyond the camera view. We therefore introduce DriveMirror, a benchmark
+  for constructing executable Blender scenes from complex real-world driving clips. Two tasks separate
+  replication from imagination. Video-to-code (V2C) provides a front-camera video, while image-and-text-to-code
+  (IT2C) provides the first frame, a detailed description, and the future ego trajectory. Each agent builds
+  its scene from scratch and is scored by time-windowed fidelity rubrics, bird’s-eye-view plausibility
+  rubrics, and reference measures of geometry, appearance, and V2C ego trajectory. Across 15 frontier
+  agents, fidelity rubric pass rates peak at 59.4% in V2C and 71.0% in IT2C, and plausibility at 40.0%
+  and 53.7%. Metric 3D understanding and whole-scene consistency emerge as key bottlenecks for current
+  foundation models. Closed-loop policy tests and fine-tuning further show that edited scenes can serve
+  as controllable testbeds and targeted training data for driving policies. We hope DriveMirror will foster
+  coding agents capable of rebuilding the physical world as executable scenes.
+contributions:
+  - >-
+    Two separate protocols test executable driving-scene replication and imagination, with human-reviewed
+    fidelity and bird’s-eye-view plausibility rubrics.
+  - >-
+    Experiments evaluate 15 coding agents and examine controlled policy testing and action-head adaptation
+    in edited Blender scenes.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks:
+  - scene_construction
+  - visual_reconstruction
+  - observation_rendering
+  - supervision
+  - executable_verification
+domains: [physical, video]
+taxonomy:
+  - world-reconstruction
+  - scene-asset-programs
+  - policy-evaluation
+  - program-derived-supervision
+
+technical_details:
+  world_states:
+    - id: benchmark-scene
+      scope: >-
+        Scene outputs constructed in Blender for V2C and IT2C, separate from policy-driven ego control
+        experiment.
+      representation: [geometry]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [offline, editable]
+      observations: [rgb]
+      note: >-
+        Blender stores static geometry, participant poses and keyframed animation; this describes authored
+        scene playback, not a learned dynamics model.
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Sections 3–4.1 and Appendix A
+        checked: '2026-12-24'
+    - id: policy-test-scene
+      scope: Closed-loop driving test on edits of one GPT-6 Astra scene.
+      representation: [geometry]
+      ownership: [simulator]
+      interaction: [closed_loop]
+      observations: [rgb]
+      note: >-
+        A policy receives three Blender camera views, history, speed and navigation command; a bicycle
+        controller tracks planned paths and rerenders every 0.5 s.
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2, Testing driving policies on edited scenes
+        checked: '2026-12-24'
+  models:
+    - id: driving-policy
+      name: Qwen-Drive-1.0
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2, testing and adapting driving policies
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      world_state: benchmark-scene
+      languages: [Python]
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Sections 3–4.1 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    tools: [Blender, shell, image viewer]
+    execution_environment: >-
+      Isolated Linux container; no network access, external assets, or package installation.
+    refinement: >-
+      Agents execute procedural scene code, render previews and revise scenes to reduce discrepancies.
+    evidence:
+      source: https://arxiv.org/html/2612.29442v1
+      location: Section 3 and Appendix A
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: policy-adaptation
+        models: [driving-policy]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: driving-policy
+            methods: [partial]
+            note: The action head is fine-tuned.
+        data:
+          - dataset: edited-dog-training
+          - dataset: navsim-training
+        note: >-
+          Training combines expert-labeled windows from edited dog encounters, student corrections from
+          policy-visited states, and regular NAVSIM windows; the exact proportions and total data size
+          are not specified.
+        evidence:
+          source: https://arxiv.org/html/2612.29442v1
+          location: Section 5.2, Adapting driving policies on edited scenes
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.29442v1
+      location: Section 5.2, Adapting driving policies on edited scenes
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: benchmark-clips
+      name: DriveMirror benchmark clips and annotations
+      origin: new
+      scale:
+        - unit: clips
+          qualifier: exact
+          value: 200
+          scope: Disjoint sets of 100 V2C and 100 IT2C clips.
+      purpose: [evaluation]
+      modalities: [video, image, text, trajectory]
+      evidence:
+        - source: https://arxiv.org/html/2612.29442v1
+          location: Section 4.2
+          checked: '2026-12-24'
+        - source: https://github.com/H-EmbodVis/DriveMirror/blob/main/docs/data.md
+          location: 'Data: benchmark scenes and task inputs; Download'
+          checked: '2026-12-24'
+      note: >-
+        Each task has 60 PhysicalAI-AV, 20 NAVSIM and 20 nuScenes clips; source videos are not redistributed.
+    - id: edited-dog-training
+      name: Edited dog encounters and policy-visited corrections
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2, Adapting driving policies on edited scenes
+        checked: '2026-12-24'
+      note: >-
+        Expert state-labeled windows and student corrections from policy-visited states used for action-head
+        fine-tuning; no named public dataset release established.
+    - id: navsim-training
+      name: NAVSIM training windows
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2, Adapting driving policies on edited scenes
+        checked: '2026-12-24'
+      note: >-
+        Regular NAVSIM windows used in addition to the edited-dog training data; exact split not stated
+        in this paper.
+  benchmarks:
+    - id: benchmark-drivemirror
+      name: DriveMirror
+      input: >-
+        Two disjoint 100-clip tasks: V2C video with calibration, and IT2C first image, description, future
+        ego trajectory and calibration.
+      artifact: >-
+        Executable procedural Blender scene program, saved scene, metadata and rendered video.
+      checks: >-
+        Fidelity rubrics, whole-scene bird’s-eye plausibility, reference geometry and appearance, plus
+        V2C ego trajectory.
+      caveat: >-
+        Separate V2C and IT2C protocols use different inputs and disjoint clips; closed-loop policy testing
+        is a downstream demonstration, not a primary benchmark score.
+      source: https://arxiv.org/html/2612.29442v1
+    - taxonomy: [benchmark-inverse-graphics]
+      id: v2c
+      name: DriveMirror Video-to-code
+      input: >-
+        8-second front-camera video with camera calibration; ego poses withheld.
+      artifact: >-
+        Executable procedural Blender scene program, saved scene, world metadata and rendered video.
+      checks: >-
+        Front-view fidelity checkpoints and whole-scene bird’s-eye plausibility; LiDAR geometry, appearance
+        and ego trajectory reference metrics.
+      caveat: >-
+        Evaluates reconstruction of selected clips, not recovery of a unique underlying physical world;
+        model judges count unassessable verdicts as failures.
+      source: https://arxiv.org/html/2612.29442v1
+    - id: it2c
+      name: DriveMirror Image-and-text-to-code
+      input: >-
+        First frame, detailed description, camera calibration and future ego trajectory.
+      artifact: >-
+        Executable procedural Blender scene program, saved scene, world metadata and rendered video.
+      checks: >-
+        Front-view fidelity and whole-scene bird’s-eye plausibility; LiDAR geometry and appearance reference
+        metrics.
+      caveat: >-
+        Future participant events are supplied in the description; only the first frame is visible to
+        the agent. Unassessable verdicts count as failures.
+      source: https://arxiv.org/html/2612.29442v1
+  evaluations:
+    - role: used
+      task: Benchmark 15 coding agents on the 100 V2C and 100 disjoint IT2C clips
+      datasets: [benchmark-clips]
+      verification_scope: >-
+        Input fidelity, whole-scene plausibility, LiDAR geometry, appearance, and V2C ego trajectory.
+      note: >-
+        Highest reported V2C and IT2C fidelity rubric rates are 59.4% and 71.0%; plausibility maxima are
+        40.0% and 53.7%. Different agents attain some maxima.
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Sections 4.3 and 5.1, Table 2; Appendices A–C
+        checked: '2026-12-24'
+    - role: used
+      task: >-
+        Closed-loop evaluation of Qwen-Drive-1.0 on edits to one GPT-6 Astra Blender scene
+      models: [driving-policy]
+      verification_scope: >-
+        Policy reactions to three controlled hazard edits, with camera rerendering and bicycle-controller
+        tracking.
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2 and Figure 5(a)
+        checked: '2026-12-24'
+    - role: used
+      task: Evaluate action-head fine-tuning on an unseen built street
+      models: [driving-policy]
+      verification_scope: >-
+        Open-loop planning ADE to scripted expert over 86 windows, including unseen animals.
+      note: >-
+        Authors report an 18.1% decrease in ADE; this is not a closed-loop success rate.
+      evidence:
+        source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2 and Figure 5(b)
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://h-embodvis.github.io/DriveMirror/
+    provenance: https://arxiv.org/html/2612.29442v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://h-embodvis.github.io/DriveMirror/
+      location: Header project link and project overview
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/H-EmbodVis/DriveMirror
+    provenance: https://arxiv.org/html/2612.29442v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/H-EmbodVis/DriveMirror
+      location: 'README: repository contents and installation'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Repository supplies scene identifiers, annotations, rubric banks and evaluation code; recorded clips
+  are not redistributed and must be rebuilt from upstream datasets under their own terms.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.29442v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–F; official project and repository documentation
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.29442v1
+      location: arXiv v1 metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.29442v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.29442v1
+        location: Sections 3–5 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.29442v1
+        location: Section 4.2 and Section 5.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.29442v1
+        location: Section 5.2, adapting driving policies
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.29442v1
+        location: Section 3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.29442v1
+        location: Sections 3–4 and 5.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.29442v1
+      location: Sections 4.3 and 5; Appendices A–C
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/H-EmbodVis/DriveMirror
+      location: Repository README and data.md; project page
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+added: '2026-12-18'

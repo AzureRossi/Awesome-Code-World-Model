@@ -1,0 +1,172 @@
+id: softpat3d
+title: >-
+  SoftPAT3D: Physics-Augmented Text-to-3D Scene Generation with Deformables
+short_title: SoftPAT3D
+authors:
+  - Lei Shu
+  - Alberta Longhini
+  - Leonidas Guibas
+  - Gordon Wetzstein
+  - Jeannette Bohg
+institutions: [Stanford University]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-08'
+    arxiv: '2611.11087'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.11087
+      location: Submission history and citation
+      checked: '2026-12-23'
+published: '2026-11-08'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Constructs simulation-ready text-to-3D scenes with deformable objects using manufacturing-based rest
+  shapes, repaired collision supports and contact simulation, with placement checks and optional optimization.
+abstract: >-
+  We present SoftPAT3D, a physics-augmented framework for text-to-3D scene generation in which deformable
+  objects, such as cloth, stuffed toys and ropes, are generated as physically valid, simulation-ready
+  bodies and placed in intersection-free contact with the furniture that supports them, with one another
+  and with themselves. Existing physics-augmented pipelines simulate rigid bodies only and cannot accommodate
+  a generated deformable object, which text-to-3D generation returns as a geometrically invalid mesh,
+  sometimes self-intersecting, that has no rest shape, no material model and no admissible initial state.
+  These are the inputs a deformable simulation requires, and we construct each from information already
+  in the pipeline. The rest shape comes from how the object is manufactured rather than from the generated
+  physically inconsistent deformed configuration, and a material library assigns each deformable object
+  its initial elastic parameters, which can then be optimized. The occluded support is regenerated and
+  converted into a watertight collision mesh, each object is released from an optimizable placement above
+  the supporting part that the prompt specifies, and the complete scene is driven to static equilibrium
+  under one unified contact model, with completion verified by geometric checks and a vision-language
+  model. When a scene fails the prompt, a grid search over placements corrects it, and the adjoint of
+  a differentiable simulation of the same contact energy reaches the targets the grid does not, places
+  several bodies jointly and recovers and optimizes material parameters. Multi-body scenes equilibrate
+  in a single simulation, and the pipeline also runs from the text prompt alone. On all sixty-five prompts,
+  SoftPAT3D produces no undesired interpenetration of any kind, whereas every other system does, and its
+  scenes directly support scene editing and robotic manipulation.
+contributions:
+  - >-
+    Constructs rest shapes from manufacturing priors and initializes material properties for deformable
+    assets.
+  - >-
+    Repairs occluded supports and equilibrates mixed deformable and rigid bodies with a shared contact
+    model.
+  - >-
+    Checks scene completion and investigates grid-based and differentiable placement correction, including
+    joint placements and material recovery.
+
+track:
+  primary: method
+tasks: [scene_construction, state_execution]
+domains: [physical, embodied]
+taxonomy: [physical-scene-simulation]
+
+technical_details:
+  world_states:
+    - id: scene-state
+      scope: Equilibration and simulated manipulation of generated scenes.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      note: >-
+        The simulator advances vertex positions with per-object energies and a shared contact barrier;
+        grip constraints move selected vertices in manipulation demonstrations.
+      evidence:
+        source: https://arxiv.org/html/2611.11087v1
+        location: Sections 3.1–3.4 and 4.4; Appendix G
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [scene-state]
+      mechanism: >-
+        Implicit incremental-potential dynamics with Newton minimization; deformable shells use membrane
+        and bending energies, volumetric bodies use tetrahedral elastic energy, and rigid supports are
+        fixed.
+      contact: >-
+        Shared barrier potential and continuous-collision line search, with lagged Coulomb friction; initially
+        intersecting placements are lifted until clear.
+      parameters: >-
+        Main settings include 0.02-second steps, up to 300 steps, and a 1 mm contact activation distance.
+      evidence:
+        source: https://arxiv.org/html/2611.11087v1
+        location: Sections 3.1–3.4 and Appendix D Parameters
+        checked: '2026-12-23'
+  evaluations:
+    - task: Generate and equilibrate deformable scenes from text prompts.
+      role: used
+      split: Development scenes and 32 prompts written after pipeline freeze.
+      verification_scope: >-
+        Intersections against collision meshes, support and containment, prompt agreement, and comparison
+        to rigid and cloth-solver baselines; held-out completion reported before and after placement correction.
+      note: >-
+        Authors report 14 of 32 held-out prompts complete before placement optimization and 19 of 32 after
+        it. Completeness includes requested objects, convergence, geometric checks and a vision-language
+        prompt check.
+      evidence:
+        source: https://arxiv.org/html/2611.11087v1
+        location: Sections 3.5, 4.1–4.3 and Appendix B Tables S2–S4
+        checked: '2026-12-23'
+    - task: Simulated manipulation and scene editing after equilibration.
+      role: used
+      verification_scope: >-
+        Pull, lift, drag and press with prescribed soft position constraints, plus scene removal and addition;
+        the pictured robot arm is posed for visualization.
+      note: >-
+        The authors report 28 episodes on 23 scenes; this does not demonstrate a physical robot or policy
+        learning.
+      evidence:
+        source: https://arxiv.org/html/2611.11087v1
+        location: Section 4.4 and Appendix G, Table S15
+        checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.11087v1
+  reading_scope: >-
+    Main text and supplementary sections A–I, figures and table captions in arXiv HTML; identity and version
+    history checked on abstract page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.11087
+      location: Title, authors and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.11087v1
+      location: Sections 1, 3 and 4.4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.11087v1
+      location: Main text and supplementary material
+      checked: '2026-12-23'
+    note: >-
+      No project, code, weights, or dataset URL was identified in the inspected paper; release status
+      is unestablished.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.11087v1
+        location: Sections 3–4 and Appendices B, D, E and G
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.11087v1
+        location: Sections 3.1–3.4 and 4.4
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.11087v1
+      location: Sections 4.1–4.5 and Appendices B and G
+      checked: '2026-12-23'
+added: '2026-11-24'

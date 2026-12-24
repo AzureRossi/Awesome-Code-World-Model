@@ -1,0 +1,329 @@
+id: narcissus
+title: >-
+  Narcissus: Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution
+short_title: Narcissus
+authors:
+  - Jin Cao
+  - Wenkun He
+  - Shixun Huang
+  - Haonan Ge
+  - Yunze Liu
+  - Jing Wang
+  - Yunong Liu
+  - Peter Yichen Chen
+  - Zhen Dong
+  - Yuke Zhu
+  - Linxi "Jim" Fan
+  - Song Han
+  - Han Cai
+institutions: [NVIDIA]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-16'
+    arxiv: '2612.26114'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.26114
+      location: Submission history and citation
+      checked: '2026-12-24'
+published: '2026-12-16'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A five-stage agent harness reconstructs executable MuJoCo robot twins from video and known robot geometry,
+  uses simulated failures to refine control programs, and calibrates the twin with real hardware logs
+  for transfer.
+abstract: >-
+  A visually convincing real-to-sim replay does not guarantee a controller will survive on physical hardware.
+  For embodied agents, a digital twin pays off when it serves real-to-sim for sim-to-real--letting agents
+  practice under realistic hardware quirks, deploy to the robot, and use real logs to refine the twin.
+  We present Narcissus, an open-source framework for any-video, any-robot real-to-sim built for sim-to-real
+  agent evolution. From ordinary robot video and known robot geometry (with joint or depth logs when available),
+  Narcissus decouples fast physics from offline path-traced camera optics, unifies rigid bodies with elastic
+  plush, cables, and thin sheets in one weld-free friction solver, and pairs a configurable hardware stress
+  suite and autonomous recovery with real-feedback calibration. Across diverse tabletop, bimanual, mobile,
+  and humanoid robots, Narcissus builds faithful twins where blind vision-language judges classify real
+  and rendered frames near chance, an unmodified $\pi_{0.5}$ policy runs zero-shot, and a harness-equipped
+  coding agent passes physics and visual checks that the base model fails unaided. On our bimanual YAM
+  workstation, failure-driven rule evolution solves full-board tile assembly in simulation without weight
+  updates, and calibrating once on a single physical mosaic transfers unmodified to five unseen layouts
+  with zero safety halts or human resets, while zero-shot and one-shot real-to-sim baselines fail on hardware.
+contributions:
+  - >-
+    Five gated stages construct and check metric geometry, contacts, camera optics and hardware stress
+    in executable twins.
+  - >-
+    Rigid and deformable objects interact through a MuJoCo contact solver; offline path tracing is separated
+    from fast physics rollouts.
+  - >-
+    Failure-driven controller edits and calibration from physical traces are evaluated in simulation and
+    on a bimanual YAM robot.
+
+track:
+  primary: method
+tasks:
+  - simulation_authoring
+  - world_construction
+  - visual_reconstruction
+  - physical_parameter_identification
+  - environment_construction
+  - executable_verification
+domains: [embodied, physical]
+taxonomy:
+  - real-to-sim-identification
+  - physical-scene-simulation
+  - agent-environment-construction
+  - agent-environments-curricula
+  - policy-evaluation
+
+technical_details:
+  world_states:
+    - id: mujoco-twin
+      scope: >-
+        Fast-physics reconstructed robot workstation twins, including YAM rehearsals
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      observations: [rgb, state]
+      interaction: [action, closed_loop]
+      note: >-
+        MuJoCo maintains the operative physical simulation; real logs are replayed for offline calibration,
+        not evidence that offline rendering writes back into the running state.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 2.1–2.2 and 2.5
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [mujoco-twin]
+      engines: [MuJoCo]
+      mechanism: >-
+        Fast physics CPU or GPU-batched rollouts; coarse volumetric deformation cages drive explicit surface
+        meshes, cable chains and thin sheets.
+      contact: >-
+        Rigid and deformable families interact through one contact solve with friction, without artificial
+        grasp welds; open-jaw and sag checks.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 2.1–2.2 and 4.3
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [mujoco-twin]
+      observations: [video, geometry]
+      target: >-
+        Metric robot workstation twins with aligned camera, assets and physical contacts
+      geometry: >-
+        Align known robot geometry and tabletop from footage; optional joint or depth logs; repair scale,
+        articulation and collision geometry.
+      parameter_estimation: >-
+        Joint trajectory replay isolates residuals; real hardware logs refit actuator and contact parameters
+        and shared disturbance guards.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 2.1–2.2, 2.5, Appendix A
+        checked: '2026-12-24'
+  models:
+    - id: coding-agent
+      name: GPT-6.2 Astra
+      roles: [generator]
+      note: >-
+        Coding model for the paired fresh-session twin-building ablation and physical Cat protocol controller
+        authoring. The paper does not identify it as the model behind every agent evolution experiment.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 3 and 4.6
+        checked: '2026-12-24'
+    - id: pi05
+      name: π0.5
+      roles: [policy]
+      note: >-
+        Unmodified real-world checkpoint evaluated zero-shot in the reconstructed cup-stacking twin; no
+        simulation fine-tuning.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 3 and 4.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: mujoco-twin
+      engines: [MuJoCo]
+      note: >-
+        Coding agent builds an editable executable simulator from footage and known geometry.
+      evidence:
+        source: https://jin-cao-tma.github.io/narcissus/
+        location: Simulators That Teach; Narcissus Harness
+        checked: '2026-12-24'
+    - id: checks
+      role: verifier
+      stages: [construction, evaluation]
+      note: >-
+        Gated geometric, contact, optical and stress checks, plus preflight, constrain construction and
+        deployment.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 2.1, 2.5 and Appendix A.1
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, visual, physical, trajectory, task]
+    tools:
+      - Narcissus five-stage harness
+      - MuJoCo
+      - Blender Cycles
+      - NVIDIA Omniverse RTX
+    execution_environment: >-
+      Fast physics for rollouts and stress, separate offline path-traced optics for visual checks.
+    refinement: >-
+      Agent inspects failures, revises control rules and tests matched seeds; physical traces recalibrate
+      the twin and guards.
+    evidence:
+      source: https://arxiv.org/html/2612.26114v1
+      location: Sections 2.1–2.5, 4.4 and Appendix A
+      checked: '2026-12-24'
+  evaluations:
+    - task: 'YAM tile assembly: physical transfer and four deployment protocols'
+      role: used
+      verification_scope: >-
+        Calibration on Cat precedes frozen fresh Cat run and five unseen layouts on same workstation;
+        RGB perception and zero per-layout updates. Baselines receive nominal inputs without calibration
+        logs or recovery.
+      note: >-
+        Authors report 35/35 in 1 post-freeze Cat run and 99/99 cells across five consecutive unseen layouts;
+        0/3 complete for each of three baselines. Comparison combines calibration, guards and recovery,
+        so does not isolate calibration.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 3, 4.5, Table 4 and Figure 7
+        checked: '2026-12-24'
+    - task: Simulation-only NVIDIA Eye tile assembly
+      role: used
+      verification_scope: >-
+        Single controller, failure-derived rules, fixed model weights; RGB-D and RGB-only runs.
+      note: >-
+        Authors report 51 to 120/120 tiles after five rules; this result is simulated, not a physical
+        Eye deployment.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Section 4.4 and Table 3
+        checked: '2026-12-24'
+    - task: Twin building by fresh coding agent with and without harness
+      role: used
+      models: [coding-agent]
+      verification_scope: >-
+        Identical YAM video, joint logs and meshes; two fresh instances; readiness checks, arm alignment,
+        tabletop PSNR and two VLM judges on seven frames.
+      note: >-
+        Harness 5/5 versus 0/5 checks; 14/14 pairwise preferences; readiness checks are harness-defined
+        and one judge shares builder backbone.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Section 4.6 and Table 5
+        checked: '2026-12-24'
+    - task: Unmodified real-world π0.5 cup stacking in reconstructed twin
+      role: used
+      models: [pi05]
+      verification_scope: >-
+        Qualitative zero-shot closed-loop multi-cup stacking in simulation, without simulation fine-tuning.
+      evidence:
+        source: https://arxiv.org/html/2612.26114v1
+        location: Sections 3 and 4.2
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://jin-cao-tma.github.io/narcissus/
+    provenance: https://arxiv.org/abs/2612.26114
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2612.26114
+      location: 'Comments: project page and code'
+      checked: '2026-12-24'
+  - id: repository
+    kind: code
+    url: https://github.com/robota-ai/robota
+    provenance: https://jin-cao-tma.github.io/narcissus/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/robota-ai/robota
+      location: >-
+        README: official home and Release Status; Narcissus full code coming soon
+      checked: '2026-12-24'
+components:
+  - id: harness-code
+    kind: environment
+    resource: repository
+    release:
+      released: false
+      plan: announced
+      evidence:
+        source: https://github.com/robota-ai/robota
+        location: 'README: Release Status, Narcissus code coming soon'
+        checked: '2026-12-24'
+    note: >-
+      Full code availability is explicitly forthcoming; repository overview is public.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Repository overview reachable; full Narcissus code marked coming soon despite open-source/public-harness
+  language in paper. Exact narcissus folder could not be opened with browser tool.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.26114v1
+  reading_scope: >-
+    arXiv v1 sections 1–6 and Appendix A; metadata and version history from abstract page; official project
+    and linked repository overview.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.26114
+      location: Authors and Submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.26114v1
+      location: Sections 1–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/robota-ai/robota
+      location: 'README: Narcissus release status'
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.26114v1
+        location: Sections 2–4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.26114v1
+        location: Sections 2.1–2.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.26114v1
+        location: Sections 3, 4.2 and 4.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.26114v1
+        location: Sections 2.1, 2.5 and Appendix A.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.26114v1
+      location: Sections 3–4, Tables 3–5
+      checked: '2026-12-24'
+added: '2026-12-19'

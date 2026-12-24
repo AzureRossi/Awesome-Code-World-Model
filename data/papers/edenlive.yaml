@@ -1,0 +1,143 @@
+id: edenlive
+title: 'EdenLive: Real-Time Generative Rendering from Any Visual Reference'
+short_title: EdenLive
+authors:
+  - Zehuan Huang
+  - Tian-Xing Xu
+  - Chunli Peng
+  - Cheng Zhang
+  - Zeyi Zheng
+  - Yifei Song
+  - Zekai Gu
+  - Zhipeng Yu
+  - Peng Wang
+  - Yan-Pei Cao
+
+publications:
+  - type: preprint
+    date: '2026-12-07'
+    updated: '2026-12-07'
+    arxiv: '2612.11880'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Separates explicit upstream engine state from visual synthesis. A shared reference encoder and a distilled
+  causal video generator convert proxies of varying detail or recorded references into controlled detailed
+  observations.
+
+abstract: >-
+  We present EdenLive, a real-time generative video renderer for interactive applications in the Project
+  Eden series. EdenLive continuously renders enhanced and stylized video from reference videos of different
+  geometric granularities that range from proxy videos, namely simplified renderings produced by a coding
+  agent or a game engine, to directly recorded videos, with a target first frame and a text prompt as
+  input to guide the appearance. This design conveys the world state to the model through the reference
+  video and thereby decouples its interaction-induced evolution from visual rendering: the upstream code
+  or engine maintains the game logic and world state explicitly and precisely, whereas EdenLive renders
+  reference video into detailed visual output. This separation enables the world state to be inspected,
+  modified, and tested directly, and interaction can extend to any quantity exposed by the upstream program.
+  To handle references for diverse rendering scenarios, we employ a vision encoder that maps them into
+  a shared feature space despite their differences in geometric granularity and appearance, and condition
+  the video generation model on these features, which mitigates leakage of the reference appearance into
+  the generated video. To enable streaming generation, we distill the generator into a few-step chunk-wise
+  autoregressive model and deploy it in a serving system that pipelines program simulation, reference
+  encoding, and generation with a one-chunk lookahead, so that the system presents the generated video
+  in real time and responds to user interaction. Experiments on short- and long-horizon generation show
+  that EdenLive achieves good reference control and visual quality, while generating 720P videos in real
+  time at over 24 FPS on a single GPU.
+
+track:
+  primary: system
+tasks: [controlled_rendering]
+domains: [video, games]
+
+technical_details:
+  models:
+    - id: edenlive-generator
+      roles: [renderer]
+      name: EdenLive video generator
+      autoregressive: true
+      evidence:
+        source: https://arxiv.org/abs/2612.11880
+        location: Original abstract
+        checked: '2026-12-19'
+
+  acceleration:
+    - supported: true
+      techniques: [few-step distillation, pipelined reference encoding]
+      note: >-
+        A causal model and serving pipeline overlap simulation, encoding and rendering with one chunk
+        of lookahead.
+
+
+      few_step_distillation: true
+  video_generation:
+    evidence:
+      source: https://arxiv.org/abs/2612.11880
+      location: Original abstract
+      checked: '2026-12-19'
+
+    configurations:
+      - delivery: [streaming]
+        granularity: Chunk-wise
+        streaming: true
+        real_time: true
+        resolution: 720p
+        models: [edenlive-generator]
+    models: [edenlive-generator]
+  performance_note: >-
+    Authors report 720p generation above 24 FPS on one GPU. Frame throughput does not establish the latency
+    of the complete interactive system.
+
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video]
+    dynamics: [none]
+  refinement_signals: [training]
+  interaction: [action]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://www.tripo3d.ai/research/project-eden
+    provenance: https://arxiv.org/html/2612.11880
+  - id: code
+    kind: code
+    url: https://github.com/VAST-AI-Research/EdenLive
+    provenance: https://arxiv.org/html/2612.11880
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/VAST-AI/EdenLive
+    provenance: https://arxiv.org/html/2612.11880
+resources_checked: '2026-12-19'
+resources_note: >-
+  The arXiv HTML links the Project Eden page, implementation repository and Hugging Face model. The GitHub
+  tree contains the renderer and realtime deployment code; the public model listing includes checkpoints.
+  No inference was run.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.11880
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11880
+      location: Original abstract
+      checked: '2026-12-19'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      - source: https://arxiv.org/abs/2612.11880
+        location: Original abstract
+        checked: '2026-12-19'
+        note: technical_details (abstract)
+      - source: https://arxiv.org/abs/2612.11880
+        location: Original abstract
+        checked: '2026-12-19'
+        note: models (abstract)
+added: '2026-12-19'

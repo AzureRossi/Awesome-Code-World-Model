@@ -1,0 +1,312 @@
+id: harness4d
+title: >-
+  Harness4D: Closed-Loop 4D Perception, Physical Verification, and Interaction-Specific Refinement for
+  Agentic Monocular Real2Sim
+short_title: Harness4D
+authors: [Hao Lou, Chengyu Zhang]
+institutions: [Shanghai Jiao Tong University]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-05'
+    updated: '2026-12-11'
+    arxiv: '2612.08678'
+    doi: 10.48550/arXiv.2612.08678
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2612.08678
+      location: Submission history and identifier
+      checked: '2026-12-23'
+published: '2026-12-05'
+date_basis: arxiv_first_submission
+relations:
+  - kind: dependency
+    label: HAT-4D — MVOIK-4D evaluation source
+    reference:
+      arxiv: '2606.28215'
+    evidence:
+      source: https://arxiv.org/html/2612.08678v3
+      location: Section 4.1, Appendix B and reference 3
+      checked: '2026-12-24'
+  - kind: dependency
+    label: BVB — Mini-BVB implementation lineage
+    reference:
+      arxiv: '2609.15478'
+    evidence:
+      source: https://arxiv.org/html/2612.08678v3
+      location: Sections 2 and 3.1, Appendix B and reference 4
+      checked: '2026-12-24'
+  - kind: citation
+    label: Meta-Harness
+    reference:
+      arxiv: '2603.28052'
+    evidence:
+      source: https://arxiv.org/html/2612.08678v3
+      location: Section 2, Section 3.4 and reference 9
+      checked: '2026-12-24'
+
+tldr: >-
+  A coding-agent harness reconstructs editable animated Blender scenes from monocular video, using 4D
+  perception and mesh verification to guide revisions and source-only gates to reject regressive refinements.
+abstract: >-
+  A gripper can appear to grasp an object in a video even when its reconstructed jaws pass through the
+  object in 3D. Harness4D addresses this ambiguity when converting a single RGB video into an editable,
+  animated Blender scene. A coding agent uses object tracks and depth estimates to reconstruct how objects
+  move through contact and occlusion. It then checks the resulting animation: where do meshes intersect,
+  does a hidden object reappear at the right time, and do the rendered outlines match the video? These
+  checks identify which objects and frames need revision. Across scenes, a second loop tests proposed
+  changes to the reconstruction procedure against the previous version on the same clips, so that an edit
+  that improves appearance can be rejected if it introduces collisions. On 20 Drive-20 clips, Harness4D
+  reduces the mean fraction of frames with inter-object penetration from 78.23% for Mini-BVB to 9.48%,
+  while improving four-view masked PSNR by 0.69 dB. On the separate Core-20 set, screening refinements
+  reduces penetration from 12.66% to 8.75% while preserving the ungated model's four-view CLIP score.
+
+track:
+  primary: method
+tasks: [visual_reconstruction, scene_construction, verification]
+domains: [physical]
+taxonomy: [inverse-graphics]
+
+technical_details:
+  reconstruction:
+    - observations: [rgb, video]
+      target: >-
+        Editable animated Blender scene with semantic entity meshes, camera, lighting and trajectories.
+      geometry: >-
+        Watertight meshes, hollow shells, articulation and deformation when constructed by the agent.
+      methods: [program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Sections 3.1–3.2
+        checked: '2026-12-23'
+  models:
+    - id: astra-agent
+      name: gpt-6-astra
+      roles: [generator]
+      note: >-
+        Multimodal coding agent used for Drive-20 and multiple comparisons; not the 4D sensing model.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Sections 3.2 and 4.1; Table 2
+        checked: '2026-12-23'
+    - id: sol-agent
+      name: GPT-6.2-Sol
+      roles: [generator]
+      note: >-
+        Agent for Stage II per-scene refinement and a Stage I backbone comparison.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Sections 3.3 and 4.6
+        checked: '2026-12-23'
+    - id: vggt
+      name: VGGT-1B
+      note: Geometry component of obs4d.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Section 3.2
+        checked: '2026-12-23'
+    - id: sam
+      name: SAM 2.1
+      note: Video segmentation component of obs4d.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Section 3.2
+        checked: '2026-12-23'
+    - id: cotracker
+      name: CoTracker3
+      note: Tracking component of obs4d and on-demand tracking.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Section 3.2
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Agent writes Blender scripts producing an editable .blend scene with animated entities.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Sections 1, 3.1–3.2 and Figure 2
+        checked: '2026-12-23'
+    - id: verifier-code
+      role: verifier
+      stages: [construction]
+      origin: authored
+      engines: [Blender]
+      note: >-
+        check4d audits saved scenes and returns geometry and render diagnostics to guide agent revision.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Section 3.2 and Figure 2
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [astra-agent, sol-agent]
+    strategy: [single_agent]
+    feedback: [visual, physical]
+    tools: [obs4d, track4d, check4d, Blender]
+    execution_environment: Sandbox with headless Blender and bpy.
+    refinement: >-
+      Inner-loop agent revises verified scene; outer-loop compares candidate edits to frozen parents with
+      source-only non-regression gate. Stage-II Sol branches are source-frame fitted and checked with
+      test cameras sealed. The specialized Kcut, Kpress and Kgrasp contact operators were evaluated on
+      dedicated cohorts and pruned from the general core harness.
+    evidence:
+      source: https://arxiv.org/html/2612.08678v3
+      location: Sections 3.2–3.3 and Figure 2
+      checked: '2026-12-23'
+  datasets:
+    - id: mvoik4d
+      name: MVOIK-4D
+      origin: existing
+      purpose: [evaluation]
+      modalities: [video, rgb]
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Sections 3.3, 4.1 and Appendix B Table 7
+        checked: '2026-12-23'
+      note: >-
+        Paper evaluates disjoint Drive-20 and Core-20 cohorts of 20 clips each; held-out calibrated views
+        are evaluation only. Cohorts also informed harness development, so do not treat them as globally
+        untouched test sets.
+  evaluations:
+    - suite: Drive-20
+      task: >-
+        Monocular reconstruction and closed-loop physical and visual validation
+      role: used
+      datasets: [mvoik4d]
+      verification_scope: >-
+        20 clips, identical gpt-6-astra backbone and $3 per clip cap; masked four-view image fidelity
+        and grouped mesh penetration, among other checks.
+      note: >-
+        Authors report 78.23% to 9.48% penetration and 14.34 to 15.03 dB masked PSNR for Mini-BVB versus
+        full harness.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Section 4.1 and Table 2
+        checked: '2026-12-23'
+    - suite: Core-20
+      task: Frozen-parent refinement and non-regression gate
+      role: used
+      datasets: [mvoik4d]
+      verification_scope: >-
+        20 clips, source frames for fitting/validation and sealed four-view evaluation; grouped mesh penetration
+        and appearance.
+      note: >-
+        Ungated FT*CD+K 12.66% versus gated 8.75% penetration; both 0.8406 four-view CLIP. Core-20 was
+        used in harness evolution. The separate reported 60.40 percentage-point improvement compares Mini-BVB
+        with the gated model on 19 paired multi-group clips at 5 mm, not ungated with gated.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Section 3.3, Tables 3–4 and Appendix B Table 7
+        checked: '2026-12-23'
+    - suite: MuJoCo rollout audit
+      task: Gravity stability and passive contact transfer of reconstructed scenes
+      role: used
+      datasets: [mvoik4d]
+      verification_scope: >-
+        60 exported Core-20 assets from three methods; 1-second gravity stability and PD-driven passive
+        transport.
+      note: >-
+        Harness4D achieves 4–5/20 static survival and 0/11 eligible passive transport passes at 30 mm;
+        nonpenetration does not establish force closure.
+      evidence:
+        source: https://arxiv.org/html/2612.08678v3
+        location: Section 4.6, Appendix B Table 8 and Figure 9
+        checked: '2026-12-23'
+  note: >-
+    The output is an editable keyframed Blender scene; mesh and contact audits do not establish accurate
+    force-closure physics.
+
+resources:
+  - id: official-code
+    kind: code
+    url: https://github.com/zcychar/Harness4D
+    provenance: https://arxiv.org/html/2612.08678v3
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/zcychar/Harness4D
+      location: README overview and source tree
+      checked: '2026-12-23'
+components:
+  - id: harness-code
+    kind: inference
+    resource: official-code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/zcychar/Harness4D
+        location: README overview and source tree
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/zcychar/Harness4D
+      location: README overview and source tree
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Public code tree and quickstart inspected; completeness of every research artifact, model weights and
+  dataset not established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.08678v3
+  reading_scope: >-
+    Version 3 main text, figures and appendices A–C; arXiv metadata and linked official code overview
+    also checked. The arXiv metadata title and abstract differ from those of the v3 PDF/HTML; see review.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.08678
+      location: Submission history and title/abstract
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.08678v3
+      location: Sections 1, 3 and 5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/zcychar/Harness4D
+      location: README overview and source tree
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.08678v3
+        location: Sections 3–5 and Appendices A–C
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.08678v3
+        location: Sections 3.2–3.3, 4.1 and 4.6
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.08678v3
+        location: Sections 3.1–3.3, Figure 2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.08678v3
+        location: Sections 4.1 and Appendix B Table 7
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.08678v3
+      location: Sections 4.1–4.6, Tables 2–4 and Appendix B Table 8
+      checked: '2026-12-23'
+
+added: '2026-12-08'

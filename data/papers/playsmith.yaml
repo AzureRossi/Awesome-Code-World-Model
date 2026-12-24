@@ -1,0 +1,198 @@
+id: playsmith
+title: >-
+  From Watching to Playing: Auto-Playing Video Games with a Self-Constructed Code World Model
+short_title: PlaySmith
+authors: [Yao Tong, Jiaxin Qi, Yan Cui, Yuhua Zheng, Jianqiang Huang]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-26'
+    arxiv: '2611.35702'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.35702
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A visual-to-code harness constructs an object observer and stateful transition predictor from gameplay,
+  then plans actions with simulated rollouts without online VLM calls.
+abstract: >-
+  Vision-language model (VLM) agents can play video games by selecting actions from successive screenshots,
+  but calling a VLM at each decision step incurs prohibitive time and token costs. Compiling a VLM's game
+  knowledge into reusable code would amortize these costs, yet raw visual gameplay entangles autonomous
+  physics with player actions, obscuring the transition dynamics a compiled model needs. To address both
+  challenges, we present PlaySmith, an agent harness that constructs three modules from visual gameplay.
+  First, a visual Observer detects game objects and tracks them across frames with persistent identity.
+  Second, action-conditioned displacement (ACD) links actions to object motion, guiding construction of
+  a stateful Predictor that distinguishes action-driven motion from autonomous physics. Third, a controller
+  uses the Predictor to evaluate candidate action sequences multiple steps ahead and executes the selected
+  action. Across eight 2D browser games, PlaySmith achieves competitive scores relative to direct VLM
+  gameplay using the same backbone, while consuming no VLM tokens during evaluation episodes per game
+  and reducing mean per-step latency from 4.526 to 0.293 seconds. These results demonstrate that a self-constructed
+  code world model can be more practical than direct VLM play in settings requiring repeated deployment.
+contributions:
+  - >-
+    Builds a tracked visual Observer and executable Predictor from gameplay and action-conditioned displacement
+    evidence, then uses the model for multi-step action selection.
+  - >-
+    Evaluates perception, prediction and control across eight browser games, comparing a direct VLM player
+    and adapted Predictor construction methods.
+  - >-
+    Ablates action-motion records, statistical attribution, replay feedback and Predictor access.
+
+track:
+  primary: method
+tasks: [rule_induction, planning]
+domains: [games]
+taxonomy: [rule-induction, planning-world-models, model-reliability]
+
+technical_details:
+  world_states:
+    - id: predictor-state
+      scope: >-
+        Game-specific Predictor state within simulated candidate rollouts; initialized from the real observed
+        object and action history at each decision.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [closed_loop]
+      note: >-
+        JSON-serializable simulated state can carry velocity, contact state and timers. Transition advances
+        copies for candidate actions; the next real observation re-anchors control. This is not the game's
+        authoritative engine state.
+      evidence:
+        source: https://arxiv.org/html/2611.35702v1
+        location: Sections 3.1–3.4, Algorithm 1 and Appendix D
+        checked: '2026-12-24'
+  models:
+    - id: local-detector
+      name: YOLOv8n
+      note: >-
+        Local detector trained on VLM-accepted GroundingDINO and SAM candidate annotations, separately
+        per construction.
+      evidence:
+        source: https://arxiv.org/html/2611.35702v1
+        location: Section 4.1 and Appendix A
+        checked: '2026-12-24'
+  code_usage:
+    - id: predictor
+      role: transition
+      stages: [inference, interaction]
+      origin: generated
+      world_state: predictor-state
+      languages: [Python]
+      note: >-
+        VLM-generated Predictor implements infer_state, transition and render; development replay guides
+        revision and selection.
+      evidence:
+        source: https://arxiv.org/html/2611.35702v1
+        location: Sections 3.3–3.4 and Appendix D
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, trajectory]
+    tools:
+      - Training and development trajectory replay
+      - Action-conditioned displacement analysis
+      - Optional bounded numerical fitting
+    refinement: >-
+      VLM proposes and revises Python programs from action-motion records and replay discrepancies; development-split
+      performance selects a frozen candidate.
+    evidence:
+      source: https://arxiv.org/html/2611.35702v1
+      location: Sections 3.2–3.4 and Appendices C, D and K
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: detector-adaptation
+        models: [local-detector]
+        kind: finetuning
+        note: >-
+          Accepted training crops are pooled by class; pretrained yolov8n.pt is initialized and trained
+          for up to 30 epochs initially, with up to 10 warm-start epochs in later rounds when class mapping
+          matches. The reported primary builds use one round.
+        evidence:
+          source: https://arxiv.org/html/2611.35702v1
+          location: Section 4.1 and Appendix A
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.35702v1
+      location: Section 4.1 and Appendix A
+      checked: '2026-12-24'
+  evaluations:
+    - task: Closed-loop game control and direct VLM comparison
+      role: used
+      split: >-
+        Ten held-out episodes per game; four training and two development episodes per build.
+      verification_scope: >-
+        Eight browser games, native scores and normalized returns, token cost and per-step latency; direct
+        agent shares DeepSeek V4.1 Flash backbone and evaluation seeds.
+      note: >-
+        Authors report mean normalized returns 0.299 versus 0.103 and mean per-step latency 0.293 versus
+        4.526 seconds. Construction costs are one-time; evaluation episodes use no online VLM calls.
+      evidence:
+        source: https://arxiv.org/html/2611.35702v1
+        location: Section 4.1–4.3, Tables 2–3 and Appendix G
+        checked: '2026-12-24'
+    - task: Held-out Predictor replay and construction-method comparisons
+      role: used
+      verification_scope: >-
+        Object geometric F1 at horizons 1 and 3, open-loop survival and downstream return with common
+        frozen Observer and controller.
+      note: >-
+        Compared construction recipes are adapted implementations in the authors' harness, not transferred
+        published scores. All methods reach the survival floor before step five in four games.
+      evidence:
+        source: https://arxiv.org/html/2611.35702v1
+        location: Section 4.4, Table 4 and Appendices I and M
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.35702v1
+  reading_scope: >-
+    Main text and supplementary appendices A–M; arXiv metadata and PDF v1 also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.35702
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.35702v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.35702v1
+        location: Sections 3–5 and Appendices A–M
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.35702v1
+        location: Sections 3.3–3.4 and Appendix D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.35702v1
+        location: Sections 3.2–3.4 and Appendices C–D, K
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.35702v1
+        location: Section 4.1 and Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.35702v1
+      location: Sections 4–5 and Appendices E–I, M
+      checked: '2026-12-24'
+added: '2026-12-08'

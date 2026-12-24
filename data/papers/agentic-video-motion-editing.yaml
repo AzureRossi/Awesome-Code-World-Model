@@ -1,0 +1,395 @@
+id: agentic-video-motion-editing
+title: Agentic Video Motion Editing with Point Tracks
+short_title: Agentic Video Motion Editing
+authors:
+  - Cheng-De Fan
+  - Mian-Heng Shan
+  - Ming-Lun Lee
+  - Kun-Ru Wu
+  - Yu-Chee Tseng
+  - Yao-Chih Lee
+  - Jia-Bin Huang
+  - Yu-Lun Liu
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-10'
+    arxiv: '2612.17336'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.17336
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-10'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding agent measures source point tracks and writes executable motion edits; a track-conditioned
+  video-to-video model renders the edited clip, with optional agent review and physics-based inverse graphics.
+abstract: >-
+  Many video edits change what happens rather than how things look: a pass should reach another player,
+  or a ball should knock down all ten pins. Such motion edits must change the actions and the events they
+  cause while keeping the rest of the video intact. Yet existing instruction-based editors and video generation
+  models struggle with these tasks. We present an agentic framework for text-driven video motion editing.
+  First, a coding agent measures the motion of the source video as point tracks with vision tools and
+  writes code that turns these source tracks into target tracks for the prompt. We then use a track-conditioned
+  video-to-video model to generate the edited video. The target tracks specify where each tracked point
+  moves, so the model follows the edit instead of inferring it from text. The unchanged tracks preserve
+  the rest of the scene. Finally, a fresh session of the agent reviews the result and, if the user approves,
+  revises the tracks. Experiments on edits to actions, interactions, and physical events show that our
+  method improves edit accuracy and preservation compared with open video editors and commercial video
+  generation models. Project page: https://agentic-video-motion-editing.github.io/
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [video, physical]
+taxonomy:
+  - code-guided-visual-generation
+  - programmatic-video-editing
+  - proxy-conditioned-rendering
+
+technical_details:
+  simulation:
+    - engines: [Blender]
+      solvers: [Bullet]
+      mechanism: >-
+        Optional inverse-graphics extension starts passive objects at reconstructed poses and velocities
+        and simulates rigid bodies after an edited kinematic hand action.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Appendix F
+        checked: '2026-12-23'
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Optional Blender reconstruction of source geometry, object motion and per-frame camera, followed
+        by physics editing and projected tracks.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Appendix F
+        checked: '2026-12-23'
+  models:
+    - id: v2v
+      name: Track-conditioned V2V model
+      roles: [renderer]
+      base_models: [Go-with-the-Track, Wan2.2-A14B]
+      paradigm: [flow_matching]
+      note: >-
+        Whole source clip used as reference; track embeddings align with corresponding tokens; only generated
+        tokens are decoded. High- and low-noise experts have separately trained adapters.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.3; Figure 4; Appendix D
+        checked: '2026-12-23'
+    - id: agent
+      name: Claude Opus 5.5 in Claude Code
+      roles: [planner]
+      note: >-
+        Main quantitative configuration uses high reasoning effort; separate fresh session reviews the
+        result. Other agent models are ablated.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Sections 4.1 and 4.4; Appendix D
+        checked: '2026-12-23'
+  proxies:
+    - id: tracks
+      source: program
+      representation: >-
+        Source and target two-dimensional point trajectories with validity and visibility flags; at inference,
+        agent scripts transform source measurements into edited target tracks. Training pairs use independently
+        generated or measured tracks.
+      modalities: [trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-23'
+    - id: physics-tracks
+      source: engine
+      representation: >-
+        Projections of corresponding points from reconstructed and simulated Blender scenes into source
+        and target point tracks, with triangle-occlusion visibility.
+      modalities: [trajectory]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.2; Appendix F
+        checked: '2026-12-23'
+  conditioning:
+    - target: v2v
+      signal: trajectory
+      stages: [training, inference]
+      proxy: tracks
+      injection_methods: [concatenation]
+      injection: >-
+        A shared track embedding is placed at source positions in reference tokens and at target positions
+        in generated tokens; track features are concatenated channel-wise.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.3; Figure 4; Appendix D
+        checked: '2026-12-23'
+    - target: v2v
+      signal: trajectory
+      stages: [inference]
+      proxy: physics-tracks
+      note: >-
+        Optional inverse-graphics extension, illustrated qualitatively on a collapsing tower.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 4.5; Appendix F
+        checked: '2026-12-23'
+    - target: v2v
+      signal: text
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.3
+        checked: '2026-12-23'
+    - target: v2v
+      signal: rgb
+      stages: [training, inference]
+      note: The complete source clip supplies the reference tokens.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.3; Appendix D
+        checked: '2026-12-23'
+  code_usage:
+    - id: track-scripts
+      role: proxy
+      stages: [inference]
+      origin: generated
+      model: agent
+      proxy: tracks
+      languages: [Python]
+      note: >-
+        The agent writes and executes scripts to measure and author target tracks; trajectory operations
+        may include inverse kinematics or a 2D collision simulation.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.2; Appendix E
+        checked: '2026-12-23'
+    - id: inverse-graphics
+      role: scene
+      stages: [inference]
+      origin: generated
+      engines: [Blender]
+      proxy: physics-tracks
+      note: >-
+        Optional reconstruction program followed by a second agent session editing causes and simulating
+        passive objects.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.2; Appendix F
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [agent]
+    tools: [SAM 3.1, AllTracker]
+    execution_environment: >-
+      Headless Claude Code session in a Landlock sandbox with shell and file tools.
+    refinement: >-
+      Agent overlays tracks and self-checks; a fresh session diagnoses generated video problems. On revise,
+      a user decides whether that session fixes tracks and triggers regeneration; 7 of 20 edits were revised
+      once.
+    feedback: [visual, trajectory, task]
+    evidence:
+      source: https://arxiv.org/html/2612.17336v1
+      location: Sections 3.2, 4.1; Appendix D
+      checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: synthetic
+        models: [v2v]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: v2v
+            methods: [lora, partial]
+            note: >-
+              Rank-64 DiT LoRA plus learned reference embedding; track encoder is frozen.
+        data:
+          - dataset: synthetic-pairs
+        note: >-
+          1,400 steps on synthetic pairs; high- and low-noise experts trained separately, each with its
+          own LoRA.
+        evidence:
+          source: https://arxiv.org/html/2612.17336v1
+          location: Appendix D, V2V model training
+          checked: '2026-12-23'
+      - id: real-world
+        models: [v2v]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: v2v
+            methods: [lora, partial]
+            note: >-
+              Continues the corresponding expert synthetic-stage LoRA and reference embedding; track encoder
+              frozen.
+        data:
+          - dataset: wisa-pairs
+        note: >-
+          1,300 steps following synthetic training; each expert continues its own synthetic-stage LoRA,
+          not a shared adapter across experts.
+        evidence:
+          source: https://arxiv.org/html/2612.17336v1
+          location: Appendix D, V2V model training
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2612.17336v1
+      location: Section 4.1; Appendix D
+      checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: synthetic-pairs
+      name: Kubric synthetic motion pairs
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Appendix D, synthetic stage
+        checked: '2026-12-23'
+      note: >-
+        3,000 pairs with shared scene and camera and different PyBullet trajectories; both directions
+        are used, yielding 6,000 samples.
+    - taxonomy: [generation-paired-data]
+      id: wisa-pairs
+      name: Filtered WISA-80K consecutive clip pairs
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.3; Appendix D, real-world stage
+        checked: '2026-12-23'
+      note: >-
+        About 300 filtered source videos each supply two consecutive 49-frame clips; both directions are
+        used. Release of this selection is not established.
+  evaluations:
+    - task: Text-driven motion editing of 20 source videos
+      role: used
+      models: [v2v, agent]
+      verification_scope: >-
+        Gemini judge event-based edit accuracy and source preservation; three judge responses per video.
+        40 participants compare against two baselines. The inverse-graphics tower is outside the quantitative
+        set.
+      note: >-
+        Full method: 87.7% edit accuracy and 3.97/5 preservation. Seedance 2.5 failed or rejected four
+        inputs and is scored on 16; the edit-accuracy confidence intervals against strong baselines include
+        zero.
+      evidence:
+        source: https://arxiv.org/html/2612.17336v1
+        location: Sections 4.1–4.5, Tables 1–2; Appendices G, I, J and L
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://agentic-video-motion-editing.github.io/
+    provenance: https://arxiv.org/abs/2612.17336
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2612.17336
+      location: Abstract and project link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/cdfan0627/Agentic-Video-Motion-Editing
+    provenance: https://agentic-video-motion-editing.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/cdfan0627/Agentic-Video-Motion-Editing
+      location: Code link and repository README
+      checked: '2026-12-23'
+  - id: lora
+    kind: weights
+    url: https://huggingface.co/fansam39/agentic-motion-editing
+    provenance: https://github.com/cdfan0627/Agentic-Video-Motion-Editing
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/fansam39/agentic-motion-editing
+      location: Model card, files and license
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.17336v1
+  reading_scope: >-
+    Version 1 main text sections 1–5; appendices A–J and L–N and selected task, review and judging prompts
+    in K; official project page, repository and LoRA model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.17336
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.17336v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://agentic-video-motion-editing.github.io/
+        location: Project and code link
+        checked: '2026-12-23'
+      - source: https://github.com/cdfan0627/Agentic-Video-Motion-Editing
+        location: README, model and license
+        checked: '2026-12-23'
+      - source: https://huggingface.co/fansam39/agentic-motion-editing
+        location: Model card
+        checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, model_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.17336v1
+      location: Section 4; Appendices G–J, L–M
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.17336v1
+        location: Sections 3.3–4.1; Appendix D
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.3; Appendix D
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.17336v1
+        location: Sections 3.3–4.1; Appendix D
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2612.17336v1
+        location: Sections 3.1–3.3; Appendix F
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/html/2612.17336v1
+        location: Section 3.2; Appendices E and F
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2612.17336v1
+        location: Sections 3.1–3.3; Appendix F
+        checked: '2026-12-23'
+        note: proxies (full_text)
+      - source: https://arxiv.org/html/2612.17336v1
+        location: Sections 3–4; Appendices D–F
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+added: '2026-12-19'

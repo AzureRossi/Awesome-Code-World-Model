@@ -1,0 +1,248 @@
+id: ego2world
+title: >-
+  Ego2World: Compiling Egocentric Cooking Videos into Executable Worlds for Belief-State Planning
+short_title: Ego2World
+authors: [Qinchuan Cheng, Zhantao Gong, Pengzhan Sun, Angela Yao, Shijie Li]
+institutions:
+  - Xi’an Jiaotong University
+  - Nankai University
+  - National University of Singapore
+  - Institute for Infocomm Research, A*STAR
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-02'
+    arxiv: '2610.02715'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.02715
+      location: Submission history and title
+      checked: '2026-12-24'
+published: '2026-10-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Compiles annotated egocentric cooking activities into partially observed, persistent symbolic worlds
+  with executable action rules and frozen task contracts for evaluating planners and belief retention.
+abstract: >-
+  Egocentric videos capture how people carry out everyday activities, yet testing an agent requires evaluating
+  the consequences of actions it chooses itself. We introduce Ego2World, a benchmark that turns annotated
+  cooking activities into executable planning environments under partial observation. Its compiler links
+  source steps and objects to symbolic action rules, persistent world states, and explicit task conditions,
+  so researchers can execute an agent's proposed actions and check their outcomes. World state and agent
+  belief are maintained separately, enabling controlled studies of planning and information reuse across
+  continuing tasks. Evaluating six planners on 105 tasks shows that accepted operations often leave task
+  goals unmet. Execution traces and condition checks distinguish interrupted runs, partial attainment,
+  and completed execution without goal attainment. In a separate paired Qwen-Plus study, persistent belief
+  improves action validity by 4.15 percentage points and reduces visual-query attempts by 90.27%, with
+  higher token use and no detected completion gain. Ego2World provides a reusable testbed for tracing
+  how planning and memory choices affect execution, observation demand, and task attainment, connecting
+  recorded human activity to the development and evaluation of interactive agents.
+contributions:
+  - >-
+    Compiles source-linked cooking annotations into typed world graphs, 155 executable action types and
+    task contracts.
+  - >-
+    Evaluates six planner pipelines on a 105-task suite and compares persistent versus reset belief on
+    a separate 51-task suite.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks: [environment_construction, planning, verification]
+domains: [embodied]
+taxonomy: [agent-environment-construction, persistent-state-rules, policy-evaluation]
+
+technical_details:
+  world_states:
+    - id: kitchen-world
+      scope: >-
+        Per-episode hidden symbolic kitchen graph; executor maintains it across groups and tasks until
+        episode reset.
+      representation: [symbolic_state]
+      ownership: [simulator]
+      dynamics: [script]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            Compiled group instructions, local observations, reachable-action hints, action feedback,
+            and queried recorded anchors with local state deltas.
+      observations: [image, text, state]
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2610.02715v1
+        location: Sections 3–4; Appendices B.1–B.4 and D.3–D.4
+        checked: '2026-12-24'
+  memory:
+    - representation: >-
+        Object, region, container and agent-position dictionaries separate from the authoritative world.
+      content: >-
+        Estimated object regions, confidence and provenance, known container states and observed-region
+        flags.
+      update: >-
+        Successful selected actions and local observations update beliefs; removals delete matching entries,
+        and current local deltas override conflicting static visual anchors.
+      retrieval: >-
+        Planner context contains up to 30 object entries and known container states; controller uses remembered
+        location for retrieval navigation.
+      persistence: >-
+        Persistent condition retains beliefs across groups until episode reset; comparison resets per
+        group. No age decay or expiry.
+      evidence:
+        source: https://arxiv.org/html/2610.02715v1
+        location: Sections 4.2–4.3; Appendices B.3, D.2–D.5
+        checked: '2026-12-24'
+  code_usage:
+    - id: symbolic-executor
+      role: environment
+      stages: [interaction, evaluation]
+      world_state: kitchen-world
+      note: >-
+        Curated precondition/effect rules execute proposed primitive actions, reject invalid actions and
+        return feedback; condition checks evaluate outcomes.
+      evidence:
+        source: https://arxiv.org/html/2610.02715v1
+        location: Sections 3–5; Appendices B and C
+        checked: '2026-12-24'
+  datasets:
+    - taxonomy: [datasets-applications]
+      id: ego2world-data
+      name: Ego2World executable dataset
+      origin: new
+      purpose: [evaluation]
+      annotations:
+        - >-
+          Source-step mappings, normalized operations, symbolic world transitions, task contracts and
+          execution records
+      evidence:
+        source: https://arxiv.org/html/2610.02715v1
+        location: Section 3; Appendices A.3 and F
+        checked: '2026-12-24'
+      scale_note: >-
+        105 tasks, 18 episodes and four scenes in planner suite; a separately defined memory suite has
+        51 terminal tasks, 22 episodes and seven scenes. Source HD-EPIC scale is distinct.
+  benchmarks:
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-ego2world
+      name: Ego2World
+      input: >-
+        Source-linked cooking activities compiled into partially observed, continuing symbolic tasks.
+      artifact: >-
+        Agent-proposed actions executed in symbolic worlds under curated rules.
+      checks: >-
+        Frozen terminal-state or accepted-event conditions and execution diagnostics assess agent behavior.
+      caveat: >-
+        Umbrella benchmark contains separately defined planner and memory evaluation cohorts; symbolic
+        execution does not establish physical robot safety.
+      source: https://arxiv.org/html/2610.02715v1
+    - taxonomy: [benchmarks-applications]
+      id: ego2world-planner
+      name: Ego2World planner suite
+      input: >-
+        Ordered cooking tasks with compiled group instructions, local observations, action schema and
+        feedback.
+      artifact: >-
+        Agent-proposed primitive action sequences executed in persistent symbolic worlds.
+      checks: >-
+        Terminal state and accepted-event frozen contracts; strict task success, goal completion ratio,
+        action validity and completion.
+      caveat: >-
+        105 non-random tasks (34 terminal, 71 event); seven event tasks are proxy-limited. Shared controller
+        and executor repairs contribute actions.
+      source: https://arxiv.org/html/2610.02715v1
+    - taxonomy: [benchmarks-applications]
+      id: ego2world-memory
+      name: Ego2World persistent belief study
+      input: >-
+        Continuing episodes with matched group instructions and persistent versus group-reset belief.
+      artifact: Qwen-Plus agent actions and observation-query traces.
+      checks: >-
+        Terminal task success, action validity, visual-query attempts and group-accounted tokens.
+      caveat: >-
+        Separate 51-terminal-task cohort; comparison changes retention and resulting context and does
+        not isolate planning horizon.
+      source: https://arxiv.org/html/2610.02715v1
+  evaluations:
+    - suite: 105-task planner comparison
+      role: used
+      task: Six planner pipelines on shared ordered symbolic tasks
+      verification_scope: >-
+        Task contracts, condition attainment, accepted actions and completion; reference and negative
+        checks test evaluator consistency.
+      evidence:
+        source: https://arxiv.org/html/2610.02715v1
+        location: Sections 5–6.3; Appendix C.1–C.5
+        checked: '2026-12-24'
+    - suite: 51-task persistent-belief comparison
+      role: used
+      task: >-
+        Paired Qwen-Plus persistent versus group-reset belief on continuing episodes
+      verification_scope: >-
+        Validity, terminal success, visual-query attempts and group-accounted token use; reported results
+        are conditional on fixed recorded runs.
+      evidence:
+        source: https://arxiv.org/html/2610.02715v1
+        location: Section 6.4; Appendix C.6
+        checked: '2026-12-24'
+  performance_note: >-
+    In the separate 51-task Qwen-Plus study, persistent belief increases mean action validity by 4.15
+    percentage points, reduces visual query attempts by 90.27%, increases group-accounted tokens, and
+    shows no detected completion gain.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.02715v1
+  reading_scope: >-
+    arXiv v1 HTML, full main text and appendices A–F; arXiv abstract metadata and source archive also
+    checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.02715
+      location: Title and submission history
+      checked: '2026-12-24'
+    note: Metadata title and abstract differ from the v1 manuscript; see report.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02715v1
+      location: Sections 1, 3–6
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.02715v1
+        location: Sections 3–6 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02715v1
+        location: Sections 3–4 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02715v1
+        location: Sections 3–5 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02715v1
+        location: Section 3 and Appendices A, F
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02715v1
+      location: Sections 5–6 and Appendices C–E
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.02715v1
+      location: Reproducibility statement and Appendix F
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+added: '2026-11-24'

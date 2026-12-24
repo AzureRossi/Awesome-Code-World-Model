@@ -1,0 +1,43 @@
+nodes:
+  - id: datasets-generation
+    title: Generation
+    content: |
+      A renderer can learn from two views of the same event, such as a rough proxy and a finished
+      video, while a model learning to write scene code can study the programs that built the
+      scenes. Held-out rendering splits provide separate checks at test time.
+    direction: generation
+    children:
+      - id: generation-paired-data
+        title: Paired Proxy and Observation Data
+        content: |
+          Training pairs align upstream control signals with visual output:
+          [Code World Model](paper:code-world-model) pairs proxy sequences with video, and
+          [AnyGameRenderer](paper:anygamerenderer) includes rough and finished renders of the same
+          gameplay. An entity’s position and timing can match even when its appearance changes.
+        children:
+          - id: worldrender-main-training-data
+            title: Main Proxy–Video Training Corpus
+            content: |
+              [WorldRender](paper:worldrender) pairs RGB video with colored and white-box proxies at
+              three levels of detail, along trajectories with local revisits and long traversals.
+              Those paired levels make it possible to test how much structure a proxy supplies when
+              the camera returns.
+          - id: paired-multiview-data
+            title: Paired Multi-view Observations
+            content: |
+              [CoCode-World](paper:cocode-world) pairs proxies and target clips across two synchronized
+              views, testing whether the same player stays consistent from different positions at the
+              same instant.
+      - id: generation-rendering-evaluation-data
+        title: Rendering Evaluation Data
+        content: |
+          A return visit gives the evaluator two views of a place at different times. The evaluation
+          data in [WorldRender](paper:worldrender) and [MemCWM](paper:memcwm) support checks of
+          appearance consistency across such visits.
+      - id: generation-executable-corpora
+        title: Executable Program Corpora
+        content: |
+          Executable corpora expose code that can be run and modified directly.
+          [3DCodeVerse](paper:3dcodeverse) collects executable 3D programs and uses them to train
+          coding models, while [ArtiLogic](paper:artilogic) pairs the physical parts of appliances
+          with executable control logic.

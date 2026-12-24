@@ -1,0 +1,176 @@
+id: vetr
+title: >-
+  VETR: Execution-Grounded Self-Improving Agent for Symbolic Graphics Reasoning
+short_title: VETR
+authors: [Yingbo Ma, Kuangshi Ai, Gordon Dai, Chenglong Yu, Chaoli Wang, Hua Shen]
+institutions: [New York University, University of Notre Dame]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-09'
+    updated: '2026-10-12'
+    arxiv: '2610.13098'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.13098
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-09'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  VETR refines executable Blender scene edits using bounded write traces and runtime preservation checks
+  before visual goal assessment, evaluated on BlenderGym and BlenderBench.
+abstract: >-
+  Visual agents for symbolic graphics reasoning depend on executable world representations, yet continued
+  improvement remains bottlenecked by ambiguous supervision from final renders. Recent agentic systems
+  refine scenes through repeated interaction, but they lack mechanisms to recursively extract actionable
+  evidence from execution traces, overlooking which proposed symbolic edits survived, disappeared, or
+  interfered during program execution. To address this, we propose VETR (Verified Execution Trajectories
+  for Refinement), a framework that enables agentic recursive self-improvement over executable world representations
+  for symbolic graphics reasoning. Within each task, VETR retains aligned program/render records with
+  bounded runtime observations and introduces an execution refiner that compiles observed writes and state
+  changes into constrained alternative programs. The refiner validates their endpoints and preservation
+  conditions against captured runtime state; the ordinary visual verifier then assesses goal relevance.
+  Repair construction makes no additional language-model calls, but can require additional executions.
+  Evaluations on BlenderGym (280 tasks) and BlenderBench (27 released tasks) with GPT-5.6-luna and Qwen3.8-27B
+  show that VETR consistently outperforms existing refinement strategies, including BlenderAlchemy and
+  VIGA. Controlled ablations evaluate the contributions of execution refinement and role-asymmetric evidence
+  organization under fixed generator-interaction caps.
+
+track:
+  primary: method
+tasks: [scene_construction, state_execution]
+taxonomy: [scene-asset-programs]
+
+technical_details:
+  models:
+    - id: gpt-backbone
+      name: GPT-5.6-luna
+      note: Backbone used in the reported system evaluations.
+      evidence:
+        source: https://arxiv.org/html/2610.13098v2
+        location: Section 3.1; Appendix N, Table 16
+        checked: '2026-12-24'
+    - id: qwen-backbone
+      name: Qwen3.8-27B
+      note: Locally served second backbone used in the reported evaluations.
+      evidence:
+        source: https://arxiv.org/html/2610.13098v2
+        location: Section 3.1; Appendix K
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [inference]
+      origin: edited
+      languages: [Python]
+      engines: [Blender 3.6.0]
+      note: >-
+        Generator proposes complete programs relative to supplied base-scene objects and assets. Each
+        submission and repair executes from that base, not a persistent scene.
+      evidence:
+        source: https://arxiv.org/html/2610.13098v2
+        location: Sections 2.1 and 3.1; Appendix Q, Base scene and proposal contract
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, visual]
+    tools: [Blender]
+    execution_environment: >-
+      Blender 3.6.0; supplied base scene reloaded for each complete submitted or repaired program.
+    refinement: >-
+      A private refiner compiles bounded observed writes and compatible bindings into candidate program
+      patches, checking captured endpoints and preservation by re-execution. The ordinary visual verifier
+      critiques the delivered render against the goal; the generator uses retained outcomes and feedback.
+      Repair construction does not make extra language-model calls and permits up to six additional executions.
+    note: >-
+      Numerical preservation covers captured cells rather than all properties; a successful raw fallback
+      is not certified under a repair contract. Runtime acceptance does not guarantee visual improvement.
+    evidence:
+      source: https://arxiv.org/html/2610.13098v2
+      location: Sections 2.1–2.3; Appendices B and D
+      checked: '2026-12-24'
+  evaluations:
+    - suite: BlenderGym
+      role: used
+      models: [gpt-backbone, qwen-backbone]
+      task: Target-view 3D scene editing, 280 tasks across five families.
+      verification_scope: >-
+        Primary image metrics are negative CLIP similarity and RGB mean squared error; paired comparisons
+        use jointly valid task identities and retain completion counts.
+      note: >-
+        VIGA and VETR allow ten generator interactions; extra repair executions make this different from
+        an equal total execution budget.
+      evidence:
+        source: https://arxiv.org/html/2610.13098v2
+        location: Sections 3.1–3.2; Appendices E, J, K and N
+        checked: '2026-12-24'
+    - suite: BlenderBench
+      role: used
+      models: [gpt-backbone, qwen-backbone]
+      task: Visual scene editing on 27 released tasks in three difficulty levels.
+      verification_scope: >-
+        Compares target-image error and ablates the execution refiner; complete-system iterative methods
+        finish all 27 tasks.
+      note: >-
+        For GPT, the paired VETR versus VIGA sign tests do not meet the paper's p < .05 criterion for
+        either primary metric despite lower mean errors.
+      evidence:
+        source: https://arxiv.org/html/2610.13098v2
+        location: Sections 3.3–3.4; Appendix J, Tables 12–13
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.13098v2
+  reading_scope: >-
+    Version 2 main text and appendices A–Q; version 1 bibliographic page and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.13098
+      location: Title, authors and submission history; v1 metadata
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.13098v2
+      location: Sections 1–3
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.13098v2
+        location: Sections 2–3 and Appendices B–Q
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.13098v2
+        location: Sections 2.1–2.3; Appendices B and Q
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.13098v2
+        location: Section 3.1; Appendix K
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.13098v2
+      location: Section 3; Appendices E and J–N
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.13098v2
+      location: Appendix Q
+      checked: '2026-12-24'
+    note: >-
+      Appendix Q names local artifact paths but the inspected paper does not supply a directly verifiable
+      VETR repository or artifact URL.
+    status: partial
+    scope: [full_text]
+added: '2026-11-24'

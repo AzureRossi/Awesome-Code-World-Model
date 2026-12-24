@@ -1,0 +1,732 @@
+id: memcwm
+title: 'MemCWM: Memory for Revisits in Code World Models'
+short_title: MemCWM
+authors: [Duy Le Dinh Anh, Tingting Liao, Dequan Yang, Xuezhi Liang, Guangyi Liu]
+institutions: [Mohamed bin Zayed University of Artificial Intelligence]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-03'
+    updated: '2026-12-03'
+    arxiv: '2612.06486'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.06486
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-03'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A geometry-indexed memory reprojects previously generated keyframes into a code-world proxy reference
+  so a trained causal video renderer can preserve appearance on revisits.
+abstract: |-
+  A code world model keeps its world as code and renders it with a video model through a proxy of depth and semantic classes. Structure persists in the code, but appearance exists only in the frames the renderer generated, and the renderer sees only a few seconds of them: when the camera returns to a facade, the proxy says where it is, but not what it looked like. A code world model needs no estimated geometry to remember: the proxy gives depth for every pixel, and the camera is part of the state.
+
+  MemCWM lifts each pixel of the frame being rendered with its proxy depth, projects it into keyframes the renderer generated, and keeps the colour where a keyframe saw the same surface. The result is written into the reference channel the renderer already reads: no added attention tokens, no trainable module, no per-scene optimization. A revisit gate shows memory only on surfaces that have left the recent past or are now seen from much farther.
+
+  We build it into a causal, four-step renderer on LTX-2.3 and render CARLA-Revisit with ground truth for both visits. There, memory lowers the renderer's LPIPS to its own first visits from .542 to .474 at 8% extra cost and keeps it closer to ground truth than every runnable baseline. Reading memory through the coarse proxy does nearly as well as through exact depth, and memory does better than doubling the renderer's history at about a seventh of the extra time.
+
+  Back at the start of a walk round a block, memory restores the close view the renderer drew two minutes earlier, which its recent, distant views of the place could not keep.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+domains: [video]
+taxonomy:
+  - code-guided-visual-generation
+  - appearance-persistence-revisits
+  - proxy-conditioned-rendering
+
+technical_details:
+  world_states:
+    - id: code_world
+      scope: >-
+        Conceptual code-world configuration supplying per-frame structure and camera to the renderer;
+        evaluation clips are CARLA re-renders with precomputed signals. Not a demonstration of a live
+        interactive state loop.
+      representation: [executable_program, geometry]
+      ownership: [program]
+      writeback: none
+      note: >-
+        Rendered appearance and memory do not add inferred objects to code; the exact state update rules
+        in the evaluated sequences are not specified.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 1, 3.1 and 5; appendix B.1
+        checked: '2026-12-23'
+  models:
+    - id: bidir
+      name: LTX-2.3 bidirectional proxy and memory renderer
+      roles: [renderer]
+      base_models: [LTX-2.3]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.4 and appendix B table B1
+        checked: '2026-12-23'
+    - id: teacher
+      name: MemCWM causal teacher
+      roles: [renderer, teacher]
+      base_models: [LTX-2.3]
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.4 and appendix B table B1
+        checked: '2026-12-23'
+    - id: student
+      name: MemCWM four-step student
+      roles: [renderer, student]
+      base_models: [LTX-2.3]
+      causal: true
+      streaming: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.4 and appendix B table B1
+        checked: '2026-12-23'
+    - id: critic
+      name: Distillation critic
+      roles: [critic]
+      base_models: [LTX-2.3]
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Appendix B table B1 and distillation details
+        checked: '2026-12-23'
+    - id: discriminator
+      name: Distillation discriminator
+      note: >-
+        Light discriminator on teacher hidden states at five depths; separately optimized during distillation.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Appendix B, Table B1 and Distillation details
+        checked: '2026-12-23'
+  memory:
+    - models: [student]
+      world_states: [code_world]
+      representation: >-
+        Bank of generated RGB keyframes with proxy depth, semantic class and known camera, indexed spatially
+        by voxel cells.
+      content: >-
+        Appearance actually rendered, including details and errors absent from code. People and animals
+        are excluded; vehicle matching uses class and depth, not identity.
+      write: >-
+        Every 0.5 seconds, keyframes of the generated stream are filed; first frame initializes the bank.
+      read: >-
+        At each segment, lift current proxy-depth pixels and reproject to keyframes with depth and class
+        checks; choose earliest view within 1.25 times the closest distance, sky by direction.
+      retrieval: >-
+        Optional voxel voting selects up to 48 old keyframes and recent frames; paper main results use
+        the full read.
+      mechanism: >-
+        A revisit gate retains surfaces absent from the previous 4 seconds or seen by an old view at less
+        than 0.7 times the current distance; it suppresses the segment unless memory covers at least 15%
+        of its static pixels. Memory colors are composited into the DUV reference.
+      history_window: >-
+        The renderer separately caches the reference and 24 recent latents (8 seconds); this bounded KV
+        cache is not the growing keyframe bank or its retention window.
+      persistence: >-
+        Bank grows by approximately 93 MB per minute; only visual appearance is retained, without writing
+        it into the structural world.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.2–3.4, 4.5 and 5; appendix A
+        checked: '2026-12-23'
+      note: >-
+        Inference reads the earliest adequate view; bidirectional memory training used the latest view,
+        while causal training uses the earliest. Main reported results read all keyframes.
+  proxies:
+    - id: coarse_proxy
+      source: program
+      representation: >-
+        Per-frame first-surface metric depth and eight-class semantic IDs, encoded as three-channel DUV;
+        coarse CARLA re-renders built from boxes, lanes and walker skeleton.
+      world_states: [code_world]
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.1 and appendix B.1
+        checked: '2026-12-23'
+    - id: composite_reference
+      representation: >-
+        DUV proxy video with reprojected past RGB appearance composited behind the revisit gate.
+      world_states: [code_world]
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.2–3.3 and Appendix A Algorithm 1
+        checked: '2026-12-23'
+  conditioning:
+    - target: bidir
+      signal: proxy_video
+      role: input
+      stages: [training]
+      proxy: coarse_proxy
+      timing: precomputed
+      injection_methods: [context_reference]
+      note: >-
+        Plain DUV reference in the first two bidirectional stages, using re-rendered training clips.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.4 and Table B1
+        checked: '2026-12-23'
+    - target: bidir
+      signal: proxy_video
+      role: input
+      stages: [training]
+      proxy: composite_reference
+      injection_methods: [context_reference]
+      note: >-
+        Stage 3 reads memory from earlier ground-truth frames, selecting latest view.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.3 and Table B1
+        checked: '2026-12-23'
+    - target: teacher
+      signal: proxy_video
+      role: input
+      stages: [training]
+      proxy: coarse_proxy
+      timing: precomputed
+      injection_methods: [context_reference]
+      note: Plain proxy is one causal training reference mode.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.3 and Table B1
+        checked: '2026-12-23'
+    - target: teacher
+      signal: proxy_video
+      role: input
+      stages: [training]
+      proxy: composite_reference
+      injection_methods: [context_reference]
+      note: >-
+        Causal training uses ground-truth history for memory and earliest adequate view; reference modes
+        are distinct from dataset proportions.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.3, Appendix A and Table B1
+        checked: '2026-12-23'
+    - target: student
+      signal: proxy_video
+      role: input
+      stages: [training]
+      proxy: composite_reference
+      timing: online
+      injection_methods: [context_reference]
+      note: >-
+        During DMD, memory is painted from student rollouts under hybrid forcing; pre-rendered proxy trajectories
+        supply geometry.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.3, Table B1 and Distillation details
+        checked: '2026-12-23'
+    - target: student
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      proxy: composite_reference
+      timing: online
+      injection_methods: [context_reference]
+      injection: >-
+        The reference composites earlier generated RGB into a frame-aligned DUV sequence; its tokens join
+        attention at timestep zero with target RoPE positions.
+      note: >-
+        The composite is made online from generated history; evaluation proxy and camera trajectories
+        are pre-rendered. Memory is switched off for the no-memory ablation.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.1–3.4 and Appendix A
+        checked: '2026-12-23'
+    - target: student
+      signal: text
+      role: input
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      injection: >-
+        Text cross-attention is masked to each segment; causal training and inference omit the bidirectional
+        memory sentence.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.3–3.4 and Appendix B
+        checked: '2026-12-23'
+    - target: student
+      signal: reference_image
+      role: input
+      stages: [inference]
+      note: The first image initializes rendering and the keyframe bank.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.1 and Appendix A Algorithm 1
+        checked: '2026-12-23'
+    - target: student
+      signal: latent
+      role: input
+      stages: [inference]
+      timing: online
+      note: >-
+        The KV cache maintains the reference and the last 24 noised latents, distinct from the appearance
+        bank.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.4 and Appendix B Table B1
+        checked: '2026-12-23'
+    - target: teacher
+      signal: latent
+      role: input
+      stages: [training]
+      source_model: student
+      note: >-
+        The student rollout supplies the sample used in distillation; critic is trained by flow matching
+        and teacher supplies the distribution-matching signal.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Appendix B, Distillation details and Table B1
+        checked: '2026-12-23'
+    - target: critic
+      signal: latent
+      role: input
+      stages: [training]
+      source_model: student
+      note: >-
+        The student rollout supplies the sample used in distillation; critic is trained by flow matching
+        and teacher supplies the distribution-matching signal.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Appendix B, Distillation details and Table B1
+        checked: '2026-12-23'
+    - target: teacher
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      proxy: composite_reference
+      injection_methods: [context_reference]
+      note: >-
+        The 30-step causal teacher is also evaluated on CARLA-Revisit; reference includes memory.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.3–3.4 and Table 1
+        checked: '2026-12-23'
+  video_generation:
+    models: [student]
+    configurations:
+      - id: causal_video
+        models: [student]
+        streaming: true
+        granularity: 64-frame segments; 8 latents
+        context: 24 previous latents, 8 seconds, and a reference cache
+        resolution: 672 x 384
+        frame_rate: 24
+        note: >-
+          Four denoising steps without guidance. The 24 fps figure is playback rate, not generation throughput.
+        evidence:
+          source: https://arxiv.org/html/2612.06486v1
+          location: Section 3.4 and appendix B table B1
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2612.06486v1
+      location: Section 3.4 and appendix B
+      checked: '2026-12-23'
+  code_usage:
+    - role: proxy
+      stages: [construction, training]
+      origin: existing
+      world_state: code_world
+      proxy: coarse_proxy
+      engines: [CARLA]
+      note: >-
+        Evaluation and training clips are re-rendered in CARLA; frame-aligned proxy and camera signals
+        are prepared before rendering.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.1; Appendix B.1
+        checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: proxy_lora
+        models: [bidir]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: bidir
+            methods: [lora]
+        data:
+          - dataset: carla_train
+        note: Rank-128 LoRA learns bidirectional proxy rendering, 2,250 steps.
+        evidence:
+          source: https://arxiv.org/html/2612.06486v1
+          location: Section 3.4; appendix B table B1 and B.1
+          checked: '2026-12-23'
+      - id: noisy_prefix_lora
+        models: [bidir]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: bidir
+            methods: [lora]
+        data:
+          - dataset: carla_train
+        note: From stage 1, 1,500 steps with partly noised prefix.
+        evidence:
+          source: https://arxiv.org/html/2612.06486v1
+          location: Section 3.4; appendix B table B1 and B.1
+          checked: '2026-12-23'
+      - id: memory_lora
+        models: [bidir]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: bidir
+            methods: [lora]
+        data:
+          - dataset: carla_train
+        note: >-
+          From stage 2, 750 steps: learns mixed proxy and memory reference from ground-truth frames, with
+          a memory sentence. This bidirectional stage reads the latest view; the causal stage and inference
+          use the earliest adequate view.
+        evidence:
+          source: https://arxiv.org/html/2612.06486v1
+          location: Section 3.4; appendix B table B1 and B.1
+          checked: '2026-12-23'
+      - id: causal_finetune
+        models: [teacher]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: teacher
+            methods: [full]
+        data:
+          - dataset: carla_train
+        note: >-
+          Fuses stage-3 LoRA and fully fine-tunes transformer (19.0B parameters), including timestep embedder
+          and adaptive normalization; 2,000 steps. Memory is built from ground-truth frames; references
+          are 50% proxy, 25% revisit memory, 25% all-surfaces memory.
+        evidence:
+          source: https://arxiv.org/html/2612.06486v1
+          location: Section 3.4; appendix B table B1 and B.1
+          checked: '2026-12-23'
+      - id: dmd
+        models: [student, teacher, critic, discriminator]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: student
+            methods: [unknown]
+            note: Optimized; full parameter coverage is not established.
+          - model: critic
+            methods: [unknown]
+            note: >-
+              Optimized by flow matching every iteration; full parameter coverage is not established.
+          - model: teacher
+            methods: [frozen]
+          - model: discriminator
+            methods: [unknown]
+            note: Separate optimizer; exact parameter coverage is not specified.
+        data:
+          - dataset: carla_train
+        note: >-
+          Four-step DMD uses memory from student rollout frames with hybrid ground-truth forcing. Student
+          and critic have optimizers; critic flow matching runs every iteration. Teacher is frozen. A
+          light discriminator on five teacher hidden depths is trained; selected student is iteration-600
+          EMA. Full-model initialization does not establish full parameter updates.
+        evidence:
+          source: https://arxiv.org/html/2612.06486v1
+          location: Section 3.4; appendix B table B1 and B.1
+          checked: '2026-12-23'
+        methods: [distillation, step_distillation]
+    evidence:
+      source: https://arxiv.org/html/2612.06486v1
+      location: Section 3.4 and appendix B table B1
+      checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: carla_train
+      name: Re-rendered Streaming CWM CARLA training clips
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Appendix B.1
+        checked: '2026-12-23'
+      scale_note: >-
+        357 quality-controlled clips, 3.9 hours; 368 initially rendered; four held-out validation clips
+        separate.
+      note: >-
+        Same training manifest and seeds as Streaming CWM, without Town04; targets RGB and coarse proxy
+        from boxes, lanes and walker skeleton. CARLA fine depth and segmentation are supplied as fine
+        proxy but training uses the coarse proxy only.
+    - taxonomy: [generation-rendering-evaluation-data]
+      id: carla_revisit
+      name: CARLA-Revisit
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        - source: https://arxiv.org/html/2612.06486v1
+          location: Section 4.1 and appendix C
+          checked: '2026-12-23'
+        - source: https://github.com/leduy99/MemCWM
+          location: Benchmark
+          checked: '2026-12-23'
+      scale_note: >-
+        48 clips of 38.9 seconds, 365 return pairs; 358 pairs with common valid pixels for cross-model
+        comparison.
+      note: >-
+        New seeds disjoint from training and validation. Repository releases pair lists and says clips
+        will follow; pair-list release does not establish access to complete rendered dataset.
+    - taxonomy: [generation-rendering-evaluation-data]
+      id: carla_long
+      name: CARLA-Revisit-long
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 4.1 and appendix C
+        checked: '2026-12-23'
+      scale_note: 30 one-minute clips, 378 return pairs.
+    - taxonomy: [generation-rendering-evaluation-data]
+      id: loop_walks
+      name: CARLA loop walks
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 4.1 and 4.4; appendix E.1
+        checked: '2026-12-23'
+      scale_note: >-
+        18 walks of 165 seconds, 978 return pairs, surface absences up to 129 seconds.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: revisit_protocol
+      name: CARLA-Revisit protocol
+      input: >-
+        Proxy or camera sequence, captions and first image on held-out CARLA routes.
+      artifact: Generated full video on each route.
+      checks: >-
+        Revisit fidelity against ground-truth frame and appearance consistency against own first visit
+        warped with ground-truth depth and camera, plus close-pose correlation metrics. Return pairs fixed
+        from geometry before model runs.
+      caveat: >-
+        Consistency does not imply correctness; evaluation masks dynamic entities and results use common
+        frame coverage. Surface absence differs from gap between visits.
+      source: https://arxiv.org/html/2612.06486v1
+  evaluations:
+    - suite: CARLA-Revisit
+      protocol:
+        paper: memcwm
+        benchmark: revisit_protocol
+      datasets: [carla_revisit]
+      models: [student, teacher]
+      role: used
+      verification_scope: >-
+        Static-surface revisit fidelity and self-consistency, scored on 358 pairs with common valid pixels;
+        comparisons use whole-clip runs.
+      note: >-
+        Authors report consistency LPIPS 0.474 versus 0.542 for the same renderer without memory and fidelity
+        LPIPS 0.426 versus 0.462. Three seeds for these two configurations.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Sections 4.1–4.3, table 1; appendix C
+        checked: '2026-12-23'
+    - suite: CARLA loop walks
+      datasets: [loop_walks]
+      models: [student]
+      role: used
+      verification_scope: >-
+        Long loop returns on 18 walks; tests actual surface absence and source memory age separately.
+      note: >-
+        Consistency LPIPS 0.634 without memory versus 0.521 with memory; source keyframes had median age
+        119 seconds on memory-covered return pixels.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 4.4, table 2; appendix E.1
+        checked: '2026-12-23'
+    - suite: Unreal Engine transfer
+      models: [student]
+      role: used
+      verification_scope: >-
+        21 unseen-engine walks, 20 with returns, with adapted proxy vocabulary; zero-shot renderer transfer.
+      note: >-
+        Self-consistency LPIPS 0.633 without memory versus 0.563 with it; not a demonstration of interactive
+        state maintenance.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 4.7 and appendix G
+        checked: '2026-12-23'
+    - suite: PROWBench long track
+      models: [student]
+      role: used
+      verification_scope: >-
+        Zero-shot entity box and reappearance IoU on 10 clips using modified camera, proxy vocabulary
+        and synthesized first frames.
+      note: >-
+        Reappearance IoU dropped 0.461 to 0.398, mostly one clip, as unlabelled people were treated as
+        static and painted over; results are not directly comparable with published scores.
+      evidence:
+        source: https://arxiv.org/html/2612.06486v1
+        location: Section 4.7 and appendix G
+        checked: '2026-12-23'
+  performance_note: >-
+    Authors report CARLA-Revisit self-consistency LPIPS 0.542 without memory versus 0.474 with memory
+    (three seeds, 358 common-valid pairs). On eight clips, one A100, shared decoding included, end-to-end
+    time is 0.195 versus 0.211 seconds/frame (+8%). In the seed-42 ablation, 8-second-history no-memory,
+    16-second-history no-memory and memory runs take 7.5, 13.6 and 8.4 seconds per segment without decoding;
+    memory adds about one seventh of the extra time of doubling history (0.9 versus 6.1 seconds) and yields
+    LPIPS 0.472 versus 0.585. Playback 24 fps is not throughput; full bank read cost grows with duration.
+  code_roles: [proxy]
+  world_representation:
+    representations: [proxy_video, scene_program]
+    dynamics: [unknown]
+  refinement_signals: [none]
+  interaction: [unknown]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://leduy99.github.io/MemCWM/
+    provenance: https://arxiv.org/abs/2612.06486
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://leduy99.github.io/MemCWM/
+      location: Direct unauthenticated GET returned HTTP 200 and page title MemCWM
+      checked: '2026-12-23'
+  - id: project-2
+    kind: code
+    url: https://github.com/leduy99/MemCWM
+    provenance: https://arxiv.org/abs/2612.06486
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/leduy99/MemCWM
+      location: README and source tree
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/leduy99/MemCWM
+    provenance: https://github.com/leduy99/MemCWM
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/leduy99/MemCWM
+      location: Model card, File; file tree
+      checked: '2026-12-23'
+components:
+  - id: inference_code
+    kind: inference
+    resource: project-2
+    release:
+      released: true
+      coverage: partial
+      access: public
+      released_on: '2026-12-09'
+      evidence:
+        source: https://github.com/leduy99/MemCWM
+        location: News and repository layout
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/leduy99/MemCWM
+      location: News and repository layout
+      checked: '2026-12-23'
+  - id: renderer_weights
+    kind: weights
+    resource: weights
+    model: student
+    release:
+      released: true
+      coverage: full
+      access: public
+      released_on: '2026-12-09'
+      evidence:
+        source: >-
+          https://huggingface.co/leduy99/MemCWM/resolve/main/memcwm-22b-4step.safetensors
+        location: >-
+          Unauthenticated HEAD followed redirect and returned HTTP 200; README News announces renderer
+          weights
+        checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/leduy99/MemCWM
+      location: File and use
+      checked: '2026-12-23'
+    note: >-
+      Full scope here means the released four-step renderer checkpoint only; inference also needs separately
+      supplied LTX-2.3 components and a gated Gemma text encoder.
+resources_checked: '2026-12-23'
+resources_note: >-
+  Repository announces inference code, benchmark pair lists and renderer checkpoint; underlying evaluation
+  clips will follow. An unauthenticated HEAD of the exact checkpoint returned HTTP 200 after redirect;
+  the 46 GB file was not downloaded. Inference also needs LTX-2.3 components and the gated Gemma encoder.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.06486v1
+  reading_scope: >-
+    Version 1 full HTML text, sections 1–5 and appendices A–H, tables and captions; official project,
+    repository and model card inspected separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.06486
+      location: Metadata and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.06486v1
+      location: Sections 1, 3–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/leduy99/MemCWM
+      location: README, News, Benchmark and License; model card and files
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.06486v1
+      location: Section 4 and appendices C–G
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Sections 4.1 and appendix B.1, C
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.3–3.4 and appendix B, table B1
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3–5 and appendices A–H
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.1–3.4 and appendix B
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Section 3.4 and appendix B, tables B1–B2
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Sections 1 and 3.1–3.2; appendix B.1
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Sections 1, 3.1–3.2 and 5
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2612.06486v1
+        location: Sections 3.1–3.3 and appendix B.1
+        checked: '2026-12-23'
+        note: proxies (full_text)
+added: '2026-12-08'

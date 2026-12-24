@@ -1,0 +1,117 @@
+id: codingdino
+title: >-
+  CodingDINO: Learning to Represent What We See as Code with Agentic Reinforcement Learning
+short_title: CodingDINO
+authors:
+  - Qize Yu
+  - Hanzhen Zhang
+  - Yue Chen
+  - Jiarui Lu
+  - Tianxing Chen
+  - Siqiao Huang
+  - Wenxuan Song
+  - Minghua He
+  - Yuran Wang
+  - Junbo Niu
+  - Zhengyu Jia
+  - Zhihui Shang
+  - Bowen Ping
+  - Xianming Liu
+  - Haoang Li
+  - Ping Luo
+  - Shuchang Zhou
+  - Zijian Wang
+
+publications:
+  - type: preprint
+    date: '2026-11-30'
+    updated: '2026-12-01'
+    arxiv: '2611.40817'
+published: '2026-11-27'
+date_basis: official_release
+
+tldr: >-
+  Trains a coding agent with multi-turn reinforcement learning to reconstruct images and videos as SVG,
+  HTML, Three.js, Blender or animation programs, rewarding executability and render consistency measured
+  with frozen DINO features and relative depth.
+
+abstract: >-
+  Representations matter. Frontier LLMs increasingly solve complex tasks by writing and executing code,
+  raising the question of how visual inputs can be represented in the same medium. Reconstructing images
+  and videos as executable programs makes appearance, geometry, and temporal dynamics explicit, yielding
+  compositional representations that LLMs can directly inspect, reason over, and edit. Existing vision-to-code
+  methods largely emphasize single-pass generation or inference-time refinement, leaving a gap between
+  using visual feedback and learning from it. We introduce CodingDINO, a unified agentic reinforcement
+  learning (RL) framework for learning internal visual representations through code-based reconstruction.
+  Inspired by DINO, our approach uses observation-to-render consistency as a general learning principle
+  across 2D and 3D images and videos. A unified harness executes and renders SVG, HTML, ThreeJS, Blender,
+  and animation programs, returning visual renders alongside execution diagnostics. Starting from supervised
+  fine-tuning on verified teacher trajectories, multi-turn RL trains the agent to write, render, inspect,
+  and revise code in this harness. Each trajectory is rewarded by execution validity and visual consistency
+  with the target, measured using frozen DINO features and relative depth. Across six image-to-code and
+  video-to-code benchmarks, CodingDINO rivals frontier LLMs such as Opus 5.5 and GPT-6 Astra, ranking
+  first on 10 of 12 headline metrics and in the top three on 10. With no rendering feedback at all, its
+  single-pass variant CodingDINO-Single retains 85.4% of this quality on average. These results position
+  code-based reconstruction as a route to learning reusable internal visual representations, extending
+  DINO's representational ambition to language models that reason and act through code.
+
+track:
+  primary: method
+domains: [video]
+taxonomy:
+  - node: inverse-graphics
+    reason: >-
+      Uses executable programs as reconstructive hypotheses, linking render consistency with program validity.
+    order: 2
+
+technical_details:
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [unknown]
+  refinement_signals: [execution, visual, training]
+  interaction: [unknown]
+  evaluation_targets: [visual, execution]
+
+resources:
+  - id: project
+    kind: project
+    url: https://skywalker-yqz.github.io/CodingDINO/
+    provenance: https://arxiv.org/abs/2611.40817
+  - id: code
+    kind: code
+    url: https://github.com/Skywalker-yqz/CodingDINO
+    provenance: https://arxiv.org/abs/2611.40817
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page and repository linked from the arXiv page. A Hugging Face model link on the arXiv
+  page could not be checked (host unreachable). No code execution or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.40817
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.40817v2
+      location: Sections 3–4 and Appendix 9
+      checked: '2026-12-24'
+    note: >-
+      Executable reconstructions include a limited set of Three.js scene edits.
+  bibliography:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      - source: https://skywalker-yqz.github.io/CodingDINO/
+        location: News, project website release, 27 November 2026.
+        checked: '2026-12-24'
+      - source: https://github.com/Skywalker-yqz/CodingDINO
+        location: README, News, project website launch and arXiv chronology.
+        checked: '2026-12-24'
+    note: >-
+      The authors report that the project page went live on 27 November 2026. The first arXiv submission
+      was 30 November. The original page contents have not been independently archived.
+added: '2026-12-08'

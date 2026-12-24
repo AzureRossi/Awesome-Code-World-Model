@@ -1,0 +1,289 @@
+id: modelica-agents
+title: >-
+  LLM Agents as Suppliers of Physical System Models: Calibration and Acceptance in Modelica
+short_title: LLM Agents as Suppliers of Physical System Models
+authors: [Jörg Frochte, Herbert Schmidt]
+institutions: [Bochum University of Applied Sciences]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-18'
+    updated: '2026-11-28'
+    arxiv: '2610.25019'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.25019
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-18'
+date_basis: arxiv_first_submission
+relations:
+  - kind: citation
+    label: Pufibara and the Modelica Agent Workflow Benchmark
+    reference:
+      arxiv: '2608.23653'
+    evidence:
+      source: https://arxiv.org/html/2610.25019v2
+      location: Section 2 and reference 10
+      checked: '2026-12-24'
+
+tldr: >-
+  Coding-agent configurations infer and calibrate component-based Modelica models from measurements; layered
+  acceptance reveals structural ambiguity and physical or conformance failures that behavioral agreement
+  alone can miss.
+abstract: >-
+  To procure a model of a device, a client hands a supplier a description, sometimes with recorded data
+  or a target response, and accepts the model against this handover. We let LLM coding agents act as the
+  supplier on handovers with data, building Modelica models from library components for four simulated
+  systems and a real switching magnet, and ask what acceptance certifies. Several agents reach the noise
+  floor, but a handover admits a set of models, because the description leaves parts of the structure
+  open and the data narrow it only to the agreed accuracy. We therefore accept any member of this set
+  instead of matching one reference, and add layers above behaviour, among them a physical invariant,
+  which exposes an energy-creating model at the noise floor. Interpretability becomes a property of the
+  delivered model: it can be tested on a variant, judged by an expert where no variant exists, and shaped
+  by the handover. Among the 58 failed runs of the nine LLMs that reach the noise floor on the simulated
+  systems, 39 are fits delivered above the acceptance threshold on their own fitting data, where the handover
+  left open how close is close enough. In a follow-up on three cells with many such fits, stating a threshold
+  makes the agents compare against it, and more deliveries pass. Some deliveries break the task’s library
+  rule without their reports flagging it, which only a reading of the file reveals.
+
+track:
+  primary: analysis
+  secondary: [benchmark]
+tasks:
+  - simulation_authoring
+  - system_identification
+  - physical_parameter_identification
+  - executable_verification
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Agents infer and calibrate physical models against observations; the switching-magnet observations
+      are laboratory measurements, while the other four systems have simulated noisy measurements.
+  - node: identifiability-coverage
+    reason: >-
+      The study tests admissible structures, hidden experiments, parameter variations and physical invariants.
+  - node: scientific-engineering-simulation
+    reason: >-
+      Agents author and calibrate equation-based physical-system simulations.
+  - node: executable-verification
+    reason: >-
+      The procurement protocol evaluates coding agents through independent checks on their delivered executable
+      models.
+
+technical_details:
+  world_states:
+    - id: physical-simulations
+      scope: >-
+        Delivered component-based Modelica physical models in the offline simulation and calibration tasks;
+        state varies by system, including position, speed, electrical current and charge. Agents can author
+        inadmissible or physically incorrect models.
+      representation: [program_variables, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [offline, editable]
+      evidence:
+        source: https://arxiv.org/html/2610.25019v2
+        location: Sections 3–4; Appendix A Table 3 and Appendix E
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [physical-simulations]
+      engines: [OpenModelica 1.27.0]
+      solvers: [DASSL]
+      mechanism: >-
+        Modelica Standard Library 4.1.0 component equations and connector conservation are assembled into
+        a differential-algebraic system. Applied force, voltage, or brake torque drives the corresponding
+        task; the magnet uses recorded voltage as evaluator input.
+      parameters: >-
+        Evaluator uses relative tolerance 1e-8 and output intervals matched to measurement sampling, or
+        two intervals for the magnet.
+      evidence:
+        source: https://arxiv.org/html/2610.25019v2
+        location: Sections 3–4 and Appendix E
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-model
+      role: hypothesis
+      stages: [construction, evaluation]
+      origin: generated
+      world_state: physical-simulations
+      languages: [Modelica]
+      engines: [OpenModelica]
+      note: >-
+        An agent authors a component assembly and calibration script; evaluator independently simulates
+        the delivered file.
+      evidence:
+        source: https://arxiv.org/html/2610.25019v2
+        location: Section 3; Section 4 acceptance
+        checked: '2026-12-24'
+    - id: acceptance
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      languages: [Python]
+      note: >-
+        Acceptance grades compilation, behavior and converter power balance; conformance and parameter
+        mapping also require a human-authored reading.
+      evidence:
+        - source: https://arxiv.org/html/2610.25019v2
+          location: Section 4, acceptance
+          checked: '2026-12-24'
+        - source: https://github.com/jfrochte/agents-as-modelica-suppliers
+          location: 'README: acceptance layers and human reading'
+          checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, trajectory]
+    tools: [shell, file editor, OpenModelica, Python calibration scripts]
+    execution_environment: >-
+      Each LLM/harness configuration gets one attempt in a fresh working directory and process; no client
+      feedback or second attempt.
+    refinement: >-
+      The agent proposes a structure, authors and runs a calibration optimizer, inspects simulated curves
+      and residuals, and may change parameters or component topology before delivery.
+    evidence:
+      source: https://arxiv.org/html/2610.25019v2
+      location: Section 3 and Section 4 supplier protocol
+      checked: '2026-12-24'
+  benchmarks:
+    - taxonomy: [benchmark-physical-identification]
+      id: procurement-acceptance
+      name: Modelica procurement and layered acceptance protocol
+      input: >-
+        Device description, permitted component domains, noisy fitting and visible validation trajectories;
+        real-magnet variants also include a more detailed briefing.
+      artifact: >-
+        One executable Modelica model file and report with fitted parameters, per-experiment errors and
+        assumptions.
+      checks: >-
+        Independent conformance, parameter mapping, measured behavior, converter power balance when applicable,
+        and expert reading on a sample; additional hidden input experiments and variants.
+      caveat: >-
+        The visible validation experiment is not a strictly hidden test; the feature list for the magnet
+        was frozen after its first base run, and several supplementary checks were added after observing
+        deliveries.
+      source: https://arxiv.org/html/2610.25019v2
+  evaluations:
+    - task: >-
+        Agent procurement across four simulated devices and a measured switching magnet
+      role: used
+      stages: [construction, system]
+      verification_scope: >-
+        Repeated LLM/harness cells; evaluates delivered file conformance, fitted parameters and behavior;
+        converter invariant on applicable models, withheld synthetic tests, variants and seven expert-read
+        magnet models.
+      note: >-
+        Sixteen LLMs use three harnesses; nine reach the noise floor at least once. In 138 synthetic base
+        runs of those nine, 80 solved, 39 failed on fitting residuals despite having noise information;
+        1 of 68 simulatable converter models violated the checked invariant.
+      evidence:
+        source: https://arxiv.org/html/2610.25019v2
+        location: Sections 4–5, Figure 3 and Appendix D
+        checked: '2026-12-24'
+    - task: Explicit acceptance threshold follow-up
+      role: used
+      stages: [construction, system]
+      verification_scope: >-
+        Three cells selected for frequent base failures receive stated noise-normalized threshold; compare
+        reports and delivered fits, with an added repair instruction in a second version.
+      note: >-
+        Threshold elicited comparison and honest shortfall reporting; improvements depended on correcting
+        input reconstruction, and cells were selected for prior failures.
+      evidence:
+        source: https://arxiv.org/html/2610.25019v2
+        location: Section 5 follow-up and Appendix A
+        checked: '2026-12-24'
+
+resources:
+  - id: repository
+    kind: code
+    url: https://github.com/jfrochte/agents-as-modelica-suppliers
+    provenance: https://arxiv.org/html/2610.25019v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2610.25019v2
+        location: Section 4, final paragraph
+        checked: '2026-12-24'
+      - source: https://github.com/jfrochte/agents-as-modelica-suppliers
+        location: README, What it looks like and Three ways in
+        checked: '2026-12-24'
+components:
+  - id: acceptance-code
+    kind: evaluation
+    resource: repository
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/jfrochte/agents-as-modelica-suppliers
+        location: 'README: Three ways in; acceptance'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/jfrochte/agents-as-modelica-suppliers
+      location: 'README: Getting started and Three ways in'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The paper links the repository with task texts, measurements, evaluation and selected deliveries. Full
+  run transcripts or model weights are not established by this inspection.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.25019v2
+  reading_scope: >-
+    Version 2, full paper and appendices A–G; version 1 abstract and submission history; author-linked
+    repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.25019
+      location: Metadata and submission history
+      checked: '2026-12-24'
+    note: v1 abstract and v2 full text inspected.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.25019v2
+      location: Sections 1, 3–6
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/jfrochte/agents-as-modelica-suppliers
+      location: README, repository contents and license
+      checked: '2026-12-24'
+    note: README inspected; no exhaustive audit of every file.
+    status: partial
+    scope: [full_text, official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.25019v2
+      location: Sections 4–6 and Appendices A–G
+      checked: '2026-12-24'
+  technical_details:
+    note: >-
+      Scoped extraction; model and training histories not exhaustively researched.
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.25019v2
+        location: Sections 3–6 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.25019v2
+        location: Section 3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.25019v2
+        location: Sections 3–4 and Appendix E
+        checked: '2026-12-24'
+added: '2026-10-21'

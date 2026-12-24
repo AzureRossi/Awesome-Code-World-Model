@@ -1,0 +1,332 @@
+id: physcoder
+title: >-
+  PhysCoder: Monocular Video-to-Simulation via Agentic Algorithm Discovery
+short_title: PhysCoder
+authors:
+  - David Fox
+  - Kevin Qinghong Lin
+  - Raul Santos-Rodriguez
+  - Mauro Comi
+  - Philip Torr
+  - Mengyue Yang
+institutions:
+  - University of Bristol
+  - University of Oxford
+  - University of Valencia
+  - Valencian Foundation for Excellence in Research
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-10'
+    arxiv: '2612.16566'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.16566
+      location: Submission history and citation
+      checked: '2026-12-24'
+published: '2026-12-10'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agent revises a per-video numerical reconstruction algorithm using simulation and object-wise visual
+  feedback to recover a rigid-body scene from monocular video; experiments use synthetic videos.
+abstract: >-
+  Converting real monocular videos into physically grounded simulations offers a scalable way to create
+  realistic environments for physical AI. The task is challenging, requiring the estimation of interdependent
+  geometry, object poses, camera parameters and latent physical properties across scenes with diverse
+  objects, occlusions and camera motion. Hand-designed pipelines are numerically precise but fail to generalise
+  across scenes, whereas agentic approaches can flexibly adapt to individual videos but struggle to set
+  numerical scene values directly, limiting their precision. We propose PhysCoder, a learnable agent that
+  casts video-to-simulation as the iterative refinement of a reconstruction algorithm by an off-the-shelf
+  coding agent. PhysCoder features two key innovations: (i) Search over algorithms, where instead of guessing
+  scene parameters directly, the agent reconfigures, composes and writes numerical methods that fit all
+  scene values to low-level visual features (depth maps and cameras, with the masks and meshes of objects
+  and surfaces); and (ii) Numerical feedback, which compares rendered simulations with these features
+  for every object and frame alongside step-level diagnostics, enabling the agent to identify reconstruction
+  errors and refine the corresponding numerical algorithms without relying on a VLM to perceive subtle
+  visual differences. On a new testbed of 100 synthetic rigid-body videos from CLEVRER, Physion++ and
+  PhysInOne, covering multi-object collisions, motion-revealed physical properties and diverse everyday
+  scenes, PhysCoder outperforms both its hand-designed initial algorithm and an agent that sets scene
+  values directly from the video, on all evaluated metrics, reducing position error by 42% and object-scale
+  error by 10% relative to the former, and by $2.6\times$ and $2.9\times$ relative to the latter. Code
+  is available at https://github.com/davidfox-66/PhysCoder
+contributions:
+  - >-
+    Formulates per-video search over reconstruction algorithms that fit physical scenes and cameras to
+    video features.
+  - >-
+    Combines an editable numerical-method graph, node diagnostics, object-frame feedback and cached run
+    history with a coding agent.
+  - >-
+    Evaluates reconstructions against ground truth on 100 synthetic rigid-body videos from three existing
+    datasets.
+
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks:
+  - visual_reconstruction
+  - system_identification
+  - physical_parameter_identification
+domains: [physical, video]
+taxonomy: [real-to-sim-identification, inverse-graphics]
+
+technical_details:
+  world_states:
+    - id: rigid-scene
+      scope: >-
+        Reconstructed rigid-body scene during a MuJoCo rollout; static geometry is fixed.
+      representation: [geometry, physical_parameters, program_variables]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Sections 3 and A.1–A.3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [rigid-scene]
+      engines: [MuJoCo]
+      mechanism: >-
+        Numerically integrates rigid-body dynamics from estimated initial poses and velocities; static
+        surfaces remain fixed.
+      contact: >-
+        Elliptic friction cone and multi-CCD for multiple contact points between flat faces; material
+        parameters include friction and contact compliance.
+      parameters: >-
+        Body mass, friction and contact damping are fitted by default, with only mass ratios observable;
+        gravity direction and simulation step can be changed.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Appendices A.1–A.3 and B.2, dynamics
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [rigid-scene]
+      observations: [video]
+      target: >-
+        Rigid bodies, static surfaces, initial states, physical properties and camera parameters explaining
+        a monocular video.
+      geometry: >-
+        Pretrained front end estimates meshes, object masks, depth and cameras; the library fits surface
+        geometry, scale and object poses.
+      parameter_estimation: >-
+        Numerical methods fit values, including dynamics via simulator rollouts, to the extracted features;
+        the agent edits methods and their graph rather than directly setting the final scene values.
+      optimization: >-
+        CMA-ES and differentiable rendering support initial fitting; the agent adapts the method sequence
+        and parameters per video.
+      methods: [inverse_graphics, parameter_fitting, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Sections 3–4 and Appendix B
+        checked: '2026-12-24'
+  models:
+    - id: qwen
+      name: Qwen3.8 Flash-Next
+      note: >-
+        FP8 model drives the coding agent via Claude Code and also serves as the visual-language model
+        for asset listing and mesh selection in the front end.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Section 5.1 and Appendices C and H
+        checked: '2026-12-24'
+    - id: sam3
+      name: SAM 3
+      note: Segments and tracks assets in the feature extraction front end.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Section 5.1 and Appendix C
+        checked: '2026-12-24'
+    - id: sam3d
+      name: SAM 3D
+      note: Produces candidate object meshes in the feature extraction front end.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Section 5.1 and Appendix C
+        checked: '2026-12-24'
+    - id: vggt
+      name: VGGT-Omega
+      note: Estimates non-metric depth and camera parameters from the clip.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Section 5.1 and Appendix C
+        checked: '2026-12-24'
+  memory:
+    - models: [qwen]
+      content: >-
+        Node outputs and diagnostics and every submitted algorithm with its score and object-frame feedback.
+      retrieval: >-
+        The agent reads results and diagnostics from prior nodes and compares submissions within a video
+        session.
+      update: >-
+        The harness stores each completed node and submission; unchanged nodes reuse cached outputs.
+      persistence: Within an individual video session.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Section 4.4 and Appendix H
+        checked: '2026-12-24'
+  code_usage:
+    - id: reconstruction-program
+      role: solver
+      stages: [inference]
+      origin: edited
+      model: qwen
+      languages: [Python]
+      note: >-
+        Agent edits and extends a graph of numerical fitting methods initialized by a hand-designed reconstruction
+        algorithm.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Sections 4.1–4.5
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [qwen]
+    strategy: [single_agent]
+    feedback: [visual, physical, execution]
+    planning: >-
+      Inspect per-object, per-frame numerical feedback and node diagnostics to decide which reconstruction
+      steps to change.
+    tools: [shell, file reading and editing, simulator, renderer, evaluator]
+    execution_environment: >-
+      Separate sandbox and jail per video; a Claude Code harness serves Qwen through vLLM, with a 30-minute
+      session.
+    refinement: >-
+      Modify graph nodes, hyperparameters or methods; run and score reconstructions; return the highest-scoring
+      submission.
+    evidence:
+      source: https://arxiv.org/html/2612.16566v1
+      location: Sections 4.2–4.5 and Appendix H
+      checked: '2026-12-24'
+  benchmarks:
+    - taxonomy: [benchmark-physical-identification]
+      id: video-to-simulation-testbed
+      name: PhysCoder video-to-simulation testbed
+      input: >-
+        100 synthetic monocular rigid-body videos, 33 from CLEVRER, 33 from Physion++ and 34 from PhysInOne.
+      artifact: A reconstructed runnable rigid-body scene and camera.
+      checks: >-
+        Against matched ground-truth moving objects after camera-based scale alignment: position, depth
+        and velocity RMSE, object scale, surface Chamfer distance, collision F1 and rendered mask IoU.
+      caveat: >-
+        Synthetic rigid scenes only; matching and scoring omit moving objects missed by the feature front
+        end. PhysInOne selected scenes are resimulated in MuJoCo to produce self-consistent ground truth,
+        sharing an engine with the reconstruction. Visual fit does not establish uniquely correct physical
+        properties.
+      source: https://arxiv.org/html/2612.16566v1
+  evaluations:
+    - task: Monocular video-to-simulation on 100 selected synthetic videos
+      role: used
+      models: [qwen]
+      verification_scope: >-
+        Simulation is compared with ground truth for matched moving objects over the observed clip, with
+        collision-pair matching and mask overlap; timing-tolerant collision checks are additional; no
+        real video or downstream policy test.
+      note: >-
+        One 30-minute session per video; paper reports median position RMSE 0.99 object sizes versus 1.72
+        for the initial algorithm and 2.60 for the video-only agent. PhysCoder was worse in position RMSE
+        than the initial algorithm on 22 of 100 videos.
+      evidence:
+        source: https://arxiv.org/html/2612.16566v1
+        location: Sections 5.1–5.3, Table 1, and Appendix E
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://davidfox-66.github.io/PhysCoder/
+    provenance: https://arxiv.org/abs/2612.16566
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://davidfox-66.github.io/PhysCoder/
+      location: Project page, directly accessed
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/davidfox-66/PhysCoder
+    provenance: https://arxiv.org/html/2612.16566v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/davidfox-66/PhysCoder
+      location: README, contents and license
+      checked: '2026-12-24'
+components:
+  - id: method-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: full
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/davidfox-66/PhysCoder
+        location: README, overview and contents
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/davidfox-66/PhysCoder
+      location: README, overview and contents
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Repository describes full method, evaluation code, and one example video per dataset; availability of
+  all 100 evaluation inputs is not established.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.16566v1
+  reading_scope: >-
+    Version 1 main text and appendices A–H; official project and repository README also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.16566
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.16566v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/davidfox-66/PhysCoder
+      location: README and repository overview
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.16566v1
+        location: Sections 3–6 and Appendices A–H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.16566v1
+        location: Section 5.1 and Appendices C and H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.16566v1
+        location: Section 3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.16566v1
+        location: Section 4 and Appendix H
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.16566v1
+      location: Section 5 and Appendices D–F
+      checked: '2026-12-24'
+added: '2026-12-16'

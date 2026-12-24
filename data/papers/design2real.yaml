@@ -1,0 +1,311 @@
+id: design2real
+title: >-
+  Design2Real: Programmable Indoor Walkthrough Video Generation from Floor Plans
+short_title: Design2Real
+authors: [Chenxi Song, YuJie Yan, Jiuyun Zhang, Zirui Li, Minghui Hu, Chi Zhang]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-15'
+    arxiv: '2612.24569'
+    version: v1
+published: '2026-12-15'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agent writes and verifies an editable indoor box-scene program whose rendered geometric proxy guides
+  a LoRA-adapted video model, with region-routed furniture references and object-indexed revisit memory.
+abstract: >-
+  Video generation models show strong potential for architectural visualization and interior design, motivating
+  floor-plan-conditioned indoor walkthrough generation from 2D layouts, style prompts, and optional furniture
+  references. However, existing layout- and reference-conditioned generators rely on sparse 2D cues that
+  suffer 3D layout drift under large viewpoint changes, incur cross-object interference under multi-reference
+  conditioning, and lose historical object appearances beyond finite context windows. To address these
+  challenges jointly, we present Design2Real, coupling a coding agent with a pretrained reference-to-video
+  model around a verifiable, editable 3D scene program. First, to enforce view-consistent 3D geometry,
+  agent-driven 3D scene programming converts 2D floor plans into deterministically verified 3D box programs
+  rendered into Depth-UV-Front (DUVF) proxy videos (depth, surface semantics, and front-face orientations),
+  enabling accurate camera/layout control and localized edits. Second, to customize furniture appearances
+  without cross-object interference, region-routed reference conditioning adapts the backbone via LoRA,
+  keeping reference image tokens globally readable while routing each object's text line and reference
+  binding to its 2D projected region under regional supervision. Third, to prevent cross-clip appearance
+  drift, a training-free object-centric revisit memory caches generated furniture appearances by persistent
+  3D IDs and re-injects them as references upon revisit. Across real indoor captures and 36 floor-plan
+  designs, Design2Real cuts camera pose errors by 42% to 46% and doubles 3D layout mIoU (0.400 vs. 0.199)
+  over the state-of-the-art layout-conditioned generator LIFT, raises floor-plan layout mIoU by up to
+  48%, and substantially improves multi-object reference fidelity and revisit consistency.
+
+track:
+  primary: method
+tasks: [scene_construction, controlled_rendering]
+domains: [video]
+taxonomy:
+  - video-planning-previsualization
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+  - scene-asset-programs
+
+technical_details:
+  models:
+    - id: h3-adapted
+      name: MiniMax-H3 Ref2VA with Design2Real LoRA
+      roles: [renderer]
+      base_models: [MiniMax-H3]
+      note: >-
+        Frozen backbone plus trainable rank-128 attention LoRA; the whole adapted model is not globally
+        frozen.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Sections 3.3 and 4.1; supplement S2.4
+        checked: '2026-12-24'
+  memory:
+    - models: [h3-adapted]
+      representation: Object-ID indexed segmented image crops
+      content: Generated furniture appearance, not authoritative scene state
+      update: >-
+        SAM 2.1 segments initially visible items and subsequently visible uncached objects.
+      retrieval: >-
+        Up to two cached crops for objects returning after absence from the clip starting frame.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Section 3.4; supplement S2.4
+        checked: '2026-12-24'
+  proxies:
+    - id: duvf
+      source: program
+      representation: >-
+        Frame-aligned Depth–UV–Front video: log depth and coded surface classes including furniture front
+        faces; separate 2D projected regions are computed from the same scene.
+      rendering: ray_tracing
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Section 3.2; supplement S2.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: h3-adapted
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: duvf
+      injection: >-
+        DUVF enters the 3D VAE as full-rate visual latents and the multimodal encoder as strided keyframes;
+        object lines route to projected video and proxy regions.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Sections 3.2–3.3; supplement S2.2–S2.3
+        checked: '2026-12-24'
+    - target: h3-adapted
+      signal: reference_image
+      stages: [training, inference]
+      injection: >-
+        Reference images remain globally readable while object text and reference bindings are region
+        routed; at inference cached crops are reintroduced for revisits. This describes the paper; the
+        separately released implementation gates direct reference visual rows too (routing.py), and its
+        relationship to the reported experiments is unresolved.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Sections 3.3–3.4
+        checked: '2026-12-24'
+  code_usage:
+    - role: scene
+      stages: [construction, inference]
+      origin: generated
+      note: >-
+        Agent writes metric room geometry, oriented object boxes, IDs and camera keyframes; scene program
+        renders the structural proxy.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Section 3.2; supplement S2.1
+        checked: '2026-12-24'
+    - role: verifier
+      stages: [construction]
+      note: >-
+        Deterministic checks of metric ledger, architecture, furniture validity and camera clearance return
+        diagnostics for up to five agent revision rounds.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Section 3.2; supplement S2.1
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    refinement: >-
+      Coding agent refines the scene program against deterministic geometric diagnostics for at most five
+      rounds.
+    evidence:
+      source: https://arxiv.org/html/2612.24569v1
+      location: Section 3.2; supplement S2.1
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: lora-adaptation
+        models: [h3-adapted]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: h3-adapted
+            methods: [lora]
+            note: Rank 128 adapters on attention projections; backbone frozen.
+        data:
+          - dataset: ca1m-training
+        note: >-
+          1,000 updates; 16 H200 GPUs; regional flow-matching and global loss with visibility gating.
+          Cross-view reference crops come from the same real capture outside the clip.
+        evidence:
+          source: https://arxiv.org/html/2612.24569v1
+          location: Section 3.3; supplement S2.3–S2.4
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.24569v1
+      location: Section 3.3; supplement S2.3–S2.4
+      checked: '2026-12-24'
+  datasets:
+    - id: ca1m
+      name: CA-1M
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Section 4.1; supplement S1.4, S2.3
+        checked: '2026-12-24'
+    - id: ca1m-training
+      name: CA-1M training clips curated for Design2Real
+      parent: ca1m
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Supplement S1.4 and S2.3
+        checked: '2026-12-24'
+      note: >-
+        3,835 real indoor capture clips from 360 training scene groups, with source 3D boxes and camera
+        poses compiled into DUVF; disjoint from evaluation groups.
+  evaluations:
+    - suite: CA-1M held-out captures
+      role: used
+      datasets: [ca1m]
+      models: [h3-adapted]
+      verification_scope: >-
+        Camera pose and frame-50 projected layout on 210 windows across 14 held-out groups (184 layout
+        windows); reference control on 94 windows with 47 objects; independent 97-window unseen-scene
+        set. LIFT targets are restricted to five objects on CA-1M; identical-target subset is also reported.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Section 4.1–4.3, Tables 1–2; supplement S1.4 and S3.2
+        checked: '2026-12-24'
+    - suite: 36 floor-plan designs
+      role: used
+      models: [h3-adapted]
+      verification_scope: >-
+        Route and camera-motion suites, two-clip revisits, object reference substitutions, blind parsing
+        and 53 local edits; evaluates generated views against design programs, not live navigation or
+        physical dynamics.
+      evidence:
+        source: https://arxiv.org/html/2612.24569v1
+        location: Sections 4.1–4.4; supplement S3.3–S3.6
+        checked: '2026-12-24'
+  note: >-
+    Static single-storey scenes with oriented boxes; no dynamic physical simulation claimed. Real captures
+    and floor-plan evaluations have different protocols.
+
+resources:
+  - id: project
+    kind: project
+    url: https://chenxi-song.github.io/design2real/
+    provenance: https://arxiv.org/abs/2612.24569
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://chenxi-song.github.io/design2real/
+      location: Official landing page and direct project links
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Westlake-AGI-Lab/Design2Real
+    provenance: https://chenxi-song.github.io/design2real/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Westlake-AGI-Lab/Design2Real
+      location: Exact author-linked repository README and routing source accessed
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/Chenxis27/Design2Real
+    provenance: https://chenxi-song.github.io/design2real/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/api/models/Chenxis27/Design2Real
+      location: >-
+        Exact official repository-linked model API returned HTTP 200 with public ungated record and d2r_ckpt.safetensors
+        listing
+      checked: '2026-12-24'
+    note: >-
+      Model metadata and checkpoint file listing are reachable via the Hub API. Weights were not downloaded.
+      Equivalence to the reported training checkpoint is unverified.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.24569v1
+  reading_scope: >-
+    Full paper and supplement, sections 1–5 and S1–S4; official project and repository overview also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.24569v1
+      location: arXiv v1 title page and abstract
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.24569v1
+      location: Sections 1 and 3–5
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.24569v1
+        location: Sections 3–4 and supplement S1–S3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24569v1
+        location: Sections 3.3 and 4.1; supplement S2.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24569v1
+        location: Section 3.2 and supplement S2.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24569v1
+        location: Sections 3.3–3.4 and supplement S2.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24569v1
+        location: Section 3.3 and supplement S2.3–S2.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24569v1
+        location: Section 4.1 and supplement S1.4, S2.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.24569v1
+        location: Section 3.2 and supplement S2.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.24569v1
+      location: Section 4 and supplement S1, S3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Westlake-AGI-Lab/Design2Real
+      location: Repository root and README
+      checked: '2026-12-24'
+    note: >-
+      Project page and public repository inspected; model artifact TLS retrieval failed.
+    status: partial
+    scope: [official_resources]
+added: '2026-12-18'

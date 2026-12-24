@@ -1,0 +1,400 @@
+id: robocodeverse
+title: >-
+  RoboCodeVerse: Scaling Sim-Verified Articulated Assets as Code for Robot Manipulation
+short_title: RoboCodeVerse
+authors:
+  - Ziyao Zeng
+  - Xinlei Yu
+  - Yipeng Gao
+  - Zeqing Wang
+  - Xiatao Sun
+  - Hao Wang
+  - Shenyuan Gao
+  - Ziyu Guo
+  - Yuan Tian
+  - Zihan Wang
+  - Fengyu Yang
+  - Renrui Zhang
+  - Yunhao Ge
+  - Heather Culbertson
+  - Daniel Rakita
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-07'
+    updated: '2026-12-13'
+    arxiv: '2612.10470'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2612.10470
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+relations:
+  - kind: citation
+    label: Uses the 3DCodeVerse agent harness as a starting point
+    reference:
+      arxiv: '2610.22341'
+    evidence:
+      source: https://arxiv.org/html/2612.10470v3
+      location: Section 2 and reference [8]
+      checked: '2026-12-24'
+
+tldr: >-
+  A coding agent generates articulated object programs, refines them with simulator feedback, and uses
+  the resulting assets and program-derived labels to train robot manipulation policies.
+abstract: >-
+  Robots can learn manipulation in simulation, but articulated assets suitable for robotic interaction
+  remain scarce. We present RoboCodeVerse, which generates simulation-ready articulated assets through
+  3D coding. A coding model writes each asset as a program, while a physics simulator verifies its operability
+  and provides quantitative feedback for iterative refinement. Removing the simulator from the generation
+  loop reduces the asset verification rate from 51.0% to 7.5%. Because each asset is a program with known
+  parts and joints, it also provides supervision for robot learning. First, we train point-cloud manipulation
+  policies using simulator-labeled grasps and part motions. As the asset library scales from 10 to 10,000
+  objects, success rates increase from 20.5% to 58.1% on held-out RoboCasa fixtures and from 3.1% to 50.6%
+  on PartNet-Mobility objects. Under matched training budgets, policies trained on our assets match or
+  outperform those trained on existing asset libraries and transfer zero-shot to a real robot. Second,
+  we use the program-defined articulation and task regions to generate demonstrations with MimicGen for
+  fine-tuning the vision-language-action model $\pi_{0.5}$. Its success rate increases from 15.8% to 45.4%
+  as the number of generated assets per task grows from 10 to 100. Across both settings, scaling the number
+  of simulation-verified assets improves robot manipulation.
+contributions:
+  - >-
+    Generate Blender geometry and URDF articulation from descriptions, with simulation tests and iterative
+    feedback.
+  - >-
+    Independently evaluate asset operability and structural plausibility, including cross-simulator replay
+    and defect injection.
+  - >-
+    Train point-cloud manipulation policies and adapt demonstrations to generated assets for vision-language-action
+    fine-tuning.
+
+track:
+  primary: method
+  secondary: [dataset, system]
+tasks: [simulation_authoring, supervision, experience_generation]
+domains: [physical, embodied]
+taxonomy:
+  - scene-asset-programs
+  - physical-scene-simulation
+  - program-derived-supervision
+
+technical_details:
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        Exported rigid parts and articulated joints undergo loading, rest contact, joint sweep, gravity
+        and gripper actuation tests.
+      contact: >-
+        Collision approximations use convex hulls or decomposition; contact tests include simulated grasping
+        and actuation.
+      joint_constraints: URDF joints specify type, axis, origin and motion limits.
+      parameters: >-
+        1 ms simulation step; gripper actuation succeeds at 80% of commanded stroke under force and torque
+        limits.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Sections 3.1–3.3 and Appendix A.3, Table S1
+        checked: '2026-12-24'
+  models:
+    - id: coder-argon
+      name: Gemini 4 Argon
+      roles: [generator]
+      note: >-
+        Coding model in the controlled simulator-on/off study; other coding models were used across pools.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Section 4.1 and Appendix F.12
+        checked: '2026-12-24'
+    - id: planner-flash
+      name: Gemini 3.8 Flash
+      roles: [planner]
+      note: Planner for the general pool and controlled campaign.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Section 4.1 footnote and Appendix A.5
+        checked: '2026-12-24'
+    - id: point-policy
+      name: RoboCodeVerse point-cloud manipulation policy
+      roles: [policy]
+      architecture: FlowBot3D-style DGCNN
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Section 3.5 and Appendix C
+        checked: '2026-12-24'
+    - id: vla-policy
+      name: pi0.5
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Section 4.5 and Appendix D
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-asset-code
+      role: scene
+      stages: [construction, training]
+      origin: generated
+      languages: [Python, URDF]
+      engines: [Blender, MuJoCo]
+      note: >-
+        Python constructs rigid part geometry and URDF specifies joints; simulation packages are used
+        to obtain manipulation labels.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Sections 3.1–3.5
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coder-argon, planner-flash]
+    feedback: [execution, visual, physical]
+    planning: >-
+      Planner expands a product description into parts, joints, physical properties and checkable requirements.
+    tools: [Blender, MuJoCo]
+    refinement: >-
+      At most six refinement rounds or 180 minutes; quantitative simulator failure diagnostics and a visual
+      judge guide revision, with a structure guard for implausible edits.
+    evidence:
+      source: https://arxiv.org/html/2612.10470v3
+      location: Sections 3.2–3.3 and Appendix A.5; controlled campaign configuration
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: kitchen-policy-training
+        models: [point-policy]
+        methods: [supervised_learning]
+        data:
+          - dataset: dataset-robocodeverse-assets
+            subset: kitchen10k
+            note: >-
+              9,955 assets yield simulator-derived training data at the 10,000-asset point.
+        note: >-
+          Articulation flow, grasp scores and poses are trained on simulator labels; 156,300 steps. General-test
+          policy is separately trained on general10k; the source reports a 10,000-asset point but the
+          released general pool lists 9,849 delivered assets.
+        evidence:
+          source: https://huggingface.co/RoboCodeVerse/RoboCodeVerse-policy
+          location: Model card, checkpoint table and recipe
+          checked: '2026-12-24'
+      - id: general-policy-training
+        models: [point-policy]
+        methods: [supervised_learning]
+        data:
+          - dataset: dataset-robocodeverse-assets
+            subset: general10k
+            note: >-
+              The model card says 9,252 assets yield training data from general10k, which it describes
+              as the 10,000-asset point; the dataset card lists only 9,849 delivered assets in that pool.
+              Exact reconciliation is unresolved.
+        evidence:
+          source: https://huggingface.co/RoboCodeVerse/RoboCodeVerse-policy
+          location: Model card, checkpoint table and recipe
+          checked: '2026-12-24'
+      - id: vla-adaptation
+        models: [vla-policy]
+        kind: finetuning
+        methods: [imitation_learning]
+        parameter_updates_by_model:
+          - model: vla-policy
+            methods: [lora, partial]
+            note: >-
+              Rank-16 and rank-32 LoRA in language and action transformers; weights outside both transformers,
+              including vision encoder, are trained in full.
+        note: >-
+          MimicGen adapts RoboCasa human demonstrations to qualified converted assets; these task-specific
+          generated assets are not asserted to be the released kitchen10k subset. Equal-pass comparisons
+          vary steps with data size; equal-step control uses 30,000 steps.
+        evidence:
+          source: https://arxiv.org/html/2612.10470v3
+          location: Appendix D, Training sets and Training; Appendix D.1
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-executable-corpora]
+      id: dataset-robocodeverse-assets
+      name: RoboCodeVerse assets
+      origin: new
+      access: public
+      coverage: full
+      purpose: [training]
+      modalities: [code, geometry]
+      license: CC-BY-4.0
+      releases:
+        - subset: kitchen10k
+          released: true
+          coverage: full
+          access: public
+          resource: data
+          evidence:
+            source: https://huggingface.co/datasets/RoboCodeVerse/RoboCodeVerse-assets
+            location: Dataset card, subset table and layout
+            checked: '2026-12-24'
+        - subset: general10k
+          released: true
+          coverage: full
+          access: public
+          resource: data
+          evidence:
+            source: https://huggingface.co/datasets/RoboCodeVerse/RoboCodeVerse-assets
+            location: Dataset card, subset table and layout
+            checked: '2026-12-24'
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/RoboCodeVerse/RoboCodeVerse-assets
+        location: Dataset card, subset table and provenance
+        checked: '2026-12-24'
+      note: >-
+        19,849 delivered assets: kitchen10k contains 10,000, general10k 9,849. Independent verifier accepts
+        4,033 and 1,747, respectively; policy training did not filter by verifier verdict.
+  evaluations:
+    - task: >-
+        Independent verification of delivered articulated assets with and without in-loop simulation
+      role: used
+      verification_scope: >-
+        Operability and structural plausibility; controlled comparison on 200 descriptions; 51.0% versus
+        7.5% verified. Simulator-off also removes physics rules, guard and gripper tests and alters stopping,
+        so the contrast is not isolated simulator feedback. Cross-simulator replay and defect injection
+        probe evaluator limits.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Sections 3.4 and 4.2; Appendices B and F.12
+        checked: '2026-12-24'
+    - task: >-
+        Opening joints on held-out RoboCasa fixtures and PartNet-Mobility objects
+      role: used
+      models: [point-policy]
+      generalization: [new_entities]
+      verification_scope: >-
+        279 kitchen and 120 general tasks after oracle filtering. At fixed training budget, success rises
+        from 20.5% to 58.1% and 3.1% to 50.6% as source assets increase from 10 to approximately 10,000.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Sections 4.1–4.4 and Appendix F.1, Table S13
+        checked: '2026-12-24'
+    - task: Fine-tuned vision-language-action policy on held-out RoboCasa fixtures
+      role: used
+      models: [vla-policy]
+      generalization: [new_entities]
+      verification_scope: >-
+        Eight tasks across 56 fixtures, 50 rollouts per fixture; one run per arm. Equal-pass success 15.8%
+        to 45.4% for 10 to 100 generated assets per task, with qualification and training steps changing.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Section 4.5 and Appendix D
+        checked: '2026-12-24'
+    - task: Zero-shot real microwave door manipulation
+      role: used
+      models: [point-policy]
+      verification_scope: >-
+        One real appliance, five policies, 10 interleaved trials per policy; 3,000-asset policy opened
+        9/10 and 300-asset policy 6/10.
+      evidence:
+        source: https://arxiv.org/html/2612.10470v3
+        location: Section 4.6 and Appendix F.15–F.16, Table S41
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://adonis-galaxy.github.io/RoboCodeVerse/
+    provenance: https://arxiv.org/abs/2612.10470
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2612.10470
+      location: Comments
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Adonis-galaxy/RoboCodeVerse
+    provenance: https://adonis-galaxy.github.io/RoboCodeVerse/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Adonis-galaxy/RoboCodeVerse
+      location: Repository README and layout
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/RoboCodeVerse/RoboCodeVerse-assets
+    provenance: https://adonis-galaxy.github.io/RoboCodeVerse/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/RoboCodeVerse/RoboCodeVerse-assets
+      location: Dataset card and viewer
+      checked: '2026-12-24'
+  - id: policy-hub
+    kind: weights
+    url: https://huggingface.co/RoboCodeVerse/RoboCodeVerse-policy
+    provenance: https://github.com/Adonis-galaxy/RoboCodeVerse
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/RoboCodeVerse/RoboCodeVerse-policy
+      location: Model card
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.10470v3
+  reading_scope: >-
+    Version 3 main text and appendices A–I inspected in part; some long excerpt output truncated, so not
+    all supplementary tables were inspected line by line. Official project, code, asset and point-cloud
+    model cards inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.10470
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10470v3
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Adonis-galaxy/RoboCodeVerse
+      location: README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2612.10470v3
+        location: Sections 3–4 and Appendices A–I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10470v3
+        location: Sections 3.1–3.3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/RoboCodeVerse/RoboCodeVerse-assets
+        location: Dataset card
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10470v3
+        location: Sections 3.5, 4.1 and Appendix D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10470v3
+        location: Sections 3.5 and 4.5; Appendices C–D
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10470v3
+      location: Section 4 and Appendices B, D, F
+      checked: '2026-12-24'
+added: '2026-12-16'

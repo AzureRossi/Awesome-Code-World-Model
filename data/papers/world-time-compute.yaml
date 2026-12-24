@@ -1,0 +1,91 @@
+id: world-time-compute
+title: World-Time Compute with Verified Code World Models
+short_title: World-Time Compute
+authors:
+  - James Schwoebel
+  - Ingrida Semenec
+  - Jenia Rousseva
+  - Marcos Ortiz
+  - Collin Overbay
+  - Christopher Klaus
+  - Anderson Edmond
+  - Manish Bhatt
+  - Rome Thorstenson
+  - Jessica Tsai
+  - Martin G. Frasch
+
+publications:
+  - type: preprint
+    date: '2026-07-07'
+    updated: '2026-07-07'
+    arxiv: '2609.09163'
+published: '2026-07-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Uses independently authored and checked symbolic world programs to generate labeled trajectories for
+  training and adaptation, studying transfer across held-out world families.
+
+abstract: >-
+  LLMs generalize across a domain only after seeing many real, labeled examples, which most domains lack.
+  We study a way to manufacture it cheaply. When a domain's dynamics can be written as code, one template
+  instantiates into many world models: executable, verifiable programs over symbolic state, each an inexhaustible
+  source of exactly-labeled trajectories. Fine-tuning an LLM on trajectories through many such worlds,
+  which we call world-time compute, a training-time analogue of test-time compute, lifts generalization
+  to held-out worlds it never trained on (synthesized world families). Gains are largest where capability
+  is scarcest: +29 points at 0.5B; the largest model's lift is within noise, consistent with saturation.
+  Labels can be trusted because the worlds are verified code: synthesized-then-checked dynamics are exact
+  over 20-step rollouts and answer 10x out-of-distribution probes exactly (100%), whereas per-step LLM
+  and MLP predictors compound error and collapse. Unlike domain randomization, each world is independently
+  authored and verified; a corrupted-label control shows label exactness, not task variety, drives the
+  gains. On real benchmarks (ARC-AGI grids, List Functions, CLRS) the same lever holds as per-world test-time
+  training. On List Functions the harder cross-world form holds: one adapter trained on 128 disjoint worlds
+  reaches 40% on held-out worlds versus 6% for a corrupted-label control (+34 points, CI [29, 39]). The
+  gain is a saturating regularity, not a law: largest for few-step reasoning and small/weak models, fading
+  for long chains, perception-induced tasks, and saturated tasks; cross-task transfer is weak without
+  shared skill. Worlds are authored and served by OpenWorld, a zero-dependency framework (companion paper).
+  Scope: symbolic state; pixel-native domains remain territory of learned models. All code, recipes, and
+  this manuscript regenerate from one repository.
+
+track:
+  primary: method
+domains: [games, general]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Shows how independently checked programs can generate trajectory supervision.
+    order: 1
+
+technical_details:
+  code_roles: [environment, transition, verifier]
+  world_representation:
+    representations: [state_program]
+    dynamics: [script]
+  refinement_signals: [execution, training]
+  interaction: [offline]
+  evaluation_targets: [reasoning]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/quome-cloud/openworld
+    provenance: https://arxiv.org/abs/2609.09163
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2609.09163
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.09163v1
+      location: Sections 1 and 4
+      checked: '2026-12-24'
+    note: Primary track only.
+added: '2026-11-24'

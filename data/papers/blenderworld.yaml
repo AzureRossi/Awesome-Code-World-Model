@@ -1,0 +1,289 @@
+id: blenderworld
+title: >-
+  BlenderWorld: Benchmarking Visual Agents for 3D Creation from Real-World References
+short_title: BlenderWorld
+authors:
+  - Xinyu Fang
+  - Yuchi Wang
+  - Weihao Yu
+  - Rongyao Fang
+  - Zhaohai Li
+  - Zhixun Li
+  - Tiancheng Gu
+  - Xilin Wei
+  - Yuhang Zang
+  - Hongsheng Li
+  - Dahua Lin
+  - Guofeng Zhang
+  - Shuai Bai
+  - Zhibo Yang
+  - Dayiheng Liu
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-10-14'
+    updated: '2026-10-14'
+    arxiv: '2610.23986'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.23986
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-10-14'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 223-task benchmark evaluates agents constructing editable Blender projects from text and optional
+  images, video, or specifications, using adaptive multi-view rendering and scene inspection with task-specific
+  rubrics and visual quality ratings.
+abstract: >-
+  Recent advances in multimodal large language models (MLLMs) have enabled them to act as autonomous agents,
+  creating and editing 3D models via code or direct software manipulation. In practical workflows, these
+  models must infer object shapes, materials, spatial layouts, and lighting from diverse references while
+  strictly following instructions to reconstruct, modify, or design 3D content. However, existing benchmarks
+  provide limited coverage of such open-ended requests across real-world scenarios. To bridge this gap,
+  we introduce BlenderWorld, the first comprehensive benchmark dedicated to evaluating frontier models
+  on realistic 3D creation tasks. BlenderWorld comprises 223 tasks spanning architecture, products, natural
+  environments, and scientific visualization, driven by text, image, video, and structured specification
+  inputs. To rigorously assess these complex deliverables, we establish a unified evaluation protocol:
+  we render the submitted Blender projects from multiple viewpoints and evaluate them against 2,651 task-specific
+  binary rubrics alongside holistic visual quality scores. Benchmarking thirteen frontier models reveals
+  that GPT-6-Astra achieves the highest overall fused score of 79.9, followed by Opus-5 (73.0) and GPT-5.6-Sol
+  (67.7). Ultimately, our findings reveal a critical bottleneck: while current models can parse broad
+  instructions, they still profoundly struggle with fine-grained 3D spatial coherence and accurate structural
+  reproduction in Blender, leaving substantial headroom for future 3D-native agentics.
+contributions:
+  - >-
+    Introduces 223 production briefs across nine categories with 2,651 task-specific binary criteria.
+  - >-
+    Evaluates editable Blender projects using eight adaptive views, structural inspection, binary criteria
+    and holistic visual ratings.
+  - >-
+    Compares thirteen agents and analyzes failures in 3D structure, view consistency and contact.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks: [scene_construction, visual_reconstruction, verification]
+
+technical_details:
+  code_usage:
+    - id: construction
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Agents may write Python or call Blender MCP to construct and revise editable projects; not every
+        action need be generated code.
+      evidence:
+        source: https://arxiv.org/html/2610.23986v1
+        location: §3.1, Appendix D.2
+        checked: '2026-12-23'
+    - id: inspection
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Agent-as-Judge inspects native scene structure using Blender tools; visual checks use renders
+        and exported media.
+      evidence:
+        source: https://arxiv.org/html/2610.23986v1
+        location: §4.1 and Appendix D.2
+        checked: '2026-12-23'
+  agentic_construction:
+    feedback: [visual, execution]
+    tools: [Blender Python API, Blender MCP, shell, local image viewing]
+    execution_environment: >-
+      Isolated Linux workspaces with one NVIDIA GPU per task, Blender 4.2.10 LTS.
+    refinement: >-
+      Agents may inspect rendered views and scene queries and revise geometry, materials, lighting and
+      animation.
+    evidence:
+      source: https://arxiv.org/html/2610.23986v1
+      location: §3.1, §5.1 and Appendix D
+      checked: '2026-12-23'
+  datasets:
+    - taxonomy: [datasets-understanding, understanding-scene-observation-data]
+      id: dataset-blenderworld
+      name: BlenderWorld
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 223
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2610.23986v1
+            location: §3.3
+            checked: '2026-12-23'
+      purpose: [evaluation]
+      modalities: [text, image, video]
+      resource: data
+      evidence:
+        - source: https://arxiv.org/html/2610.23986v1
+          location: §3.3 and Appendix A
+          checked: '2026-12-23'
+        - source: https://github.com/QwenLM/BlenderWorld/blob/main/docs/dataset.md
+          location: Dataset layout
+          checked: '2026-12-23'
+      note: >-
+        The test split contains 223 tasks; 78 text-only, 130 image and 15 video. 59 also contain specification
+        attachments. The set includes design and modification tasks as well as reference reconstruction.
+  benchmarks:
+    - taxonomy:
+        - benchmarks-generation
+        - benchmarks-understanding
+        - benchmark-inverse-graphics
+      id: benchmark-blenderworld
+      name: BlenderWorld
+      input: Production brief, optionally images or video and specification files.
+      artifact: >-
+        Editable Blender project and requested rendered media, videos and auxiliary files.
+      checks: >-
+        Eight task-conditioned rendered views, task-specific weighted binary rubric decisions routed to
+        visual or scene-inspection judges, and eight visual-quality dimensions; fused equally.
+      caveat: >-
+        One run per task and model; automated judging is imperfect. The 147 eligible human-preference
+        pairs show lower agreement when judge score gaps are small; interactive CUA evaluation is future
+        work.
+      source: https://arxiv.org/html/2610.23986v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 223
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2610.23986v1
+            location: §3.3
+            checked: '2026-12-23'
+  evaluations:
+    - suite: BlenderWorld
+      task: 3D creation, modification and reference reconstruction
+      role: used
+      datasets: [dataset-blenderworld]
+      verification_scope: >-
+        Binary task-specific criteria assess native scene properties or renders; eight holistic visual
+        ratings are combined equally with weighted rubric scores. 13 agents are run once per task.
+      note: >-
+        Author-reported GPT-6-Astra achieves 79.9 fused score and passes every criterion on 42.2% of tasks.
+        Generation and evaluation use separate containers; GPT-5.6-terra serves as the automatic judge.
+      evidence:
+        source: https://arxiv.org/html/2610.23986v1
+        location: §4–5 and Appendix E.1
+        checked: '2026-12-23'
+  performance_note: >-
+    On 147 eligible pairs, GPT-5.6-terra overall scores agree with majority human preference in 82.99%;
+    agreement is 68.57% on the 70 small-gap pairs. These assess pairwise preferences, not accuracy of
+    every binary criterion.
+
+resources:
+  - id: project
+    kind: project
+    url: https://blenderworld.github.io/
+    provenance: https://arxiv.org/html/2610.23986v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2610.23986v1
+      location: Title and author block, Website
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/QwenLM/BlenderWorld
+    provenance: https://blenderworld.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/QwenLM/BlenderWorld
+      location: 'README: Quickstart and Evaluation'
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/Qwen/BlenderWorld
+    provenance: https://blenderworld.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/Qwen/BlenderWorld
+      location: Dataset card and Files
+      checked: '2026-12-23'
+components:
+  - id: evaluator
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/QwenLM/BlenderWorld
+        location: 'README: Quickstart and Evaluation'
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/QwenLM/BlenderWorld
+      location: 'README: Quickstart and Evaluation'
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  ModelScope link could not be retrieved. Dataset card states MIT for adapter/evaluator code; the scope
+  of data and reference-media rights was not established. No independent model weights release found in
+  directly linked resources.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.23986v1
+  reading_scope: >-
+    arXiv v1 full text and appendices A–E; project page, official code README, dataset documentation and
+    dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.23986
+      location: Metadata and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.23986v1
+      location: §1, §3–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://huggingface.co/datasets/Qwen/BlenderWorld
+      location: Dataset card; linked project and repository
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.23986v1
+        location: §3.1, §4 and Appendix D
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.23986v1
+        location: §3.3 and Appendix A
+        checked: '2026-12-23'
+      - source: https://github.com/QwenLM/BlenderWorld
+        location: 'README: Quickstart and Evaluation'
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.23986v1
+      location: §4–5 and Appendix E
+      checked: '2026-12-23'
+added: '2026-10-21'

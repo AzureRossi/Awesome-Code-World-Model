@@ -1,0 +1,259 @@
+id: blendergym
+title: >-
+  BlenderGym: Benchmarking Foundational Model Systems for Graphics Editing
+short_title: BlenderGym
+authors: [Yunqi Gu, Ian Huang, Jihyeon Je, Guandao Yang, Leonidas Guibas]
+institutions: [Stanford University]
+
+publications:
+  - type: conference
+    venue: CVPR
+    year: 2025
+    recognition: [Highlight]
+    source: >-
+      https://openaccess.thecvf.com/content/CVPR2025/papers/Gu_BlenderGym_Benchmarking_Foundational_Model_Systems_for_Graphics_Editing_CVPR_2025_paper.pdf
+  - type: preprint
+    date: '2025-04-02'
+    updated: '2025-04-02'
+    arxiv: '2504.01786'
+    version: v1
+published: '2025-04-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  BlenderGym evaluates vision-language systems on reconstructing target Blender scenes by editing executable
+  Python scripts, across five graphics tasks with image and geometry metrics.
+abstract: >-
+  3D graphics editing is crucial in applications like movie production and game design, yet it remains
+  a time-consuming process that demands highly specialized domain expertise. Automating this process is
+  challenging because graphical editing requires performing a variety of tasks, each requiring distinct
+  skill sets. Recently, vision-language models (VLMs) have emerged as a powerful framework for automating
+  the editing process, but their development and evaluation are bottlenecked by the lack of a comprehensive
+  benchmark that requires human-level perception and presents real-world editing complexity. In this work,
+  we present BlenderGym, the first comprehensive VLM system benchmark for 3D graphics editing. BlenderGym
+  evaluates VLM systems through code-based 3D reconstruction tasks. We evaluate closed- and open-source
+  VLM systems and observe that even the state-of-the-art VLM system struggles with tasks relatively easy
+  for human Blender users. Enabled by BlenderGym, we study how inference scaling techniques impact VLM’s
+  performance on graphics editing tasks. Notably, our findings reveal that the verifier used to guide
+  the scaling of generation can itself be improved through inference scaling, complementing recent insights
+  on inference scaling of LLM generation in coding and math tasks. We further show that inference compute
+  is not uniformly effective and can be optimized by strategically distributing it between generation
+  and verification.
+contributions:
+  - >-
+    Introduces 245 hand-crafted start–goal Blender scene pairs spanning five graphics editing tasks.
+  - >-
+    Evaluates VLM editing systems and human users, and studies verifier scaling and allocation of inference
+    queries.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+tasks: [visual_reconstruction, executable_verification]
+taxonomy: [world-reconstruction, inverse-graphics, executable-verification]
+
+technical_details:
+  reconstruction:
+    - observations: [image]
+      target: >-
+        Reconstruct a goal Blender scene by editing the start-scene Python script, given rendered start
+        and goal images.
+      evidence:
+        source: https://arxiv.org/html/2504.01786v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-scripts
+      role: scene
+      stages: [inference, evaluation]
+      origin: edited
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        The candidate script modifies the start scene and executes to render an edit for comparison with
+        the goal.
+      evidence:
+        source: https://arxiv.org/html/2504.01786v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [visual]
+    tools: [Blender Python API, Infinigen]
+    execution_environment: Blender
+    refinement: >-
+      A brainstormer proposes edits, a code editor applies them, and a verifier compares rendered candidates
+      pairwise; selected edits seed subsequent iterations. The reported main setup uses depth 3 and breadth
+      4.
+    evidence:
+      source: https://arxiv.org/html/2504.01786v1
+      location: Sections 3.1 and 4.1, Figure 2; Appendix S6
+      checked: '2026-12-23'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: blendergym-data
+      name: BlenderGym scene pairs
+      origin: new
+      scale:
+        - unit: pairs
+          qualifier: exact
+          value: 245
+          scope: hand-crafted start–goal scene pairs
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2504.01786v1
+            location: Figure 1 and Section 3.1
+            checked: '2026-12-23'
+      purpose: [evaluation]
+      modalities: [image, code, text]
+      resource: data
+      evidence:
+        - source: https://arxiv.org/html/2504.01786v1
+          location: Section 3.1
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/richard-guyunqi/BG_bench_data
+          location: Dataset card
+          checked: '2026-12-23'
+      note: >-
+        Each instance includes a base Blender file, start and goal scripts and renders, and a language
+        description. The linked card announces release but does not establish exact released coverage
+        or a license.
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-blendergym
+      name: BlenderGym
+      input: >-
+        Start-scene script and rendered start and goal views; the provided setup compares two camera views.
+      artifact: >-
+        Edited executable Blender Python script reconstructing the target scene.
+      checks: >-
+        Photometric loss and negative CLIP similarity on all tasks; Chamfer distance additionally for
+        geometry, placement and blend shape.
+      caveat: >-
+        Metrics may miss physical implausibility and differ in scale across tasks; success does not establish
+        recovered physical laws.
+      source: https://arxiv.org/html/2504.01786v1
+      stages: [construction, rendering]
+      scale:
+        - unit: pairs
+          qualifier: exact
+          value: 245
+          scope: five classes of start–goal scene pairs
+      note: >-
+        50 geometry, 40 lighting, 40 material, 75 blend shape and 40 placement instances; evaluation views
+        cover scene objects.
+  evaluations:
+    - suite: BlenderGym
+      role: used
+      task: 3D graphics editing through code-based reconstruction
+      datasets: [blendergym-data]
+      verification_scope: >-
+        Photometric loss and negative CLIP on edits; Chamfer distance on geometry, placement and blend
+        shape. Compare 13 VLM configurations and 10 human Blender users; humans completed approximately
+        20% of instances with at most eight minutes per instance.
+      note: Some configurations use Llama 3.1 8B as code editor.
+      evidence:
+        source: https://arxiv.org/html/2504.01786v1
+        location: Sections 3.2, 4.1–4.2 and Table 1
+        checked: '2026-12-23'
+    - suite: BlenderGym
+      role: used
+      task: Verifier scaling and generation/verification compute allocation
+      datasets: [blendergym-data]
+      verification_scope: >-
+        Verifier scaling selects from fixed candidates on 16 blend shape instances; allocation experiments
+        use 16 blend shape and 15 lighting instances.
+      note: >-
+        Limited task subsets, not proof of scaling behavior across every benchmark task.
+      evidence:
+        source: https://arxiv.org/html/2504.01786v1
+        location: Sections 4.3–4.4 and Appendix S1
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://blendergym.github.io/
+    provenance: https://github.com/richard-guyunqi/BlenderGym-Open
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://blendergym.github.io/
+      location: Title, authors and project links
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/richard-guyunqi/BlenderGym-Open
+    provenance: https://blendergym.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/richard-guyunqi/BlenderGym-Open
+      location: 'README: benchmark release and evaluation code'
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/richard-guyunqi/BG_bench_data
+    provenance: https://blendergym.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/richard-guyunqi/BG_bench_data
+      location: Dataset card and viewer
+      checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2504.01786v1
+  reading_scope: >-
+    arXiv v1 main text and supplementary S1–S6; project, repository and dataset card
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2504.01786
+      location: Submission history and metadata
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2504.01786v1
+      location: Sections 1 and 3
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://blendergym.github.io/
+      location: Project links; repository README and dataset card
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2504.01786v1
+      location: Sections 3–4 and supplementary S1–S5
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2504.01786v1
+        location: Section 3.1
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2504.01786v1
+        location: Sections 3–4 and supplementary S1–S6
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2504.01786v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
+added: '2026-10-21'

@@ -1,0 +1,83 @@
+id: worldlifter
+title: >-
+  WorldLifter: Photorealistic, Controllable, and Physics-Grounded Scene Generation from a Single Image
+short_title: WorldLifter
+authors:
+  - Lifu Wei
+  - Songhe Wang
+  - Shixun Huang
+  - Siyuan Chen
+  - Heng Zhang
+  - Weijia Zeng
+  - Caoliwen Wang
+  - Yuyang Wang
+  - Kwang Moo Yi
+  - Chuang Gan
+  - Bo Dong
+  - Xiao Cui
+  - Chao Liu
+  - David J. Miller
+  - Peter Yichen Chen
+
+publications:
+  - type: preprint
+    date: '2026-12-01'
+    updated: '2026-12-03'
+    arxiv: '2612.00969'
+published: '2026-12-01'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Turns a single real image into action-controllable robot interaction videos: an agent reconstructs task-relevant
+  objects for a physics simulator, and a video model renders simulated states without a complete 3D scene;
+  the generated experience trains policies.
+
+abstract: >-
+  Scaling robot learning requires large amounts of visual experience paired with robot actions, yet collecting
+  such data in the real world is costly and difficult to scale. Physics simulators offer controllable
+  interactions and accurate dynamics, while foundation video models provide powerful priors for photorealistic
+  generation. However, translating simulated interactions into realistic videos remains challenging, as
+  generated appearance can drift from physical states, particularly under object motion, occlusion, and
+  novel viewpoints. We introduce WorldLifter, a physics-grounded video generation framework that transforms
+  a single real-world image into diverse, action-controllable robot interaction videos. An agent-driven
+  pipeline reconstructs task-relevant objects for physical simulation, while a foundation video model
+  renders their interactions without requiring a complete 3D scene. By grounding visual appearance in
+  simulated geometry through 3D anchors, entity-centric scene memory, and cross-view attention, WorldLifter
+  achieves accurate physical control and consistent visual generation across motion and unseen viewpoints.
+  Experiments show that WorldLifter achieves superior physical accuracy and visual consistency over existing
+  video generation methods. More importantly, policies trained from scratch and pretrained agents both
+  benefit from WorldLifter-generated experience, achieving improved real-world performance and substantially
+  outperforming conventional simulation and video generation baselines.
+
+track:
+  primary: method
+domains: [embodied, video]
+
+technical_details:
+  code_roles: [scene, solver, proxy]
+  world_representation:
+    representations: [scene_program, proxy_video]
+    dynamics: [physics]
+  refinement_signals: [training]
+  interaction: [action]
+  evaluation_targets: [physical, visual, functional]
+
+resources_checked: '2026-12-08'
+resources_note: >-
+  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
+  due to API rate limit); absence here is not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2612.00969
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.00969v2
+      location: Sections 3–4 and Appendices A–G
+      checked: '2026-12-24'
+    note: Primary track only.
+added: '2026-12-08'

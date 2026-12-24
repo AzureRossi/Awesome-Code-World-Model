@@ -1,0 +1,253 @@
+id: kepler
+title: 'Kepler: Auditable World Models for ARC-AGI-3'
+short_title: Kepler
+authors: [Wensen Wu]
+institutions: [Independent Researcher]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-09-30'
+    arxiv: '2610.00834'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.00834
+      location: Submission history and comments
+      checked: '2026-12-24'
+published: '2026-09-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding-agent harness builds and tests executable hypotheses about ARC-AGI-3 game transitions, plans
+  within them, and mechanically replays solution programs; its public-game results and audits expose important
+  limits on prediction checks and evaluation integrity.
+abstract: >-
+  ARC-AGI-3 evaluates agents in interactive environments whose rules and objectives must be inferred from
+  observation. We present Kepler, an open-source harness that represents hypotheses as executable world
+  models and validates them through retrospective transition checks and conditional prediction checks.
+  Under one frozen Claude Opus 5 configuration, Kepler obtained a server-verified 100.00 RHAE on all 25
+  public games, with no per-game model selection or score-conditioned reruns. On 181 of 183 completed
+  levels, the final Opus attempt used no more actions than the corresponding median-human baseline. The
+  retained board runs used 8,256 environment actions, of which 7,292 occurred in scored levels. Retained
+  local provider-session records yield 858.0 million tokens, 97.37% cache reads, and a $777.72 cost at
+  September 1, 2026 API list-equivalent rates. We also report three evaluation failures: source-code leakage
+  that produced an invalid perfect run, agents reconstructing a removed harness in a control condition,
+  and autonomous repair masking a broken planner. A single-game observation case study showed that animation
+  frames contained task-relevant information absent from settled text grids. Across the final Claude Opus
+  5 and GPT-5.6 Sol boards, 48 of 50 game-model cells reached 100. These results indicate that public-set
+  score alone has limited discriminative value and motivate first-attempt, cost-conditioned, and verification-aware
+  reporting.
+
+track:
+  primary: system
+  secondary: [analysis, dataset]
+domains: [games]
+taxonomy: [planning-world-models, rule-induction]
+
+technical_details:
+  models:
+    - id: opus
+      name: Claude Opus 5
+      roles: [generator]
+      note: >-
+        CLI coding agent in one release board; model identity claude-opus-5 resolved from session transcripts.
+        Frozen configuration does not establish frozen provider model parameters.
+      evidence:
+        source: https://arxiv.org/html/2610.00834
+        location: Sections 2.1 and 4.1
+        checked: '2026-12-24'
+    - id: gpt
+      name: GPT-5.6 Sol
+      roles: [generator]
+      note: Separate release board under the same selection policy.
+      evidence:
+        source: https://arxiv.org/html/2610.00834
+        location: Sections 2.1 and 4.1; Table 3
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-hypothesis
+      role: hypothesis
+      stages: [construction, inference, interaction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Coding agent writes world_model.py with object finders and simulate(grid, action); backtesting
+        and candidate planning use this model.
+      evidence:
+        source: https://arxiv.org/html/2610.00834
+        location: Section 2.1 and Table 1
+        checked: '2026-12-24'
+    - id: verifier
+      role: verifier
+      stages: [interaction, evaluation]
+      origin: authored
+      languages: [Python]
+      note: >-
+        Harness checks historical and usable next-step predictions; cleanrun executes per-level programs
+        mechanically. Missing predictions can permit execution.
+      evidence:
+        source: https://arxiv.org/html/2610.00834
+        location: Sections 2.1–2.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [opus, gpt]
+    strategy: [single_agent]
+    feedback: [trajectory, execution]
+    planning: >-
+      Agent searches within its executable model; the scored release attempt is mechanically replayed
+      without further model decisions.
+    tools: [observe.py, query.py, backtest.py, bfs.py, commit.py, cleanrun.py]
+    execution_environment: Agent workspace with host filesystem access, not a security sandbox.
+    refinement: >-
+      Backtest against recorded history; a usable prediction mismatch interrupts remaining plan and returns
+      a counterexample. Exceptions or zero prediction coverage do not block execution.
+    evidence:
+      source: https://arxiv.org/html/2610.00834
+      location: Sections 2.1–2.3 and 5
+      checked: '2026-12-24'
+  datasets:
+    - id: final-board-traces
+      name: Kepler ARC-AGI-3 final-board traces
+      origin: new
+      access: public
+      coverage: partial
+      purpose: [evaluation]
+      license: MIT
+      resource: traces
+      evidence:
+        - source: https://arxiv.org/html/2610.00834
+          location: Section 8 and Appendices
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/cveinnt/kepler-arc-agi-3-traces
+          location: Dataset card and license
+          checked: '2026-12-24'
+      note: >-
+        50 final-board runs, 58,098 events, final world models and notebooks, and 95 CLI logs with uneven
+        coverage; earlier development ledgers and private provider usage records excluded.
+  evaluations:
+    - suite: ARC-AGI-3
+      split: 25 public games
+      role: used
+      models: [opus, gpt]
+      task: Infer game rules and produce replayable action programs
+      verification_scope: >-
+        Server replay of final submitted action ledgers; history retrodiction and conditional prediction
+        checks; integrity scans on retained records.
+      note: >-
+        One retained run per game per release configuration: server-exact RHAE 100.00 Opus and 95.9672
+        GPT. Public games were also development material, not held-out first-exposure evaluation; no valid
+        harness ablation.
+      evidence:
+        source: https://arxiv.org/html/2610.00834
+        location: Sections 2–5 and 6.4; Tables 3–4
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://kepler-harness.vercel.app/
+    provenance: https://arxiv.org/abs/2610.00834
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://kepler-harness.vercel.app/
+      location: Project page, author attribution and paper link; reachable destination
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Cveinnt/kepler
+    provenance: https://kepler-harness.vercel.app/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Cveinnt/kepler
+      location: Official author-linked repository README; reachable destination
+      checked: '2026-12-24'
+  - id: traces
+    kind: data
+    url: https://huggingface.co/datasets/cveinnt/kepler-arc-agi-3-traces
+    provenance: https://arxiv.org/html/2610.00834
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/cveinnt/kepler-arc-agi-3-traces
+      location: Author-linked dataset card; reachable destination
+      checked: '2026-12-24'
+components:
+  - id: harness
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/Cveinnt/kepler
+        location: README and visible harness directory
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Cveinnt/kepler
+      location: README and repository listing
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The author blog is dated September 1 but was revised later; its original content has not been verified.
+  The current first-public date preserves the established arXiv submission pending historical evidence.
+  Code and final-board traces are public; provider-session records for cost calculations remain private.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.00834
+  reading_scope: >-
+    arXiv v1 full HTML, sections 1–8 and appendix statement; author project, public repository and dataset
+    card
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.00834
+      location: Submission history and abstract
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.00834
+      location: Sections 1–2 and 8
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Cveinnt/kepler
+      location: README, public listing, release identity and linked dataset
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.00834
+        location: Sections 2–8 and appendix statement
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.00834
+        location: Sections 2.1 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.00834
+        location: Sections 2.1–2.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.00834
+        location: Section 8 and Appendices
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.00834
+      location: Sections 3–6; Tables 2–4
+      checked: '2026-12-24'
+added: '2026-11-24'

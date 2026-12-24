@@ -1,0 +1,221 @@
+id: codehoi
+title: >-
+  CodeHOI: Code with Agents for Physically Plausible 4D Hand-Object Interaction
+short_title: CodeHOI
+authors: [Seonghwan Park, Inho Chang, Min-Gyu Park]
+institutions: [Korea Electronics Technology Institute (KETI)]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-24'
+    arxiv: '2611.31976'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.31976
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-24'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agentic framework writes and checks executable hand–object interactions with material-specific simulation,
+  reconstructing video or generating from image, 3D scene or text; it introduces a 100-task benchmark
+  and reports qualitative simulator transfer.
+abstract: |-
+  Modeling 4D hand-object interaction (HOI) is fundamental to understanding manipulation. This requires physics, since hands move objects only by touch and each material responds differently. Yet existing methods ignore this physics or simulate only a narrow range of matter. Programs can instead describe any matter with its physics, but coding agents omit the hand that drives the interaction.
+  We close this gap with CodeHOI, to our knowledge the first agentic framework that writes physically plausible 4D HOI as programs. To write one, an Object Agent first builds each object with the physics of its matter. An HOI Agent then specifies the hands by their contacts and simulates each kind of matter with an established physics solver. Finally, an Evaluator Agent checks each result against physical laws.
+  We also introduce CodeHOI-Bench with 100 reconstruction and generation tasks across four kinds of matter. With off-the-shelf frontier models, CodeHOI writes interactions that are plausible for every kind of matter and remain so when transferred to an independent physics engine. It thereby enables coding agents to write physically plausible HOI across diverse matter.
+contributions:
+  - >-
+    Object and HOI agents author programs for metric, part-aware objects and contact-specified hands;
+    an evaluator combines measured physical checks and visual critique.
+  - >-
+    CodeHOI-Bench evaluates 20 real-world reconstruction clips and 80 generation tasks across four kinds
+    of matter.
+  - >-
+    Interactions are qualitatively transferred to robot hands in a separate simulator with adjustments;
+    no robot policy is trained.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [simulation_authoring, scene_construction, visual_reconstruction]
+domains: [physical, embodied]
+taxonomy: [physical-scene-simulation, scene-asset-programs, inverse-graphics]
+
+technical_details:
+  simulation:
+    - engines: [Warp, Blender, Bullet]
+      solvers: [MPM, FEM, FLIP, XPBD]
+      mechanism: >-
+        Non-rigid material follows the specified solver; rigid/articulated objects use Bullet in Blender,
+        dynamic except while held, when kinematic. Solver coupling is one-way across solvers.
+      contact: >-
+        Hands are frictional kinematic colliders; grasp feasibility is checked separately.
+      parameters: >-
+        Metric material presets, adjustable material parameters, resolution and time step.
+      evidence:
+        source: https://arxiv.org/html/2611.31976v1
+        location: Section 3.2; Appendix B.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: object-programs
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      note: >-
+        Object Agent writes one procedural object program for geometry, parts, joints and material parameters.
+      evidence:
+        source: https://arxiv.org/html/2611.31976v1
+        location: Section 3.1
+        checked: '2026-12-24'
+    - id: interaction-program
+      role: transition
+      stages: [construction, inference]
+      origin: generated
+      note: >-
+        HOI Agent writes hand contact plans and interaction simulation using established solvers; hands
+        are kinematic.
+      evidence:
+        source: https://arxiv.org/html/2611.31976v1
+        location: Sections 3.2 and Appendix B.2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, task]
+    planning: >-
+      HOI Agent plans contact and avoidance of named parts and steps toward goals.
+    tools: [Blender, Warp]
+    execution_environment: >-
+      Each backbone runs in its provider agent framework with one GPU and no web access.
+    refinement: >-
+      Object and HOI stages run a bounded generator/evaluator revision loop. Deterministic checker measurements
+      and fresh-context visual critique guide revisions; the best round is returned.
+    evidence:
+      source: https://arxiv.org/html/2611.31976v1
+      location: Sections 3.1–3.3, 4.2; Appendix B.1
+      checked: '2026-12-24'
+  training:
+    note: >-
+      The paper reports no training data for the agentic method; pretrained off-the-shelf models and fitted
+      Fitts timing are used. This does not claim the underlying models lack prior training.
+    evidence:
+      source: https://arxiv.org/html/2611.31976v1
+      location: Section 2, Hand-object interaction generation; Appendix B.1
+      checked: '2026-12-24'
+  benchmarks:
+    - id: benchmark-codehoi-bench
+      name: CodeHOI-Bench
+      input: >-
+        20 real-world reconstruction videos and 80 image, 3D scene or text generation tasks across four
+        kinds of matter.
+      artifact: >-
+        Reconstruction of hands and object or matter state per frame, or a generated executable hand-object
+        interaction.
+      checks: >-
+        Reconstruction uses available framewise reference annotations; generation uses hidden success
+        conditions, physical checks and separate pairwise visual judging.
+      caveat: >-
+        Reconstruction annotations vary by dataset; flowing matter lacks 3D ground truth and is assessed
+        by containment. Generation checks do not establish physical accuracy. Independent-engine transfer
+        is a separate qualitative experiment.
+      source: https://arxiv.org/html/2611.31976v1
+  evaluations:
+    - suite: CodeHOI-Bench
+      task: 4D HOI reconstruction
+      role: used
+      verification_scope: >-
+        20 clips; framewise comparison with available source dataset annotations; flowing matter has no
+        3D ground truth.
+      evidence:
+        source: https://arxiv.org/html/2611.31976v1
+        location: Sections 4.1–4.3, Table 1; Appendix B.3–B.4
+        checked: '2026-12-24'
+    - suite: CodeHOI-Bench
+      task: 4D HOI generation
+      role: used
+      verification_scope: >-
+        80 tasks; success requires hidden conditions, validity and physical checks; separate order-swapped
+        pairwise visual judge. Four backbones each run once per task.
+      evidence:
+        source: https://arxiv.org/html/2611.31976v1
+        location: Sections 4.1–4.3, Table 2; Appendices B.4 and C.3
+        checked: '2026-12-24'
+    - task: Transfer to independent Genesis simulator
+      role: used
+      verification_scope: >-
+        Qualitative robot hand tracking without learned policy; material simulation and minor adjustment
+        including object attachment for grasping.
+      evidence:
+        source: https://arxiv.org/html/2611.31976v1
+        location: Section 4.4 and Appendix D
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://shpark97.github.io/CodeHOI/
+    provenance: https://arxiv.org/abs/2611.31976
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.31976
+      location: Project page link in preprint comments
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Official project page labels code as soon and does not link to a code repository or a benchmark download.
+  No artifact release, weight access, dataset entitlement or license is established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.31976v1
+  reading_scope: >-
+    Version 1 sections 1–5 and appendices A–E; project page and arXiv abstract and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.31976
+      location: Submission history and abstract
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31976v1
+      location: Sections 1, 3 and 4.1
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://shpark97.github.io/CodeHOI/
+      location: Paper and Code soon buttons, benchmark section
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.31976v1
+        location: Sections 3–4; Appendices B–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31976v1
+        location: Sections 3.1–3.3; Appendix B.1–B.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31976v1
+        location: Section 2, coding agents; Sections 4.2 and Appendix B.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31976v1
+      location: Sections 4.1–4.5 and Appendices B–E
+      checked: '2026-12-24'
+added: '2026-12-08'

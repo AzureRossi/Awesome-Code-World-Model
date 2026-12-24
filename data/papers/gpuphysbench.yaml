@@ -1,0 +1,183 @@
+id: gpuphysbench
+title: >-
+  GPUPhysBench: Benchmarking Coding Agents for Correct and Efficient GPU Physics Simulation
+short_title: GPUPhysBench
+authors: [Yuchen Sun, Sinan Wang, Jinjin He, Bo Zhu]
+institutions: [Georgia Institute of Technology]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-09-28'
+    updated: '2026-12-18'
+    arxiv: '2609.35639'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2609.35639
+      location: Submission history and v2 metadata
+      checked: '2026-12-24'
+published: '2026-09-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 50-task benchmark evaluates coding agents on implementing and optimizing prescribed GPU physics computations,
+  using numerical checks and hidden-input timings against expert references.
+abstract: >-
+  Writing fast GPU code for physical simulation is difficult: implementations must preserve numerical
+  accuracy while handling irregular data access, synchronization, and iterative solvers. We introduce
+  GPUPhysBench, a benchmark of 50 tasks testing whether coding agents can meet these demands. Tasks cover
+  fluids, deformable solids, and granular materials, from individual simulation operators to complete
+  simulators. Agents write, compile, test, and optimize GPU code with access to a NVIDIA GPU under fixed
+  time budgets. We report pass rates and runtime performance relative to expert-optimized reference implementations.
+  In a single-attempt evaluation of six frontier model-harness pairs, the two strongest pass all 50 tasks,
+  but even the fastest reaches at least 0.9 the reference speed on only 22% of them, and no submission
+  is more than 5% faster than the reference. The largest gaps arise in collision detection, constraint
+  solving, and iterative solvers. GPUPhysBench brings physical simulation workloads to coding-agent evaluation,
+  testing both the ability to implement numerical methods correctly and the ability to make them run efficiently.
+
+track:
+  primary: benchmark
+tasks: [simulation_authoring, executable_verification]
+domains: [physical]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      Evaluates runnable GPU implementations of specified physical simulation methods for numerical correctness
+      and efficiency.
+    order: 0
+
+technical_details:
+  code_usage:
+    - id: agent-submission
+      role: solver
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [CUDA]
+      note: >-
+        Coding agents implement prescribed physics operator or full simulation step within a fixed CUDA
+        interface.
+      evidence:
+        source: https://arxiv.org/pdf/2609.35639v2
+        location: Sections 3.1–3.2; Appendix E.1
+        checked: '2026-12-24'
+    - id: scoring-checks
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      note: >-
+        Protected evaluator compares numerical results and checks solver residuals; static checks and
+        two LLM audit sessions assess interface and execution rules separately.
+      evidence:
+        source: https://arxiv.org/pdf/2609.35639v2
+        location: Sections 3.2–3.4; Appendix B
+        checked: '2026-12-24'
+  benchmarks:
+    - taxonomy:
+        - node: benchmark-solver-construction
+          reason: >-
+            Specified GPU physics coding tasks return implementations checked for numerical correctness
+            and runtime.
+          order: 0
+
+      id: benchmark-gpuphysbench
+      name: GPUPhysBench
+      input: >-
+        Natural-language numerical method and interface specification, CUDA starter, Python driver and
+        public inputs; reference implementation, evaluators and hidden inputs withheld.
+      artifact: >-
+        CUDA implementation of specified operator or complete simulation step, preserving fixed interface.
+      checks: >-
+        Rebuild; numerical checks on public and hidden inputs, static and LLM audits; CUDA event timing
+        on hidden inputs relative to expert references.
+      caveat: >-
+        Tasks specify the numerical method rather than infer physical laws; most tests assess one step
+        or operator, not multistep rollout fidelity. Scoring hardware and time budgets are fixed.
+      source: https://arxiv.org/pdf/2609.35639v2
+      stages: [construction]
+      reference_basis: >-
+        Human-expert optimized CUDA references adapted from existing simulation code, checked numerically
+        against serial baselines; separate multistep reference demonstrations.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 50
+          evidence:
+            source: https://arxiv.org/pdf/2609.35639v2
+            location: Section 3.1 and Appendix E, Table 9
+            checked: '2026-12-24'
+      note: >-
+        Public and hidden inputs usually retain sizes but change seeds, initial conditions, and sometimes
+        geometry or coefficients; Appendix E.2 lists task-specific exceptions and checks.
+  evaluations:
+    - suite: GPUPhysBench
+      role: used
+      protocol:
+        paper: gpuphysbench
+        benchmark: benchmark-gpuphysbench
+      stages: [construction]
+      verification_scope: >-
+        Correctness requires build and numerical checks on public and hidden inputs; pass rate additionally
+        requires all audits. fast_p counts all 50 tasks in denominator and requires passing plus reference-time/generated-time
+        strictly greater than p, measured on hidden inputs.
+      note: >-
+        Six model-harness pairs, one attempt per task, RTX 4090, 30 minutes per operator and 60 per full
+        simulator. In this default experiment two pairs pass all 50; best fast_0.9 is 22%, and all fast_1.05
+        are 0%. Separate longer-budget and best-of-three ablations have different outcomes.
+      evidence:
+        source: https://arxiv.org/pdf/2609.35639v2
+        location: Sections 3.2–3.4, 4.1–4.4; Tables 1–3; Appendices B and C
+        checked: '2026-12-24'
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  The v2 reproducibility statement promises a future open-source release but gives no artifact URL or
+  specific license; no release or access is established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2609.35639v2
+  reading_scope: >-
+    Version 2, main text and appendices A–G; arXiv abstract and version history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.35639
+      location: Title, authors, submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2609.35639v2
+      location: Sections 1, 3 and 4; Appendix E
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2609.35639v2
+        location: >-
+          Sections 3–4 and Appendices A–G; selected benchmark, evaluation and code details
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2609.35639v2
+        location: Sections 3.2–3.3 and Appendix B
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2609.35639v2
+      location: Sections 3.2–3.4 and 4; Appendices B–G
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2609.35639v2
+      location: 'Reproducibility statement: future release only'
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+added: '2026-10-21'

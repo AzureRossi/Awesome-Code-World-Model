@@ -1,0 +1,221 @@
+id: building-nyc-agents
+title: Building New York City with Agents
+short_title: Building New York City with Agents
+authors:
+  - Zizhang Li
+  - Carlos Esteves
+  - Haochen Wang
+  - Aleksander Holynski
+  - Noah Snavely
+  - Jiajun Wu
+  - Ameesh Makadia
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-03'
+    arxiv: '2612.07444'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.07444
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-03'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agent reconstructs articulated 3D buildings as executable Python programs from map locations and
+  retrieved imagery, using verifier feedback and reusable skills distilled from stronger runs.
+abstract: >-
+  We present an agentic framework for reconstructing real-world cities as articulated 3D digital twins
+  with semantic parts, operable joints, carved openings and interior floors, starting from building map
+  locations. While prior works are restricted to static surface shells or generic procedural layouts,
+  we equip coding agents with a structured domain harness to synthesize faithful, executable 3D building
+  programs. The harness first retrieves and grounds multi-modal data from maps, street and aerial imagery,
+  and web facts into a specification fixing each building's coarse structure. Conditioned on this specification,
+  the agent iteratively programs the facades, architectural elements and shapes using a hierarchical building
+  SDK, refining with geometric and visual verifier checks. Furthermore, because scaling frontier agents
+  across thousands of buildings is prohibitively expensive, we introduce harness evolving, which distills
+  and merges recurring 3D structures from a small set of strong runs into tested skill functions to transfer
+  frontier capabilities to a low-cost agent. Experimental results across thousands of city buildings demonstrate
+  that our approach outperforms bare coding agents while scaling near-frontier accuracy and diversity
+  across an entire urban district at a fraction of the cost.
+contributions:
+  - >-
+    A multi-modal grounding and hierarchical building SDK harness reconstructs articulated buildings as
+    executable Python programs, with compilation, geometry and visual feedback.
+  - >-
+    Harness evolving merges strong-run functions into reusable tested skills for a lower-cost builder.
+
+track:
+  primary: method
+tasks: [visual_reconstruction, scene_construction]
+taxonomy: [world-reconstruction, inverse-graphics, scene-asset-programs]
+
+technical_details:
+  reconstruction:
+    - observations: [image, text, geometry]
+      target: >-
+        Articulated, semantically structured building assets reconstructed from map locations and retrieved
+        multi-modal evidence
+      geometry: >-
+        Hierarchical site, massing and storeys, facade elements and shapes; exports URDF with semantic
+        meshes and revolute or prismatic joints
+      methods: [program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.07444v1
+        location: Sections 3.1–3.2; Appendix A.1–A.3
+        checked: '2026-12-23'
+  models:
+    - id: strong-builder
+      name: GPT-6 Astra
+      roles: [generator]
+      note: >-
+        Strong configuration uses Codex at high reasoning, including optional visual refinement; also
+        used by the evolving agent.
+      evidence:
+        source: https://arxiv.org/html/2612.07444v1
+        location: Section 4; Appendix A.6–A.7 and B.1
+        checked: '2026-12-23'
+    - id: base-builder
+      name: Gemini 3.8 Flash
+      roles: [generator]
+      note: >-
+        High-thinking API builder in base and evolve configurations; the VLM judge also uses this model.
+      evidence:
+        source: https://arxiv.org/html/2612.07444v1
+        location: Appendix A.6 and B.1–B.2
+        checked: '2026-12-23'
+  code_usage:
+    - id: building-program
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        An agent authors building.py, which builds structured geometry and joints and is compiled to URDF
+        and OBJ meshes.
+      evidence:
+        source: https://arxiv.org/html/2612.07444v1
+        location: Section 3.2; Appendix A.3
+        checked: '2026-12-23'
+    - id: skills
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        An evolving agent merges reusable architectural functions from strong runs into parameterized
+        skills after tests and replay checks.
+      evidence:
+        source: https://arxiv.org/html/2612.07444v1
+        location: Section 3.3; Appendix A.7
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    planning: >-
+      Builder submits a plan before program edits; an evolving agent merges functions from paired strong
+      and base runs.
+    tools:
+      - hierarchical building SDK
+      - compiler
+      - geometry verifier
+      - renderer
+      - web retrieval
+    execution_environment: >-
+      Python geometry kernel uses numpy, trimesh, manifold3d and shapely; Blender renders compiled models.
+    refinement: >-
+      Compilation errors, geometric warnings and comparisons of renders with reference images guide iterative
+      editing. Optional separate critic, coder and stateless judge target local visual defects.
+    evidence:
+      source: https://arxiv.org/html/2612.07444v1
+      location: Sections 3.2–3.3; Appendices A.3–A.7
+      checked: '2026-12-23'
+  evaluations:
+    - task: City-scale building reconstruction
+      split: >-
+        3,788 mapped buildings in Midtown Manhattan; non-overlapping 50-building Set A for evolving and
+        50-building held-out Set B
+      role: used
+      stages: [construction]
+      generalization: [new_scenes]
+      verification_scope: >-
+        Coarse 3D and 2D IoU against NYC 3-D Building Model, shape diversity and VLM ranking for realism,
+        fidelity and detail; additional geometric compilation and joint checks. The coarse reference does
+        not validate detailed geometry or physical behavior.
+      note: >-
+        Author-reported district results: base vs evolve 3D IoU 0.765 vs 0.782 and VLM preference for
+        evolve over base 78%, 70% and 76% for realism, fidelity and detail, respectively.
+      evidence:
+        source: https://arxiv.org/html/2612.07444v1
+        location: Sections 4.1–4.2, Table 2; Appendices B.1–B.2 and D.2
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://kyleleey.github.io/city_agent_web/
+    provenance: https://arxiv.org/abs/2612.07444
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://kyleleey.github.io/city_agent_web/
+      location: Project page and interactive 3D buildings
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Official project page contains interactive demonstrations and example code excerpts. No downloadable
+  full code, weights, or dataset release was established from inspected pages.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.07444v1
+  reading_scope: >-
+    arXiv v1 main text, appendices A–E, figures and captions as available in HTML; official project page
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2612.07444
+      location: Title, authors and v1 submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07444v1
+      location: Abstract; Sections 3–4; Appendix C.2
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://kyleleey.github.io/city_agent_web/
+      location: Project page and interactive demonstration
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.07444v1
+        location: Sections 3–4; Appendices A–D
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.07444v1
+        location: Section 4; Appendix A.6–A.7 and B.1–B.2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.07444v1
+        location: Sections 3.2–3.3; Appendix A.3–A.7, E
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07444v1
+      location: Section 4 and Appendices B–D
+      checked: '2026-12-23'
+added: '2026-12-16'

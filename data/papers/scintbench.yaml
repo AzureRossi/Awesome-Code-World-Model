@@ -1,0 +1,204 @@
+id: scintbench
+title: 'ScIntBench: Physical Interaction Plausibility in 3D Scene Generation'
+short_title: ScIntBench
+authors: [Wendi Ying, Daochang Liu, Leonid Sigal, Ajmal Saeed Mian]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-27'
+    updated: '2026-11-26'
+    arxiv: '2610.37326'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.37326
+      location: Submission history and metadata
+      checked: '2026-12-24'
+published: '2026-10-27'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A simulation-based benchmark tests whether generated indoor scenes support physical manipulation; an
+  interaction-aware coding agent iteratively repairs scenes using physics feedback.
+abstract: >-
+  Text-conditioned 3D indoor scene generation is increasingly shifting toward simulation-ready, interactive
+  environments. However, existing evaluations mainly focus on semantic fidelity and physical validity
+  at rest, and do not sufficiently assess interaction-time physical plausibility. We introduce ScIntBench,
+  a unified benchmark to evaluate interaction readiness through standardized physical interactions. ScIntBench
+  consists of 50 prompts (10 room types with 5 prompts each) and metrics that measure 7 interaction categories
+  (e.g., open, close, push, pick, place, stack). We propose new metrics to evaluate interaction success,
+  capability and progress, post-interaction violations, and dynamic plausibility, which complement multi-view
+  semantic and static physical evaluation. Using ScIntBench we evaluate 14 scene generation methods, analyzing
+  a total of 8,176 generated scene-interaction instances. These extensive experiments reveal that strong
+  semantic and static physical performance do not necessarily translate into interaction readiness: 7
+  of the 14 evaluated methods cannot support any prescribed interaction. These findings identify two fundamental
+  challenges in generating interaction-ready scenes: providing the necessary physical interaction capabilities
+  and ensuring reliable physical behavior under active manipulation. To address these challenges, we further
+  propose an interaction-aware coding-agent method that leverages physical interaction feedback to iteratively
+  improve generated scenes, achieving greater interaction success and physical reliability.
+contributions:
+  - >-
+    A benchmark of 50 indoor scene prompts and 584 shared interactions, assessing semantics, static physics
+    and active manipulation.
+  - >-
+    Interaction success, capability progress, post-interaction violations and dynamic plausibility metrics,
+    evaluated alongside execution coverage.
+  - >-
+    Evaluation of 14 generators on 8,176 prescribed method–interaction pairs, with reference-scene and
+    human validation.
+  - >-
+    A coding-agent scene generator refined by static and interaction-aware physics critics.
+
+track:
+  primary: benchmark
+  secondary: [method, analysis]
+tasks: [scene_construction, executable_verification]
+domains: [physical]
+taxonomy:
+  - node: executable-verification
+    reason: >-
+      The benchmark uses standardized physics simulation to assess independently generated scenes under
+      active interaction.
+  - node: physical-scene-simulation
+    reason: >-
+      The proposed coding agent builds and refines articulated scenes against physical simulation feedback.
+
+technical_details:
+  simulation:
+    - engines: [NVIDIA Isaac Sim 5.1]
+      mechanism: >-
+        Generated scenes are converted with method-specific adapters into USD and evaluated using calibrated
+        Franka Panda interaction policies and a standardized force-driven probe.
+      contact: >-
+        Rigid pushing, grasping and surface probing are simulated; execution observes native target and
+        physical prerequisites.
+      joint_constraints: >-
+        Native articulated joints are retained where supplied; missing articulations are not added.
+      evidence:
+        source: https://arxiv.org/html/2610.37326v2
+        location: Sections 3.4 and 4; Appendix D
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-scene-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      note: >-
+        Coding agent programs scene objects and physical configurations, then can modify them during refinement.
+      evidence:
+        source: https://arxiv.org/html/2610.37326v2
+        location: Section 5 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [physical, task]
+    tools: [Blender, NVIDIA Isaac Sim]
+    refinement: >-
+      Codex builds a scene and modifies its geometry, layout, articulations and physical properties in
+      response to static and dynamic critic diagnoses, for up to three rounds. Its interaction tasks are
+      planned from the prompt, not copied from the benchmark.
+    evidence:
+      source: https://arxiv.org/html/2610.37326v2
+      location: Section 5 and Figure 4
+      checked: '2026-12-24'
+  benchmarks:
+    - id: benchmark-scintbench
+      name: ScIntBench
+      input: >-
+        A text description of an indoor room and a shared set of prescribed object interaction tasks.
+      artifact: >-
+        A generated 3D scene with its native geometry, poses and physical properties.
+      checks: >-
+        Blender multiview semantic judging, static geometry and gravity checks, and Isaac Sim interaction
+        execution measuring coverage, success, capability progress, post-interaction violations and dynamic
+        plausibility.
+      caveat: >-
+        Unsupported tasks count in success and progress, but post-interaction violations and dynamic plausibility
+        use only executed interactions; rigid and articulated indoor scenes only.
+      source: https://arxiv.org/html/2610.37326v2
+      note: >-
+        50 SceneEval prompts across 10 room types; 584 prescribed tasks across seven action categories.
+        No missing articulation or physics is added for evaluation.
+  evaluations:
+    - suite: ScIntBench
+      role: used
+      task: >-
+        Evaluate 14 indoor scene generators on 584 shared interaction tasks across 50 prompts; compare
+        an interaction-aware coding-agent method and ablations.
+      verification_scope: >-
+        Rendering, static geometric and gravity checks, and simulated manipulation with standardized action
+        executors; reference-scene controls and human evaluation of task and metric validity.
+      note: >-
+        Authors report 8,176 prescribed method–interaction pairs; 7 of 14 systems execute none. Their
+        method reports 43.03% interaction success versus 31.93% for the Codex baseline and 3.34% versus
+        7.70% post-interaction violation, with reduced semantic completeness; violation rates are conditional
+        on executed interactions.
+      evidence:
+        source: https://arxiv.org/html/2610.37326v2
+        location: Sections 3–5, Tables 2 and 4; Appendices C–F
+        checked: '2026-12-24'
+
+resources:
+  - id: scintbench-project
+    kind: project
+    url: https://scintbench.github.io/
+    provenance: https://arxiv.org/abs/2610.37326
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://scintbench.github.io/
+      location: Project page title, benchmark overview and authors
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The project page has a commented-out placeholder code link; no official code, dataset or weights release
+  was established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.37326v2
+  reading_scope: >-
+    Version 2 main text, appendices A–F and tables; arXiv version history and author project page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.37326
+      location: Metadata and submission history, v1 and v2
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37326v2
+      location: Sections 1, 3 and 5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://scintbench.github.io/
+      location: Project page, publication and commented code links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.37326v2
+        location: Sections 3–5; Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37326v2
+        location: Section 5 and Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37326v2
+      location: Sections 3–5; Appendices B–F
+      checked: '2026-12-24'
+added: '2026-11-24'

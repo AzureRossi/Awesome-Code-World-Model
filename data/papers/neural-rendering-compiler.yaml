@@ -1,0 +1,343 @@
+id: neural-rendering-compiler
+title: >-
+  Neural Rendering Compiler: Generative Video Models as Programmable Renderers
+short_title: NeurCo
+authors:
+  - Yuxia Zhu
+  - Xinglong Xu
+  - Hao Liang
+  - Linzhuang Sun
+  - Caijun Jia
+  - Qifeng Cai
+  - Jincen Luo
+  - Lei Li
+  - Alden Cai
+  - Asher Qin
+  - Wentao Zhang
+  - Cheng Tan
+institutions: [Peking University, University of Chinese Academy of Sciences, Tencent]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-25'
+    arxiv: '2611.34680'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.34680
+      location: Submission history, authors and abstract
+      checked: '2026-12-24'
+published: '2026-11-25'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  NeurCo profiles frozen video generators and compiles requirements into backend-specific text or visual
+  operators, including generated Blender motion proxies; VComBench measures compositional requirement
+  satisfaction.
+abstract: >-
+  Generative video models are becoming powerful renderers, yet lack the predictable control interfaces
+  of conventional systems such as HTML/CSS engines or Blender. Their capabilities emerge implicitly from
+  training, making it difficult to determine what they can reliably execute. We present Neural Rendering
+  Compiler (NeurCo), which automatically probes frozen video models to construct model-specific capability
+  manuals describing which semantic requirements they can reliably satisfy. NeurCo represents user intent
+  in a model-agnostic intermediate representation of objects, constraints, events, and cameras, then compiles
+  it into model-specific execution strategies. Reliable requirements remain unchanged, while unreliable
+  ones are selectively rewritten or compiled into alternative execution strategies. We introduce VComBench,
+  a benchmark of 380 compositional, multi-requirement tasks spanning text-to-video, image-to-video, and
+  reference-to-video generation. NeurCo improves requirement satisfaction from 46.8% to 52.3% on Wan and
+  from 66.5% to 69.3% on Minimax H3, and achieves further gains when combined with prompt enhancers, including
+  on Seedance 2.5. Our analysis reveals model-specific differences in control capabilities and trade-offs
+  between controllability and photorealism, highlighting capability-guided compilation as a promising
+  approach to programmable generative video rendering.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+domains: [video]
+taxonomy: [proxy-conditioned-rendering]
+
+technical_details:
+  models:
+    - id: h3
+      name: MiniMax-H3
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Sections 4.3, 6.1; Appendix A.1
+        checked: '2026-12-24'
+    - id: wan
+      name: Wan2.2 with VACE-Fun
+      roles: [renderer]
+      frozen: true
+      note: Wan depth control uses VACE; T2V and I2V use Wan2.2 A14B deployments.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Sections 4.3, 6.1; Appendix A.1 and Table 6
+        checked: '2026-12-24'
+    - id: seedance
+      name: Seedance 2.5
+      roles: [renderer]
+      frozen: true
+      note: >-
+        Hosted fixed-version API; evaluated interface lacks proxy-video and depth control.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Appendices A.1 and D.3
+        checked: '2026-12-24'
+    - id: planner
+      name: GPT-6.1 Sol
+      roles: [planner, critic]
+      note: >-
+        Rewrites prompts, plans visual conditions and judges condition validity; also used for VComBench
+        judging.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Appendix A.2 Table 7
+        checked: '2026-12-24'
+  proxies:
+    - id: blender-proxy
+      source: program
+      representation: >-
+        Generated Python Blender scene and animation, producing gray reference video and a depth sequence
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Appendix F.5 and F.5.1–F.5.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: h3
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: blender-proxy
+      purpose: >-
+        Transfer motion, timing, object positions and camera guidance via the video reference interface.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Appendix F.5.1
+        checked: '2026-12-24'
+    - target: wan
+      signal: depth
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: blender-proxy
+      purpose: Supply depth video to VACE for motion and spatial control.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Appendix F.5.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: proxy-program
+      role: proxy
+      stages: [inference]
+      origin: generated
+      proxy: blender-proxy
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        The planner emits key states and executable code; failed rendering or visual validation can trigger
+        revised code, up to three construction attempts.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Appendix D.2 and F.5
+        checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      NeurCo profiles and compiles against frozen video generator checkpoints; this does not assert how
+      the pretrained generators or auxiliary models were trained.
+    evidence:
+      source: https://arxiv.org/html/2611.34680v1
+      location: Sections 2.3 and 4.3
+      checked: '2026-12-24'
+  datasets:
+    - id: vcombench-data
+      name: VComBench
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Section 5.1
+        checked: '2026-12-24'
+      scale_note: 380 compositional tasks and 1,617 scored requirements.
+      note: >-
+        Adapted from public video benchmarks; tasks supply text and optional first-frame or reference
+        visual assets and annotated checks. Availability of actual task data was not confirmed.
+  benchmarks:
+    - id: benchmark-vcombench
+      name: VComBench
+      input: >-
+        380 compositional tasks with text, optional visual assets and annotated requirements across T2V,
+        I2V and R2V
+      artifact: Generated video
+      checks: >-
+        Requirement satisfaction, joint all-requirement success and photorealism rate where applicable.
+      caveat: >-
+        Task annotations provide the IR in the main evaluation, excluding parser errors; judged samples
+        differ across configurations and service moderation rejects some requests.
+      source: https://arxiv.org/html/2611.34680v1
+  evaluations:
+    - suite: VComBench
+      role: used
+      models: [h3, wan, seedance]
+      datasets: [vcombench-data]
+      verification_scope: >-
+        Compare native inputs, targeted rewriting, external operators and TIDE combinations on requirement
+        satisfaction, all-requirement success and realism.
+      note: >-
+        H3 native to text+operators: requirement satisfaction 66.5% to 69.3%, joint success 28.2% to 25.3%;
+        Wan 46.8% to 52.3%, joint success 8.4% to 11.8%. Seedance text+operators 68.5% to 68.2%; counts
+        vary.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Sections 6.1–6.3 and Appendix A.3 Tables 8–9
+        checked: '2026-12-24'
+    - suite: VBench-2.0
+      role: used
+      models: [h3, wan, seedance]
+      verification_scope: >-
+        165 tasks across 17 valid dimensions after excluding multiview consistency; unweighted dimension
+        mean.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Section 6.4 and Appendix A.6
+        checked: '2026-12-24'
+    - suite: Sci-VBench
+      role: used
+      models: [h3, wan, seedance]
+      split: testmini
+      verification_scope: >-
+        150 tasks; grounding, scientific and causal correctness, spatiotemporal consistency and rescaled
+        perceptual quality.
+      note: >-
+        One judging round rather than three; small differences warrant caution.
+      evidence:
+        source: https://arxiv.org/html/2611.34680v1
+        location: Section 6.4 and Appendix A.7
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://openraiser.github.io/NeurCo/
+    provenance: https://arxiv.org/html/2611.34680v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Title and project link
+        checked: '2026-12-24'
+      - source: https://openraiser.github.io/NeurCo/
+        location: Project page, observed reachable
+        checked: '2026-12-24'
+  - id: project-2
+    kind: code
+    url: https://github.com/OpenRaiser/NeurCo
+    provenance: https://arxiv.org/html/2611.34680v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Code link in author heading
+        checked: '2026-12-24'
+      - source: https://github.com/OpenRaiser/NeurCo
+        location: Repository root, observed reachable
+        checked: '2026-12-24'
+    note: >-
+      Repository contains assets, docs, license and README; no implementation was visible at root on inspection.
+  - id: vcombench-page
+    kind: data
+    url: https://huggingface.co/datasets/Fortunaa/NeurCo-VComBench
+    provenance: https://github.com/OpenRaiser/NeurCo
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/OpenRaiser/NeurCo
+        location: Data section
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/Fortunaa/NeurCo-VComBench/tree/main
+        location: Observed file tree and reachable dataset page
+        checked: '2026-12-24'
+    note: >-
+      The author-linked page is reachable but its file tree contained only .gitattributes and a 21-byte
+      README at inspection.
+resources_checked: '2026-12-24'
+resources_note: >-
+  The project and repository display placeholder author names. Three linked Hugging Face dataset repositories
+  contained only metadata and empty README files; advertised data availability was not confirmed.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.34680v1
+  reading_scope: >-
+    Main text; appendices A–D and F, with case studies in E and TIDE implementation in G sampled in extracted
+    text. Figures and tables were accessed through the PDF text extraction, not independently visually
+    audited.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.34680v1
+      location: Title page and abstract; arXiv submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.34680v1
+      location: Sections 1, 4 and Appendix F.5
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Sections 3–6 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Section 6.1 and Appendix A.2 Table 7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Sections 2.3 and 4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Appendices D.2 and F.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Appendices D and F.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Appendices A.1 and F.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Section 5.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.34680v1
+      location: Sections 5–6 and Appendix A
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2611.34680v1
+        location: Author heading
+        checked: '2026-12-24'
+      - source: https://github.com/OpenRaiser/NeurCo
+        location: Data and repository root
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/Fortunaa/NeurCo-VComBench/tree/main
+        location: File tree
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+added: '2026-12-08'

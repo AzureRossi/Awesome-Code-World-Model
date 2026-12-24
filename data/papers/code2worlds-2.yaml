@@ -1,0 +1,334 @@
+id: code2worlds-2
+title: >-
+  Code2Worlds-2: Physically Plausible Agent Harness for Embodied World Simulation
+short_title: Code2Worlds-2
+authors: [Haoyu Zhang, Siming Li, Zeyu Zhang, Yi Zhang, Tat-Seng Chua, Hao Tang]
+
+publications:
+  - type: preprint
+    date: '2026-10-13'
+    arxiv: '2610.17651'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.17651
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-13'
+date_basis: arxiv_first_submission
+relations:
+  - kind: citation
+    label: Extends the Code2Worlds conference paper
+    reference:
+      arxiv: '2602.11757'
+    evidence:
+      source: https://arxiv.org/html/2610.17651v1
+      location: Section I, Extension over the conference version, and reference [1]
+      checked: '2026-12-24'
+
+tldr: >-
+  Compiles generated 4D scenes into MuJoCo worlds with physical attributes and simulator-guided refinement,
+  and evaluates them with the state-based SimCode4D benchmark.
+abstract: >-
+  Recent coding large language models (LLMs) can synthesize dynamic 4D worlds from natural language, but
+  the resulting content remains a visual artifact. It lacks physical semantics such as the collision geometry,
+  mass, friction, inertia, and joint structure, required to enable it to simulate the physical world,
+  and its dynamics are scripted to look plausible rather than designed to execute. What is needed is an
+  executable world: one that a physics engine can load and step, resolving contact physically. We present
+  Code2Worlds-2, an extension of Code2Worlds that turns 4D world generation into an embodied world simulation.
+  We keep the original dual-stream generation pipeline intact and append two modules. First, a SimReady
+  Scene Compiler that turns a generated visual scene into a simulator-compatible representation: it assigns
+  collision meshes via convex decomposition, estimates physical attributes with a vision-language model,
+  infers a lightweight support graph, instantiates the engine's contact, friction, and dynamics constraints,
+  and applies a gravity settling pass, before exporting the scene as MuJoCo MJCF. Second, a Simulator-in-the-Loop
+  4D Refiner that implements an automated agent harness-a compile, simulate, critique and refine loop-that
+  converts visual dynamics into executable rigid and articulated dynamics and evolves the physical settings
+  rather than only the code, replacing the purely visual motion critic with a simulator critic that inspects
+  penetration depth, collision pairs, stability, contact forces, joint limits, and robot reachability.
+  We further propose SimCode4D, a state-based benchmark with five task templates for evaluating embodied
+  simulation. Experiments on SimCode4D and across natural, indoor, industrial, urban, and service scenes
+  show that Code2Worlds-2 produces physically plausible, simulator-compatible, and robot-interactable
+  scenes.
+contributions:
+  - >-
+    A compiler adds collision geometry, physical attributes, support relations and physics constraints
+    to generated scenes, exporting MuJoCo MJCF.
+  - >-
+    A simulator-in-the-loop agent refines dynamics and physical plans using physical and visual feedback.
+  - >-
+    SimCode4D evaluates world packages with state-based build, mechanics, task, safety and integrity checks.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks:
+  - world_construction
+  - scene_construction
+  - simulation_authoring
+  - state_execution
+  - environment_construction
+domains: [physical, embodied]
+taxonomy:
+  - physical-scene-simulation
+  - agent-environment-construction
+  - scene-asset-programs
+
+technical_details:
+  world_states:
+    - id: mujoco-world
+      scope: >-
+        Compiled robot-interactable MuJoCo world during simulator rollout, including rigid and articulated
+        bodies.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2610.17651v1
+        location: Sections III-A.5–III-B.1 and IV-C
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [mujoco-world]
+      engines: [MuJoCo]
+      mechanism: >-
+        Engine-stepped rigid and articulated bodies; visual effects remain Blender-level.
+      contact: >-
+        Collision meshes, contact masks and friction constraints; solver resolves physical contacts.
+      joint_constraints: >-
+        Free joints for unattached rigid bodies and hinge or slide joints with axes, limits, stiffness
+        and damping.
+      parameters: >-
+        Dev15: gravity (0, 0, -9.81) m/s², 1 ms step and implicitfast integrator.
+      evidence:
+        source: https://arxiv.org/html/2610.17651v1
+        location: Sections III-A.1–5, III-B, IV-C
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/html/2610.17651v1
+        location: Section III and Appendix C-A
+        checked: '2026-12-24'
+    - id: world-package
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: mujoco-world
+      engines: [MuJoCo]
+      note: Compiler emits MJCF and typed dynamics from generated scenes.
+      evidence:
+        source: https://arxiv.org/html/2610.17651v1
+        location: Sections III-A–III-B and IV-B
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, visual, physical, task]
+    tools: [MuJoCo, Blender]
+    execution_environment: >-
+      Automated compile–simulate–critique–refine harness; benchmark probes and validators remain evaluator-owned.
+    refinement: >-
+      In the paper, the agent revises the dynamics program and permitted physical/contact/settling settings
+      and bindings using physical and visual feedback. The public bounded automatic revision loop is Go2-specific;
+      Jackal and UR5e executors do not use it.
+    evidence:
+      - source: https://arxiv.org/html/2610.17651v1
+        location: Sections III-B.1, V-A and Appendix C-E–F
+        checked: '2026-12-24'
+      - source: >-
+          https://github.com/AIGeeksGroup/Code2Worlds-2/blob/main/ARCHITECTURE.md
+        location: Boundaries of the public package
+        checked: '2026-12-24'
+      - source: >-
+          https://github.com/AIGeeksGroup/Code2Worlds-2/blob/main/module2/README.md
+        location: Run the core path; bounded automatic loop
+        checked: '2026-12-24'
+  datasets:
+    - id: simcode4d-dev15
+      name: SimCode4D DEV15
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 15
+          scope: >-
+            Case-aligned Blender scene files; IND-01 and IND-02 share an original scene and IND-03 is
+            reconstructed.
+      version: Dev15-RC1
+      purpose: [evaluation]
+      resource: simcode4d-data
+      evidence:
+        - source: https://huggingface.co/datasets/AIGeeksGroup/SimCode4D
+          location: Dataset card and validation viewer
+          checked: '2026-12-24'
+        - source: https://arxiv.org/html/2610.17651v1
+          location: Section IV-A and Appendix B
+          checked: '2026-12-24'
+      note: >-
+        Hugging Face card lists 15 case-aligned Blender files; runnable worlds and contracts are in the
+        official repository. Paper reports 12 retained original authoring scenes, not 15 independent originals.
+  benchmarks:
+    - taxonomy:
+        - node: benchmark-solver-construction
+          reason: SimCode4D evaluates simulator-ready executable dynamic scenes.
+          order: 2
+
+      id: benchmark-simcode4d
+      name: SimCode4D
+      input: >-
+        Fixed visual source bundle and public task specification; evaluator owns robot probe and task
+        predicates.
+      artifact: Executable MuJoCo world package and typed task-dynamics overlay.
+      checks: >-
+        Build and overlay gates followed by mechanics, contact, kinematics, task, safety and integrity
+        checks on held-out physics perturbations.
+      caveat: >-
+        Dev15 is a 15-case development suite covering three of five task templates; reference validation
+        is not a generated-method score.
+      source: https://arxiv.org/html/2610.17651v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 15
+          scope: Dev15 frozen world–task cases
+  evaluations:
+    - suite: SimCode4D
+      version: Dev15-RC1
+      role: used
+      task: Fixed-source generated world evaluation
+      verification_scope: >-
+        12 authoring-source cases, three generation seeds and five held-out physics seeds; default, enriched
+        and repaired packages compared. Failed builds and executions remain in denominators.
+      note: >-
+        Author-reported physical pass 75/180 default, 93/180 enriched, 108/180 repaired; robust task success
+        45/180, 50/180 and 60/180. Source-case-clustered 95% bootstrap interval for default-to-repaired
+        RTS gain is −11.1 to 28.9 percentage points.
+      evidence:
+        source: https://arxiv.org/html/2610.17651v1
+        location: Sections V-A–V-C, Tables II–III
+        checked: '2026-12-24'
+    - suite: SimCode4D
+      role: used
+      task: Matched-prompt comparison
+      verification_scope: >-
+        Three indoor prompts; one independently generated world per prompt per native generator and five
+        physics seeds; Code2Worlds-2 reuses Code2Worlds visual outputs.
+      note: >-
+        Paired M1/M2 passes 15/15 RTS episodes, versus 0/15 for the adapted Code2Worlds import and 0/15
+        for SceneSmith. This is a small descriptive cohort using a Cartesian contact proxy, not evidence
+        of population-level ranking or a whole-body robot.
+      evidence:
+        source: https://arxiv.org/html/2610.17651v1
+        location: Section V-A–B, Table II and Appendix E
+        checked: '2026-12-24'
+    - suite: SimCode4D
+      version: Dev15-RC1
+      role: used
+      task: Reference-package readiness validation
+      verification_scope: >-
+        15 frozen cases × three deterministic rebuilds × five physics seeds; 75 unique case–physics pairs.
+      note: >-
+        225/225 reference executions pass the registered gates; this is benchmark readiness, not generated-method
+        success.
+      evidence:
+        source: https://arxiv.org/html/2610.17651v1
+        location: Section IV-D and Table I
+        checked: '2026-12-24'
+  performance_note: >-
+    Under fixed-budget feedback ablation state-only, including task predicates, achieved 81/180 RTS versus
+    62/180 fused; the main repaired result uses a different early-accept rule (Section V-D).
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/AIGeeksGroup/Code2Worlds-2
+    provenance: https://arxiv.org/abs/2610.17651
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2Worlds-2
+      location: README, paper-to-code map and benchmark
+      checked: '2026-12-24'
+  - id: project
+    kind: project
+    url: https://aigeeksgroup.github.io/Code2Worlds-2/
+    provenance: https://arxiv.org/abs/2610.17651
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://aigeeksgroup.github.io/Code2Worlds-2/
+      location: Title and method
+      checked: '2026-12-24'
+  - id: simcode4d-data
+    kind: data
+    url: https://huggingface.co/datasets/AIGeeksGroup/SimCode4D
+    provenance: https://github.com/AIGeeksGroup/Code2Worlds-2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/AIGeeksGroup/SimCode4D
+      location: Dataset card and validation viewer
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.17651v1
+  reading_scope: >-
+    Version 1, complete main text and appendices A–E; official repository, architecture and benchmark
+    documentation and dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.17651
+      location: Title, abstract, submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.17651v1
+      location: Sections I, III–V
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.17651v1
+        location: Sections III–V and Appendices B–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.17651v1
+        location: Sections III-A–III-B and IV-C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.17651v1
+        location: Sections III and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.17651v1
+        location: Section IV-A and Appendix B
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/AIGeeksGroup/SimCode4D
+        location: Dataset card
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.17651v1
+      location: Sections IV–V and Appendix E
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2Worlds-2
+      location: README and architecture; dataset card
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+added: '2026-10-21'

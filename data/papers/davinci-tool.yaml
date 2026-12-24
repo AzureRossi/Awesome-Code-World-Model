@@ -1,0 +1,350 @@
+id: davinci-tool
+title: >-
+  Davinci-Tool: Scaling Agentic Tool-Use Supervision with Verifiable Executable Environments
+short_title: Davinci-Tool
+authors:
+  - Xiaoyang Yuan
+  - Ji Zhao
+  - Xingyu Hu
+  - Wenhan Wang
+  - Yutao Hu
+  - Qiaosheng Zhang
+  - Pengfei Liu
+  - Yu Qiao
+  - Yi Bin
+  - Wenqi Shao
+
+publications:
+  - type: preprint
+    date: '2026-10-12'
+    arxiv: '2610.16867'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.16867
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-12'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Constructs and composes executable stateful tool environments to generate verified demonstrations and
+  outcome-labeled decision preferences for training a tool-use policy.
+abstract: >-
+  Reliable agentic tool use requires training data that pair diverse multi-step workflows with executable
+  evidence that the requested outcomes were achieved. Scaling either trajectory coverage or verification
+  alone is insufficient as new environments introduce distinct states, rules, and dependencies that must
+  also be reflected in the success criteria. To address this challenge, we introduce Davinci-Tool, a 30B
+  tool-use model, and Davinci-ToolData, an execution-grounded dataset designed to scale environment coverage
+  and outcome verification together. Davinci-ToolData preserves restorable states, execution traces, outcomes,
+  and verifiers as a unified substrate for supervision. Two complementary pipelines populate this substrate:
+  Execution-Grounded Task Synthesis (EGTS) derives verified demonstrations from independently authored
+  systems, and Executable Environment Synthesis (EES) synthesizes auditable environments, state-grounded
+  tasks, and executable verifiers across single and coordinated domains. These pipelines yield 30,395
+  verified trajectories spanning 2,260 invoked tool names. We first train on these demonstrations with
+  supervised fine-tuning, then reuse EES states and verifiers to compare alternative actions and construct
+  outcome-grounded preferences for Direct Preference Optimization. Davinci-Tool improves Qwen3-Coder-30B-A3B-Instruct
+  from 52.4 to 88.2 on τ²-bench, from 30.4 to 62.8 on BFCL v4 multi-turn, and from 16.9 to 56.2 on MCP-Atlas,
+  outperforming Qwen3-Coder-480B-A35B-Instruct on all three benchmarks with only 1/16 of its total parameters.
+  Code is available at https://github.com/MassLab-SII/Davinci-Tool.
+contributions:
+  - >-
+    EGTS explores independently authored systems, synthesizes requests from observed outcomes, and verifies
+    task-conditioned replay against execution-derived evidence.
+  - >-
+    EES audits synthesized stateful domains and composes compatible domains with shared entities, policies,
+    and state dependencies for verified tool-use tasks.
+  - >-
+    The authors train a 30B tool-use model with 30,395 verified demonstrations and 1,150 outcome-grounded
+    decision preference pairs.
+
+track:
+  primary: method
+  secondary: [dataset, system]
+domains: [software]
+taxonomy:
+  - agent-environment-construction
+  - agent-environments-curricula
+  - program-derived-supervision
+
+technical_details:
+  world_states:
+    - id: ees-domain
+      scope: >-
+        Synthesized EES domain: typed entity state maintained by its executable tool implementations;
+        operations read and mutate initialized state.
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Sections 3.2.1 and appendix B.2.1–B.2.2
+        checked: '2026-12-24'
+    - id: ees-cross
+      scope: >-
+        EES-Cross composed runtime: namespaced domain states linked through entities, roles, policies
+        and shared identifiers; local domain transitions remain operative.
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Section 3.2.2 and appendix B.2.3–B.2.4
+        checked: '2026-12-24'
+  models:
+    - id: policy
+      name: Davinci-Tool-30B
+      roles: [policy]
+      base_models: [Qwen3-Coder-30B-A3B-Instruct]
+      note: >-
+        SFT checkpoint followed by decision-level DPO; the SFT checkpoint generates preference alternatives.
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Sections 4–5 and appendix E
+        checked: '2026-12-24'
+    - id: collector
+      name: DeepSeek-V4-Pro
+      roles: [generator]
+      note: Trajectory generation.
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Section 5.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: synth-domains
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: ees-domain
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Section 3.2.1; appendix B.2.1
+        checked: '2026-12-24'
+    - id: ees-predicates
+      role: verifier
+      stages: [construction, training]
+      origin: generated
+      note: >-
+        Scenario predicates evaluate trajectory and terminal state; reused to label preference rollouts.
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Sections 3.2 and 4.2; appendix D.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: sft
+        models: [policy]
+        kind: finetuning
+        methods: [sft]
+        data:
+          - dataset: sft-corpus
+        note: >-
+          Assistant tokens trained; tool outputs are context only. Four epochs, 32,768-token training
+          limit with truncation.
+        evidence:
+          source: https://arxiv.org/pdf/2610.16867
+          location: Section 4.1 and appendix E.1, E.3
+          checked: '2026-12-24'
+      - id: dpo
+        models: [policy]
+        kind: post_training
+        methods: [dpo]
+        data:
+          - dataset: pref-corpus
+        note: >-
+          SFT checkpoint initializes policy and frozen reference; divergent turns are optimized using
+          full rollout outcomes for labels.
+        evidence:
+          source: https://arxiv.org/pdf/2610.16867
+          location: Sections 4.2–4.3; appendices D and E.4
+          checked: '2026-12-24'
+  datasets:
+    - id: dataset-davinci-tool-trajectories
+      name: Davinci-Tool trajectories
+      origin: new
+      coverage: partial
+      evidence:
+        source: https://github.com/MassLab-SII/Davinci-Tool
+        location: 'README: Davinci-ToolData, full training corpus and public release'
+        checked: '2026-12-24'
+      scale_note: >-
+        30,395 trajectories in the paper-reported SFT corpus; 15,166 trajectories in the separately described
+        public release.
+      note: >-
+        Historical dataset identity covered both figures; the relationship between the two exact sets
+        remains unresolved. The training corpus and public artifact are recorded separately without assigning
+        either as a child of this historical object.
+    - id: sft-corpus
+      name: Davinci-ToolData full SFT corpus
+      origin: new
+      purpose: [training, demonstration]
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Sections 3.3, 4.1; appendix C.2
+        checked: '2026-12-24'
+      scale_note: >-
+        30,395 verified trajectories: 13,824 EGTS, 8,026 EES-Single, 8,545 EES-Cross.
+      note: >-
+        Paper-reported full training corpus; do not equate to the separately released 15,166-trajectory
+        set.
+    - id: pref-corpus
+      name: Decision-level preference corpus
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Section 4.2 and appendix D.5
+        checked: '2026-12-24'
+      scale_note: >-
+        1,150 preference pairs from EES-Single and EES-Cross after SFT, separate from demonstrations.
+    - id: open-data
+      name: Davinci-ToolData curated public release
+      origin: new
+      access: public
+      purpose: [training]
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/SII-Enigma/Davinci-ToolData
+        location: 'Dataset card: introduction, Dataset structure, License'
+        checked: '2026-12-24'
+      scale_note: 15,166 trajectories, 4,285 invoked tool names per dataset card.
+      note: >-
+        Card calls this a curated subset; its tool count exceeds the paper full-corpus count, so exact
+        containment or comparable counting should be verified before binding as a child. Dataset license
+        is to be determined.
+  evaluations:
+    - suite: τ²-bench
+      role: used
+      models: [policy]
+      note: >-
+        Authors report Retail and Telecom macro average 52.4 base, 85.1 SFT, 88.2 SFT+DPO.
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Sections 5.1–5.2, Table 2
+        checked: '2026-12-24'
+    - suite: BFCL v4 multi-turn
+      role: used
+      models: [policy]
+      note: >-
+        Author-reported four-category aggregate 30.4 base, 60.6 SFT, 62.8 SFT+DPO.
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Sections 5.1–5.2, Table 2
+        checked: '2026-12-24'
+    - suite: MCP-Atlas
+      role: used
+      models: [policy]
+      note: >-
+        Authors use 89 tasks without external API keys; aggregate 16.9 base, 52.8 SFT, 56.2 SFT+DPO.
+      evidence:
+        source: https://arxiv.org/pdf/2610.16867
+        location: Sections 5.1–5.2, Table 2
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/MassLab-SII/Davinci-Tool
+    provenance: https://github.com/MassLab-SII/Davinci-Tool
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/MassLab-SII/Davinci-Tool
+      location: Official artifact page; linked from the authors’ repository
+      checked: '2026-12-24'
+  - id: weights-dpo
+    kind: weights
+    url: https://huggingface.co/SII-Enigma/Davinci-Tool-30B
+    provenance: https://github.com/MassLab-SII/Davinci-Tool
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/SII-Enigma/Davinci-Tool-30B
+      location: Official artifact page; linked from the authors’ repository
+      checked: '2026-12-24'
+  - id: weights-sft
+    kind: weights
+    url: https://huggingface.co/SII-Enigma/Davinci-Tool-30B-SFT
+    provenance: https://github.com/MassLab-SII/Davinci-Tool
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/SII-Enigma/Davinci-Tool-30B-SFT
+      location: Official artifact page; linked from the authors’ repository
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/SII-Enigma/Davinci-ToolData
+    provenance: https://github.com/MassLab-SII/Davinci-Tool
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/SII-Enigma/Davinci-ToolData
+      location: Official artifact page; linked from the authors’ repository
+      checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2610.16867
+  reading_scope: >-
+    arXiv v1 complete paper, sections 1–6 and appendices A–F; official repository and model/data cards
+    inspected separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.16867
+      location: Abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.16867
+      location: Sections 3–5; appendices B–D
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card, model_card]
+    evidence:
+      - source: https://arxiv.org/pdf/2610.16867
+        location: Sections 3–5; appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.16867
+        location: Sections 3.2, 3.2.2; appendix B.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.16867
+        location: Sections 3.1–3.2; appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.16867
+        location: Section 3.3 and appendix C.2; dataset card
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.16867
+        location: Sections 4–5, appendix E; model cards
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.16867
+        location: Sections 4–5; appendices D–E
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.16867
+      location: Sections 5.1–5.3 and appendix C.4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/MassLab-SII/Davinci-Tool
+      location: 'README: reproduction and release; linked model and dataset cards'
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+added: '2026-11-24'

@@ -1,0 +1,469 @@
+id: jit-world
+title: 'Just-in-Time Worlds: An Agentic World Model That Grows Where You Go'
+short_title: JiT-World
+authors:
+  - Canyu Zhao
+  - Xunzhi Xiang
+  - Zhu Yu
+  - Wenbo Hu
+  - Kunhao Liu
+  - Hao Chen
+  - Mingyu Liu
+  - Weijie Wang
+  - Hua Geng
+  - Duochao Shi
+  - Liyang Li
+  - Ying Shan
+  - Chunhua Shen
+institutions: [Zhejiang University, Tencent ARC Lab, Nanjing University]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-14'
+    arxiv: '2612.22951'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.22951
+      location: Submission history and citation
+      checked: '2026-12-23'
+published: '2026-12-14'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Agents construct and update a persistent 3D box world as users explore, while a streaming video model
+  renders projected 2D boxes and retrieved visual history.
+abstract: >-
+  We aim for a world that is not authored in advance but grows wherever the user goes. Such a just-in-time
+  world must create new regions before the user arrives, respond to interactions, and keep evolving outside
+  the current view. Video models generate realistic detail but keep no explicit world state to preserve
+  such changes, whereas coding agents can build and update explicit worlds but cannot practically model
+  every surface and motion in real time. Combining the two requires an interface that agents can construct
+  fast enough to stay ahead of the user and video models can learn from, yet existing proxies such as
+  coarse meshes are slow to build online and costly to pair with real videos for training. Our key insight
+  is that agents only need to specify object-level spatial intent, leaving detailed geometry, appearance,
+  and motion to video priors. Based on this insight, we propose JiT-World, an agentic world model that
+  connects coding agents and a streaming video model through 2D boxes. Agents build 3D boxes and programs
+  for NPCs on demand, and a world engine executes them and projects the boxes into 2D under the user’s
+  camera. The video model generates each clip from these 2D boxes together with past clips retrieved by
+  camera pose. Because 2D boxes can be tracked from in-the-wild videos, the video model learns this without
+  expensive 3D annotations or scene reconstruction. Experiments show that JiT-World brings on-demand world
+  construction, persistent user and NPC interaction, and out-of-sight dynamics into one continuously explorable
+  world, which neither video models nor coding agents achieve alone. By delegating world construction
+  and behavior to coding agents and visual realization to video models, JiT-World can directly benefit
+  from future progress in both, with stronger agents building richer and more interactive worlds and stronger
+  video models rendering them more realistically.
+contributions:
+  - >-
+    Constructs new regions asynchronously and retains user and NPC interaction outcomes in an engine-managed
+    world state.
+  - >-
+    Trains a box-conditioned streaming video renderer using tracked 2D boxes from real video.
+  - >-
+    Compares construction cost and box-following with baselines, and illustrates out-of-view dynamics.
+
+track:
+  primary: method
+  secondary: [system]
+domains: [games, video]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+  - open-ended-world-expansion
+
+technical_details:
+  world_states:
+    - id: box-world
+      scope: >-
+        Identity-indexed entity descriptions, 3D bounding boxes, interaction state, motion and relations.
+        The engine commits construction, user actions and NPC programs; revisit loads saved state.
+      representation: [geometry, symbolic_state]
+      ownership: [simulator]
+      dynamics: [script]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            NPC reads structured state of its loaded surroundings, including nearby object identities,
+            positions, operations and user position; camera and occlusion do not restrict queries.
+          evidence:
+            source: https://arxiv.org/html/2612.22951v1
+            location: Section 3.3, Making interactions persist
+            checked: '2026-12-23'
+      persistence:
+        - scope: observation_view
+          boundary: outside user camera view
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2612.22951v1
+            location: Sections 3.3, 4.4 and Appendix A
+            checked: '2026-12-23'
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.2–3.3, Figure 2 and Section 4.4
+        checked: '2026-12-23'
+  models:
+    - id: renderer
+      name: JiT-World video model
+      roles: [renderer]
+      base_models: [MiniMax-H3]
+      causal: true
+      streaming: true
+      delivery: [streaming_generation]
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-23'
+    - id: construction-agent
+      name: DeepSeek Flash
+      roles: [planner, generator]
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Appendix B, Incremental World Construction
+        checked: '2026-12-23'
+  memory:
+    - models: [renderer]
+      content: >-
+        First frame, previous generated block and two earlier generated blocks as appearance context
+      representation: video latent tokens
+      retrieval: >-
+        Earlier blocks excluding previous are ranked by camera position and orientation; two closest are
+        ordered chronologically.
+      update: Completed generated blocks are indexed by pose.
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.2 and 3.4, Retrieving visual history
+        checked: '2026-12-23'
+  proxies:
+    - id: projected-boxes
+      source: engine
+      representation: >-
+        Per-frame visible 2D box outlines projected from persistent 3D entity boxes; hidden parts removed
+      world_states: [box-world]
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Section 3.4, Projecting the box world into video conditions
+        checked: '2026-12-23'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      stages: [inference]
+      timing: online
+      injection_methods: [concatenation]
+      injection: >-
+        VAE-encoded box-outline video concatenated as in-context tokens with video tokens.
+      proxy: projected-boxes
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.2 and 3.4
+        checked: '2026-12-23'
+    - target: renderer
+      signal: text
+      stages: [training, inference]
+      injection: >-
+        Joint attention combines a global scene prompt and entity descriptions masked to regions swept
+        by each entity box.
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-23'
+    - target: renderer
+      signal: reference_image
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-23'
+  video_generation:
+    models: [renderer]
+    configurations:
+      - id: block-stream
+        models: [renderer]
+        streaming: true
+        delivery: [streaming_generation]
+        chunk_frames: 17
+        resolution: 832 × 480
+        context: >-
+          First frame, preceding block and two pose-retrieved earlier blocks; four denoising steps.
+        note: >-
+          Author-reported 1.255 s per 17-frame block including denoising and decoding on four GPUs; does
+          not establish end-to-end latency or playback rate.
+        evidence:
+          source: https://arxiv.org/html/2612.22951v1
+          location: Sections 3.4, 4.1 and Appendix D, Table S2
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2612.22951v1
+      location: Sections 3.4, 4.1 and Appendix D
+      checked: '2026-12-23'
+  code_usage:
+    - id: npc-programs
+      role: transition
+      stages: [interaction, inference]
+      origin: generated
+      world_state: box-world
+      note: >-
+        NPC agents compose navigation, manipulation and communication programs executed by world engine.
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Section 3.3, Making interactions persist
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [construction-agent]
+    planning: >-
+      Regional plan specifies descriptions, box templates and spatial organization; chunks instantiate
+      and reuse it. Nearby unexplored chunks are prioritized.
+    execution_environment: >-
+      World engine checks placement, support, collisions and passage; rejects infeasible interiors for
+      revision; accepted entities are persisted.
+    evidence:
+      source: https://arxiv.org/html/2612.22951v1
+      location: Section 3.3 and Appendix B
+      checked: '2026-12-23'
+  training:
+    status: trained
+    note: >-
+      Approximately 100,000 clips combined from Sekai, Sekai2 and OmniWorld; Qwen3.8 provides scene descriptions
+      and categories and SetCon tracks instances. Paper does not give per-dataset shares or explicitly
+      allocate this mixture to each stage.
+    stages:
+      - id: box-adaptation
+        models: [renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [lora]
+        note: >-
+          Flow-matching box-to-video training on 124-frame clips; frozen pretrained weights, rank-128
+          LoRA adapters.
+        evidence:
+          source: https://arxiv.org/html/2612.22951v1
+          location: Section 4.1, Backbone and data; Stage 1
+          checked: '2026-12-23'
+      - id: teacher-forcing
+        models: [renderer]
+        kind: adaptation
+        note: >-
+          Causal 17-frame blocks conditioned on first frame, previous and two earlier ground-truth blocks;
+          previous block dropped with probability 0.5.
+        evidence:
+          source: https://arxiv.org/html/2612.22951v1
+          location: Section 4.1, Stage 2
+          checked: '2026-12-23'
+      - id: dmd
+        models: [renderer]
+        kind: adaptation
+        methods: [distillation, step_distillation]
+        note: >-
+          DMD to four denoising steps; critic updated five times per student update, history perturbed
+          with Gaussian noise. The paper does not identify independent critic parameters or all stage-specific
+          adapter updates.
+        evidence:
+          source: https://arxiv.org/html/2612.22951v1
+          location: Section 4.1, Stage 3
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2612.22951v1
+      location: Section 4.1
+      checked: '2026-12-23'
+  datasets:
+    - id: sekai
+      name: Sekai
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Section 4.1, Backbone and data
+        checked: '2026-12-23'
+    - id: sekai2
+      name: Sekai2
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Section 4.1, Backbone and data
+        checked: '2026-12-23'
+    - id: omniworld
+      name: OmniWorld
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Section 4.1, Backbone and data
+        checked: '2026-12-23'
+  evaluations:
+    - task: Box-conditioned video comparison on 30 scenes
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        Moving-track 2D IoU from Grounding DINO at 2 fps, GPT Astra action-completion and visual-quality
+        ratings, and VBench-I2V; 3 baselines receive boxes and 2 camera-control references receive camera
+        trajectories.
+      note: >-
+        Author-reported JiT-World IoU 0.691, action 3.80/4, visual quality 3.53/4; camera-path methods
+        are not equal-condition baselines.
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Section 4.2 and Table 1
+        checked: '2026-12-23'
+    - task: Construction cost and layout plausibility
+      role: used
+      verification_scope: >-
+        Box vs coarse-mesh construction with shared LLM and constraints: 30 paired 96-object scenes for
+        output tokens; 12 exploration scenes and 1,771 chunks for pooled token counts and latency/quality
+        analyses.
+      note: >-
+        Authors report 981 vs 11,214.3 output tokens per 96-object scene and 1.52 vs 14.09 s mean chunk
+        latency under the specified filters.
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Section 4.3 Tables 2, Figure 4; Appendix B Table S1
+        checked: '2026-12-23'
+    - task: Out-of-view changes and history retrieval
+      role: used
+      verification_scope: >-
+        Qualitative changes while the camera is turned away including matched-scene action variations,
+        plus revisit appearance consistency under history retrieval ablations.
+      evidence:
+        source: https://arxiv.org/html/2612.22951v1
+        location: Sections 4.4–4.5, Figures 5 and Table 4, Appendix A
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://volcverse.github.io/JiT-World/
+    provenance: https://arxiv.org/abs/2612.22951
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2612.22951
+      location: Homepage link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/TencentARC/JiT-World
+    provenance: https://huggingface.co/TencentARC/JiT-World
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/TencentARC/JiT-World
+      location: 'Code link and README: five supported uses'
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/TencentARC/JiT-World
+    provenance: https://volcverse.github.io/JiT-World/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/TencentARC/JiT-World
+      location: Model card, Usage; Files tab lists lora.pt
+      checked: '2026-12-23'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/TencentARC/JiT-World
+        location: 'README: five uses; repository file listing and license'
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/TencentARC/JiT-World
+      location: 'README: five uses and setup'
+      checked: '2026-12-23'
+  - id: renderer-weights
+    kind: weights
+    resource: weights
+    model: renderer
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/TencentARC/JiT-World/resolve/main/lora.pt
+        location: >-
+          Unauthenticated HEAD follows redirect to HTTP 200; checkpoint not downloaded
+        checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/TencentARC/JiT-World
+      location: >-
+        Model card: LoRA checkpoint used with separate MiniMax-H3 Ref2VA base weights
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  arXiv links https://github.com/volcverse/JiT-World which returned HTTP 404; the model card links the
+  reachable TencentARC repository. Weight terms are separate and not established here.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.22951v1
+  reading_scope: >-
+    arXiv v1 complete main text and appendices A–F in HTML, including captions; official project page,
+    public code README and model card/files listing
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.22951
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.22951v1
+      location: Sections 1–4 and Appendix A
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/TencentARC/JiT-World
+      location: Repository README; it links the model card
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3–4 and Appendices A, B, D, E
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.2–3.3, 4.4 and Appendix A
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.4, 4.1 and Appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.22951v1
+        location: Section 3.3 and Appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.22951v1
+        location: Section 4.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.22951v1
+        location: Sections 3.1 and 3.4
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.22951v1
+      location: Sections 4.2–4.5 and Appendices A, B, D
+      checked: '2026-12-23'
+added: '2026-12-16'

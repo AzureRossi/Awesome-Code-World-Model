@@ -1,0 +1,280 @@
+id: general-game-playing
+title: Code World Models for General Game Playing
+short_title: Code World Models for General Game Playing
+authors:
+  - Wolfgang Lehrach
+  - Daniel Hennes
+  - Miguel Lazaro-Gredilla
+  - Xinghua Lou
+  - Carter Wendelken
+  - Zun Li
+  - Antoine Dedieu
+  - Jordi Grau-Moya
+  - Marc Lanctot
+  - Atil Iscen
+  - John Schultz
+  - Marcus Chiam
+  - Ian Gemp
+  - Piotr Zielinski
+  - Satinder Singh
+  - Kevin P. Murphy
+institutions: [Google DeepMind]
+
+publications:
+  - type: conference
+    venue: ICLR
+    year: 2026
+    openreview: 1UoB7IWiku
+    evidence:
+      source: https://openreview.net/pdf?id=1UoB7IWiku
+      location: First page and author footnote
+      checked: '2026-12-24'
+  - type: preprint
+    venue: arXiv
+    year: 2025
+    date: '2025-10-06'
+    arxiv: '2510.04542'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2510.04542
+      location: Submission history
+      checked: '2026-12-24'
+published: '2025-10-06'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Synthesizes and refines executable Python game models from rules and trajectories, then uses search
+  or a trained PPO policy to play fully and partially observed games.
+abstract: >-
+  Large Language Models (LLMs) reasoning abilities are increasingly being applied to classical board and
+  card games, but the dominant approach -- involving prompting for direct move generation -- has significant
+  drawbacks. It relies on the model's implicit fragile pattern-matching capabilities, leading to frequent
+  illegal moves and strategically shallow play. Here we introduce an alternative approach: We use the
+  LLM to translate natural language rules and game trajectories into a formal, executable world model
+  represented as Python code. This generated model -- comprising functions for state transition, legal
+  move enumeration, and termination checks -- serves as a verifiable simulation engine for high-performance
+  planning algorithms like Monte Carlo tree search (MCTS). In addition, we prompt the LLM to generate
+  heuristic value functions (to make MCTS more efficient), and inference functions (to estimate hidden
+  states in imperfect information games). Our method offers three distinct advantages compared to directly
+  using the LLM as a policy: (1) Verifiability: The generated CWM serves as a formal specification of
+  the game's rules, allowing planners to algorithmically enumerate valid actions and avoid illegal moves,
+  contingent on the correctness of the synthesized model; (2) Strategic Depth: We combine LLM semantic
+  understanding with the deep search power of classical planners; and (3) Generalization: We direct the
+  LLM to focus on the meta-task of data-to-code translation, enabling it to adapt to new games more easily.
+  We evaluate our agent on 10 different games, of which 4 are novel and created for this paper. 5 of the
+  games are fully observed (perfect information), and 5 are partially observed (imperfect information).
+  We find that our method outperforms or matches Gemini 2.5 Pro in 9 out of the 10 considered games.
+
+track:
+  primary: method
+tasks: [rule_induction, planning, experience_generation]
+domains: [games]
+taxonomy:
+  - node: rule-induction
+    reason: Recovers executable game transitions from rules and trajectories.
+  - node: planning-world-models
+    reason: Search plans actions using the synthesized game models.
+  - node: agent-environments-curricula
+    reason: PPO policies train from experience in synthesized games.
+
+technical_details:
+  world_states:
+    - id: cwm-state
+      scope: >-
+        Synthesized game state used in search and PPO, with game-specific representations; imperfect-information
+        states include hidden variables.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      note: >-
+        CWM functions are deterministic conditional on state and explicit chance-player actions; the chance
+        policy is stochastic.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Sections 2, 4.1–4.4 and Appendix I
+        checked: '2026-12-24'
+  models:
+    - id: gemini-synthesis
+      name: Gemini 2.5 Pro
+      roles: [generator]
+      note: >-
+        Prompted to synthesize and refine code; also used separately as the direct-policy opponent. No
+        Gemini parameter update is asserted.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Sections 4.1–4.3 and 5.1
+        checked: '2026-12-24'
+    - id: ppo-policy
+      name: PPO-CWM actor-critic
+      roles: [policy, critic]
+      note: >-
+        Per-game and per-player policies trained in generated CWMs; RNNs process history in imperfect-information
+        games.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Appendix D.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-code
+      role: transition
+      stages: [construction, inference, interaction]
+      origin: generated
+      world_state: cwm-state
+      languages: [Python]
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Sections 4.1 and 5 and Appendix I
+        checked: '2026-12-24'
+    - id: inference-code
+      role: hypothesis
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Separate hidden-history or hidden-state samplers for imperfect-information planning.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Sections 4.2 and 4.4
+        checked: '2026-12-24'
+    - id: ground-truth
+      role: environment
+      stages: [evaluation]
+      note: >-
+        OpenSpiel-based ground-truth environment runs matches and is distinct from generated planner model.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Sections 2 and 5
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gemini-synthesis]
+    feedback: [execution, trajectory]
+    refinement: >-
+      Offline trajectory-derived unit tests and stack traces drive sequential or tree-search refinement.
+      Closed-deck refinement removes hidden-state checks and uses observation reconstruction and random-play
+      execution checks.
+    evidence:
+      source: https://arxiv.org/html/2510.04542v1
+      location: Sections 4.1–4.4
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: ppo-training
+        models: [ppo-policy]
+        kind: adaptation
+        methods: [reinforcement_learning]
+        note: >-
+          PPO actor-critic trains for 10 million agent steps inside a synthesized CWM against a random
+          legal-action opponent; five seeds per game and player. For imperfect-information PPO experiments,
+          each CWM used 100 offline synthesis trajectories. This is not Gemini parameter training.
+        evidence:
+          source: https://arxiv.org/html/2510.04542v1
+          location: Appendix D.1
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2510.04542v1
+      location: Appendix D.1–D.2
+      checked: '2026-12-24'
+  evaluations:
+    - task: Game model synthesis accuracy
+      role: used
+      stages: [state_transition]
+      generalization: [new_rules]
+      verification_scope: >-
+        Offline unit tests assess transition and inference accuracy; separate test has 10000 transitions
+        from 100 games; online transitions are also assessed. Closed-deck checks do not assess hidden
+        transition accuracy during synthesis.
+      note: >-
+        Open-deck synthesis uses hidden states in offline trajectories, closed-deck does not. Neither
+        provides hidden states to the player at play time.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Sections 4.4, 5.1 and Tables 1–2
+        checked: '2026-12-24'
+    - task: Game arena with synthesized model planning
+      role: used
+      stages: [downstream]
+      generalization: [new_rules]
+      verification_scope: >-
+        Ten two-player games, five perfect and five imperfect information, four author-created OOD games;
+        main synthesis uses five offline trajectories, 1000 search simulations per action and 100 matches
+        averaged against random, ground-truth-code search and Gemini direct policy.
+      note: >-
+        Five syntheses and sample rejection are described. Gin rummy remains difficult.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Sections 5, 5.2 and Appendix E
+        checked: '2026-12-24'
+    - task: PPO policy trained on synthesized CWM
+      role: used
+      models: [ppo-policy]
+      stages: [downstream]
+      verification_scope: >-
+        PPO actor-critic policies trained in game copies are tested in the arena; Gin rummy is excluded.
+      evidence:
+        source: https://arxiv.org/html/2510.04542v1
+        location: Appendix D.1–D.2
+        checked: '2026-12-24'
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  No official implementation repository, full weights or trajectory dataset release established from inspected
+  sources. Sample code and prompts appear in the appendix; broader availability remains unverified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2510.04542v1
+  reading_scope: >-
+    arXiv v1 methods, experiments and selected appendices; full PDF searched for release references. Conference
+    first page and selected sections checked through indexed PDF.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://openreview.net/pdf?id=1UoB7IWiku
+      location: First page and author footnote
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2510.04542v1
+      location: Abstract and Sections 4–5 and Appendix D
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2510.04542v1
+        location: Sections 2 and 4–5 and Appendices D–I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2510.04542v1
+        location: Sections 2 and 4.1–4.4 and Appendix I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2510.04542v1
+        location: Sections 4.1–4.4 and Appendix I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2510.04542v1
+        location: Sections 4–5 and Appendix D.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2510.04542v1
+        location: Sections 4–5 and Appendix D.1–D.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2510.04542v1
+      location: Section 5 and Appendices C–E
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2510.04542v1
+      location: Full text and appendices
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+added: '2026-10-21'

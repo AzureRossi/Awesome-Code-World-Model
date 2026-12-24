@@ -1,0 +1,428 @@
+id: physagentgym
+title: >-
+  PhysAgentGym: Physical-Law Verifiers for Training Small Code-Reasoning Agents
+short_title: PhysAgentGym
+authors: [Lama Moukheiber]
+institutions: [Georgia Institute of Technology]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-14'
+    arxiv: '2612.23406'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.23406
+      location: submission history and comments
+      checked: '2026-12-24'
+published: '2026-12-14'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Physical-law checks score trajectories emitted by code-writing agents, filter demonstrations for fine-tuning
+  small code models, and evaluate their construction of classical mechanics simulations.
+abstract: >-
+  Code-reasoning agents trained from rollouts rely on verifiers, such as expert annotation, hand-written
+  unit tests, or learned reward models, each of which needs human effort for every new domain. However,
+  in domains governed by closed-form physical laws, whether the laws themselves can serve as automatic
+  verifiers remains unclear. We propose PhysAgentGym, an agentic code-execution gym for classical mechanics
+  of point masses, in which a language model writes a Python program that simulates a physics scenario
+  and a rule-based verifier compiles natural-language standards into checks on the emitted trajectory.
+  The scores are annotation-free, since physical laws supply the ground truth and neither the agent nor
+  the verifier reads the exact solution, and an audit against these withheld solutions shows that every
+  highly scored test trajectory from Claude Sonnet 4.5, Claude Opus 4.8, GPT-5, and our trained 7B model
+  matches its exact solution. Fine-tuning Qwen2.5-Coder on Claude Sonnet 4.5 rollouts selected by the
+  verifier brings the 7B model statistically on par with Sonnet 4.5 and GPT-5. It matches Sonnet 4.5 on
+  held-out Circular Motion and comes close on held-out Damping, a phenomenon absent from training. Frontier
+  models already reach the highest score the verifier gives in practice, but on harder composite tasks
+  with drag, orbits, and driven and coupled oscillators, where the exact solution earns nearly the full
+  score, the verifier separates correct from wrong physics and Claude Opus 4.8 scores measurably above
+  Sonnet 4.5.
+contributions:
+  - >-
+    A trajectory verifier compiles authored natural-language standards into physical-law checks and returns
+    per-standard feedback to a code-writing agent.
+  - >-
+    Verifier-selected Claude Sonnet 4.5 conversations train Qwen2.5-Coder adapters; the main 7B run reaches
+    an author-reported 0.942 mean verifier score on 120 tasks.
+  - >-
+    A benchmark of generated point-mass mechanics tasks and harder composite scenarios tests simulation
+    construction, and an exact-solution audit exposes verifier limitations.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [simulation_authoring, supervision, executable_verification]
+domains: [physical]
+taxonomy:
+  - program-derived-supervision
+  - executable-verification
+  - scientific-engineering-simulation
+
+technical_details:
+  models:
+    - id: sonnet
+      name: Claude Sonnet 4.5
+      roles: [teacher]
+      note: >-
+        Generates the rollouts selected for supervised fine-tuning; also evaluated as an agent.
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: sections 3–4
+        checked: '2026-12-24'
+    - id: qwen-1-5b
+      name: Qwen2.5-Coder-1.5B-Instruct
+      roles: [student]
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: section 3, Training data and fine-tuning
+        checked: '2026-12-24'
+    - id: qwen-3b
+      name: Qwen2.5-Coder-3B-Instruct
+      roles: [student]
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: section 3, Training data and fine-tuning
+        checked: '2026-12-24'
+    - id: qwen-7b
+      name: Qwen2.5-Coder-7B-Instruct
+      roles: [student]
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: section 3, Training data and fine-tuning
+        checked: '2026-12-24'
+  code_usage:
+    - id: simulation-program
+      role: solver
+      stages: [inference, evaluation]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Agent-written scripts simulate the scenario and emit time-stamped 2D positions; the best trajectory
+        is submitted.
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: section 3, Agent loop
+        checked: '2026-12-24'
+    - id: physics-checks
+      role: verifier
+      stages: [training, evaluation]
+      origin: authored
+      note: >-
+        Authored patterns compile original standards to physics checks; an LLM fallback for unmatched
+        standards is not used in reported main results.
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: section 3, Verifier
+        checked: '2026-12-24'
+  agentic_construction:
+    tools: [validate_code, submit]
+    execution_environment: >-
+      Fresh Python subprocess, 60-second limit; NumPy and SciPy are allowed by prompt. Network and filesystem
+      restrictions are prompt instructions, not sandbox-enforced.
+    refinement: >-
+      Up to six actions; execution returns per-standard scores and diagnostics and the agent can revise
+      code.
+    evidence:
+      source: https://arxiv.org/html/2612.23406v1
+      location: section 3 Agent loop; appendix A Sandbox
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: sft
+        models: [qwen-1-5b, qwen-3b, qwen-7b]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: qwen-1-5b
+            methods: [lora]
+          - model: qwen-3b
+            methods: [lora]
+          - model: qwen-7b
+            methods: [lora]
+        data:
+          - dataset: selected-rollouts
+        note: >-
+          Independent size/seed branches; QLoRA, 4-bit base, rank 16; three epochs. Main filter requires
+          every check to pass and mean score at least 0.85. Separate pass-only ablation uses 508 conversations.
+        evidence:
+          source: https://arxiv.org/html/2612.23406v1
+          location: section 3 Training data and fine-tuning; appendix A
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.23406v1
+      location: section 3 Training data and fine-tuning
+      checked: '2026-12-24'
+  datasets:
+    - id: main-tasks
+      name: PhysAgentGym main task suite
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 1320
+          scope: 'Four original subcategories: 1,200 training and 120 test tasks'
+          evidence:
+            source: https://arxiv.org/html/2612.23406v1
+            location: section 3 Task suite
+            checked: '2026-12-24'
+      purpose: [training, evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: section 3 Task suite and Training data
+        checked: '2026-12-24'
+      note: >-
+        Circular Motion and Damping task generators have training splits, but neither category is used
+        for the reported agent SFT.
+    - id: selected-rollouts
+      name: Verifier-selected PhysAgentGym conversations
+      origin: new
+      access: public
+      coverage: unknown
+      scale:
+        - unit: episodes
+          qualifier: exact
+          value: 491
+          scope: >-
+            Combined filter from 556 Sonnet 4.5 rollouts on PE-KE and Linear training tasks
+          evidence:
+            source: https://arxiv.org/html/2612.23406v1
+            location: section 3 Training data and fine-tuning
+            checked: '2026-12-24'
+      purpose: [training]
+      license: CC BY 4.0 (repository data, as stated in README)
+      resource: rollout-file
+      evidence:
+        - source: https://arxiv.org/html/2612.23406v1
+          location: section 3 Training data and fine-tuning
+          checked: '2026-12-24'
+        - source: https://github.com/lamawmouk/PhysAgentGym
+          location: README, repository layout and license
+          checked: '2026-12-24'
+      note: >-
+        The public repository documents data/sft/all_dense.jsonl as the 491-conversation combined-filter
+        training corpus; a range request for this file returned HTTP 206. Full dataset contents and release
+        completeness were not independently examined.
+  benchmarks:
+    - taxonomy: [benchmark-solver-construction]
+      id: benchmark-physagentgym
+      name: PhysAgentGym main mechanics protocol
+      input: Scenario, initial conditions and natural-language physical standards
+      artifact: >-
+        A Python simulation and its time-stamped two-dimensional position trajectory
+      checks: >-
+        Compiled physical-law checks report mean score and pass rate; a hidden exact solution audits trajectories
+        separately.
+      caveat: >-
+        Author-written standards and exact solutions remain necessary; some checks miss starting conditions
+        and can penalize correct trajectories. The original suite does not distinguish tested frontier
+        models.
+      source: https://arxiv.org/html/2612.23406v1
+    - taxonomy: [benchmark-solver-construction]
+      id: composite-protocol
+      name: PhysAgentGym composite mechanics protocol
+      input: >-
+        Physical constants and initial state for drag, Kepler orbit, driven oscillator or coupled masses
+      artifact: Executable simulation and trajectory
+      checks: >-
+        Eleven additional law-based checks include stated initial conditions and Newtonian dynamics; hidden
+        exact solutions separately audit outputs.
+      caveat: >-
+        Assessed on 30 test tasks per subcategory and two frontier models; constructed wrong-physics controls
+        do not establish universal verifier correctness.
+      source: https://arxiv.org/html/2612.23406v1
+  evaluations:
+    - suite: PhysAgentGym main task suite
+      task: Write simulations of classical mechanics and submit a trajectory
+      split: 120 test instances, 30 each from PE-KE, linear, circular and damping
+      role: used
+      models: [qwen-1-5b, qwen-3b, qwen-7b, sonnet]
+      datasets: [main-tasks]
+      verification_scope: >-
+        Mean physical-law verifier score and pass rate; exact-solution audit compares trajectory error
+        and duration. Circular and damping are absent from SFT.
+      note: >-
+        Main 7B seed 42 scores 0.942 versus zero-shot 0.668 and Sonnet 0.944; scores are author reported.
+        Exact solutions score 0.944 on average due to strict checks.
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: sections 4.1–4.4, tables 2–3
+        checked: '2026-12-24'
+    - suite: PhysAgentGym composite subcategories
+      task: Simulate drag, Kepler orbits, driven and coupled oscillators
+      split: Four subcategories, 30 test tasks each
+      role: used
+      verification_scope: >-
+        Check law scores on exact and numerical solutions, constructed wrong solutions and frontier outputs,
+        plus withheld-solution audit.
+      note: >-
+        Sonnet 4.5 and Opus 4.8 score 0.990 and 0.995, respectively; all 240 submissions pass the authors'
+        physical-correctness audit.
+      evidence:
+        source: https://arxiv.org/html/2612.23406v1
+        location: section 4.5, table 4
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://lamawmouk.github.io/PhysAgentGym/
+    provenance: https://arxiv.org/abs/2612.23406
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/abs/2612.23406
+        location: Abstract and author resource links
+        checked: '2026-12-24'
+      - source: https://lamawmouk.github.io/PhysAgentGym/
+        location: Project heading and paper links
+        checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/lamawmouk/PhysAgentGym
+    provenance: https://arxiv.org/abs/2612.23406
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/abs/2612.23406
+        location: Abstract and author resource links
+        checked: '2026-12-24'
+      - source: https://github.com/lamawmouk/PhysAgentGym
+        location: Repository README and data layout
+        checked: '2026-12-24'
+  - id: weights-1-5b
+    kind: weights
+    url: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-1.5B
+    provenance: https://github.com/lamawmouk/PhysAgentGym
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/lamawmouk/PhysAgentGym
+        location: README, trained adapters
+        checked: '2026-12-24'
+      - source: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-1.5B
+        location: Official adapter card and model description
+        checked: '2026-12-24'
+  - id: weights-3b
+    kind: weights
+    url: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-3B
+    provenance: https://github.com/lamawmouk/PhysAgentGym
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/lamawmouk/PhysAgentGym
+        location: README, trained adapters
+        checked: '2026-12-24'
+      - source: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-3B
+        location: Official adapter card and model description
+        checked: '2026-12-24'
+  - id: weights-7b
+    kind: weights
+    url: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-7B
+    provenance: https://github.com/lamawmouk/PhysAgentGym
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/lamawmouk/PhysAgentGym
+        location: README, trained adapters
+        checked: '2026-12-24'
+      - source: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-7B
+        location: Official adapter card and model description
+        checked: '2026-12-24'
+  - id: rollout-file
+    kind: data
+    url: >-
+      https://raw.githubusercontent.com/lamawmouk/PhysAgentGym/main/data/sft/all_dense.jsonl
+    provenance: https://github.com/lamawmouk/PhysAgentGym
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/lamawmouk/PhysAgentGym
+        location: README, combined SFT data file
+        checked: '2026-12-24'
+      - source: >-
+          https://raw.githubusercontent.com/lamawmouk/PhysAgentGym/main/data/sft/all_dense.jsonl
+        location: data/sft/all_dense.jsonl, HTTP 206 range verification
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Three official retrained adapter cards and weight-file listings are accessible. The repository README
+  still says 7B is coming soon; the 7B card and publicly reachable weight file contradict that outdated
+  statement. They are retrained adapters, not necessarily the original run checkpoints.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.23406v1
+  reading_scope: >-
+    Full arXiv v1 text and appendices A–E; official project, repository README and three retrained adapter
+    cards and file listings.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.23406
+      location: metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.23406v1
+      location: sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://lamawmouk.github.io/PhysAgentGym/
+        location: Project heading and paper links
+        checked: '2026-12-24'
+      - source: https://github.com/lamawmouk/PhysAgentGym
+        location: Repository README and data layout
+        checked: '2026-12-24'
+      - source: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-1.5B
+        location: Official adapter card and model description
+        checked: '2026-12-24'
+      - source: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-3B
+        location: Official adapter card and model description
+        checked: '2026-12-24'
+      - source: https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-7B
+        location: Official adapter card and model description
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2612.23406v1
+        location: sections 3–4 and appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.23406v1
+        location: sections 3–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.23406v1
+        location: section 3 Training data and fine-tuning
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.23406v1
+        location: section 3 and appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.23406v1
+        location: section 3 Task suite and Training data
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.23406v1
+      location: sections 4.1–4.5 and appendices C–E
+      checked: '2026-12-24'
+added: '2026-12-16'

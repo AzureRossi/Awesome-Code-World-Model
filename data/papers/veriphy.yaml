@@ -1,0 +1,307 @@
+id: veriphy
+title: >-
+  VeriPhy: Agentic Physical Reasoning for World Model Evaluation and Refinement
+short_title: VeriPhy
+authors:
+  - Wenzhuo Xu
+  - Yuchen Zhu
+  - Chongjian Ge
+  - Xuan Shen
+  - Jing Shi
+  - Jason Kuen
+  - Yongxin Chen
+  - Molei Tao
+  - Christopher McComb
+  - Noelia Grande Gutiérrez
+  - Jiuxiang Gu
+institutions:
+  - Carnegie Mellon University
+  - Georgia Institute of Technology
+  - Northeastern University
+  - Adobe Research
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-09-02'
+    arxiv: '2609.03153'
+    version: v1
+published: '2026-09-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A simulated MuJoCo scene supplies depth or silhouette control to a frozen video generator, while a separate
+  agentic critic compiles prompt obligations into typed checks and evidence-carrying physical verdicts.
+  Its development-set recall and prompt-rewrite experiment have important limitations and conflicting
+  descriptions in the paper.
+abstract: >-
+  Visual fluency in generated video does not imply physical reliability, and a scalar quality score alone
+  is incapable of indicating the obligation a clip violates or the moment it fails. We present VeriPhy,
+  an auditable physical-verification system in which a text-only planner compiles the prompt into typed
+  physical obligations and a statically validated execution plan before any frame is observed. During
+  execution, observations gate and scope only declared calls to frozen low-level experts (e.g., segmentation
+  and tracking, counting, eleven typed physical measurements over the resulting tracks, depth, OCR, and
+  audio-event detection). Each action returns a provenance-carrying evidence record whose payload, when
+  usable, is either a typed measurement or an explicitly tagged learned state. Typed resolvers and fixed
+  composition map usable records to a three-valued state (supported, contradicted, or unknown, surfaced
+  as plausible, implausible, or abstain) with full provenance, so that every verdict is traceable to the
+  evidence that produced it. We anchor evaluation in a 1,500-clip corpus of human-annotated flaw records
+  that localize real generation failures in prompt reference, space, and time. On a 149-clip core carrying
+  304 such records, VeriPhy accounts for 228, against 164 for a published question-decomposition evaluator
+  given the same clips and the same claims. Recall alone does not separate it from prompting the same
+  backbone monolithically, which reaches 222; what separates them is that each decision retains its evidence
+  record and provenance, making the traces auditable one verdict at a time and usable as the interface
+  through which a critic verdict could be written back into generation.
+
+track:
+  primary: system
+  secondary: [method, benchmark, dataset, analysis]
+domains: [physical, video]
+taxonomy: [proxy-conditioned-rendering, executable-verification]
+
+technical_details:
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        An authored scene is simulated and checked against event-specific trajectory predicates, with
+        a bounded revise-and-resimulate loop; a failed budget is marked unvalidated.
+      note: >-
+        Rigid-body primitives also approximate cloth, granular and buoyant scenes; the paper does not
+        claim fluid or finite-element simulation.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.2 and 5.2.4
+        checked: '2026-12-24'
+  models:
+    - id: wan-vace-generator
+      name: Wan 2.2-VACE-Fun-14B
+      roles: [generator]
+      frozen: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.3 and 5.2.1
+        checked: '2026-12-24'
+    - id: qwen-verifier
+      name: Qwen3-VL-30B-A3B-Instruct
+      roles: [planner, critic]
+      frozen: true
+      note: >-
+        The same served model makes separate pre-frame planning and video-aware semantic-verification
+        calls; frozen specialist tools and a stronger fallback also participate. The paper differs on
+        the fallback trigger: Section 4.5 describes passed claims; Algorithm 1 describes unknown claims.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Section 5.1 and Table 2
+        checked: '2026-12-24'
+  proxies:
+    - id: mujoco-control
+      source: engine
+      engine: MuJoCo
+      representation: >-
+        Pre-rendered normalized depth video; moving-body silhouette is the fallback for predeclared flat
+        scenes or degenerate depth.
+      modalities: [depth, segmentation]
+      rendering: simulation
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.2 and 5.2.1
+        checked: '2026-12-24'
+  conditioning:
+    - target: wan-vace-generator
+      signal: proxy_video
+      stages: [inference]
+      timing: precomputed
+      proxy: mujoco-control
+      injection: >-
+        Control video and all-white generation mask are encoded by the VACE branch and added as scaled
+        residual features to the transformer layers.
+      purpose: Steer generated motion toward the known simulated trajectory.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.3 and 5.2.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-construction
+      role: scene
+      stages: [construction]
+      origin: generated
+      engines: [MuJoCo]
+      note: >-
+        Language model authors a structured scene specification and revises it from a summary of failed
+        simulation checks.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Section 3.2
+        checked: '2026-12-24'
+    - id: critic-plan
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      note: >-
+        A restricted plan is compiled and validated as a typed acyclic dependency graph before scoped
+        specialist calls.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 4.2–4.5
+        checked: '2026-12-24'
+  datasets:
+    - id: flaw-corpus
+      name: Human-annotated generated-clip flaw corpus
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, text]
+      annotations:
+        - >-
+          Prompt fragment, rationale, severity, confidence, optional time span and box track
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 5.1.1–5.1.2 and Appendix A.5
+        checked: '2026-12-24'
+      scale_note: >-
+        1,500 generated clips and 2,582 flaw records; the non-held-out evaluation core has 150 clips and
+        306 records, of which 149 clips and 304 records are scored.
+      note: >-
+        Single annotator per clip; source generator unrecorded. Audio-only flaws removed from the visual
+        evaluation pool. Dataset access was not established.
+  benchmarks:
+    - id: flaw-matching-protocol
+      name: Prompt-grounded flaw matching protocol
+      input: >-
+        Generated clip and its prompt, with human-annotated flaw records used only for scoring.
+      artifact: Evaluator findings linked to localized prompt-grounded flaws.
+      checks: >-
+        A separate matching judge grades whole and partial matches and maximum bipartite matching counts
+        each flaw at most once.
+      caveat: >-
+        The development core contains only flawed clips, so recall is measurable but precision is not;
+        labels are single-annotator.
+      source: https://arxiv.org/html/2609.03153v1
+  evaluations:
+    - task: Flaw recall on the development core
+      role: used
+      models: [qwen-verifier]
+      datasets: [flaw-corpus]
+      verification_scope: >-
+        Finding localization and matching to human records, including whole and partial matches; same-clip
+        comparison against question decomposition and a monolithic VLM.
+      note: >-
+        228 of 304 flaws versus 164 and 222, respectively, on 149 clips; development, single-annotator,
+        recall-only. This evaluates the full critic including specialists and fallback, not Qwen alone.
+        Table 2 and Section 4.4 differ on which tracker supplies physical measurements.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 5.1.2 and 5.3.1, Table 8
+        checked: '2026-12-24'
+    - task: Simulation-conditioned generator control fidelity
+      role: used
+      models: [wan-vace-generator]
+      verification_scope: >-
+        Motion clauses and control videos are varied in a small projectile experiment; separate withdrawal
+        probes use a different Wan2.2-derived backbone.
+      note: >-
+        Multi-object collision fidelity was not established; simulator playback stretches physical time.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 5.2.1–5.2.4
+        checked: '2026-12-24'
+    - task: Critic-guided prompt rewrite and regeneration
+      role: used
+      verification_scope: >-
+        Section 5.5 reports a single prompt-rewrite round on a held-out Cosmos3-Nano generator with 589
+        completed paired scores, assessed by the critic and the independent VideoPhy-2 AutoRater.
+      note: >-
+        The critic's score improved on selected clips but the independent rater showed no corresponding
+        improvement. Section 4.5 and Appendix B describe closed-loop refinement as unrun or roadmap, in
+        conflict with Section 5.5's prompt-only experiment; control-signal editing remains roadmap.
+      evidence:
+        source: https://arxiv.org/html/2609.03153v1
+        location: Sections 4.5, 5.5–5.6, Appendix B.4 and Table 11
+        checked: '2026-12-24'
+
+resources:
+  - id: project-page
+    kind: project
+    url: https://veriphy-ai.github.io/
+    provenance: https://arxiv.org/html/2609.03153v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://veriphy-ai.github.io/
+      location: project page, method and results
+      checked: '2026-12-24'
+  - id: critic-repository
+    kind: code
+    url: https://github.com/VeriPhy-AI/VeriPhy
+    provenance: https://veriphy-ai.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/VeriPhy-AI/VeriPhy
+      location: README, What you have to supply and Provenance
+      checked: '2026-12-24'
+    note: >-
+      Repository describes the critic only; clips and human labels must be supplied separately.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.03153v1
+  reading_scope: >-
+    arXiv v1 main text and appendices; abstract page, official project page and author-linked critic repository
+    README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2609.03153
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.03153v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://veriphy-ai.github.io/
+      location: Links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3–5 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.3 and 5.1–5.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.2–3.3 and 5.2.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.2 and 5.2.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.03153v1
+        location: Sections 3.2 and 4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.03153v1
+        location: Sections 5.1.1 and A.5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.03153v1
+      location: Sections 5.2–5.6 and Appendix A
+      checked: '2026-12-24'
+added: '2026-10-21'

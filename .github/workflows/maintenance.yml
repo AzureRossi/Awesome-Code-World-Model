@@ -1,0 +1,123 @@
+name: Catalog maintenance
+on:
+  schedule:
+    - cron: '37 5 * * *'
+    - cron: '23 14 * * 6'
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        default: status
+        options: [daily, weekly, status, retry, initialize]
+      checkpoint:
+        description: Prior trusted maintenance run ID for recovery
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-maintenance
+  cancel-in-progress: false
+jobs:
+  maintain:
+    # Only read-only inspections may omit a checkpoint.
+    name: ${{ inputs.task == 'status' && 'inspect' || 'maintain' }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      submit: ${{ steps.prepare.outcome == 'success' }}
+      task: ${{ env.TASK }}
+    env:
+      TASK: ${{ inputs.task || (github.event.schedule == '23 14 * * 6' && 'weekly') || (github.event.schedule == '37 5 * * *' && 'daily') || 'unknown' }}
+    steps:
+      - env:
+          CHECKPOINT: ${{ inputs.checkpoint }}
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "Use a new dispatch for recovery"; exit 1; }
+          if [[ "$TASK" = initialize ]]; then test -z "$CHECKPOINT"; fi
+          case "$TASK" in
+            daily|weekly|status|retry|initialize) ;;
+            *) echo "::error::Unknown maintenance schedule or task"; exit 1 ;;
+          esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+        with:
+          profile: ${{ (env.TASK == 'weekly' || env.TASK == 'daily') && 'agent' || 'core' }}
+      - name: Find checkpoint
+        id: prior
+        if: env.TASK != 'initialize'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECKPOINT: ${{ inputs.checkpoint }}
+        run: |
+          args=()
+          if [[ -n "$CHECKPOINT" ]]; then args+=(--checkpoint "$CHECKPOINT"); fi
+          cwm internal checkpoint --repository "$GITHUB_REPOSITORY" --current "$GITHUB_RUN_ID" "${args[@]}"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.prior.outputs.run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.prior.outputs.run }}
+          name: ${{ steps.prior.outputs.name }}
+          path: ${{ runner.temp }}/maintenance
+      - name: Verify or initialize checkpoint
+        id: ready
+        run: |
+          if [[ "$TASK" = initialize ]]; then
+            cwm internal maintain initialize --state-dir "$RUNNER_TEMP/maintenance"
+          fi
+          test -s "$RUNNER_TEMP/maintenance/maintenance.sqlite3"
+          cwm internal maintain status --limit 1 --state-dir "$RUNNER_TEMP/maintenance"
+      - if: env.TASK == 'daily'
+        run: cwm internal maintain sync --state-dir "$RUNNER_TEMP/maintenance"
+      - if: env.TASK == 'retry'
+        run: cwm internal maintain retry --state-dir "$RUNNER_TEMP/maintenance"
+      - if: env.TASK == 'weekly'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cwm internal maintain updates --state-dir "$RUNNER_TEMP/maintenance"
+      - name: Prepare proposals
+        id: prepare
+        timeout-minutes: 180
+        if: env.TASK == 'daily' || env.TASK == 'weekly'
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: cwm internal maintain process --task "$TASK" --state-dir "$RUNNER_TEMP/maintenance"
+      - name: Save checkpoint
+        if: always() && steps.ready.outcome == 'success' && env.TASK != 'status'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-state
+          path: ${{ runner.temp }}/maintenance/maintenance.sqlite3
+          if-no-files-found: error
+  submit:
+    needs: maintain
+    if: needs.maintain.outputs.submit == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: catalog-state
+          path: ${{ runner.temp }}/maintenance
+      - name: Submit proposals
+        id: submit
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TASK: ${{ needs.maintain.outputs.task }}
+        run: cwm internal maintain submit --task "$TASK" --repository "$GITHUB_REPOSITORY" --state-dir "$RUNNER_TEMP/maintenance"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.submit.outcome != 'skipped'
+        with:
+          name: submitted-state
+          path: ${{ runner.temp }}/maintenance/maintenance.sqlite3
+          if-no-files-found: error

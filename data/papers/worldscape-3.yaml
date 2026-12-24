@@ -1,0 +1,144 @@
+id: worldscape-3
+title: >-
+  WorldScape 3.0: Reality-Grounded Agentic World Models for Open-Ended Interaction
+short_title: WorldScape 3.0
+authors:
+  - Jianjie Fang
+  - Xin Zhang
+  - Peizhi Tang
+  - Zhiheng Zheng
+  - Zhaolu Wang
+  - Ziyou Wang
+  - Liangwei Qin
+  - Lizhi Sun
+  - Rongze Tang
+  - Yuhao Shi
+  - Jiacheng Xu
+  - Xuyuan Liu
+  - Honglin Zhang
+  - Hongjin Chen
+  - Haisheng Su
+  - Chen Gao
+  - Xinlei Chen
+  - Wei Wu
+  - Yong Li
+
+publications:
+  - type: preprint
+    date: '2026-12-09'
+    updated: '2026-12-09'
+    arxiv: '2612.15307'
+published: '2026-12-09'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A versioned white-box scene IR combines scene authoring, authoritative physics, live edits and per-view
+  neural rendering. Agentic construction and state reconciliation keep structural changes and appearance
+  coherent as users navigate and manipulate a shared world.
+
+abstract: >-
+  Turning a real-world observation or user instruction into a persistent interactive world requires unifying
+  spatial structure, physical causality, continuous editing, and real-time photorealistic synthesis around
+  one evolving state. We introduce WorldScape 3.0, a reality-grounded agentic world modeling framework
+  built upon an executable, versioned, and extensible white-box scene representation, offering four core
+  capabilities: (1) Open-ended agentic world construction: from a single photo, monocular video, natural
+  language, or multimodal input, our Agentic World Model equips foundation multimodal language models
+  with geometric perception and deterministic verification tools to construct, refine, and expand physically
+  grounded 3D worlds as users explore. (2) Live in-process interactive editing: it supports live editing
+  during real-time physics and causal neural streaming, unifying versioned state updates, guarded language
+  control, on-the-fly articulation, embodied manipulation, and visual re-anchoring without interrupting
+  simulation. (3) Data-aligned real-time neural rendering: backed by a multi-source data engine uniting
+  3D engine capture, video-to-3D white-box reconstruction, multimodal filtering, and evidence-grounded
+  recaptioning, our geometry-conditioned Render World Model is distilled into a few-step causal streaming
+  renderer with adaptive KV-cache management exceeding 30 FPS. (4) Scalable multi-agent interaction and
+  memory: centralized authoritative simulation with parallel per-view rendering and hierarchical structured
+  memory preserves cross-view coherence. Validated in an end-to-end streaming runtime across unbounded-horizon
+  rollouts and single-photo reconstructions, WorldScape 3.0 lays a practical foundation for interactive
+  entertainment, content creation, and embodied AI.
+
+track:
+  primary: system
+tasks:
+  - world_construction
+  - scene_construction
+  - controlled_rendering
+  - visual_reconstruction
+
+domains: [general, embodied, video]
+
+technical_details:
+  models:
+    - id: render-world-model
+      roles: [renderer]
+      name: Render World Model
+      causal: true
+      evidence:
+        source: https://arxiv.org/abs/2612.15307
+        location: Original abstract
+        checked: '2026-12-19'
+
+  acceleration:
+    - supported: true
+      techniques: [few-step distillation, adaptive KV cache]
+      note: >-
+        The paper reports a distilled causal renderer with adaptive cache management and ongoing world
+        expansion.
+
+
+  video_generation:
+    evidence:
+      source: https://arxiv.org/abs/2612.15307
+      location: Original abstract
+      checked: '2026-12-19'
+
+    configurations:
+      - delivery: [streaming, world_expansion]
+        streaming: true
+        real_time: true
+        models: [render-world-model]
+    models: [render-world-model]
+  performance_note: >-
+    The source reports more than 30 FPS for its render world model; this is not an independent measurement
+    of end-to-end action-to-display latency.
+
+  code_roles: [scene, transition, proxy]
+  world_representation:
+    representations: [scene_program, state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [physical, visual, execution]
+  interaction: [editable, action, closed_loop]
+  evaluation_targets: [visual, physical, functional, latency]
+
+resources_checked: '2026-12-19'
+resources_note: >-
+  Primary abstract and selected full-text passages establish the executable scene representation and streaming
+  architecture. No separate official public code, data or weights were confirmed in the inspected paper.
+
+verification:
+  basis: full_text
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.15307
+  reading_scope: >-
+    Abstract and selected text on the versioned Scene IR and in-process world construction/editing (Section
+    4.1).
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.15307
+      location: Original abstract
+      checked: '2026-12-19'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      - source: https://arxiv.org/abs/2612.15307
+        location: Original abstract
+        checked: '2026-12-19'
+        note: technical_details (abstract)
+      - source: https://arxiv.org/abs/2612.15307
+        location: Original abstract
+        checked: '2026-12-19'
+        note: models (abstract)
+added: '2026-12-19'

@@ -1,0 +1,285 @@
+id: physopsd
+title: 'PhysOPSD: Code as Privilege for Physically Plausible Video Generation'
+short_title: PhysOPSD
+authors:
+  - Harold Haodong Chen
+  - Rui Peng
+  - Lingteng Qiu
+  - Kejie Qiu
+  - Chao Xu
+  - Zilong Dong
+institutions: [HKUST, 'Alibaba Token Hub, Alibaba Group']
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-09'
+    arxiv: '2611.12411'
+    version: v1
+published: '2026-11-09'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PhysOPSD uses agent-built, parameterized physical simulations to generate privileged video drafts for
+  on-policy self-distillation of video generators, which then operate without simulation at inference.
+abstract: >-
+  While modern video generative models achieve remarkable visual fidelity, they remain noticeably brittle
+  when generating physically plausible dynamics and complex interactions. Targeted post-training is crucial,
+  yet supervised fine-tuning suffers from offline state mismatch, and reinforcement learning is hindered
+  by sparse, ill-defined physical reward functions. On-Policy (Self-)Distillation (OPSD) reconciles on-policy
+  rollouts with dense corrective feedback, shifting the core challenge to designing effective privileged
+  context. However, conventional modalities fall short: text prompts are inherently declarative, whereas
+  real reference videos heavily entangle physical laws with visual appearance without parametric control.
+  To this end, we propose PhysOPSD, introducing executable code as privileged physical context for video
+  generation. Unlike static visual observations, executable code instantiates an editable physical world
+  with intrinsic abstraction and controllability. Powered by PhysOPSD-Engine, we translate real-world
+  physical scenarios into verifiable simulation programs. PhysOPSD then incorporates (i) dual-level physical
+  privilege to bridge the information gap via an intermediate bottleneck, alongside (ii) controlled physical
+  variations under shared rollout noise to expose causal dynamic shifts. Extensive experiments demonstrate
+  that PhysOPSD substantially improves physical plausibility across diverse backbones, outperforming SFT
+  and RL baselines with only 3K samples, while preserving general video generation quality.
+contributions:
+  - >-
+    PhysOPSD-Engine constructs and checks executable simulations from reference physical scenarios and
+    renders dense and abstract drafts.
+  - >-
+    PhysOPSD uses adjacent levels of privileged draft conditioning and paired parameter variations with
+    shared rollout noise to post-train video generators.
+  - >-
+    PhysOPSD-3K combines base scenes, multilevel drafts and controlled variants; evaluations compare post-trained
+    generators with their respective baselines.
+
+track:
+  primary: method
+  secondary: [dataset]
+domains: [physical, video]
+taxonomy: [program-derived-supervision]
+
+technical_details:
+  models:
+    - id: omniweaving-student
+      name: PhysOPSD on OmniWeaving
+      roles: [student, generator]
+      base_models: [OmniWeaving]
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Sections 5.1 and B.1
+        checked: '2026-12-24'
+    - id: univideo-student
+      name: PhysOPSD on UniVideo
+      roles: [student, generator]
+      base_models: [UniVideo]
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Sections 5.1 and B.1
+        checked: '2026-12-24'
+  proxies:
+    - id: physical-drafts
+      source: program
+      representation: >-
+        Dense and abstract rendered videos of parameterized physical simulation scenes.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Sections 4.1–4.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: physical-scene-programs
+      role: scene
+      stages: [construction, training]
+      origin: generated
+      proxy: physical-drafts
+      engines: [MuJoCo, Genesis, Blender]
+      note: >-
+        Programs are constructed and executed to produce training drafts; neither program nor simulator
+        is used by the deployed student.
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Sections 4.1–4.3
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, visual, physical]
+    planning: >-
+      A coding agent converts reference physical scenarios into structured scene specifications and simulation
+      programs.
+    tools: [MuJoCo, Genesis, Blender]
+    refinement: >-
+      The execution-observation-revision loop checks execution, physical dynamics, visibility and parameter
+      controllability rather than pixel-level reproduction.
+    evidence:
+      source: https://arxiv.org/html/2611.12411v1
+      location: Section 4.2 and Appendix A.1
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: omniweaving-post-training
+        models: [omniweaving-student]
+        kind: post_training
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: omniweaving-student
+            methods: [lora]
+        data:
+          - dataset: physopsd-3k
+        note: >-
+          Student uses LoRA updates and an EMA self-teacher supplies velocity targets from richer draft
+          conditions. The paired trajectories share initial noise.
+        evidence:
+          source: https://arxiv.org/html/2611.12411v1
+          location: Sections 3, 4.3 and 5.1; Appendix A.3
+          checked: '2026-12-24'
+      - id: univideo-post-training
+        models: [univideo-student]
+        kind: post_training
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: univideo-student
+            methods: [lora]
+        data:
+          - dataset: physopsd-3k
+        note: >-
+          Independent backbone adaptation using the same structured self-distillation method; relative
+          chronology between backbone runs is not reported.
+        evidence:
+          source: https://arxiv.org/html/2611.12411v1
+          location: Sections 4.3 and 5.1; Appendix B.1
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: physopsd-3k
+      name: PhysOPSD-3K
+      origin: new
+      purpose: [training]
+      modalities: [code, video, text]
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Section 4.2 and Appendix A.2
+        checked: '2026-12-24'
+      scale_note: >-
+        3K total instances include base scenes, derived multilevel drafts and controlled variants; this
+        is not a claim of 3K independent programs.
+      note: >-
+        Each instance includes a grounded prompt, executable program, rendered draft and physical parameter/execution
+        metadata. Source references include WISA and public video collections.
+  evaluations:
+    - suite: VideoPhy-2
+      role: used
+      models: [omniweaving-student, univideo-student]
+      verification_scope: >-
+        Text-to-video physical commonsense and semantic adherence, including joint threshold scores; the
+        paper reports GPT-5.5 judging.
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Section 5.1, Table 1 and Appendix B.2
+        checked: '2026-12-24'
+    - suite: PhyGround
+      role: used
+      models: [omniweaving-student, univideo-student]
+      verification_scope: >-
+        Text and initial-frame conditioned video generation, measuring general plausibility and law-specific
+        physics compliance.
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Section 5.1, Table 1 and Appendix B.2
+        checked: '2026-12-24'
+    - suite: VBench
+      role: used
+      models: [omniweaving-student, univideo-student]
+      verification_scope: General video quality and semantic alignment under the T2V protocol.
+      evidence:
+        source: https://arxiv.org/html/2611.12411v1
+        location: Section 5.1, Table 1 and Appendix B.2
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://haroldchen19.github.io/PhysOPSD-site/
+    provenance: https://arxiv.org/abs/2611.12411
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://haroldchen19.github.io/PhysOPSD-site/
+      location: Overview and case studies
+      checked: '2026-12-24'
+  - id: project-2
+    kind: code
+    url: https://github.com/aigc3d/PhysOPSD
+    provenance: https://arxiv.org/html/2611.12411v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/aigc3d/PhysOPSD
+      location: README, Release status
+      checked: '2026-12-24'
+    note: >-
+      Repository contains paper links and a framework figure; training and inference code release is pending
+      approval and pretrained weights are not included.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Official paper-linked project and repository inspected; no dataset download or model weights were identified
+  there.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.12411v1
+  reading_scope: >-
+    Full v1 main text and appendices A–C, together with the official project page and repository release
+    statement.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.12411
+      location: Metadata, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.12411v1
+      location: Sections 1 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/aigc3d/PhysOPSD
+      location: README release status
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.12411v1
+        location: Sections 4–5 and Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.12411v1
+        location: Sections 3 and 5.1, Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.12411v1
+        location: Section 4.2 and Appendix A.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.12411v1
+        location: Sections 4.1–4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.12411v1
+        location: Section 4.2 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.12411v1
+        location: Sections 3, 4.3 and 5.1; Appendix A.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.12411v1
+      location: Section 5, Table 1 and Appendix B
+      checked: '2026-12-24'
+added: '2026-11-24'

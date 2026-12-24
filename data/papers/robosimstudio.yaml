@@ -1,0 +1,278 @@
+id: robosimstudio
+title: >-
+  RoboSimStudio: An Interactive Toolkit for Human and Agent Rapid Real2Sim of Robot Manipulation Tasks
+short_title: RoboSimStudio
+authors:
+  - Kaiyuan Chen
+  - Shuangyu Xie
+  - Uksang Yoo
+  - Xinyue Zhu
+  - Cael Magner
+  - Alvin Zhu
+  - Daehwa Kim
+  - Eric Heiden
+  - Erwin Coumans
+  - Miles Macklin
+  - Spencer Huang
+  - Ken Goldberg
+institutions: ['University of California, Berkeley', NVIDIA]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-13'
+    updated: '2026-10-14'
+    arxiv: '2610.18835'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.18835
+      location: Title, authors, abstract, submission history
+      checked: '2026-12-24'
+published: '2026-10-13'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An interactive multi-physics toolkit lets people and coding agents reconstruct and refine robot manipulation
+  simulations from real observations, with a pilot sim-to-real sponge-wiping demonstration.
+abstract: >-
+  It has been difficult to accurately model the physics of the interaction between a robot and the objects
+  it manipulates, including contact mechanics, coupled contact dynamics, deformations, stiffness and friction.
+  We present RoboSimStudio (RSS), an interactive toolkit that makes choices of solver, contact model,
+  and physical parameters explicit and editable, allowing both humans and coding agents to quickly create
+  and iteratively refine simulations based on observed physical behavior. We implement RSS with the open
+  Newton physics simulation system and describe experiments with human-guided real2sim using (1) visual
+  evaluation, (2) force-feedback and (3) agentic Real2Sim2Real. Code, video and additional information
+  can be found on the project website: https://robosimstudio.github.io
+contributions:
+  - >-
+    An interactive toolkit composes robot, rigid, articulated and deformable models with explicit, editable
+    physics solvers, contact models and parameters.
+  - >-
+    Human and coding-agent interfaces support iterative construction and refinement using visual, force
+    and simulator-state feedback.
+  - >-
+    The authors report 18 manipulation simulations and a single-task agentic real-to-sim-to-real pilot,
+    including failure-driven model revision.
+
+track:
+  primary: system
+domains: [embodied, physical]
+taxonomy: [physical-scene-simulation, real-to-sim-identification]
+
+technical_details:
+  world_states:
+    - id: manipulation-state
+      scope: >-
+        A composed manipulation scene with Newton solvers, exemplified by the default articulated robot
+        and cable or cloth configuration.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [editable, action]
+      note: >-
+        Robot and object state supports solver-driven simulation, interactive manipulation and state-derived
+        feedback; no claim is made about offscreen persistence.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: >-
+          Section 3, Multi-Physics Simulation and Coupling; Interactive and Iterative Interfaces
+        checked: '2026-12-24'
+    - id: wiping-state
+      scope: >-
+        Bimanual sponge-wiping pilot, coupling articulated and rigid bodies to a deformable sponge.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [editable, action]
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: Section 4.3 and Figure 7
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [manipulation-state]
+      engines: [Newton]
+      solvers: [MuJoCo-Warp, Vertex Block Descent]
+      mechanism: >-
+        Default articulated robots use MuJoCo-Warp and cables and cloth use Vertex Block Descent; Newton
+        solvers exchange contact forces.
+      contact: >-
+        Selectable contact models and forces, with coupling between bodies and solvers.
+      parameters: >-
+        Solver, coupling, contact models and material parameters are editable; some changes require scene
+        rebuilding.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: >-
+          Section 3, Multi-Physics Simulation and Coupling and Interactive Interface
+        checked: '2026-12-24'
+    - world_states: [wiping-state]
+      engines: [Newton, SuperDex]
+      solvers: [MuJoCo-Warp]
+      mechanism: >-
+        In the sponge-wiping pilot Newton's MuJoCo-Warp handles articulated and rigid bodies and co-simulates
+        with SuperDex for sponge deformation.
+      contact: >-
+        The coupled simulation evaluates contact forces and pressure distributions during wiping.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: Sections 3 and 4.3; Figure 7
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [manipulation-state, wiping-state]
+      observations: [video]
+      target: >-
+        Executable manipulation scene and its robot, objects and physical interaction.
+      geometry: >-
+        In the wiping pilot agents estimate scene geometry from smartphone video without CAD or calibrated
+        cameras.
+      parameter_estimation: >-
+        Humans or coding agents iteratively adjust scene and physical parameters against observed real
+        behavior; the paper does not establish unique or quantitative parameter recovery.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: Sections 3 and 4.1–4.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: agent-scene-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      world_state: wiping-state
+      note: >-
+        Coding agents configure and iteratively modify scenes in the sponge-wiping pilot.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: Section 4.3, Agentic Real2Sim2Real and failure-driven refinement
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [visual, physical, trajectory, task]
+    tools: [Claude Code, Codex]
+    execution_environment: RoboSimStudio with Newton and co-simulated physics.
+    refinement: >-
+      Agents inspect spatial-temporal and visual feedback, modify scenes or robot behaviors and rerun;
+      a later real failure video and description guide replacement of a fixed support constraint.
+    evidence:
+      source: https://arxiv.org/html/2610.18835v2
+      location: Section 3, Iterative Interface for Agents; Section 4.3
+      checked: '2026-12-24'
+  frameworks: [Newton, Viser]
+  evaluations:
+    - task: Human-guided visual real-to-sim of manipulation tasks
+      role: used
+      verification_scope: >-
+        18 contact-rich manipulation simulations spanning rigid objects, articulated mechanisms, cables,
+        cloth and soft bodies; qualitative comparison to observed real motion and deformation.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: Section 4.1 and Figure 5
+        checked: '2026-12-24'
+    - task: Force-feedback tool-hanging teleoperation
+      role: used
+      verification_scope: >-
+        A leader arm commands a simulated robot and returns contact feedback; the task requires picking
+        up a thin tool and inserting it into a hanger.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: Section 4.2 and Figure 6
+        checked: '2026-12-24'
+    - task: Bimanual sponge-wiping agentic real-to-sim-to-real pilot
+      role: used
+      verification_scope: >-
+        Two coding agents independently build simulations from a smartphone video; a policy is improved
+        in simulation and deployed on a real robot; one observed failure guides constraint revision. The
+        authors report a single transfer task and mostly qualitative realism assessment.
+      note: >-
+        The reported simulated wiped area rises from 0% to 100% over 14 iterations; this is not a real-world
+        success rate. One agent verified a simulated wipe in 56 minutes.
+      evidence:
+        source: https://arxiv.org/html/2610.18835v2
+        location: Section 4.3, Figure 7 and Section 5 limitations
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://robosimstudio.github.io/
+    provenance: https://arxiv.org/abs/2610.18835
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://robosimstudio.github.io/
+      location: Title, authors, abstract-like workflow and links
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/robosimstudio/robosimstudio/tree/main
+    provenance: https://robosimstudio.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://robosimstudio.github.io/
+        location: Code link and open-source statement
+        checked: '2026-12-24'
+      - source: https://github.com/robosimstudio/robosimstudio/blob/main/LICENSE
+        location: Repository LICENSE
+        checked: '2026-12-24'
+    note: >-
+      The repository URL returned HTTP 200 in a direct header check; the web reader failed to load the
+      tree. Scope of released examples is not established.
+resources_checked: '2026-12-24'
+resources_note: >-
+  The paper links an official project page, which links code and examples. A project license file is visible;
+  completeness of code and assets is unverified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.18835v2
+  reading_scope: >-
+    Version 2 full HTML main text and references, including all three case studies and stated limitations;
+    version 1 abstract and official project site checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2610.18835
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
+    note: >-
+      Latest abstract-page title differs from the v2 HTML and project citation.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.18835v2
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://robosimstudio.github.io/
+      location: Code, examples, license and workflow links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.18835v2
+        location: Sections 3–5 and Figures 2–7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.18835v2
+        location: Section 3, simulation and interfaces
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.18835v2
+        location: Sections 3 and 4.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.18835v2
+      location: Sections 4 and 5
+      checked: '2026-12-24'
+added: '2026-10-21'

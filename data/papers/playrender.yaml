@@ -1,0 +1,394 @@
+id: playrender
+title: 'PlayRender: Streaming Neural Rendering for Interactive Worlds'
+short_title: PlayRender
+authors: [Ruiqi Wang]
+institutions: [University of California San Diego]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-24'
+    arxiv: '2611.38025'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.38025
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-24'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A causal video diffusion student renders game-engine proxy frames into appearance-conditioned video
+  in chunks, with experiments on recorded combat and reconstructed controls rather than closed-loop gameplay.
+abstract: >-
+  Rendering a game simulation into game-quality video with a generative model offers a path toward neural
+  rendering for interactive worlds, provided that the video follows the simulation precisely and is produced
+  as the simulation unfolds. We introduce PlayRender, a streaming neural renderer behind a game engine:
+  the engine rasterizes its untextured 3D proxies and thereby determines what happens, including motion
+  and contacts between characters, and a first frame and reference images of the characters and the scene
+  determine how it looks. A bidirectional teacher learns this control by packing control and target latents
+  into the same frames of a video diffusion transformer, and we distill it into a block-causal four-step
+  student: because control and target share latent frames, one mask makes both causal, so the student
+  generates chunk by chunk from past and present control only, with the references kept as an attention
+  sink. On held-out engine renders of two unseen characters, the student stays within 1.0 dB PSNR of its
+  teacher at 11.7x less time, and a change of control takes effect in the first frame of the next chunk.
+  Over one-minute rollouts the references in its cache reduce appearance drift, and it renders 4.5 frames
+  per second on one A100 and 17, above real time, with one denoising step on three. Released renderers
+  of the same size, not trained on our data, stay 3.7 dB behind it on average, and not only in image quality:
+  where the silhouettes of two characters meet, a pixel measure finds the moving weapon or limb at its
+  frame and place in 68% of the measurable events for our student and in 4 to 14% for them. Where it is
+  a weapon, ten volunteers, blind to the method, find it missing in 16% of their answers for our student
+  and in 51 and 65% for a released model driven by our proxies or by skeletons, although our student shows
+  it fully in only 31% (ground truth: 95%).
+contributions:
+  - >-
+    Packs proxy-control and target latents spatially for joint attention, then distills a bidirectional
+    teacher into a causal, few-step streaming student.
+  - >-
+    Evaluates held-out combat renders, control switches, contact events, long replayed sequences and streaming
+    latency.
+
+track:
+  primary: method
+tasks: [controlled_rendering, observation_rendering]
+domains: [games, video]
+taxonomy: [proxy-conditioned-rendering]
+
+technical_details:
+  world_states:
+    - id: engine-state
+      scope: >-
+        Proposed engine-backed runtime interface; evaluation uses recorded control rather than closed-loop
+        play.
+      representation: [geometry]
+      ownership: [simulator]
+      note: >-
+        State includes articulated characters, transforms, props and camera; simulator updates state under
+        input. The paper does not evaluate closed-loop play with a live engine.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3 and 6 limitations
+        checked: '2026-12-24'
+  models:
+    - id: teacher
+      name: PlayRender teacher
+      roles: [teacher, renderer]
+      backbones: [Wan2.2-TI2V-5B]
+      architecture: >-
+        Video diffusion transformer, joint control and target latents packed along spatial width.
+      paradigm: [diffusion, flow_matching]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3.1–3.2 and S2
+        checked: '2026-12-24'
+    - id: student
+      name: PlayRender student
+      roles: [student, renderer]
+      backbones: [Wan2.2-TI2V-5B]
+      paradigm: [diffusion, autoregressive]
+      autoregressive: true
+      causal: true
+      streaming: true
+      delivery: [streaming_generation]
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Section 3.3 and S2
+        checked: '2026-12-24'
+    - id: critic
+      roles: [critic]
+      note: >-
+        Initialized from teacher EMA and updated during stage 2 distribution matching.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Section 3.3 and S2 Stage 2
+        checked: '2026-12-24'
+  memory:
+    - models: [student]
+      representation: Key-value attention cache
+      content: >-
+        Reference chunk and up to 15 latent frames of recent packed control and generated history.
+      mechanism: >-
+        Reference latents remain visible as an attention sink; recent history slides and first-frame anchor
+        eventually leaves.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Section 3.3 and S2 inference
+        checked: '2026-12-24'
+  acceleration:
+    - models: [student]
+      sampling_steps: 4
+      few_step_distillation: true
+      causal_distillation: true
+      cache: Four denoising passes and one clean cache commit per chunk.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  proxies:
+    - id: engine-proxy
+      source: engine
+      representation: >-
+        Depth-tested untextured 3D character and prop rasterization on black background, using game camera.
+      rendering: rasterization
+      world_states: [engine-state]
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3, 3.1 and 4
+        checked: '2026-12-24'
+  conditioning:
+    - target: teacher
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: engine-proxy
+      injection_methods: [concatenation]
+      injection: >-
+        Clean control and noisy target latents are concatenated along width and jointly attended.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+    - target: student
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: engine-proxy
+      injection_methods: [concatenation]
+      injection: >-
+        Control and target share packed latent frames under block-causal attention.
+      note: >-
+        The interface permits an engine to provide each control chunk online; reported tests use recorded
+        control.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3.3 and 6 limitations
+        checked: '2026-12-24'
+    - target: student
+      signal: reference_image
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      injection: >-
+        Character and scene reference latents form a persistent reference chunk; the first frame may supply
+        a clean anchor.
+      required: false
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+  video_generation:
+    configurations:
+      - id: single-a100
+        models: [student]
+        streaming: true
+        real_time: false
+        chunk_frames: 12
+        resolution: 480 x 864
+        frame_rate: 16
+        generation_throughput: 4.5
+        note: >-
+          Four denoising steps, one A100; encoding, decoding and host copy included. Twelve frames per
+          subsequent chunk; first chunk has nine frames.
+        evidence:
+          source: https://arxiv.org/html/2611.38025v1
+          location: Section 5.5 and S4 streaming benchmark
+          checked: '2026-12-24'
+      - id: three-a100
+        models: [student]
+        streaming: true
+        real_time: true
+        chunk_frames: 12
+        resolution: 480 x 864
+        frame_rate: 16
+        generation_throughput: 17.3
+        note: >-
+          One denoising step, three A100 pipeline; reported control-switch latency 3.7 seconds.
+        evidence:
+          source: https://arxiv.org/html/2611.38025v1
+          location: Section 5.5 and S4 pipeline on several GPUs
+          checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Training corpus source counts are reported in S3; the source does not provide a complete per-stage
+      mixture or sampling distribution.
+    stages:
+      - id: teacher-fit
+        models: [teacher]
+        kind: finetuning
+        methods: [supervised_learning]
+        parameter_updates_by_model:
+          - model: teacher
+            methods: [full]
+            evidence:
+              source: https://arxiv.org/html/2611.38025v1
+              location: Section 3.2 joint spatial packing
+              checked: '2026-12-24'
+        note: >-
+          Bidirectional flow-matching teacher initialized from Wan2.2-TI2V-5B; selected at 6,000 steps.
+        evidence:
+          source: https://arxiv.org/html/2611.38025v1
+          location: Sections 3.2 and S2 teacher
+          checked: '2026-12-24'
+      - id: student-init
+        models: [student, teacher]
+        kind: adaptation
+        methods: [distillation, step_distillation]
+        note: >-
+          Teacher-forced AnyFlow flow-map initialization from teacher EMA; checkpoint selected at 3,000
+          steps.
+        evidence:
+          source: https://arxiv.org/html/2611.38025v1
+          location: Section 3.3 Stage 1 and S2 Stage 1
+          checked: '2026-12-24'
+      - id: student-distill
+        models: [student, teacher, critic]
+        kind: post_training
+        methods: [distillation, step_distillation]
+        parameter_updates_by_model:
+          - model: teacher
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2611.38025v1
+              location: Section 3.3 Stage 2 and S2 Stage 2
+              checked: '2026-12-24'
+        note: >-
+          Distribution matching on student rollouts: critic updates each iteration, student every fifth;
+          2,000-iteration checkpoint selected using a weighted short- and long-rollout PSNR score.
+        evidence:
+          source: https://arxiv.org/html/2611.38025v1
+          location: Section 3.3 Stage 2 and S2 Stage 2
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.38025v1
+      location: Sections 3.2–3.3 and S2
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: engine-train
+      name: Engine render training clips
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Section 4 and S3 Table S1
+        checked: '2026-12-24'
+      note: >-
+        6,043 paired clips; 172 characters, 40 weapons, 3 environments and 686 choreography groups.
+    - taxonomy: [generation-paired-data]
+      id: gameplay-train
+      name: Gameplay training clips
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Section 4 and S3 Table S1
+        checked: '2026-12-24'
+      note: >-
+        5,344 clips from five commercial games with reconstructed proxies; footage is not redistributed.
+    - taxonomy: [generation-paired-data]
+      id: external-train
+      name: External source training clips
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Section 4 and S3 Table S1 and paragraph following
+        checked: '2026-12-24'
+      note: >-
+        13,568 training clips from external datasets, with annotated or reconstructed controls; S3 additionally
+        reports two training clips from FORM-HOI as an eighth dataset.
+  evaluations:
+    - task: Proxy-conditioned video fidelity, control and contact following
+      role: used
+      models: [teacher, student]
+      split: >-
+        136 held-out engine clips of two unseen characters and 108 external clips; comparison subset 66
+        engine clips and 108 external clips.
+      verification_scope: >-
+        PSNR, LPIPS and related metrics, control swaps, contact-region alignment, automatic ratings and
+        a blind volunteer visibility check.
+      note: >-
+        In the 66 engine comparison clips stage 2 reached 20.31 dB versus teacher 21.31; on 108 external
+        clips stage 2 was 12.79 dB versus teacher 15.61. Closed-loop gameplay was not tested.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 5.1–5.3, Table 1 and S4–S6
+        checked: '2026-12-24'
+    - task: Long rollout appearance and throughput
+      role: used
+      models: [student]
+      verification_scope: >-
+        19 one-minute generated rollouts from short recorded test controls repeated forward and backward;
+        reference-cache ablation; measured throughput and switch latency.
+      note: >-
+        Replayed motion is not evidence of a one-minute live engine interaction or open-ended world expansion.
+      evidence:
+        source: https://arxiv.org/html/2611.38025v1
+        location: Sections 5.4–5.5 and S4 one-minute sequences and streaming benchmark
+        checked: '2026-12-24'
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  The arXiv record links an ancillary supplementary video; no author project, code, weights or training
+  data link for this work was found in the inspected paper. A planned release policy does not establish
+  a release.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.38025v1
+  reading_scope: >-
+    arXiv v1 main text and supplementary sections S1–S7; supplementary video described but not independently
+    viewed.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38025v1
+      location: Title, abstract and arXiv submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38025v1
+      location: Sections 1, 3–6 and limitations
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.38025v1
+      location: Section 6 limitations and supplementary S7
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3–5 and supplementary S2–S6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3.1–3.3 and S2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38025v1
+        location: Sections 1 and 3; Section 6 limitations
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3.1, 4 and S3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38025v1
+        location: Sections 3.2–4 and S2–S3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38025v1
+        location: Section 4 and S3, Table S1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38025v1
+      location: Section 5 and S4–S6
+      checked: '2026-12-24'
+added: '2026-12-08'

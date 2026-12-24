@@ -1,0 +1,30 @@
+nodes:
+  - id: benchmarks-generation
+    title: Generation
+    content: |
+      What does the system have to build, and how is the result tested? A game evaluator can try
+      the controls, a solver benchmark can compare numerical outputs, and a video evaluator can
+      check whether a planned event appears on screen.
+    direction: generation
+    children:
+      - id: benchmark-game-interaction
+        title: Playable Worlds
+        content: |
+          A game launches, but can the player finish a level? [CEGame-Bench](paper:cegame-bench) uses
+          gameplay inputs to test completion and persistence. [3D GameDev
+          Arena](paper:3d-gamedev-arena) combines tests on game code with agent playtesting and human
+          preferences. These measures answer different questions about the same game.
+      - id: benchmark-rendering
+        title: Proxy-guided Video and Revisits
+        content: |
+          [PrevisWorld](paper:previsworld) and [VibePrevisBench](paper:vibeprevisbench) ask whether a
+          requirement is present in the executable scene and whether viewers can see it in the
+          rendered clip. [Eidetic Code World Model / Paintress](paper:eidetic-cwm) asks a different
+          question. Does the same place look consistent when the camera returns?
+      - id: benchmark-solver-construction
+        title: Physical and Numerical Construction
+        content: |
+          Generating simulation code from known equations brings its own trade-off between speed,
+          domain constraints, and numerical correctness. [GPUPhysBench](paper:gpuphysbench) scores
+          both accuracy and runtime on GPU kernels, while [WorldSolver](paper:worldsolver) tests
+          numerical implementations inside a frozen scaffold.

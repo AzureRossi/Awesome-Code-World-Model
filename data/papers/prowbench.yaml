@@ -1,0 +1,259 @@
+id: prowbench
+title: 'PROWBench: Do Video Models Render What the Program Specifies?'
+short_title: PROWBench
+authors:
+  - Zheng-Hui Huang
+  - Guixu Lin
+  - Yu-Ju Tsai
+  - Jian-Kai Zhu
+  - Fengbo Lan
+  - Yu-Lun Liu
+  - Yung-Yu Chuang
+  - Kaipeng Zhang
+  - Zhixiang Wang
+
+publications:
+  - type: preprint
+    date: '2026-10-01'
+    updated: '2026-10-05'
+    arxiv: '2610.02205'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.02205
+      location: Submission history and title
+      checked: '2026-12-24'
+published: '2026-10-01'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PROWBench evaluates whether generated videos realize executable world states, trajectories and timed
+  interactions, using replayable records and synchronized proxy views.
+abstract: >-
+  Programmable world models separate executable dynamics from visual generation, offering a promising
+  foundation for next-generation game engines. However, their visual adherence to explicit rules and interactions
+  remains insufficiently evaluated. Existing benchmarks assess visual quality, controllability, and instruction
+  or physical adherence, but rarely test fidelity to fine-grained, program-specified world events. We
+  introduce PROWBench, comprising 170 programmatically constructed episodes and 600 proxy videos covering
+  diverse scenes and interactions. PROWBench logs entity states and timestamped events, including those
+  outside the camera's field of view, as replayable world records, from which it renders synchronized
+  views and proxy representations. This enables generated videos to be checked against the observable
+  consequences of program execution. An extensible framework constructs scenes, controls behaviors, and
+  can render each camera view in different representations, such as coarse 3D, and bounding boxes. The
+  benchmark covers first- and third-person perspectives, with synchronized multi-view observations available
+  for a subset of episodes. Grounded in these records, PROWBench evaluates entity control, long-horizon
+  memory, and, with two VLM-based metrics, Logic-Render Alignment and Interaction Success Rate, adherence
+  to the prescribed timeline and the visual realization of timestamped engine-recorded events.
+contributions:
+  - >-
+    Introduces a programmatically constructed benchmark with replayable world records and synchronized
+    proxy videos.
+  - >-
+    Evaluates event realization and timeline adherence using Interaction Success Rate and Logic-Render
+    Alignment, alongside geometric and appearance metrics.
+  - >-
+    Compares camera-conditioned, proxy-conditioned and general-purpose video models under short, long-horizon
+    and multi-view settings.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks: [controlled_rendering, executable_verification]
+domains: [video]
+taxonomy: [executable-verification]
+
+technical_details:
+  proxies:
+    - id: coarse-3d
+      source: engine
+      representation: >-
+        Neutral-material coarse 3D renders preserve scene shape, object silhouettes and articulated motion.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2610.02205v2
+        location: Section 3.1, Control Compilation
+        checked: '2026-12-24'
+    - id: semantic-proxy
+      source: engine
+      representation: >-
+        CWM proxy combines semantically colored environments and simplified entities, retaining global
+        trajectories, orientations and task-relevant posture.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2610.02205v2
+        location: Section 3.1, Control Compilation
+        checked: '2026-12-24'
+    - id: colored-obb
+      source: engine
+      representation: >-
+        Stable instance-colored oriented bounding boxes mark selected entities, with a white front face
+        and retained environment geometry.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2610.02205v2
+        location: Section 3.1, Control Compilation
+        checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-rendering-evaluation-data]
+      id: prowbench-data
+      name: PROWBench
+      origin: new
+      access: public
+      coverage: partial
+      scale:
+        - unit: episodes
+          qualifier: exact
+          value: 170
+          scope: Evaluation cases; Gunfight cases derive from ten source recordings.
+        - unit: videos
+          qualifier: exact
+          value: 600
+          scope: Three proxy representations for each of 200 selected views.
+      purpose: [evaluation]
+      modalities: [video, text, state, camera, trajectory]
+      annotations: [entity states, camera trajectories, timestamped events, action timelines]
+      license: MIT
+      exclusions:
+        - >-
+          Raw depth maps and generated model outputs are excluded from the release.
+      resource: data
+      evidence:
+        - source: https://arxiv.org/html/2610.02205v2
+          location: Appendix 6.1, Data Statistics
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/AlayaLab/PROWBench
+          location: Dataset card, Data and License
+          checked: '2026-12-24'
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-prowbench
+      name: PROWBench
+      input: >-
+        Engine-derived proxy videos, depth and segmentation or camera trajectories and text, according
+        to each model interface, with RGB first frames where specified.
+      artifact: >-
+        Generated video for each selected scene and camera; independently generated synchronized views
+        in the multi-view setting.
+      checks: >-
+        Entity and camera control, interaction success, timeline adherence, appearance and geometry across
+        views, and reappearance after absence.
+      caveat: >-
+        VLM judges lack human calibration; camera estimation incurs error; MiniMax-H3 was involved in
+        curation and first-frame generation; challenge sets each contain ten scenes or recordings. Engine
+        events document authored execution rather than independently verified physical causality.
+      source: https://arxiv.org/html/2610.02205v2
+      reference_basis: >-
+        Replayable engine state, entity trajectories, camera trajectories and timestamped interaction
+        records.
+      outputs: [video]
+  evaluations:
+    - suite: PROWBench
+      role: used
+      datasets: [prowbench-data]
+      task: Evaluate visual realization of recorded programmable worlds.
+      split: >-
+        40 Verified-FF and 90 Unverified-FF five-second cases; ten 30-second long-horizon recordings;
+        ten four-camera multi-view scenes; 20 Gunfight cases.
+      verification_scope: >-
+        Entity localization, camera motion, action and end-state judgments, timeline adherence, reappearance
+        and cross-view appearance or geometry.
+      note: >-
+        The 11 evaluated models receive different native control inputs. In Unverified-FF, methods requiring
+        a first frame receive frame 0 of MiniMax-H3 output, which may transmit appearance assignments.
+        Main-track settings have disjoint scenes; the gunfight set includes 20 cases from ten recordings.
+      evidence:
+        source: https://arxiv.org/html/2610.02205v2
+        location: Sections 3.2–4.5 and Appendix 6.1
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/PROWBench/
+    provenance: https://arxiv.org/abs/2610.02205
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://alaya-lab.github.io/PROWBench/
+      location: Project page and links to paper, code and dataset
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/PROWBench
+    provenance: https://arxiv.org/html/2610.02205v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AlayaLab/PROWBench
+      location: README, evaluation and TODO sections
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/AlayaLab/PROWBench
+    provenance: https://alaya-lab.github.io/PROWBench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/AlayaLab/PROWBench
+      location: Dataset card, Download and Data sections
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The public evaluation repository marks release of the world generation pipeline as TODO. The dataset
+  release excludes raw depth maps and generated model outputs.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.02205v2
+  reading_scope: >-
+    Main text and appendices 6–8, tables and captions in HTML; author project, repository overview and
+    dataset card inspected. Videos and dataset archive not independently downloaded.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.02205
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02205v2
+      location: Sections 1 and 3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://github.com/AlayaLab/PROWBench
+        location: README, Quick start and TODO
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/AlayaLab/PROWBench
+        location: Dataset card, Data and License
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.02205v2
+        location: Sections 3–4 and appendices 6–8
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/AlayaLab/PROWBench
+        location: Dataset card, Data
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02205v2
+        location: Section 3.1, Control Compilation
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02205v2
+      location: Sections 3.2–4.5 and appendices 6–8
+      checked: '2026-12-24'
+added: '2026-11-24'

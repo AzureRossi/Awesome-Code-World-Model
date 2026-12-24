@@ -1,0 +1,355 @@
+id: reenact
+title: >-
+  Re-enact, Don't Reconstruct: Compiling Human Videos into Physically Grounded Humanoid Data
+short_title: ReEnact
+authors:
+  - Zhuo Chen
+  - Yuyu Yang
+  - Heyang Zhang
+  - Chengkun Li
+  - Chenglei Li
+  - Zhongxing Ren
+  - Haoyu Lei
+  - Ling Ding
+  - Yi Gu
+  - Peng Su
+  - Jin Pan
+institutions: [Yinwang Intelligent Technology, The Chinese University of Hong Kong]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-01'
+    updated: '2026-12-05'
+    arxiv: '2612.01632'
+    version: v3
+published: '2026-12-01'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding agent converts human video into editable task specifications, which a physics-checked motion
+  compiler turns into rendered and annotated humanoid demonstrations for policy training.
+abstract: >-
+  Useful demonstrations for humanoid learning span diverse scenes and tasks, satisfy physical constraints,
+  and carry dense per-frame annotations. Human videos are a scalable source, typically used by reconstructing
+  and retargeting human and object motion. However, monocular reconstruction errors often leave the robot
+  penetrating surfaces or losing contact, and the problem becomes ill-posed in egocentric views where
+  most of the body is out of sight. We argue that human video is most valuable for what happens (scene,
+  objects, and actions) rather than how pixels move. We present ReEnact, a data engine that re-enacts
+  human videos at the task level instead of reconstructing them. From a first- or third-person video,
+  a coding agent writes a task specification that a physics-aligned compiler synthesizes and repairs into
+  verified whole-body dexterous motion before rendering. Rendering synchronized multi-view images and
+  multimodal annotations from this single motion ensures exact image-label alignment in simulation. Each
+  demonstration is diversified at two label-preserving levels: re-verified specification edits vary objects,
+  layouts, and timing, while depth-conditioned sim-to-real transfer varies visual appearance. Using RGB
+  alone without 3D scene or object priors, ReEnact produces physically feasible demonstrations across
+  household tasks where 4D reconstruction fails, and supports closed-loop humanoid VLA post-training across
+  unseen scenes without teleoperation. Project website: https://bigdraw.github.io/ReEnact/
+contributions:
+  - >-
+    Maps first- or third-person RGB video into a task specification and verified humanoid motion without
+    reconstructing the exact human trajectory.
+  - >-
+    Uses load-aware inverse dynamics, kinematic and dynamic checks, local replanning and agent revisions
+    to produce accepted simulation motions.
+  - >-
+    Renders synchronized views and annotations, diversifies verified 3D specifications and applies depth-conditioned
+    appearance transfer with consistency filtering.
+  - >-
+    Tests data in simulated closed-loop humanoid policy training, including 17-task benchmark replacement
+    and five human-video-derived carrying tasks.
+
+
+track:
+  primary: method
+  secondary: [system, dataset]
+tasks:
+  - scene_construction
+  - simulation_authoring
+  - supervision
+  - observation_rendering
+domains: [embodied, physical]
+taxonomy: [physical-scene-simulation, program-derived-supervision]
+
+technical_details:
+  simulation:
+    - engines: [MuJoCo, Pinocchio]
+      mechanism: >-
+        Whole-body IK and load-aware inverse dynamics; robot-object co-simulation checks torque-limited
+        grasps and released-object settling.
+      contact: Checks friction cones, stable grasps, foot slip and mesh penetration.
+      joint_constraints: >-
+        Joint position, speed and torque constraints, with 80% actuator torque caps in the ordinary dynamic
+        verifier.
+      note: >-
+        SIMPLE replacement instead accepts successful closed-loop rollouts and joint limits; its MuJoCo
+        model omits torque caps.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.4, 3.7; Appendices B.1, D.2–D.3
+        checked: '2026-12-24'
+  models:
+    - id: reenact-agent
+      name: Claude Opus 5.5
+      roles: [planner]
+      note: Coding agent in Cursor authors and revises task specifications.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.3–3.4 and 3.7
+        checked: '2026-12-24'
+    - id: reenact-transfer
+      name: Cosmos3-Nano-Sim-Transfer
+      roles: [generator]
+      note: >-
+        Four-step distilled model used for depth-conditioned appearance transfer.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.5 and 3.7
+        checked: '2026-12-24'
+    - id: reenact-policy
+      name: Ψ0
+      roles: [policy]
+      note: >-
+        Humanoid VLA continued on generated demonstrations in SIMPLE; separate human-video experiments
+        use paired or ego-only cameras.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Section 4.5 and Appendix B
+        checked: '2026-12-24'
+  proxies:
+    - id: reenact-rendered-depth
+      source: engine
+      representation: Depth rendered from the accepted robot-object trajectory and scene.
+      modalities: [depth]
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.1 and 3.5
+        checked: '2026-12-24'
+  conditioning:
+    - target: reenact-transfer
+      signal: depth
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: reenact-rendered-depth
+      purpose: Anchor geometry during appearance transfer of simulated RGB.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.5 and 3.7; Appendix C.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: reenact-spec
+      role: scene
+      stages: [construction]
+      origin: generated
+      model: reenact-agent
+      note: >-
+        Agent writes declarative TOML scene and action specifications that the compiler executes; scene
+        estimates are approximate.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.3–3.4 and Appendix D.1, D.3
+        checked: '2026-12-24'
+    - id: reenact-checks
+      role: verifier
+      stages: [construction]
+      origin: authored
+      engines: [MuJoCo, Pinocchio]
+      note: >-
+        Specification, reachability, kinematic and dynamic checks guide repairs and gate accepted sequences.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Section 3.4 and Appendix D.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [reenact-agent]
+    strategy: [single_agent]
+    feedback: [physical, execution, visual]
+    planning: >-
+      Extracts contact and locomotion events from sampled RGB, writes scene and timed action primitives,
+      and chains segments.
+    refinement: >-
+      Structured failing checks prompt specification revisions; dynamic failures first trigger bounded
+      compiler replanning. High-tier self-check compares render keyframes with source video.
+    tools: [TOML specifications, compiler and verifier command-line interface]
+    evidence:
+      source: https://arxiv.org/html/2612.01632v3
+      location: Sections 3.3–3.4, 3.7 and Appendices C.2, D.3
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: reenact-simple-continuation
+        models: [reenact-policy]
+        kind: post_training
+        note: >-
+          Independent SIMPLE branch: released 20k-step checkpoint continued for 10k steps, one seed and
+          common recipe; vision–language backbone unfrozen.
+        data:
+          - dataset: reenact-simple-replacements
+        evidence:
+          source: https://arxiv.org/html/2612.01632v3
+          location: Section 4.5; Appendix B.1
+          checked: '2026-12-24'
+      - id: reenact-human-video-continuation
+        models: [reenact-policy]
+        kind: post_training
+        data:
+          - dataset: reenact-human-video-carrying-train
+        note: >-
+          Separate human-video experiment compares ego-only and paired views using the same split and
+          training schedule.
+        evidence:
+          source: https://arxiv.org/html/2612.01632v3
+          location: Section 4.5; Appendix B.2, Tables S3–S4
+          checked: '2026-12-24'
+  datasets:
+    - id: reenact-simple-replacements
+      name: ReEnact SIMPLE re-enacted demonstrations
+      origin: new
+      purpose: [training]
+      modalities: [rgb, action]
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Section 4.5 and Appendix B.1
+        checked: '2026-12-24'
+      scale_note: >-
+        1,483 trajectories matching the original SIMPLE demonstration count and frame budget; inputs are
+        robot benchmark head-camera videos, not human videos.
+    - id: reenact-human-video-carrying
+      name: ReEnact multi-view human-video carrying trajectories
+      origin: new
+      purpose: [training, validation]
+      modalities: [rgb, action, trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Appendix B.2 and Table S3
+        checked: '2026-12-24'
+      scale_note: >-
+        500 verified trajectories across five tasks; 90 training and 10 validation per task.
+    - id: reenact-human-video-carrying-train
+      name: ReEnact multi-view human-video carrying training division
+      origin: new
+      parent: reenact-human-video-carrying
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Appendix B.2, Tables S3–S4
+        checked: '2026-12-24'
+      scale_note: 90 trajectories per task, 450 across five tasks.
+  evaluations:
+    - task: Physical feasibility of video-to-humanoid demonstrations
+      role: used
+      verification_scope: >-
+        One unassisted attempt per video/view; complete robot, object, scene and timeline outputs must
+        pass kinematic and dynamic checks.
+      note: >-
+        On ACE, room and head ReEnact feasibility is 88.7% and 87.3%; reconstruction baselines have different
+        inputs and output coverage. Manual task-semantic fidelity among physically valid runs is 88.8%.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Sections 4.1–4.2, Table 2 and Appendix C.2
+        checked: '2026-12-24'
+    - suite: SIMPLE
+      task: Closed-loop humanoid policy evaluation after replacement training
+      role: used
+      models: [reenact-policy]
+      verification_scope: >-
+        17 tasks, 680 simulation episodes; same-recipe 10k-step continuation from 20k checkpoint.
+      note: >-
+        Re-enacted 453/680 (66.6%); original demonstrations 424/680 (62.4%). Sources are robot demonstration
+        videos. Results use one training seed; repeated rollouts show variation.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Section 4.5, Table 4 and Appendix B.1
+        checked: '2026-12-24'
+    - task: Five obstacle-constrained carrying tasks in simulation
+      role: used
+      models: [reenact-policy]
+      verification_scope: >-
+        Ten in-distribution and forty shifted episodes per task; same split, training schedule and evaluation
+        seeds for paired and ego-only views.
+      note: >-
+        Paired views yield 86% in-distribution and 55% shifted success versus 48% and 23.5% for ego only.
+      evidence:
+        source: https://arxiv.org/html/2612.01632v3
+        location: Appendix B.2, Tables S3–S4
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://bigdraw.github.io/ReEnact/
+    provenance: https://arxiv.org/abs/2612.01632
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://bigdraw.github.io/ReEnact/
+      location: Project page and links; author linkage given by arXiv abstract
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The project page links the paper and demonstrations but no code, dataset or weights artifact was identified
+  there; release is not established.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2612.01632v3
+  reading_scope: >-
+    Full v3 paper and appendices A–D; arXiv v1 and v3 metadata; author project page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.01632
+      location: Metadata, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01632v3
+      location: Sections 3–5 and Appendix B
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://bigdraw.github.io/ReEnact/
+      location: Project page, links and demonstrations
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.7, 4.5 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.01632v3
+        location: Section 4.5 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.5, 3.7 and Appendix C.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.1 and 3.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.01632v3
+        location: Sections 3.3–3.4 and Appendix D
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01632v3
+      location: Sections 4–5 and Appendices B–C
+      checked: '2026-12-24'
+added: '2026-12-08'

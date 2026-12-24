@@ -1,0 +1,276 @@
+id: 3agamefactory-gamebench
+title: >-
+  3AGameFactory-GameBench: A Benchmark for Evaluating LLMs' Real-World Game Development Capabilities
+short_title: 3AGameFactory-GameBench
+authors:
+  - Yifan Yang
+  - Bohan Zeng
+  - Kaixin Zhu
+  - Tianqi Xiao
+  - Yuanyi Yan
+  - Jinhang Liu
+  - Dongge Yu
+  - Zhou Liu
+  - Chengyu Shen
+  - Zeli Su
+  - Mingkun Chang
+  - Daili Hua
+  - Zihao Wu
+  - Yifan Dai
+  - Yuran Wang
+  - Chengzhuo Tong
+  - Hao Liang
+  - Xiaochen Ma
+  - Ruichuan An
+  - Zhen Hao Wong
+  - Mingrui Chen
+  - Yang Shi
+  - Hongcheng Gao
+  - Heng Chang
+  - jinhaozhang
+  - Tianyi Bai
+  - Zeno Zeng
+  - Penghao Zhao
+  - Yuanbo Peng
+  - Key Zhang
+  - Qihui Zhao
+  - Wentao Zhang
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-01'
+    updated: '2026-12-02'
+    arxiv: '2612.01413'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2612.01413
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-01'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A stage-wise benchmark evaluates agents on playable game prototypes, standalone multimodal assets, and
+  controlled integration and refinement, using source inspection and recorded runtime evidence.
+abstract: >-
+  Recent advances in large language models (LLMs) and multimodal generative models have made automated
+  game creation increasingly promising. However, whether current systems can build a complete, complex
+  game remains unclear, as the long production pipeline makes end-to-end evaluation difficult and existing
+  benchmarks cover only short or narrowly scoped game-generation tasks. We present 3AGameFactory-GameBench,
+  a full-cycle game benchmark and, to our knowledge, the first to evaluate the capability of current models
+  to build games across the entire production pipeline. Rather than judging only the final outcome, 3AGameFactory-GameBench
+  decomposes game production into three stages: white-box construction, standalone asset generation, and
+  playtesting with refinement. This design enables stage-level diagnosis while retaining the final integrated
+  game as the ultimate evaluation target. We construct multiple complex game-production cases that cover
+  a wide range of assets and refinement tests, and evaluate LLM-based agents and state-of-the-art generative
+  models at each stage. Our results show that current systems remain far from reliably producing complete
+  games: reference consistency remains generally weak, while white-box quality varies substantially across
+  models. Moreover, high-quality standalone assets do not guarantee successful integration into a playable
+  game. We hope 3AGameFactory-GameBench provides a foundation for diagnosing bottlenecks and guiding future
+  research on full-cycle game generation.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks: [world_construction, verification]
+domains: [games]
+taxonomy: [game-authoring-playability]
+
+technical_details:
+  world_states:
+    - id: prototype-game-state
+      scope: >-
+        Delivered game prototypes in the benchmark, exemplified by the Garden Revival objective-state
+        and HUD check. State carriers and transitions vary by submitted implementation.
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.2 and 6.8
+        checked: '2026-12-23'
+  code_usage:
+    - id: game-code
+      role: environment
+      stages: [construction, interaction]
+      engines: [Unity, Godot, Three.js, Unreal Engine 5]
+      evidence:
+        source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.1–3.2 and 4.1
+        checked: '2026-12-23'
+    - id: verification-scripts
+      role: verifier
+      stages: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.5 and 6.2
+        checked: '2026-12-23'
+  datasets:
+    - id: gamebench-tasks
+      name: 3AGameFactory-GameBench task collection
+      origin: new
+      scale:
+        - unit: tasks
+          value: 60
+          qualifier: exact
+          scope: Game specifications
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.01413v2
+            location: Sections 3.1 and 6.1
+            checked: '2026-12-23'
+        - unit: tasks
+          value: 1741
+          qualifier: exact
+          scope: Standalone asset-generation tasks
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.01413v2
+            location: Section 3.1
+            checked: '2026-12-23'
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.1 and 6.1
+        checked: '2026-12-23'
+      note: >-
+        Author-written game requirements with Qwen-generated reference images; public release of the exact
+        corpus is unverified.
+  benchmarks:
+    - taxonomy: [benchmark-game-interaction]
+      id: benchmark-3agamefactory-gamebench
+      name: 3AGameFactory-GameBench
+      input: >-
+        Game requirements and reference images, frozen asset tasks, and target engine; controlled refinement
+        additionally starts from shared prototype and asset inputs.
+      artifact: >-
+        Runnable white-box projects, standalone 3D objects and scenes, motion, audio and CG video assets,
+        and refined integrated projects.
+      checks: >-
+        Eight prototype dimensions include game mechanics executed under player input; modality-specific
+        asset criteria; four refinement dimensions use source and runtime evidence. Known verdicts are
+        scored and coverage is reported separately.
+      caveat: >-
+        Stage-wise evaluation is not an uninterrupted end-to-end run: the refinement comparison uses shared
+        Sol-generated projects and assets. Playability measures tested implemented mechanics, not completeness;
+        uncertain checks are excluded from conditional score.
+      source: https://arxiv.org/html/2612.01413v2
+      stages: [construction, state_transition]
+      scale:
+        - unit: tasks
+          value: 60
+          qualifier: exact
+          scope: Game specifications; 12 genres and four target engines
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.01413v2
+            location: Sections 3.1 and 4.1
+            checked: '2026-12-23'
+        - unit: tasks
+          value: 1741
+          qualifier: exact
+          scope: Frozen standalone asset-generation tasks across five modalities
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.01413v2
+            location: Section 3.1
+            checked: '2026-12-23'
+  evaluations:
+    - suite: 3AGameFactory-GameBench
+      role: used
+      protocol:
+        paper: 3agamefactory-gamebench
+        benchmark: benchmark-3agamefactory-gamebench
+      datasets: [gamebench-tasks]
+      stages: [construction, state_transition]
+      verification_scope: >-
+        Five agent-harness configurations on all 60 specifications; 13 large-tier Unity/Unreal tasks with
+        matched Sol projects and Meshy assets for refinement. Native input, recorded frames, state/event
+        traces and source evidence support checks.
+      note: >-
+        Time budgets are 60/90/120 minutes for S/M/L prototypes; up to 10 rounds of 30 minutes for refinement.
+        Sol 6.1 plans and judges white-box/refinement checks. Authors reviewed 40 sampled checks: 32/40
+        verdict agreement, with 31/36 exact numeric agreements among jointly numerical checks.
+      evidence:
+        source: https://arxiv.org/html/2612.01413v2
+        location: Sections 4.1, 6.2–6.4, and Table 9
+        checked: '2026-12-23'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/OpenDCAI/GameFactory-3A
+    provenance: https://arxiv.org/html/2612.01413v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/OpenDCAI/GameFactory-3A
+      location: Title-page code link; public repository landing page
+      checked: '2026-12-23'
+
+    note: >-
+      General game generation framework; exact benchmark tasks and evaluation code release not established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.01413v2
+  reading_scope: >-
+    arXiv v2 main text and supplementary section 6; official repository landing page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01413v2
+      location: Title, abstract, and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01413v2
+      location: Sections 3.1–3.5, 6.8–6.10
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Title page code link
+        checked: '2026-12-23'
+      - source: https://github.com/OpenDCAI/GameFactory-3A
+        location: Repository landing page
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.01413v2
+      location: Sections 3.5, 4.1–4.3, and 6.2–6.11
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.1 and 6.1
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 4.1–4.2, Tables 2–8, and Sections 6.2 and 6.5
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3–4 and 6.1–6.11
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.2–3.5 and 6.8–6.10
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2612.01413v2
+        location: Sections 3.2 and 6.8
+        checked: '2026-12-23'
+        note: world_states (full_text)
+added: '2026-12-08'

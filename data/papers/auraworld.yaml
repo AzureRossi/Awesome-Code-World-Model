@@ -1,0 +1,401 @@
+id: auraworld
+title: 'AuraWorld: An Agent Harness for Self-Evolving Code to World'
+short_title: AuraWorld
+authors:
+  - Yaqi Zhao
+  - Zeyue Tian
+  - Lin Wang
+  - Mingzhe Zheng
+  - Mengtian Li
+  - Weijia Chen
+  - Ziyu Wan
+  - Qifeng Chen
+  - Hongyu Liu
+institutions:
+  - The Hong Kong University of Science and Technology
+  - Noiz AI
+  - Shanghai Film Academy, Shanghai University
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-16'
+    arxiv: '2612.26709'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.26709
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-16'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agent harness builds Three.js worlds and validated task proxies from a reference image, then uses
+  reviewed generated videos and targeted tasks to iteratively adapt a dedicated video renderer per world.
+abstract: >-
+  In code-driven world models, coding agents author a world as an executable program whose coarse proxy
+  videos guide a video diffusion model toward realistic observations. As the creator of this world, the
+  agent should be responsible for observing it, revising it, and making it increasingly realistic and
+  faithful to its intended design. We introduce AuraWorld, an agent harness for self-evolving code world
+  models in which agents leverage their coding and review capabilities to continually improve the video
+  diffusion model that renders code-defined worlds. Specifically, placing the agent at the center of world
+  creation, our harness optimizes a dedicated renderer for each world so that the renderer adapts to the
+  agent's imagination. Starting from a single reference image, agents first build an executable world
+  with validated task proxies, then train a lightweight world-specific adapter over iterative rounds.
+  In each round, the current renderer generates proxy-video pairs, which agents review and repair to curate
+  training data. By tackling increasingly challenging tasks guided by diagnosed weaknesses in each round,
+  the renderer progressively realizes the world as the agent envisions it. Extensive evaluations show
+  that AuraWorld consistently outperforms existing code-driven and interactive video world models in control
+  fidelity, world consistency, and overall quality.
+contributions:
+  - >-
+    A multi-agent harness builds reusable executable worlds and task-specific proxy videos.
+  - >-
+    Reviewer and Proposer agents curate and repair generated proxy-video pairs for recursive per-world
+    renderer adaptation.
+  - >-
+    Evaluation compares control, appearance, quality and conditional revisit consistency across three
+    worlds.
+
+track:
+  primary: method
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+  - scene-asset-programs
+  - physical-scene-simulation
+
+technical_details:
+  world_states:
+    - id: task-world
+      scope: >-
+        A compiled task evaluated over normalized time in its Three.js task world, for proxy production
+        and inference; separate tasks initialize independently.
+      representation: [geometry, program_variables]
+      ownership: [program]
+      dynamics: [script, physics]
+      persistence:
+        - scope: observation_view
+          boundary: Within a task, outside the current camera view
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2612.26709v1
+            location: Appendix A.3–A.4
+            checked: '2026-12-23'
+      note: >-
+        World stores static geometry and joints; controls specify camera, object, joint, simulated poses
+        and existence flags. Physics trajectories are computed before proxy rendering. This is task playback,
+        not evidence of persistent state across separately initialized tasks.
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.1, 3.4; Appendix A.3–A.4
+        checked: '2026-12-23'
+  models:
+    - id: world-renderer
+      name: MiniMax-H3 Base Ref2VA with world-specific LoRA
+      roles: [renderer]
+      base_models: [MiniMax-H3 Base Ref2VA]
+      generates: [video]
+      note: >-
+        A frozen backbone plus a learned rank-128 adapter for each world; the base alone is the round-one
+        producer and fallback.
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.2–3.4, 4.1; Appendix B.4
+        checked: '2026-12-23'
+  proxies:
+    - id: task-proxy
+      source: program
+      representation: >-
+        Coarse RGB video rendered from the task's full state along the camera path.
+      modalities: [rgb, video]
+      world_states: [task-world]
+      engine: Three.js
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Section 3.1; Appendices A.1 and A.4
+        checked: '2026-12-23'
+  conditioning:
+    - target: world-renderer
+      signal: proxy_video
+      stages: [training, inference]
+      timing: precomputed
+      proxy: task-proxy
+      note: Proxy is executed and rendered before video synthesis.
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.1–3.4; Appendix A.4
+        checked: '2026-12-23'
+    - target: world-renderer
+      signal: reference_image
+      stages: [training, inference]
+      note: >-
+        Subject reference images for newly introduced participants; empty if no new participant. During
+        training-pair video production, the renderer additionally uses the world image, text prompt, and
+        when needed approved repair references. These auxiliary inputs are discarded for adapter training
+        and final inference; the state trace is used by the Reviewer, not fed directly to the renderer.
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.2–3.4; Appendix B.4
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, training, inference]
+      origin: generated
+      world_state: task-world
+      engines: [Three.js]
+      note: >-
+        Scene Builder authors modular scene programs and validates reusable extensions; task programs
+        drive state and proxy rendering.
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.1 and 3.4; Appendix A.1–A.4
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, training]
+    planning: >-
+      Procedurally sample routine trajectories; Planner handles complex plans and uses weaknesses and
+      harder tasks to direct later rounds.
+    refinement: >-
+      Scene and proxy builders inspect previews and execution checks; video Reviewer and Proposer repair
+      prompts, reference images and timing before accepted pairs train the renderer.
+    evidence:
+      source: https://arxiv.org/html/2612.26709v1
+      location: Sections 3.1–3.3; Appendices A–C
+      checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: round-one
+        models: [world-renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: world-renderer
+            methods: [lora]
+            note: Backbone frozen; world-specific adapter updated.
+        data:
+          - dataset: round-one-pairs
+        note: >-
+          200 accepted proxy-video pairs per world, 10 epochs; select among checkpoints using 20 disjoint
+          validation proxies.
+        evidence:
+          source: https://arxiv.org/html/2612.26709v1
+          location: Sections 3.3 and 4.1; Appendix B.4
+          checked: '2026-12-23'
+      - id: round-two
+        models: [world-renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: world-renderer
+            methods: [lora]
+            note: Initialize from selected round-one adapter; backbone remains frozen.
+        data:
+          - dataset: round-two-pairs
+        note: >-
+          New accepted pairs plus category-stratified replay at one old pair per two new pairs; production
+          uses the selected round-one renderer with pretrained base H3 fallback after up to three failed
+          attempts. Appendix B.4 reports 228 and 237 pairs for two worlds, conflicting with the 200-per-round
+          statement in Section 4.1. Diagnosis regenerations do not enter training.
+        evidence:
+          source: https://arxiv.org/html/2612.26709v1
+          location: Sections 3.3 and 4.1; Appendix B.4, Table 9
+          checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: round-one-pairs
+      name: Round 1 world-specific proxy-video training pairs
+      origin: new
+      purpose: [training]
+      modalities: [video, image]
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.2–3.3, 4.1; Appendix B.4
+        checked: '2026-12-23'
+      scale_note: >-
+        200 accepted pairs per world; reference images for new participants when applicable.
+    - taxonomy: [generation-paired-data]
+      id: round-two-pairs
+      name: Round 2 world-specific proxy-video training pairs with replay
+      origin: new
+      purpose: [training]
+      modalities: [video, image]
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Appendix B.4, Table 9
+        checked: '2026-12-23'
+      scale_note: >-
+        Approximately 200–250 pairs per world; 228 for Cloud Café and 237 for Open Plan Living Area, including
+        replay and fallback.
+  evaluations:
+    - role: used
+      task: World rendering on unseen planned tasks
+      models: [world-renderer]
+      verification_scope: >-
+        150 disjoint cases (50 per world) measure proxy control fidelity, world appearance, visual quality
+        and conditional revisit consistency; 30 camera-only cases permit comparisons with interactive
+        video baselines. Three independent model judges score at matched task progress. Missed returns
+        are control failures and excluded from conditional revisit scores.
+      note: >-
+        All three evaluators report the highest aggregate overall score for AuraWorld in the full and
+        camera subsets; visual quality does not uniformly lead. Comparisons include Code World Model,
+        Code Video Model and EdenLive on the full set, with HelixWorld and LingBot-World 2.0 on the camera
+        subset.
+      evidence:
+        source: https://arxiv.org/html/2612.26709v1
+        location: Section 4.1–4.2, Tables 1–2; Appendices D–E
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://auraworld-project.github.io/
+    provenance: https://arxiv.org/html/2612.26709v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://auraworld-project.github.io/
+      location: Title and authors; project overview
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/NoizAI/AuraWorld
+    provenance: https://auraworld-project.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/NoizAI/AuraWorld
+      location: Repository files, README, Quick Start and License
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/NoizAI/AuraWorld
+    provenance: https://auraworld-project.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/NoizAI/AuraWorld
+      location: Model card, Checkpoint and License
+      checked: '2026-12-23'
+components:
+  - id: harness-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/NoizAI/AuraWorld
+        location: 'README: News, Quick Start and License'
+        checked: '2026-12-23'
+    note: >-
+      Public MIT-licensed repository includes environment setup, world construction and inference workflows;
+      complete correspondence to experiments not independently established.
+  - id: world-loras
+    kind: weights
+    resource: weights
+    model: world-renderer
+    release:
+      released: true
+      coverage: partial
+      resource: weights
+      evidence:
+        source: https://huggingface.co/NoizAI/AuraWorld
+        location: Checkpoint and License
+        checked: '2026-12-23'
+      access: unknown
+    note: >-
+      Four named rank-128 adapters; MiniMax H3 Community License governs use and distribution. The listed
+      worlds do not include Sunlit Kitchen. A public model card alone does not establish download access
+      for every file.
+resources_checked: '2026-12-23'
+resources_note: >-
+  The repository announces code and four world-specific LoRA checkpoints; the model card lists four files
+  under MiniMax H3 Community License. Full training and test data availability is not established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.26709v1
+  reading_scope: >-
+    Version 1 main text and appendices A–F; official project, repository and model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.26709
+      location: Authors and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.26709v1
+      location: Sections 1, 3–4 and Appendix A
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://github.com/NoizAI/AuraWorld
+        location: README and files
+        checked: '2026-12-23'
+      - source: https://huggingface.co/NoizAI/AuraWorld
+        location: Model card
+        checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, model_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.26709v1
+      location: Section 4; Appendices C–E
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, model_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Appendix A.3–A.4
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 3.1; Appendix A
+        checked: '2026-12-23'
+        note: proxies (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.2–3.4, 4.1
+        checked: '2026-12-23'
+        note: models (full_text, model_card)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 3.3, 4.1; Appendix B.4
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 4.1; Appendix B.4
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Section 3.1; Appendix A
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
+      - source: https://arxiv.org/html/2612.26709v1
+        location: Sections 3–4; Appendices A–F
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+added: '2026-12-18'

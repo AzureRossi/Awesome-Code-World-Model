@@ -1,0 +1,311 @@
+id: proxycam
+title: 'ProxyCam: Extreme-View Video Reshooting with Proxy Representation'
+short_title: ProxyCam
+authors: [Seonggwan Ko, Cunjian Chen, Tien-Tsin Wong]
+institutions: [Monash University]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-01'
+    arxiv: '2612.00794'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.00794
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-01'
+date_basis: arxiv_first_submission
+
+relations:
+  - kind: citation
+    label: Code World Model
+    reference:
+      arxiv: '2608.25927'
+    evidence:
+      source: https://arxiv.org/html/2612.00794v1
+      location: Section 2.3 and reference 7
+      checked: '2026-12-24'
+
+tldr: >-
+  An MLLM constructs and refines an animated Three.js proxy of a source video; source- and target-view
+  proxy renders condition a LoRA-tuned video model to reshoot the scene from extreme viewpoints.
+abstract: >-
+  We propose ProxyCam, a proxy-conditioned framework for video reshooting under extreme viewpoint changes.
+  This requires accurately inferring how scene content appears from a new viewpoint and synthesizing previously
+  unseen regions while preserving consistency with the source video. Existing camera-conditioned methods
+  struggle to infer target-view structure from ambiguous geometric cues, while reconstruction-based methods
+  provide insufficient guidance in regions missing from the recovered geometry. We find that coarse proxies
+  composed of basic 3D primitives provide sufficient structural and motion guidance to reposition source
+  content in target views and consistently synthesize previously unseen regions, without requiring detailed
+  scene reconstruction. We use an off-the-shelf multimodal large language model to construct animated
+  proxies from the source video, and render them along the source and target camera trajectories. To support
+  training, we construct a proxy dataset pairing source and target proxy videos with their corresponding
+  videos. We then fine-tune a pretrained video model with LoRA on this dataset to establish associations
+  between source content and target views, even under extreme viewpoint changes. Extensive experiments
+  demonstrate that ProxyCam generates faithful extreme-view videos with significantly more accurate camera
+  control than existing methods. We further analyze how proxy simplification and perturbation affect camera
+  control, and demonstrate how proxy completion controls the content of newly revealed regions.
+
+track:
+  primary: method
+  secondary: [dataset, analysis]
+domains: [video]
+taxonomy: [proxy-conditioned-rendering, programmatic-video-editing]
+
+technical_details:
+  models:
+    - id: proxycam-video
+      name: ProxyCam video model
+      roles: [renderer]
+      base_models: [MiniMax H3]
+      paradigm: [flow_matching]
+      note: >-
+        Attention-layer LoRA parameters are trained while the pretrained base model is frozen; the whole
+        adapted model is not frozen.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+    - id: proxy-agent
+      name: Off-the-shelf multimodal language model
+      roles: [generator]
+      note: >-
+        Opus 5.5 and GPT Sol 6.1 are named for dataset proxy construction; the paper does not bind each
+        to a particular dataset division or inference example.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-24'
+  proxies:
+    - id: animated-proxy
+      source: program
+      model: proxy-agent
+      engine: Three.js
+      representation: >-
+        Animated scene description using simple 3D primitives and object trajectories; rendered along
+        source and target camera trajectories.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Section 3.1 and Figure 2
+        checked: '2026-12-24'
+  conditioning:
+    - target: proxycam-video
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      proxy: animated-proxy
+      injection_methods: [concatenation]
+      injection: >-
+        Source-view and target-view proxy tokens are concatenated with source and target video tokens;
+        during inference the target-view proxy conditions only the first 20 of 30 denoising steps.
+      purpose: >-
+        The source-view proxy provides a reference aligning source appearance and motion to the proxy
+        representation; the target-view proxy guides structure and motion from the desired camera trajectory.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.2, 3.4 and 4.5
+        checked: '2026-12-24'
+    - target: proxycam-video
+      signal: rgb
+      role: input
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      purpose: Source video supplies appearance and motion reference.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Section 3.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: proxy-program
+      role: proxy
+      stages: [construction, inference]
+      origin: generated
+      model: proxy-agent
+      proxy: animated-proxy
+      engines: [Three.js]
+      note: >-
+        The agent compares source-view renderings to source frames and revises the scene program; proxy
+        scenes can be edited to guide unseen regions.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.1 and 4.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [proxy-agent]
+    feedback: [visual]
+    execution_environment: Three.js
+    refinement: >-
+      Compares source-view renderings to the source frames and revises the proxy program; authors describe
+      proxy construction and refinement as fully automated.
+    evidence:
+      source: https://arxiv.org/html/2612.00794v1
+      location: Section 3.1
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: lora-finetuning
+        models: [proxycam-video]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: proxycam-video
+            methods: [lora]
+            note: Rank-32 attention adapters only; pretrained base frozen.
+        data:
+          - dataset: proxy-training
+        note: >-
+          Flow matching target-video loss; 2,000 steps, batch size 8, four H200 GPUs. Data are derived
+          from 418 MultiCamVideo scenes and 691 OpenVid scenes.
+        evidence:
+          source: https://arxiv.org/html/2612.00794v1
+          location: Sections 3.2–3.4
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: proxy-training
+      name: ProxyCam proxy training dataset
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 11977
+          purpose: training
+          scope: >-
+            Source video, source-view and target-view proxy videos, and target video per sample.
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Section 3.3
+        checked: '2026-12-24'
+      note: >-
+        11,286 MultiCamVideo-derived clip pairs plus 691 OpenVid-derived samples; official project and
+        repository indicate a future release.
+  evaluations:
+    - task: Extreme-view video reshooting
+      role: used
+      models: [proxycam-video]
+      verification_scope: >-
+        24 DAVIS scenes and 38 Pexels scenes, two target trajectories per scene, 124 pairs; estimated
+        camera trajectory errors and six VBench visual metrics. Authors report lowest camera errors among
+        compared methods and comparable visual quality.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Sections 4.1–4.3 and Table 2
+        checked: '2026-12-24'
+    - task: Novel-view synthesis
+      role: used
+      models: [proxycam-video]
+      verification_scope: >-
+        Five Panoptic Studio scenes and 25 source-target pairs at approximately 30–180 degrees; human-region
+        visual metrics, pose, position and multiview consistency against synchronized views.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Sections 4.1–4.3 and Table 3
+        checked: '2026-12-24'
+    - task: >-
+        Proxy simplification, perturbation, completion, and conditioning ablations
+      role: used
+      models: [proxycam-video]
+      verification_scope: >-
+        DAVIS experiments separately vary primitive detail and color, object transforms, source proxy
+        and target-view conditions; a scene-completion example adds objects in an unseen meeting-room
+        region.
+      evidence:
+        source: https://arxiv.org/html/2612.00794v1
+        location: Sections 4.4–4.5 and Tables 4–6
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://seonggwanko.github.io/projects/proxycam/
+    provenance: https://arxiv.org/html/2612.00794v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.00794v1
+      location: Author block and abstract
+      checked: '2026-12-24'
+  - id: project-2
+    kind: code
+    url: https://github.com/SeonggwanKo/ProxyCam
+    provenance: https://seonggwanko.github.io/projects/proxycam/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/SeonggwanKo/ProxyCam
+      location: README and root file listing
+      checked: '2026-12-24'
+    note: >-
+      Repository landing page contains README and assets; README says code and dataset will be released
+      soon.
+resources_checked: '2026-12-24'
+resources_note: >-
+  The project dataset control is a disabled placeholder; no released model weights or data artifact was
+  identified on inspected project and repository pages.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.00794v1
+  reading_scope: >-
+    Complete arXiv v1 HTML including sections 1–5, tables, figure captions and references; no appendix
+    is presented in this version. Also inspected the official project and repository landing pages.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.00794
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.00794v1
+      location: Sections 1 and 3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/SeonggwanKo/ProxyCam
+      location: README and root listing
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00794v1
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.1 and 4.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.2 and 3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00794v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.00794v1
+      location: Section 4 and Tables 2–6
+      checked: '2026-12-24'
+added: '2026-12-08'

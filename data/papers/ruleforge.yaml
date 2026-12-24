@@ -1,0 +1,354 @@
+id: ruleforge
+title: >-
+  RuleForge: Inferring and Instantiating Latent Visual Rules as Executable Programs
+short_title: RuleForge
+authors: [Weifeng Xu, Yaxiong Wang, Zhedong Zheng]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-28'
+    arxiv: '2610.38737'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.38737
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RuleForge trains multimodal backbones to recognize visual rules and generate rule-conditioned executable
+  scene programs, using a controlled Bongard benchmark and multi-seed execution feedback.
+contributions:
+  - >-
+    Bongard-Forge100k provides 108,797 visual problems, structured rules, scene generators and deterministic
+    checkers; separate generation supervision and reinforcement-learning prompts are not additional visual
+    problems.
+  - >-
+    A three-stage training procedure combines visual understanding, joint program supervision and execution-grounded
+    reinforcement learning with understanding replay.
+  - >-
+    Separate rule-conditioned generation and image-to-rule-to-program chaining protocols expose a substantial
+    gap between supplied and model-predicted rules.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [rule_induction, scene_construction, executable_verification]
+taxonomy: [rule-induction, scene-asset-programs, program-derived-supervision]
+
+technical_details:
+  models:
+    - id: unilip-ruleforge
+      name: RuleForge on UniLIP-3B
+      roles: [generator]
+      base_models: [UniLIP-3B]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 4.1 and 5; Appendix A.1
+        checked: '2026-12-24'
+    - id: internvl-ruleforge
+      name: RuleForge on InternVL3.5-2B
+      roles: [generator]
+      base_models: [InternVL3.5-2B]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 4.1 and 5; Appendix A.1
+        checked: '2026-12-24'
+    - id: qwen-ruleforge
+      name: RuleForge on Qwen3-VL-4B-Instruct
+      roles: [generator]
+      base_models: [Qwen3-VL-4B-Instruct]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 4.1 and 5; Appendix A.1
+        checked: '2026-12-24'
+    - id: showo-ruleforge
+      name: RuleForge on Show-o2-1.5B
+      roles: [generator]
+      base_models: [Show-o2-1.5B]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 4.1 and 5; Appendix A.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program-generation
+      role: scene
+      stages: [training, inference, evaluation]
+      origin: generated
+      note: >-
+        The shared model produces executable Scene API programs from a separately provided target rule;
+        the chaining experiment uses its own inferred rule.
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 4.1–4.3 and 5.3
+        checked: '2026-12-24'
+    - id: rule-checker
+      role: verifier
+      stages: [construction, training, evaluation]
+      origin: authored
+      note: >-
+        Deterministic rule checkers supervise construction, execution-grounded policy rewards and evaluation
+        of scene rule satisfaction.
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3.1–3.3 and 4.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      All four backbones follow the reported progression; each is trained once, with seed 42. The shared
+      model has a frozen image encoder and base language weights, but trained adapters and an initially
+      trainable projector.
+    stages:
+      - id: understanding-sft
+        models: [unilip-ruleforge, internvl-ruleforge, qwen-ruleforge, showo-ruleforge]
+        kind: finetuning
+        methods: [sft]
+        data:
+          - dataset: bongard-forge-understanding
+        note: >-
+          Stage I trains the multimodal projector and language-model LoRA; the task probabilities 0.60/0.25/0.10/0.05
+          apply to task types, not dataset-source ratios.
+        evidence:
+          source: https://arxiv.org/html/2610.38737v1
+          location: Section 4.2; Appendix A.1–A.2 and Table 6
+          checked: '2026-12-24'
+      - id: joint-sft
+        models: [unilip-ruleforge, internvl-ruleforge, qwen-ruleforge, showo-ruleforge]
+        kind: finetuning
+        methods: [sft]
+        data:
+          - dataset: bongard-forge-understanding
+          - dataset: forge-program-supervision
+        note: >-
+          Stage II freezes the projector and updates language-model LoRA, alternating two understanding
+          batches and one program batch; each batch contains eight records.
+        evidence:
+          source: https://arxiv.org/html/2610.38737v1
+          location: Section 4.2; Appendix A.1–A.2 and Table 6
+          checked: '2026-12-24'
+      - id: execution-grpo-replay
+        models: [unilip-ruleforge, internvl-ruleforge, qwen-ruleforge, showo-ruleforge]
+        kind: finetuning
+        methods: [reinforcement_learning, sft]
+        data:
+          - dataset: forge-rl-prompts
+          - dataset: bongard-forge-understanding
+        note: >-
+          Stage III updates language-model LoRA using GRPO and understanding replay. Six candidate programs
+          per prompt run under three shared training seeds; Stage II supplies the frozen reference policy.
+        evidence:
+          source: https://arxiv.org/html/2610.38737v1
+          location: Section 4.3; Appendix A.1–A.2 and Table 6
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.38737v1
+      location: Sections 4.1–4.3 and Appendix A
+      checked: '2026-12-24'
+  datasets:
+    - id: bongard-forge-problems
+      name: Bongard-Forge100k visual problems
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 108797
+          scope: >-
+            Visual reasoning problems: 86,000 train, 19,297 familiar-rule test and 3,500 held-out-composition
+            test.
+          evidence:
+            source: https://arxiv.org/html/2610.38737v1
+            location: Section 3.3
+            checked: '2026-12-24'
+      purpose: [training, evaluation]
+      modalities: [image, text, state]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+      note: >-
+        The problem training split yields 172,000 understanding instruction records; separate program
+        records and RL prompts are supervision views, not extra visual problems.
+    - id: bongard-forge-understanding
+      name: Bongard-Forge100k understanding instruction records
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3.3 and 4.2–4.3; Appendix A.2
+        checked: '2026-12-24'
+      note: >-
+        172,000 understanding instruction records derived from the 86,000 training problems; used in Stage
+        I, Stage II and replay in Stage III.
+    - id: forge-program-supervision
+      name: RuleForge program supervision records
+      origin: new
+      purpose: [training]
+      modalities: [text, code]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3.2–3.3 and 4.2
+        checked: '2026-12-24'
+      note: >-
+        24,000 separate target-rule/API to reference-program records, covering all 62 base rules. They
+        are supervision views rather than additional visual problems.
+    - id: forge-rl-prompts
+      name: RuleForge execution-grounded RL prompts
+      origin: new
+      purpose: [training]
+      modalities: [text]
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3.3 and 4.3
+        checked: '2026-12-24'
+      note: >-
+        16,000 prompts cover 163 rule compositions and are separate from the independent visual problem
+        count.
+  benchmarks:
+    - id: benchmark-bongard-forge100k
+      name: Bongard-Forge100k
+      input: >-
+        Visual panels for rule understanding and supplied rules for generation, with familiar and held-out
+        composition splits.
+      artifact: Rule choice and explanation or executable scene program.
+      checks: >-
+        Exact match and semantic rule judgment, program executability and scene-level satisfaction across
+        five seeds.
+      caveat: >-
+        The 108,797 problems form the full visual corpus. Generation has separate prompt counts, and chaining
+        is a separate comparison.
+      source: https://arxiv.org/html/2610.38737v1
+    - id: forge-understanding-protocol
+      name: Bongard-Forge100k visual rule understanding
+      input: >-
+        Six positive and six negative visual panels and an understanding instruction.
+      artifact: Multiple-choice rule or free-form explanation.
+      checks: >-
+        Exact-match multiple-choice accuracy and semantic explanation judgment; joint accuracy requires
+        both correct.
+      caveat: >-
+        Explanation is judged by Qwen3.5-2B; a sample of 400 was checked against human assessment.
+      source: https://arxiv.org/html/2610.38737v1
+    - id: forge-generation-protocol
+      name: Bongard-Forge100k rule-conditioned executable generation
+      input: A target-rule description and scene-construction API.
+      artifact: >-
+        Executable scene program yielding six positive and six negative scenes.
+      checks: >-
+        Executability and deterministic scene-level rule satisfaction, averaged across five fixed seeds.
+      caveat: >-
+        The target rule is supplied separately; commercial references receive full API documentation while
+        trained models use short instructions.
+      source: https://arxiv.org/html/2610.38737v1
+  evaluations:
+    - role: used
+      task: Visual rule understanding on familiar rules and held-out compositions
+      models: [unilip-ruleforge, internvl-ruleforge, qwen-ruleforge, showo-ruleforge]
+      datasets: [bongard-forge-problems]
+      split: >-
+        19,297 familiar and 3,500 held-out-composition problems; components of held-out compositions were
+        individually seen in training
+      generalization: [new_rules]
+      verification_scope: >-
+        Multiple-choice exact match, judge-rated explanation and joint accuracy.
+      note: >-
+        UniLIP Stage III MCQ accuracy is 85.01% familiar and 66.00% held-out, compared with base 64.08%
+        and 37.58%.
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Section 5.1 and Table 2
+        checked: '2026-12-24'
+    - role: used
+      task: Rule-conditioned scene-program generation
+      models: [unilip-ruleforge, internvl-ruleforge, qwen-ruleforge, showo-ruleforge]
+      split: >-
+        223 familiar-rule prompts and 24 held-out-composition prompts; held-out compositions combine individually
+        familiar rules
+      generalization: [new_rules]
+      verification_scope: >-
+        Program execution and rule satisfaction over five fixed seeds; failures score zero.
+      note: >-
+        UniLIP familiar RuleSat rises from 2.91% base to 60.42% Stage II and 70.99% Stage III; held-out
+        Stage II and III are 23.33% and 38.40%.
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Section 5.2, Table 3 and Appendix A.3
+        checked: '2026-12-24'
+    - role: used
+      task: Chained visual rule prediction and scene-program synthesis
+      split: >-
+        Matched rule-balanced subsets of 1,000 familiar and 1,000 held-out problems
+      verification_scope: >-
+        Same checkpoint predicts rule then generates a program; compared against ground-truth rule input
+        with the same API and five execution seeds.
+      note: >-
+        For Stage III, predicted-rule versus reference-rule RuleSat is 38.69% versus 79.37% familiar,
+        and 21.20% versus 50.09% held-out.
+      evidence:
+        source: https://arxiv.org/html/2610.38737v1
+        location: Section 5.3, Table 4 and Appendix B
+        checked: '2026-12-24'
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  The inspected paper and arXiv abstract provide no author project, code, dataset or weights link. Availability
+  and licensing of those artifacts remain unverified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.38737v1
+  reading_scope: >-
+    Version 1 main text, tables, and appendices A–C; arXiv abstract and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.38737
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.38737v1
+      location: Sections 1, 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.38737v1
+      location: Main text, references and appendices A–C
+      checked: '2026-12-24'
+    status: partial
+    scope: [abstract, full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3–5 and appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.38737v1
+        location: Sections 4.1 and 5; Appendix A.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.38737v1
+        location: Sections 3–4 and 5.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.38737v1
+        location: Sections 4.1–4.3 and Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.38737v1
+      location: Section 5 and Appendices A.3–C
+      checked: '2026-12-24'
+added: '2026-11-24'

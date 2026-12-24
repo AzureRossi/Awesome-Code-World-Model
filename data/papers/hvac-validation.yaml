@@ -1,0 +1,209 @@
+id: hvac-validation
+title: >-
+  A four-level executable validation protocol for evaluating LLM-generated topology specifications of
+  physics-based HVAC digital twins
+short_title: HVAC executable validation
+authors: [Younghwan Joo, Jeonghoon Han, Sanghyun Oh, Soosik Bang, Sung-il Kim]
+institutions: [Korea Institute of Energy Research, University of Science & Technology]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-19'
+    arxiv: '2611.25471'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.25471
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+relations:
+  - kind: dependency
+    label: Experimentally calibrated HVAC digital-twin generation framework
+    reference:
+      doi: 10.1016/j.energy.2026.142825
+    evidence:
+      source: https://arxiv.org/pdf/2611.25471
+      location: Section 2.1 and reference [3], existing topology-to-Simulink framework
+      checked: '2026-12-24'
+
+tldr: >-
+  Evaluates LLM-authored HVAC topology specifications by building and simulating them, then comparing
+  monitored states with a hidden reference under perturbation-calibrated tolerance bands.
+abstract: >-
+  Physics-based digital twins of air conditioning, a principal energy consumer in manufacturing and buildings,
+  can be generated automatically from a declarative specification of its equipment, connections, and sizing.
+  Large language models (LLMs) now write such specifications from plain-language descriptions. Evaluations
+  of these specifications stop at parse success, completed runs, or textual similarity, and cannot reject
+  a model that converges in simulation but is physically wrong. In this study, a four-level protocol is
+  proposed that tests whether an LLM-written specification not only executes but also yields a physically
+  valid digital twin. Each specification is executed through static validity, model build, simulation
+  convergence, and behavioral equivalence with a hidden reference model within bands calibrated by ±20%
+  sizing perturbations. The protocol was applied to eight LLMs and fourteen HVAC topologies, five describing
+  an existing low-humidity test chamber. To test for authorship bias, engineers and a second model family
+  also described six topologies. Within three repairs, seven of eight models built in 98.6 to 100% of
+  trials, with simulations converging in at least 80.0%, but reached behavioral equivalence in only 50.0
+  to 98.6%. About half of the failed trials converged, but not to the reference steady state, mostly in
+  desiccant rotor systems. Pooled pass rates varied by under five percentage points across description
+  authors. These results imply that the physics hardest to model in each field, here the desiccant rotor,
+  must enter the generation framework as validation levels. The protocol can be adapted to other fields
+  that generate executable digital twins from declarative specifications.
+
+track:
+  primary: benchmark
+  secondary: [method, dataset]
+tasks: [simulation_authoring, executable_verification]
+domains: [physical]
+taxonomy: [executable-verification]
+
+technical_details:
+  simulation:
+    - engines: [MATLAB/Simulink R2024b]
+      mechanism: >-
+        Existing framework converts YAML equipment and connection descriptions into executable equipment-level
+        Simulink models with psychrometric buses, coupled physics and feedback-loop wiring.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25471
+        location: Sections 2.1–2.2, 3.3 and Table 3
+        checked: '2026-12-24'
+  code_usage:
+    - id: simulink-build
+      role: solver
+      stages: [evaluation]
+      origin: existing
+      engines: [MATLAB/Simulink]
+      note: >-
+        Pre-existing framework builds and simulates generated specifications; the evaluated LLM writes
+        the declarative specification, not the framework or component implementation.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25471
+        location: Section 2.1 and Data availability
+        checked: '2026-12-24'
+  datasets:
+    - id: hvac-corpus
+      name: HVAC topology descriptions and evaluation records
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/pdf/2611.25471
+        location: Sections 3.1–3.3 and Data availability, pp. 10–15, 30–31
+        checked: '2026-12-24'
+      note: >-
+        Fourteen natural-language topologies, reference specifications, prompts, bands and attempt records;
+        main descriptions authored by an out-of-roster model, with engineer and second-model-family controls
+        on six topologies. Paper reports a Figshare archive; direct access could not be verified.
+  benchmarks:
+    - taxonomy: [benchmark-solver-construction]
+      id: four-level-protocol
+      name: Four-level HVAC executable validation protocol
+      input: >-
+        Natural-language HVAC system description, shared schema, component library, sizing guide, monitored-node
+        names and enforced given values.
+      artifact: >-
+        LLM-authored declarative YAML topology specifying equipment, connections, parameters and inputs,
+        compiled by an existing framework into a Simulink model.
+      checks: >-
+        L1 YAML parsing, required sections and source/input physical ranges; L2 framework synthesis and
+        wiring; L3 simulation completion, finite admissible node values, temperature drift at most 50
+        K per 1000 s and rotor moisture balance within 5% except below 0.02 g/s removal; L4 dry-bulb temperature,
+        dew point and mass flow at each monitored node within bands from one-at-a-time ±20% stated sizing
+        perturbations that pass L3, with minimum half-widths. Up to three error-feedback repairs.
+      caveat: >-
+        L4 compares monitored output with a hidden reference simulation, not measurements in this study.
+        No reference model was compared to measurements in this study; prior work validated framework
+        physics against a test chamber. L4 can pass despite changed described operating values, assessed
+        in a separate static audit that does not change the grade. Authors state the archive cannot rerun
+        L2–L4 because the framework, component implementation, generated models and evaluator are not
+        released; archive access was not independently verified.
+      source: https://arxiv.org/pdf/2611.25471
+      reference_basis: >-
+        Fourteen reference specifications built and simulated using the same existing framework; component-level
+        physical consistency checked.
+      note: >-
+        Sections 2–4 and Supplement S1–S5; 14 topologies, five describing the earlier test chamber.
+  evaluations:
+    - role: used
+      protocol:
+        paper: hvac-validation
+        benchmark: four-level-protocol
+      datasets: [hvac-corpus]
+      verification_scope: >-
+        Eight LLMs, 14 topologies, five repetitions each and up to three repairs; two extra authorship
+        controls over six shared topologies. Reported cumulative level attainment and reference-equivalence,
+        with a separate static check for altered described operating values.
+      note: >-
+        372/560 main cells reached L4; 93/188 failures converged without meeting reference equivalence.
+        Of 372 passing cells, 13 changed described operating values; 11 of those followed L4 error feedback.
+        Reclassifying the 13 as failures gives 64.1% rather than 66.4%.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25471
+        location: Sections 3.1–3.4, 4.1 and 4.3; Table 3
+        checked: '2026-12-24'
+  performance_note: >-
+    Author-reported main benchmark results, not independent reproduction. The paper states the archive
+    cannot rerun L2–L4 without the unreleased framework and evaluation code; direct access was not verified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.25471
+  reading_scope: arXiv v1 main text, data availability and supplementary notes S1–S5
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.25471
+      location: Title page and arXiv submission history
+      checked: '2026-12-24'
+    note: >-
+      Preprint identity and first posting; no independent evidence of other publication.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.25471
+      location: Sections 1–3
+      checked: '2026-12-24'
+    note: >-
+      Benchmark and protocol assessing generation of executable engineering simulation.
+  technical_details:
+    note: >-
+      Protocol, simulation, corpus and actual evaluation; not exhaustive model-level extraction. Corpus
+      and archive as described by authors; Figshare access not confirmed. Existing Simulink framework
+      and release limits.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.25471
+        location: Sections 2–4, Data availability and Supplementary Notes S1–S5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.25471
+        location: Section 3.1 and Data availability
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.25471
+        location: Section 2.1 and Data availability
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.25471
+      location: Sections 2–4 and Supplementary Notes S1–S5
+      checked: '2026-12-24'
+    note: >-
+      Protocol and main experiment, including limits of reference comparison.
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.25471
+      location: Data availability, pp. 30–31
+      checked: '2026-12-24'
+    note: >-
+      Archive stated; DOI and figshare direct URLs could not be accessed. Framework, blocks, models and
+      evaluator explicitly unreleased.
+    status: partial
+    scope: [full_text]
+
+added: '2026-11-24'

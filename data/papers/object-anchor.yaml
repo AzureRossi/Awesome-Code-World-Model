@@ -1,0 +1,316 @@
+id: object-anchor
+title: 'Object Anchor: Scaling Instance-Centric Generative Video Rendering'
+short_title: Object Anchor
+authors:
+  - Liujia Ma
+  - Yiming Hao
+  - Jiewen Xiao
+  - Yuantao Chen
+  - Mutian Xu
+  - Xiaoguang Han
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-09'
+    updated: '2026-12-16'
+    arxiv: '2612.14777'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2612.14777
+      location: Submission history and metadata
+      checked: '2026-12-24'
+published: '2026-12-09'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Object Anchor conditions a generative renderer on 3D control videos and fixed instance anchors to improve
+  object appearance consistency under motion and revisits; HyperScene supplies annotated indoor scenes
+  and paired videos.
+abstract: >-
+  Generative rendering transforms coarse 3D renderings into photorealistic videos, combining the precise
+  spatial and motion control of 3D graphics with the realism of video generation model. However, geometric
+  conditioning controls where objects appear but does not explicitly establish correspondence across views
+  and time, leading to inconsistent object appearances under motion and scene revisits. We argue that
+  each object should have a persistent spatial anchor, providing a shared reference for relating its observations.
+  Based on this insight, we introduce Object Anchor, an instance-centric framework for generative rendering.
+  At its core, InstRoPE extends conventional rotary position embeddings with instance identity and the
+  6-DoF camera-to-anchor transform. By defining a fixed anchor for each object in world coordinates, InstRoPE
+  enables attention to reason about observations in consistent object-centric reference coordinates. To
+  support training and evaluation for generative rendering, we construct HyperScene, a dataset of real
+  artist-modeled indoor scenes with complete instance-level meshes and annotations. It includes short
+  (5--15 s) and long (1--2 min) rendered videos featuring static and dynamic objects, with physically
+  simulated object motion. We verify our design on MiniMax-H3 and Wan2.1-I2V-14B. Object Anchor achieves
+  state-of-the-art object consistency and camera following among open-source models on PROWBench. Project
+  page: https://genuxtech.com/research/object-anchor/
+contributions:
+  - >-
+    InstRoPE uses instance identity and camera-to-fixed-anchor geometry in a residual attention branch.
+  - >-
+    HyperScene provides artist-modeled indoor scenes, instance annotations and paired control and appearance
+    videos.
+
+
+track:
+  primary: method
+  secondary: [dataset]
+tasks: [controlled_rendering, observation_rendering]
+taxonomy: [proxy-conditioned-rendering, appearance-persistence-revisits]
+
+technical_details:
+  models:
+    - id: oa-minimax
+      name: Object Anchor (MiniMax-H3)
+      roles: [renderer]
+      base_models: [MiniMax-H3]
+      generates: [video]
+      note: >-
+        Residual InstRoPE attention and trainable LoRA alongside pretrained projections.
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.3 and 5.1
+        checked: '2026-12-24'
+    - id: oa-wan
+      name: Object Anchor (Wan2.1-I2V-14B)
+      roles: [renderer]
+      base_models: [Wan2.1-I2V-14B]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.3 and 5.1
+        checked: '2026-12-24'
+  proxies:
+    - id: scene-controls
+      representation: >-
+        Rendered surface-normal video from prescribed 3D scene and camera trajectory, with instance and
+        camera metadata.
+      modalities: [normals, video]
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.1–4.3 and 5.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: oa-minimax
+      signal: normals
+      stages: [training, evaluation]
+      proxy: scene-controls
+      note: >-
+        Scene and camera metadata supply token instance IDs and camera-to-anchor transforms to InstRoPE;
+        optional first-frame and text guide appearance.
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.1–4.3, 5.1–5.2
+        checked: '2026-12-24'
+    - target: oa-wan
+      signal: normals
+      stages: [training, evaluation]
+      proxy: scene-controls
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.1–4.3, 5.1–5.2
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: instance-adaptation
+        models: [oa-minimax, oa-wan]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: oa-minimax
+            methods: [lora, partial]
+          - model: oa-wan
+            methods: [lora, partial]
+        data:
+          - dataset: hyperscene-training
+        note: >-
+          Independent backbone adaptations; LoRA and Zero-AdaLN trained with frozen pretrained projections;
+          6,000 steps, 16 H100s. Static and dynamic training videos pooled without separate sampling by
+          type.
+        evidence:
+          source: https://arxiv.org/html/2612.14777v2
+          location: Sections 4.3 and 5.1
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.14777v2
+      location: Sections 4.3 and 5.1
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: hyperscene
+      name: HyperScene
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [geometry, normals, video, pose, text]
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 1, 3.1, 3.5–3.7
+        checked: '2026-12-24'
+      scale_note: >-
+        22,126 indoor scenes; 3.8 million instances; 87,000 videos including 40,000 static, 40,000 dynamic
+        and 7,000 long fly-throughs.
+      note: >-
+        Artist-modeled scenes from Sketchfab and additional commissioned modeling; generated appearance
+        may come from LynnReal-Omni.
+    - id: hyperscene-training
+      name: HyperScene training split excluding fly-throughs
+      parent: hyperscene
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Section 5.1
+        checked: '2026-12-24'
+      note: >-
+        Training uses all videos in the training split except fly-through sequences; the count of that
+        split is not stated.
+    - id: hyperscene-release
+      name: HyperScene public package
+      origin: new
+      access: unknown
+      modalities: [geometry, video, normals, pose, text]
+      license: CC BY 4.0
+      resource: hyperscene-data
+      evidence:
+        source: https://huggingface.co/datasets/GenuX-Tech/hyperscene
+        location: HyperScene, Dataset organization, Research and reuse
+        checked: '2026-12-24'
+      scale_note: >-
+        Dataset card reports 2,157 scenes and 9,897 clips, comprising 4,895 static and 5,002 dynamic sequences.
+      note: >-
+        Public package; containment in the paper training split or held-out test set is not established.
+  evaluations:
+    - suite: PROWBench
+      split: Verified-FF and Long-horizon
+      role: used
+      models: [oa-minimax, oa-wan]
+      verification_scope: >-
+        Entity placement, camera following, visual quality, temporal consistency, text adherence or memory
+        consistency; 30-second long-horizon clips uniformly subsampled to 15 seconds.
+      note: >-
+        Authors report MiniMax-H3 variant averages 73.3 and 78.0 on the two settings; baselines use their
+        recommended inference scripts and inputs.
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 5.2–5.3 and Table 2
+        checked: '2026-12-24'
+    - suite: HyperScene Test
+      role: used
+      models: [oa-minimax, oa-wan]
+      verification_scope: >-
+        100 held-out scenes, one 15-second trajectory per scene; 30 static, 40 fixed-camera moving-object
+        and 30 combined camera-and-object motion videos; PROWBench metrics.
+      evidence:
+        source: https://arxiv.org/html/2612.14777v2
+        location: Sections 5.2–5.3 and Table 2
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://genuxtech.com/research/object-anchor/
+    provenance: https://arxiv.org/abs/2612.14777
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://genuxtech.com/research/object-anchor/
+      location: Title and method
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/GenuX-Tech/ObjectAnchor
+    provenance: https://genuxtech.com/research/object-anchor/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/GenuX-Tech/ObjectAnchor
+      location: README, installation, inference, TODO
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/GenuX-Tech/object-anchor
+    provenance: https://genuxtech.com/research/object-anchor/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/GenuX-Tech/object-anchor
+      location: Model card, Download the checkpoint
+      checked: '2026-12-24'
+  - id: hyperscene-data
+    kind: data
+    url: https://huggingface.co/datasets/GenuX-Tech/hyperscene
+    provenance: https://genuxtech.com/research/object-anchor/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/GenuX-Tech/hyperscene
+      location: Dataset card and organization
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Official landing pages and cards inspected; file downloads and entitlement were not independently verified.
+  README TODO lists conflict with model and dataset cards.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.14777v2
+  reading_scope: >-
+    Technical report sections 1–8, figures, tables and references; author project, implementation, model
+    and dataset cards.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.14777
+      location: Metadata and submission history; v1 and v2
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.14777v2
+      location: Sections 1, 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://genuxtech.com/research/object-anchor/
+      location: Official project links and pages
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2612.14777v2
+        location: Sections 3–8
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14777v2
+        location: Sections 3 and 5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.1 and 5.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.1–4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14777v2
+        location: Sections 4.3 and 5.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.14777v2
+      location: Sections 5–6, Tables 2–7
+      checked: '2026-12-24'
+added: '2026-12-17'

@@ -1,0 +1,540 @@
+id: code-world-model-2
+title: 'Code World Model 2.0: Towards Infinite Controllable Video Generation'
+short_title: Code World Model 2.0
+authors:
+  - Ruoyu Wang
+  - Hao Zhong
+  - Yanming Yang
+  - Jiahao Tian
+  - Lin Liu
+  - Biao Gong
+  - Guoshan Lu
+  - Yiding Tian
+  - Chunhua Shen
+  - Zhenzhong Lan
+  - Chi Zhang
+institutions: ['Inclusion AI, Ant Group', Westlake University, Zhejiang University]
+
+publications:
+  - type: preprint
+    date: '2026-11-17'
+    updated: '2026-11-18'
+    arxiv: '2611.22925'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.22925
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-11-17'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Invoker-Render uses coarse-to-fine structural proxy videos, an appearance anchor and text to guide bidirectional
+  creation and four-step causal streaming, with progressively distilled training and pipelined serving.
+abstract: >-
+  Visual proxies decouple explicit world-state simulation from photorealistic video synthesis, offering
+  a controllable interface for both offline clip creation and real-time interactive streaming. Yet a practical
+  renderer must address two challenges. Upstream proxies vary from coarse layouts to fine articulated
+  geometry depending on the interaction, and streaming inference must operate in a few causal steps without
+  accumulating drift across self-generated history. We present Invoker-Render, pairing a bidirectional
+  creation model with a causal four-step streaming model under a shared conditioning interface over structural
+  proxies, an appearance reference, and language. Trained on an aligned approximately 200-hour multi-granularity
+  corpus, Invoker-Render honors fine geometric constraints when supplied while synthesizing plausible
+  local motion under coarse proxies, enabling runtime selection of input detail. To bridge bidirectional
+  creation and real-time streaming without compounding step compression and rollout drift, we introduce
+  Progressive Forcing (ProForcing). ProForcing first trains a causal predictor and distills it into a
+  four-step renderer using histories derived from training videos. Training then shifts to continuous
+  self-generated rollouts. A pipelined serving stack supports efficient streaming inference. Experiments
+  show versatile control across proxy families, granularities, and camera paths, consistent gains over
+  recent streaming baselines, and stable 30-minute racing rollouts that preserve scene and subject appearance.
+
+track:
+  primary: method
+  secondary: [system, dataset]
+tasks: [controlled_rendering, observation_rendering]
+domains: [video, games]
+taxonomy: [proxy-conditioned-rendering]
+
+technical_details:
+  models:
+    - id: creation
+      name: Invoker-Render bidirectional creation model
+      roles: [renderer, teacher]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 4.1–4.3
+        checked: '2026-12-23'
+      base_models: [MiniMax-H3]
+      architecture: Diffusion Transformer
+      paradigm: [flow_matching]
+      bidirectional_context: true
+      causal: false
+      generates: [video]
+    - id: streaming
+      name: Invoker-Render causal streaming model
+      roles: [renderer, student]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 4.1–4.4
+        checked: '2026-12-23'
+      base_models: [MiniMax-H3]
+      architecture: Block-causal Diffusion Transformer
+      paradigm: [flow_matching, autoregressive]
+      causal: true
+      autoregressive: true
+      streaming: true
+      delivery: [streaming_generation]
+      generates: [video]
+    - id: fake-score
+      name: Trainable bidirectional fake score model
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 4.3–4.4
+        checked: '2026-12-23'
+      bidirectional_context: true
+      note: >-
+        Initialized from the bidirectional GFT checkpoint; updated online on detached, re-noised student
+        samples.
+    - id: gan
+      name: Teacher-feature discriminator
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Section 4.3
+        checked: '2026-12-23'
+      note: >-
+        Frozen teacher backbone features, with trainable projections and noise-conditioned head.
+  memory:
+    - models: [streaming]
+      representation: >-
+        Fixed appearance anchor plus bounded sink and sliding-window key/value history
+      content: >-
+        Recent clean history and structural condition; anchor retains initial appearance
+      mechanism: Commit clean history and conditioning; evict outside window
+      note: >-
+        This renderer context is appearance/history memory, not evidence of authoritative simulation state
+        or recall of evicted views.
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 4.1, 5 and 7
+        checked: '2026-12-23'
+  acceleration:
+    - models: [streaming]
+      supported: true
+      sampling_steps: 4
+      few_step_distillation: true
+      causal_distillation: true
+      techniques:
+        - Tiny AutoEncoder proxy encoding
+        - Cross-layer invariant reuse
+        - AdaLN projection and KV workspace reuse
+        - Fused history, condition and first denoising pass
+        - Overlapping codec and asynchronous delivery
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 4.3–4.4 and 5; Figures 5–6
+        checked: '2026-12-23'
+  proxies:
+    - id: structural-proxy
+      representation: >-
+        Visual structural video: semantic maps, sparse 3D boxes, subject masks, shaded geometry, or boxes
+        with skeletons. Coarse and fine variants encode different geometric and kinematic detail.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.2, 4.1 and 6.3, Figure 9
+        checked: '2026-12-23'
+  conditioning:
+    - target: creation
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-23'
+      proxy: structural-proxy
+      note: Full proxy sequence and whole-window caption.
+    - target: creation
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-23'
+      note: Full proxy sequence and whole-window caption.
+    - target: creation
+      signal: text
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-23'
+      note: Full proxy sequence and whole-window caption.
+    - target: streaming
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-23'
+      proxy: structural-proxy
+      note: >-
+        Proxy and local text arrive by block; fixed appearance anchor retained.
+    - target: streaming
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-23'
+      note: >-
+        Proxy and local text arrive by block; fixed appearance anchor retained.
+    - target: streaming
+      signal: text
+      role: input
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-23'
+      note: >-
+        Proxy and local text arrive by block; fixed appearance anchor retained.
+  video_generation:
+    models: [streaming]
+    configurations:
+      - id: eight-gpu
+        models: [streaming]
+        delivery: [streaming_generation, streaming_decoding, streaming_transport]
+        streaming: true
+        resolution: 1344 x 768
+        generation_throughput: 18.0
+        note: >-
+          Author-reported steady-state 930 ms per chunk on eight GPUs with pipelined serving; playback
+          frame rate is separate.
+        evidence:
+          source: https://arxiv.org/pdf/2611.22925v2
+          location: Section 5 and Figure 6
+          checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: gft
+        models: [creation]
+        kind: adaptation
+        note: >-
+          Guidance-Free Training adapts the bidirectional MiniMax-H3 backbone to proxies; weakened branch
+          drops structural proxy and retains the anchor. It initializes causal adaptation and critics.
+        evidence:
+          source: https://arxiv.org/pdf/2611.22925v2
+          location: Section 4.2
+          checked: '2026-12-23'
+        methods: [supervised_learning]
+        data:
+          - dataset: multi-granularity-corpus
+            evidence:
+              source: https://arxiv.org/pdf/2611.22925v2
+              location: Section 3.3
+              checked: '2026-12-23'
+        data_disclosure: partial
+      - id: tf
+        models: [streaming]
+        kind: adaptation
+        note: >-
+          Teacher forcing trains block-causal attention using clean ground-truth prefixes and GFT supervision.
+        evidence:
+          source: https://arxiv.org/pdf/2611.22925v2
+          location: Section 4.3
+          checked: '2026-12-23'
+        methods: [supervised_learning]
+        data:
+          - dataset: multi-granularity-corpus
+            evidence:
+              source: https://arxiv.org/pdf/2611.22925v2
+              location: Section 3.3
+              checked: '2026-12-23'
+        data_disclosure: partial
+      - id: rf
+        models: [streaming]
+        kind: adaptation
+        note: >-
+          Resampling forcing refines corrupted observed history sequentially using the detached current
+          model; losses use GFT.
+        evidence:
+          source: https://arxiv.org/pdf/2611.22925v2
+          location: Section 4.3
+          checked: '2026-12-23'
+        methods: [supervised_learning]
+        data:
+          - dataset: multi-granularity-corpus
+            evidence:
+              source: https://arxiv.org/pdf/2611.22925v2
+              location: Section 3.3
+              checked: '2026-12-23'
+        data_disclosure: partial
+      - id: rf-dmd
+        models: [creation, streaming, fake-score, gan]
+        kind: adaptation
+        note: >-
+          Four-step student distillation with detached resampled histories, frozen bidirectional teacher,
+          trainable fake score and discriminator; GAN has frozen teacher features and trained head.
+        evidence:
+          source: https://arxiv.org/pdf/2611.22925v2
+          location: Section 4.3
+          checked: '2026-12-23'
+        methods: [distillation, step_distillation]
+        parameter_updates_by_model:
+          - model: creation
+            methods: [frozen]
+          - model: gan
+            methods: [partial]
+        data:
+          - dataset: multi-granularity-corpus
+            evidence:
+              source: https://arxiv.org/pdf/2611.22925v2
+              location: Section 3.3
+              checked: '2026-12-23'
+        data_disclosure: partial
+      - id: sf-dmd
+        models: [creation, streaming, fake-score, gan]
+        kind: adaptation
+        note: >-
+          Continues the student, fake score, discriminator, optimizer moments and EMA against the frozen
+          teacher, replacing data-anchored prefixes with continuous self-generated history.
+        evidence:
+          source: https://arxiv.org/pdf/2611.22925v2
+          location: Section 4.4
+          checked: '2026-12-23'
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: creation
+            methods: [frozen]
+          - model: gan
+            methods: [partial]
+        data:
+          - dataset: multi-granularity-corpus
+            evidence:
+              source: https://arxiv.org/pdf/2611.22925v2
+              location: Section 3.3
+              checked: '2026-12-23'
+        data_disclosure: partial
+    note: >-
+      The training corpus is approximately 200 unique footage hours, including 150 self-collected and
+      50 public-source hours; incomplete mixture disclosure and no sampling ratio asserted.
+    evidence:
+      source: https://arxiv.org/pdf/2611.22925v2
+      location: Sections 4.1–4.4, Figure 4
+      checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: multi-granularity-corpus
+      name: Multi-granularity video-proxy corpus
+      origin: new
+      scale:
+        - unit: hours
+          qualifier: approximate
+          value: 200
+          scope: Unique source footage before overlapping windows and proxy variants
+          purpose: training
+          evidence:
+            source: https://arxiv.org/pdf/2611.22925v2
+            location: Section 3.1, Table 1
+            checked: '2026-12-23'
+      purpose: [training]
+      modalities: [video, text]
+      annotations:
+        - Structural proxies
+        - Appearance anchor
+        - Scene descriptions and timestamped local actions
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.1–3.4, Table 1
+        checked: '2026-12-23'
+      note: >-
+        Approximately 150 h self-collected; approximately 15 h each from OmniWorld, Magpie, CARLA and
+        5 h other public sources. Some clips lacking reliable alignment are used only for appearance supervision.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: held-out-rendering
+      name: Held-out streaming proxy rendering comparison
+      input: Structural proxy sequence and appearance reference
+      artifact: Generated video
+      checks: >-
+        Blinded model-judged pairwise visual quality, structural motion, reference preservation and overall
+        preference, converted to Elo.
+      caveat: >-
+        140 held-out sequences, 6.58–20 s; Gemini 3.8 Flash is the judge, not a human evaluation; this
+        evaluates the renderer, not the correctness of an upstream simulator.
+      source: https://arxiv.org/pdf/2611.22925v2
+  evaluations:
+    - role: used
+      models: [streaming]
+      verification_scope: >-
+        Same proxy and reference across methods; 140 held-out sequences; blinded randomized 12 fps sampled
+        frames evaluated along four axes.
+      note: >-
+        Authors report overall Elo 1232.0; 88 wins, 2 ties and 50 losses against SolarRenderer causal
+        on 140 sequences. Qualitative racing excerpts reach 298–299 s, with a separate 30-minute author-reported
+        session. The official README says the 30-minute demo used a reference-guided quality policy disabled
+        in the default service.
+      evidence:
+        source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 6.1–6.3, Table 2 and Figures 7–11
+        checked: '2026-12-23'
+      suite: Held-out streaming proxy rendering comparison
+      task: Pairwise evaluation of causal proxy-conditioned rendering
+
+resources:
+  - id: project
+    kind: project
+    url: https://www.inclusion-ai.org/CodeWorldModel/
+    provenance: https://arxiv.org/abs/2611.22925
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://www.inclusion-ai.org/CodeWorldModel/
+      location: Project header and demonstrations
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/inclusionAI/CodeWorldModel
+    provenance: https://arxiv.org/pdf/2611.22925v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/inclusionAI/CodeWorldModel
+      location: README and Release Status
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/inclusionAI/invoker-render-1.0
+    provenance: https://arxiv.org/pdf/2611.22925v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/inclusionAI/invoker-render-1.0
+      location: Weights and Inference
+      checked: '2026-12-23'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/inclusionAI/CodeWorldModel
+        location: README, Release Status
+        checked: '2026-12-23'
+    note: >-
+      Causal streaming inference runtime and clients; training method and data are marked unpublished.
+    evidence:
+      source: https://github.com/inclusionAI/CodeWorldModel
+      location: README, Release Status
+      checked: '2026-12-23'
+  - id: causal-weights
+    kind: weights
+    model: streaming
+    resource: weights
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/inclusionAI/invoker-render-1.0
+        location: Weights and Inference; files listing
+        checked: '2026-12-23'
+    note: >-
+      Causal DiT weights are listed; VAE, Qwen, causal decoder, silence tensors and prepared inference
+      bundle are absent.
+    evidence:
+      source: https://huggingface.co/inclusionAI/invoker-render-1.0
+      location: Weights and Inference
+      checked: '2026-12-23'
+  - id: teacher-lora
+    kind: weights
+    model: creation
+    resource: weights
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/inclusionAI/invoker-render-1.0
+        location: Weights
+        checked: '2026-12-23'
+    note: Bidirectional teacher LoRA; base MiniMax-H3 needed separately.
+    evidence:
+      source: https://huggingface.co/inclusionAI/invoker-render-1.0
+      location: Weights
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2611.22925v2
+  reading_scope: >-
+    Entire v2 PDF pp. 1–20 including references; no appendix in PDF; abstract and history in v1 and v2
+    arXiv pages; official project, repository README, deployment guide and model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.22925
+      location: Abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.22925v2
+      location: Sections 1, 3, 4 and 7
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3–6
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 4.1–4.4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3.2 and 6.3
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.22925v2
+        location: Sections 3–4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.22925v2
+        location: Section 3, Table 1
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.22925v2
+      location: Section 6, Table 2 and Figures 7–11
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/inclusionAI/CodeWorldModel
+      location: README, Release Status
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+added: '2026-11-24'

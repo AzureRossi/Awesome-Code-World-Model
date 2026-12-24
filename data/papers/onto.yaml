@@ -1,0 +1,458 @@
+id: onto
+title: 'Being Before Seeing: Persistent Video Worlds on Geometric Scaffolds'
+short_title: Onto
+authors:
+  - Yi-Hua Huang
+  - Peter Hedman
+  - Tuotuo Li
+  - Ziyi Yang
+  - Jan-Michael Frahm
+  - Johannes Kopf
+  - Xiaojuan Qi
+institutions: [University of Hong Kong, Meta]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-04'
+    arxiv: '2612.07009'
+    version: v1
+published: '2026-12-04'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Onto renders navigable video from a depth-providing 3D scaffold and geometry-addressed feature memory;
+  simulators, scripts and agents can construct or update the scaffold, and an optional Scene Harness rapidly
+  builds large outdoor scenes.
+abstract: >-
+  Interactive video worlds for self-driving, embodied AI, and entertainment require controllable navigation,
+  persistent appearance, and dynamic environments that respond to actions and simulation. Existing camera-conditioned
+  causal, few-step video models often drift from commanded trajectories, especially during turns, mislocalize
+  memory inferred from generated frames, and render inconsistent revisits. Onto grounds its causal, few-step
+  renderer in an explicit 3D scaffold established before rendering: it conditions on scaffold depth to
+  follow commanded cameras, stores generated appearance in memory attached to the scene and moving objects,
+  and retrieves this memory on revisits and during object motion. The scaffold also provides a common
+  interface for user actions, physics simulation, and game logic, enabling shared exploration and editing,
+  dynamic objects with persistent appearance, programmable gameplay, and simulations of fluids, fire,
+  and smoke. Across our experiments, Onto precisely tracks commanded cameras, renders consistent revisits,
+  and shows little image-quality degradation, outperforming the causal few-step video world models we
+  evaluate and baselines that place memory with the same scaffold. The same simulated robot trajectory
+  can be rendered under different prompts, offering a route to visual data generation for embodied AI.
+  Scaffolds can be authored from a single photo or text prompt via coding agents, or imported from real-world
+  captures and game engines. We introduce Scene Harness, an optional outdoor authoring tool that encapsulates
+  construction at every level behind semantic parameters set by a lightweight LLM. It builds a 500 m tile
+  in under five minutes on average at low per-tile cost, spanning cities, towns, villages, and natural
+  landscapes in ancient, modern, and futuristic settings.
+contributions:
+  - >-
+    A causal renderer conditions on depth from a scaffold fixed before appearance generation and reads
+    and writes geometry-indexed voxel-face appearance features.
+  - >-
+    Scene Harness composes procedural scene functions under lightweight language-model semantic control
+    to construct large tiled scaffolds.
+  - >-
+    The scaffold supports editable shared scenes, simulator- or script-driven dynamics, games and appearance
+    memory on moving parts.
+
+track:
+  primary: method
+  secondary: [system, benchmark]
+tasks:
+  - world_construction
+  - scene_construction
+  - observation_rendering
+  - controlled_rendering
+domains: [video, embodied, games, physical]
+taxonomy:
+  - interactive-worlds
+  - scene-asset-programs
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+
+technical_details:
+  world_states:
+    - id: simulated-scaffold
+      scope: >-
+        MuJoCo simulation examples; the simulator updates geometric scaffold state and Onto renders the
+        resulting views.
+      representation: [geometry]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.5, Figure 9
+        checked: '2026-12-24'
+    - id: scripted-scaffold
+      scope: >-
+        Scripted or game examples; scripts or games update the geometric scaffold and Onto renders the
+        resulting views.
+      representation: [geometry]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.5, Figure 9
+        checked: '2026-12-24'
+  models:
+    - id: onto-renderer
+      name: Onto
+      roles: [renderer, student]
+      base_models: [Wan2.2-TI2V-5B]
+      architecture: >-
+        Diffusion transformer with depth, camera ray and memory conditioning branch
+      generates: [video]
+      causal: true
+      autoregressive: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+    - id: teacher
+      name: Bidirectional teacher
+      roles: [teacher]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 3.4
+        checked: '2026-12-24'
+    - id: causal-copy
+      name: Block-causal copy
+      roles: [student]
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 3.4
+        checked: '2026-12-24'
+    - id: critic
+      name: Learned critic
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 3.4
+        checked: '2026-12-24'
+  memory:
+    - models: [onto-renderer]
+      representation: Sparse scaffold-addressed voxel-face memory, 0.2 m voxels at inference
+      content: >-
+        VAE features from generated views; object-local memories also follow moving articulated parts.
+      retrieval: >-
+        Render visible faces within one voxel width of scaffold depth; empty cells read zero. Every four
+        blocks, render surface features into the next four views as reference latents.
+      update: >-
+        After each block, write selected faces from the generated cell covering most of the face if depths
+        agree; replacement uses quantized distance and incidence scores.
+      geometry_index: Scaffold depth and camera rays associate pixels with voxel faces.
+      persistence: >-
+        Shared scene memory supports revisits and object-local memory follows moving bodies.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.3 and 4.5
+        checked: '2026-12-24'
+  proxies:
+    - id: scaffold
+      representation: >-
+        3D scene scaffold whose depth is rendered for each view; sources include procedural scenes, scans,
+        3DGS and game engines.
+      modalities: [depth, geometry]
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.1–3.2 and 4.4–4.5
+        checked: '2026-12-24'
+  conditioning:
+    - target: onto-renderer
+      signal: depth
+      role: input
+      stages: [inference]
+      proxy: scaffold
+      injection_methods: [control_branch]
+      injection: >-
+        Depth is mapped to a three-channel image and VAE latents; a conditioning branch injects it with
+        camera rays and visible memory via residual connections into multiple DiT layers.
+      purpose: Constrain layout and camera-induced motion.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 3.2
+        checked: '2026-12-24'
+    - target: onto-renderer
+      signal: camera
+      role: input
+      stages: [inference]
+      injection_methods: [control_branch]
+      injection: Relative Plücker ray maps enter the joint conditioning branch.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 3.2
+        checked: '2026-12-24'
+    - target: onto-renderer
+      signal: latent
+      role: input
+      stages: [inference]
+      injection_methods: [control_branch]
+      injection: >-
+        Visible voxel memory features are added residually; a rendered memory reference also feeds residual
+        adapters and output head.
+      purpose: Restore appearance on revisits.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+  video_generation:
+    models: [onto-renderer]
+    configurations:
+      - id: interactive-player
+        models: [onto-renderer]
+        streaming: true
+        delivery: [streaming_generation]
+        granularity: >-
+          Eight latent frames, corresponding to 32 video frames, with two function evaluations per block.
+        context: Each block attends to at most three earlier blocks.
+        chunk_frames: 32
+        generation_throughput: 5.7
+        note: >-
+          Steady-state interactive player on one A100-80GB including memory writes, after 0.74 s initial
+          buffering; measured throughput is not playback rate. A separate KV-reuse configuration reports
+          6.0 fps including decoding.
+        evidence:
+          source: https://arxiv.org/html/2612.07009v1
+          location: Sections 3.4 and 4.2
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.07009v1
+      location: Sections 3.4 and 4.2
+      checked: '2026-12-24'
+  code_usage:
+    - id: scene-harness
+      role: scene
+      stages: [construction]
+      origin: authored
+      note: >-
+        Deterministic hierarchical functions build geometry under semantic parameters chosen by a lightweight
+        LLM; boundary protocol stitches 500 m tiles.
+      evidence:
+        source: https://yihua7.github.io/OnTo-website/
+        location: Scene Harness, functions and deterministic code
+        checked: '2026-12-24'
+    - id: scripted-games
+      role: transition
+      stages: [interaction]
+      origin: generated
+      note: >-
+        Games or scripts written by coding agents can update the scaffold; separate simulator examples
+        use MuJoCo.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.5
+        checked: '2026-12-24'
+  agentic_construction:
+    tools: [Claude Code, Codex CLI, Scene Harness]
+    planning: >-
+      Coding agents construct scenes from text or a photo; in the separate optional Scene Harness a lightweight
+      LLM chooses semantic settings for procedural functions.
+    refinement: >-
+      Figure 4 states each build is audited and repaired and checked by a quality gate; its exact mechanism
+      is not described.
+    evidence:
+      source: https://arxiv.org/html/2612.07009v1
+      location: Sections 3.1 and 4.4, Figure 4
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: teacher-flow-matching
+        models: [teacher]
+        note: >-
+          Bidirectional teacher learns depth conditioning and memory reading by flow matching.
+        evidence:
+          source: https://arxiv.org/html/2612.07009v1
+          location: Section 3.4
+          checked: '2026-12-24'
+      - id: causal-teacher-forcing
+        models: [causal-copy]
+        note: >-
+          Block-causal copy learns continuation from ground-truth earlier blocks, clean or perturbed by
+          replayed errors.
+        evidence:
+          source: https://arxiv.org/html/2612.07009v1
+          location: Section 3.4
+          checked: '2026-12-24'
+      - id: student-self-forcing
+        models: [onto-renderer, teacher, critic]
+        note: >-
+          Student initialized from the causal copy with an added fine-tuned few-step LoRA learns from
+          its own rollouts by Self Forcing and distribution matching; guided teacher and learned critic
+          provide real and fake scores. Student clips from SpatialVID and DL3DV are equally likely individually,
+          not an equal dataset mixture.
+        data:
+          - dataset: spatialvid-train
+          - dataset: dl3dv-train
+        evidence:
+          source: https://arxiv.org/html/2612.07009v1
+          location: Sections 3.4 and 4.1
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.07009v1
+      location: Sections 3.4 and 4.1
+      checked: '2026-12-24'
+  datasets:
+    - id: spatialvid-train
+      name: SpatialVID training clips used by Onto
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      note: >-
+        Held-out evaluation clips excluded. The paper does not fully disclose the training mixture or
+        public availability of this division.
+    - id: dl3dv-train
+      name: DL3DV training clips used by Onto
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      note: >-
+        Held-out evaluation clips excluded. The paper does not establish the size or release of this particular
+        division.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: exact-return-routes
+      name: Onto exact-return video benchmark
+      input: >-
+        Start image, camera trajectory, text and where applicable scaffold depth; 125 routes through 32
+        Scene Harness scenes.
+      artifact: Generated video along 961-frame orbit, spin, loop or shuttle routes.
+      checks: >-
+        Camera pose errors, exact-return drift, unwarped closure PSNR and LPIPS, VBench quality and runtime.
+      caveat: >-
+        Onto additionally receives per-frame scaffold depth versus image-and-camera baselines; camera
+        estimates are recovered from generated frames. The authors reproduce MosaicMem and train the depth-conditioned
+        variant themselves.
+      source: https://arxiv.org/html/2612.07009v1
+  evaluations:
+    - task: Camera following and appearance persistence on exact-return routes
+      role: used
+      models: [onto-renderer]
+      verification_scope: >-
+        125 routes through 32 unseen scenes, exact poses separated by at least 128 frames; reports camera
+        errors, return drift, closure and visual scores. Table 1 reports 24.60 dB closure PSNR for Onto
+        versus 12.68 for SANA-WM and 13.96 for the authors' depth-conditioned MosaicMem variant.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Sections 4.1–4.2, Tables 1–2
+        checked: '2026-12-24'
+    - task: Scene Harness construction quality and cost
+      role: used
+      verification_scope: >-
+        Six criteria scored by two blinded model judges on 16 prompts for 500 m GLB scenes with no external
+        assets or learned geometry; four LLM configurations and four coding-agent configurations compared,
+        plus eight additional prompts.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.3 and Table 3
+        checked: '2026-12-24'
+    - task: Shared-memory cross-player revisit
+      role: used
+      models: [onto-renderer]
+      verification_scope: >-
+        Player B replays player A poses after 32 seconds with independent noise; median cross-player PSNR
+        is reported as 24.9 dB shared, 16.9 dB no memory, 17.7 dB own memory.
+      evidence:
+        source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.5
+        checked: '2026-12-24'
+  performance_note: >-
+    Authors report that appearance memory can suppress evolving water textures; disabling memory for water
+    or driving geometry mitigates this example.
+
+resources:
+  - id: project
+    kind: project
+    url: https://yihua7.github.io/OnTo-website/
+    provenance: https://arxiv.org/abs/2612.07009
+    checked: '2026-12-24'
+    evidence:
+      source: https://yihua7.github.io/OnTo-website/
+      location: Header and method
+      checked: '2026-12-24'
+components:
+  - id: onto-weights
+    kind: weights
+    model: onto-renderer
+    release:
+      released: false
+      plan: announced
+      evidence:
+        source: https://yihua7.github.io/OnTo-website/
+        location: Header, code and model weights coming soon
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The official project page says code and model weights are coming soon; no artifact URL or dataset release
+  is supplied there. Release coverage, licensing and future availability remain unresolved.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.07009v1
+  reading_scope: >-
+    Full v1 paper including references; project page text and linked demonstrations described there. No
+    separate appendix in the 14-page PDF.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.07009
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07009v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://yihua7.github.io/OnTo-website/
+      location: Header and project page
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07009v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.1 and 4.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07009v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07009v1
+      location: Sections 4.1–4.5 and Tables 1–3
+      checked: '2026-12-24'
+added: '2026-12-08'

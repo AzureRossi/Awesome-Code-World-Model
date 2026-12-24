@@ -1,0 +1,321 @@
+id: webanything
+title: 'WebAnything: From the Wild Web to Scalable Agent Environments'
+short_title: WebAnything
+authors:
+  - Tianci Xie
+  - Zikun Cai
+  - Chaoyun Zhang
+  - Pinxue Guo
+  - Bingxuan Li
+  - Rui Zheng
+  - Hang Yan
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-27'
+    arxiv: '2610.37786'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.37786
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-27'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Reconstructs executable website environments from browser evidence with independent verification and
+  evidence-directed repair, then uses their interaction trajectories for web-agent fine-tuning.
+abstract: >-
+  Web agents require diverse, executable, and resettable website environments for reproducible training
+  and evaluation. Human-assisted mirrors demand per-site engineering, while generative construction can
+  diverge from specified real websites. Capture-and-replay preserves observations, with interaction coverage
+  constrained by captured content and replay capabilities. We present WebAnything, a fully automated framework
+  that reconstructs source-grounded, reusable Web environments from real URLs without per-site manual
+  implementation or repair after initial setup and authorization. An Explorer-Builder collects browser-observable
+  structures, resources, and interaction outcomes; an independent verifier checks frozen candidates and
+  guides local repair or targeted source recapture. We construct 244 website artifacts across 14 application
+  domains and 53 categories, supporting 12,984 executed and accepted tasks. Compared with human-assisted
+  WebHarbor, WebAnything achieves higher aggregate scores on three fidelity metrics, with 12 wins, two
+  ties, and no losses in a blind audit. Fine-tuning Qwen3.5-9B on 5,856 interaction trajectories improves
+  REAL success by 9.9 percentage points, Odysseys-Easy Rubric Avg and Task Avg by 6.25 and 6.32 percentage
+  points, and WebArena-Verified Overall success by 13.33 percentage points under the fixed harness. Code:
+  https://github.com/china-qijizhifeng/Web-Anything
+
+track:
+  primary: method
+  secondary: [system, dataset]
+domains: [software]
+taxonomy:
+  - agent-environment-construction
+  - computational-environment-recovery
+  - agent-environments-curricula
+
+technical_details:
+  world_states:
+    - id: local-site-state
+      scope: >-
+        Constructed local website environments, within each implemented site contract.
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        Shared application state connects pages; supported create, modify and save operations affect later
+        interactions. Mutable databases are restored from immutable seeds where applicable. Per-site implementations
+        and persistence vary.
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Sections 3.2–3.4 and Appendix C.1
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [local-site-state]
+      target: >-
+        Local executable routes, page structures, resources and state transitions corresponding to observed
+        source websites.
+      note: >-
+        Source observations include structure, styles, screenshots, resource references and before/action/after
+        observations; unobserved backend behavior is not assumed.
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+  models:
+    - id: qwen-agent
+      name: Qwen3.5-9B
+      roles: [policy]
+      note: >-
+        Fine-tuned for downstream web-agent experiments; not asserted to be the environment builder.
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Sections 4.1 and 4.4, Appendix E.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: local-environment-code
+      role: environment
+      stages: [interaction]
+      origin: generated
+      world_state: local-site-state
+      note: >-
+        Explorer–Builder constructs local pages, routes, components and state transitions from browser
+        observations.
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Sections 3.2 and 3.4
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    refinement: >-
+      An independent verifier checks frozen candidates against site contracts and source evidence; supported
+      defects trigger local repair and insufficient evidence triggers targeted recapture, then affected
+      checks and regression tests are rerun.
+    note: >-
+      Explorer and Builder are coupled; verifier works in a separate context and cannot edit candidate
+      code. Full Coverage and task-focused Just-in-Time policies differ.
+    evidence:
+      source: https://arxiv.org/html/2610.37786v1
+      location: Sections 3.2–3.3 and Appendix B
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: web-agent-sft
+        models: [qwen-agent]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: qwen-agent
+            methods: [partial]
+            note: Language model trainable; vision encoder and projection layer frozen.
+        data:
+          - dataset: sft-trajectories
+        note: >-
+          473 steps, 60,517 step-level examples, global batch 256; only the final agent turn in each sample
+          is supervised. Separate comparison branches use different data and must not be conflated.
+        evidence:
+          source: https://arxiv.org/html/2610.37786v1
+          location: Appendix E.1 and Table 11
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.37786v1
+      location: Section 4.4 and Appendix E
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [datasets-applications]
+      id: source-task-collection
+      name: WebAnything earlier accepted task collection
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 6172
+          scope: Accepted tasks across 74 site labels; earlier collection.
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Sections 4.1 and 4.4; Appendices C.2–C.3
+        checked: '2026-12-24'
+      note: >-
+        Collection is distinct from the newer 6,812-task batch, though its 74 sites are a subset of the
+        latter batch’s 229 sites.
+    - id: sft-trajectories
+      name: WebAnything historical SFT trajectory collection
+      origin: new
+      scale:
+        - unit: trajectories
+          qualifier: exact
+          value: 5856
+        - unit: samples
+          qualifier: exact
+          value: 60517
+          scope: Step-level training examples.
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Appendix E.1, Training inputs and recipe
+        checked: '2026-12-24'
+      note: >-
+        4,651 historical plus 1,205 incremental trajectories, corresponding to 5,167 unique training task
+        IDs; versions and format variants are retained.
+    - taxonomy: [datasets-applications]
+      id: new-task-collection
+      name: WebAnything newer accepted task batch
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 6812
+          scope: >-
+            Accepted tasks across 229 sites; not used in reported 5,856-trajectory SFT.
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Section 4.4 and Appendix C.3
+        checked: '2026-12-24'
+  evaluations:
+    - task: >-
+        Historical source-state fidelity and offline functional validity of reconstructed sites
+      role: used
+      verification_scope: >-
+        Five WebHarbor-matched sites and 14 states for visual fidelity, plus separate five-site offline
+        interaction comparisons. Reference defects and JavaScript conditions affect comparability.
+      note: >-
+        Visual fidelity is higher on the matched subset, but all-test interaction pass is 19/30 versus
+        WebHarbor 23/30. Results do not establish uniform quality of the 244-site pool.
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Section 4.3, Tables 1a–1b and Appendices A.2–A.7
+        checked: '2026-12-24'
+    - task: Transfer of fine-tuned web agent to external tasks
+      role: used
+      models: [qwen-agent]
+      verification_scope: >-
+        REAL 91 jointly valid tasks, Odysseys-Easy 44 jointly valid tasks, and WebArena-Verified under
+        the authors’ fixed harness.
+      note: >-
+        REAL improves 22/91 to 31/91; WebArena-Verified Overall 16.41% to 29.74%, while Retrieve falls
+        20.75% to 12.00% under strict scoring. Comparisons do not isolate reconstruction mechanisms.
+      evidence:
+        source: https://arxiv.org/html/2610.37786v1
+        location: Section 4.4, Table 2 and Appendix E.1
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/china-qijizhifeng/Web-Anything
+    provenance: https://arxiv.org/abs/2610.37786
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/china-qijizhifeng/Web-Anything
+      location: README, What is included and Copyright
+      checked: '2026-12-24'
+  - id: official-project
+    kind: project
+    url: https://china-qijizhifeng.github.io/Web-Anything/
+    provenance: https://github.com/china-qijizhifeng/Web-Anything
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://china-qijizhifeng.github.io/Web-Anything/release-status.html
+      location: Public release status
+      checked: '2026-12-24'
+components:
+  - id: construction-code
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/china-qijizhifeng/Web-Anything
+        location: README, What is included and Evidence boundary
+        checked: '2026-12-24'
+    note: >-
+      The repository contains the construction pipeline and three limited demos; the 244 historical site
+      source trees and third-party media are not bundled. MIT applies to project-authored code; third-party
+      materials have separate terms.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.37786v1
+  reading_scope: >-
+    Version 1, sections 1–5, limitations and appendices A–F; official repository README and release-status
+    page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.37786
+      location: Submission history and metadata
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37786v1
+      location: Sections 3–4 and Appendix C
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/china-qijizhifeng/Web-Anything
+      location: README, release and evidence boundaries
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.37786v1
+        location: Sections 3–4 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37786v1
+        location: Sections 3.2–3.4 and Appendix C.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37786v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37786v1
+        location: Sections 4.1, 4.4 and Appendix E.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37786v1
+        location: Sections 4.1, 4.4 and Appendices C and E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37786v1
+        location: Appendix E
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37786v1
+      location: Sections 4.2–4.4 and Appendices A, D and E
+      checked: '2026-12-24'
+added: '2026-11-24'

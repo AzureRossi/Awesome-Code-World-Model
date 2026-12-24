@@ -1,0 +1,306 @@
+id: st-cwm
+title: >-
+  From Editable Task Rules to Robot Videos: A Spatiotemporal Code World Model
+short_title: ST-CWM
+authors:
+  - Zezhi Liu
+  - Hongjin Chen
+  - Jingwen Sun
+  - Shaojie Ren
+  - Peiyan Tu
+  - Chen Gao
+  - Xin Jin
+  - Zhibo Chen
+institutions:
+  - Nankai University
+  - Beijing Zhongguancun Academy
+  - Harbin Institute of Technology
+  - University of Science and Technology of China
+  - University of the Chinese Academy of Sciences
+  - Zhejiang University
+  - Tsinghua University
+  - Eastern Institute of Technology, Ningbo
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-07'
+    arxiv: '2612.10326'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.10326
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  ST-CWM uses editable bounded temporal rules to select simulated robot controls, condition a frozen proxy-guided
+  video renderer on measured event clocks, and audit rule satisfaction across simulation, proxy and video.
+contributions:
+  - >-
+    Binds scene predicates and bounded temporal clauses to simulator controls, using monitored search
+    and held-out replay to audit transfer.
+  - >-
+    Clamps visible task-surface latent cells according to measured event clocks in a frozen video renderer.
+  - >-
+    Applies three-valued temporal verification to simulation, proxy and generated video, retaining unknowns.
+
+track:
+  primary: method
+tasks: [state_execution, controlled_rendering, verification]
+domains: [embodied, video, physical]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      Simulated geometry proxies and measured event clocks condition video generation.
+  - node: video-planning-previsualization
+    reason: >-
+      Editable temporal specifications drive simulated robot controls before rendering.
+
+technical_details:
+  world_states:
+    - id: simulated-robot-state
+      scope: >-
+        Fitted simulator scenes and held-out physical replay in navigation and kitchen manipulation.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      observations: [rgb]
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Section III-A and III-B
+        checked: '2026-12-24'
+  models:
+    - id: mundo-h3-renderer
+      name: Mundo H3
+      roles: [renderer]
+      frozen: true
+      note: >-
+        The official README identifies a frozen MiniMax H3 renderer with Mundo LoRA; frozen in these experiments.
+      evidence:
+        source: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+        location: README, Where Mundo fits
+        checked: '2026-12-24'
+    - id: qwen-instruction-parser
+      name: Qwen3-8B
+      roles: [planner]
+      frozen: true
+      note: >-
+        Parses station bindings and timing bounds for solver; direct action selection is a comparison.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Sections III-B and IV-A
+        checked: '2026-12-24'
+  proxies:
+    - id: geometry-proxy
+      source: engine
+      representation: >-
+        Camera-aligned geometry sequence; depth and instance boundaries in homes, rigid shapes in arena
+        and kitchen.
+      world_states: [simulated-robot-state]
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Sections III-A through III-C
+        checked: '2026-12-24'
+  conditioning:
+    - target: mundo-h3-renderer
+      signal: proxy_video
+      stages: [inference]
+      proxy: geometry-proxy
+      purpose: >-
+        Guide video synthesis with camera-aligned simulated motion and scene geometry.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Sections III-B and III-C
+        checked: '2026-12-24'
+    - target: mundo-h3-renderer
+      signal: latent
+      stages: [inference]
+      injection: >-
+        At each denoising step, replace context values on a mask of visible task-surface cells with event-timed
+        reference VAE latents and clear those cells from the denoising mask.
+      purpose: >-
+        Condition visible lamp and stove-coil surface states on measured execution clocks.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Section III-C, equation 3
+        checked: '2026-12-24'
+  video_generation:
+    models: [mundo-h3-renderer]
+    configurations:
+      - id: dense-proxy-chunks
+        models: [mundo-h3-renderer]
+        chunk_frames: 124
+        context_frames: 34
+        frame_rate: 24
+        note: >-
+          Dense proxies, 90 new frames per chunk and 32 denoising steps; kitchen episodes contain 664
+          frames. Frame rate is the task and video clock, not throughput.
+        evidence:
+          source: https://arxiv.org/pdf/2612.10326
+          location: Sections III-A and III-B
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2612.10326
+      location: Sections III-A through III-C
+      checked: '2026-12-24'
+  code_usage:
+    - id: bounded-rule-search
+      role: solver
+      stages: [inference]
+      note: >-
+        Grounded declarations and temporal rules constrain search over robot controls.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Sections III-A and III-B
+        checked: '2026-12-24'
+    - id: three-valued-monitor
+      role: verifier
+      stages: [evaluation]
+      note: >-
+        Monitors simulator, proxy and RGB traces, keeping undecidable clauses unknown.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Section III-C
+        checked: '2026-12-24'
+  evaluations:
+    - task: Reactive navigation under coupled timing windows
+      role: used
+      verification_scope: >-
+        One policy must satisfy all five held-out cue histories for each task over two layouts; tests
+        formal parsing plus search against direct language-model action selection.
+      note: >-
+        23/24 tasks passed versus 13/24; late-window subset 11/12 versus 1/12. This comparison changes
+        both representation and search.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Section IV-A and Table I
+        checked: '2026-12-24'
+    - task: Kitchen manipulation transfer and activity-text rendering
+      role: used
+      verification_scope: >-
+        24 initial pot poses, fitted and held-out simulations, and 88 videos from 44 fitted trajectories.
+      note: >-
+        Fitted plans solved 21/24 single and 23/24 double visits; held-out replay 19/24 and 5/24. Both
+        text conditions passed persistent glow in 27/44; strict physical rule was unknown in all 88 videos.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Section IV-B and Table II
+        checked: '2026-12-24'
+    - task: Event-clock conditioned visual fidelity
+      role: used
+      verification_scope: >-
+        Matched signal-arena lamp and route checks, kitchen cooling window shifts, and fixed-motion counterfactual
+        clock swaps. Unknowns remain in denominators.
+      note: >-
+        Joint lamp-and-response passes rose from 10/24 to 19/24, while correct overlay reached 21/24.
+        Detailed-text cooling passed 19/24 versus 24/24 with clamping; 12 paired seeds gave 22–26 frame
+        delays for a 24-frame target.
+      evidence:
+        source: https://arxiv.org/pdf/2612.10326
+        location: Sections V-B and V-C, Tables I and III
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+    provenance: https://arxiv.org/pdf/2612.10326
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+      location: README, Run the examples and Citation and license
+      checked: '2026-12-24'
+  - id: st-cwm-project
+    kind: project
+    url: https://ariclau07.github.io/ST-CWM/
+    provenance: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+        location: README, PROJECT WEBSITE
+        checked: '2026-12-24'
+      - source: https://ariclau07.github.io/ST-CWM/
+        location: Project homepage, HTTP 200 and Paper & resources
+        checked: '2026-12-24'
+components:
+  - id: st-cwm-example-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+        location: README, Run the examples, What you can edit, Citation and license
+        checked: '2026-12-24'
+    note: >-
+      Public MIT-licensed example code; full rendering requires separately configured upstream renderer
+      and assets. Completeness of research code was not established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2612.10326
+  reading_scope: >-
+    All nine pages of v1, including results and references; no appendix in the PDF. Official repository
+    landing page and README also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.10326
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.10326
+      location: Sections I, III–VI
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/AricLau07/ST-CWM-A-Spatiotemporal-Code-World-Mode
+      location: Repository landing page and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/pdf/2612.10326
+        location: Sections III–VI
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.10326
+        location: Section III-A and III-B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.10326
+        location: Sections III and IV-A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.10326
+        location: Sections III-A through III-C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.10326
+        location: Section III-C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.10326
+        location: Section III
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.10326
+      location: Sections IV–V, Tables I–III
+      checked: '2026-12-24'
+added: '2026-12-08'

@@ -1,0 +1,354 @@
+id: robotdlss
+title: 'RobotDLSS: Sim-to-Real Rendering from Reference Images'
+short_title: RobotDLSS
+authors:
+  - Xinyu Zhang
+  - Tobias Jülg
+  - Naman Shah
+  - Max Argus
+  - Jason Lee
+  - Winson Han
+  - Sumeet Batra
+  - Rohun Tripathi
+  - Jiafei Duan
+  - Dieter Fox
+institutions:
+  - Allen Institute for AI
+  - University of Technology Nuremberg
+  - Stanford University
+  - National University of Singapore
+
+publications:
+  - type: preprint
+    date: '2026-12-08'
+    updated: '2026-12-10'
+    arxiv: '2612.14021'
+    version: v2
+published: '2026-12-08'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A reference-conditioned one-step renderer transforms simulated robot observations for policy training
+  and evaluation, targeting alignment with simulator geometry while borrowing appearance from scene images.
+abstract: >-
+  Simulation is fundamental to scaling robot learning, yet images rendered in simulation differ significantly
+  from real images. This visual sim-to-real gap limits the use of simulated data. No standardized sim-to-real
+  rendering technique yet exists for robotics. Existing methods generalize poorly beyond specific scenarios,
+  have weak geometric consistency, and lack flexibility across robotics applications. We present RobotDLSS,
+  a one-step diffusion renderer inspired by DLSS for video games. Given simulated images and a few reference
+  real images of target scenes and objects, RobotDLSS synthesizes photorealistic, pixel-aligned video
+  frames grounded in the references. RobotDLSS outperforms existing image-editing, video-generation, and
+  neural-rendering methods on image quality for static and moving cameras over diverse robots, while running
+  at 14.5 FPS on a single H100. We demonstrate two robotics applications: (i) RobotDLSS generates realistic
+  training data. We train diffusion policy, $\pi_{0.5}$ and MolmoBot entirely on simulated data. They
+  generalize to real-robot manipulation tasks and improve significantly over ray-tracing with texture-swap
+  augmentation. (ii) RobotDLSS enables accurate evaluation of real robot policies in simulation, outperforming
+  hand-tuned visual matching in SIMPLER. Code and models: https://allenai.github.io/RobotDLSS
+contributions:
+  - >-
+    Reference-grounded backbone and one-step diffusion head render simulated frames with scene-specific
+    appearance.
+  - >-
+    Training-pair synthesis combines simulated renderer pairs and augmented real images without requiring
+    pixel-aligned sim-to-real videos.
+  - >-
+    The authors evaluate rendering, simulated-data policy learning and real-policy evaluation in simulation.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [observation_rendering, controlled_rendering, supervision]
+domains: [embodied]
+taxonomy: [proxy-conditioned-rendering, learning-executable-worlds, policy-evaluation]
+
+technical_details:
+  models:
+    - id: robotdlss
+      name: RobotDLSS
+      roles: [renderer]
+      architecture: >-
+        DINOv3-L/16 initialized reference-grounded transformer and FLUX.2 [klein] 4B one-step rendering
+        head; past output anchors support temporal consistency.
+      base_models: [DINOv3-L/16, 'FLUX.2 [klein] 4B']
+      paradigm: [diffusion]
+      autoregressive: true
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3.2–3.3 and Appendix A.1
+        checked: '2026-12-24'
+  proxies:
+    - id: simulated-observations
+      source: engine
+      representation: >-
+        Simulated RGB frames, optionally depth, normals, instance maps and camera parameters.
+      evidence:
+        source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: robotdlss
+      signal: rgb
+      proxy: simulated-observations
+      stages: [training, inference]
+      purpose: Supply simulated geometry and layout.
+      evidence:
+        source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+    - target: robotdlss
+      signal: reference_image
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      purpose: Ground scene and instance appearance in reference views.
+      evidence:
+        source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      About 109M camera frames from 47k scenes; simulated and real data sampled equally. Simulated pairs
+      use matched geometry across renderers; real images produce sim-like sources via augmentation. The
+      base FLUX transformer and VAE remain frozen while LoRA and added modules train; DINOv3 is fine-tuned.
+    stages:
+      - id: single-frame-stage
+        models: [robotdlss]
+        kind: finetuning
+        methods: [supervised_learning]
+        note: >-
+          Single-frame end-to-end training of backbone and adapted rendering head.
+        evidence:
+          source: https://arxiv.org/html/2612.14021v2
+          location: Sections 3.3–3.4 and Appendix A.1–A.2
+          checked: '2026-12-24'
+      - id: temporal-stage
+        models: [robotdlss]
+        kind: finetuning
+        note: >-
+          Adds anchor cross-attention and self-rollout fine-tuning; half of samples are nine-frame clips,
+          the remainder single frames.
+        evidence:
+          source: https://arxiv.org/html/2612.14021v2
+          location: Section 3.3 and Appendix A.2
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.14021v2
+      location: Sections 3.3–3.4 and Appendix A
+      checked: '2026-12-24'
+  datasets:
+    - id: dataset-robotdlss-molmospaces
+      name: RobotDLSS-MolmoSpaces
+      origin: new
+      purpose: [training]
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
+        location: Dataset summary and statistics
+        checked: '2026-12-24'
+      note: >-
+        521,555 released episodes; two appearances with external and wrist views. Card reports 95.7% of
+        544,719 source episodes released after replay checks. Only 1% of episodes include reference images;
+        original simulator videos are not included. The release is a policy-training dataset, distinct
+        from the renderer training mixture.
+  evaluations:
+    - task: Reference-conditioned sim-to-real rendering
+      role: used
+      models: [robotdlss]
+      verification_scope: >-
+        159 real clips with 7,894 frames and 480 held-out simulated pairs across 175 scenes; fidelity,
+        in-fill, temporal consistency and speed.
+      note: >-
+        14.5 output frames/s on one H100 at 448 by 256, batch 1. Baseline availability and settings vary;
+        some Cosmos-Transfer clips were excluded after safety-filter refusals.
+      evidence:
+        source: https://arxiv.org/html/2612.14021v2
+        location: Section 4.1, Table 2 and Appendix B
+        checked: '2026-12-24'
+    - task: Real-robot policy learning from rendered simulation
+      role: used
+      verification_scope: >-
+        Franka FR3 stack, flip and rotate with Diffusion Policy and pi0.5; 30, 16 and 16 real trials per
+        setting. MolmoBot pick-and-place uses 30 paired trials.
+      note: >-
+        MolmoBot succeeds 19/30 versus 14/30 for original simulator frames; the dataset card reports p=0.18,
+        not statistically significant. Proprioception and controller adjustments were needed at deployment.
+      evidence:
+        - source: https://arxiv.org/html/2612.14021v2
+          location: Section 4.2 and Appendix C
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
+          location: Supported tasks
+          checked: '2026-12-24'
+    - task: Real-to-sim policy evaluation
+      suite: SIMPLER
+      role: used
+      verification_scope: >-
+        Nine tasks and 37 policy-task pairs; closed-loop simulated frames substitute for the policy observation
+        while SIMPLER physics, tasks and episodes remain unchanged.
+      note: >-
+        Reported bias across the 37 task-policy pairs is -3.4 success-rate points versus -11.2 for hand-tuned
+        visual matching; Pearson r is 0.82 versus 0.74.
+      evidence:
+        source: https://arxiv.org/html/2612.14021v2
+        location: Section 4.2, Figure 9 and Appendix B SIMPLER setup
+        checked: '2026-12-24'
+  performance_note: >-
+    Long videos may drift, especially in-filled regions; authors report below-video-frame-rate throughput
+    and weak transfer when reference appearance strongly differs from the simulated object.
+
+resources:
+  - id: project
+    kind: project
+    url: https://allenai.github.io/RobotDLSS/
+    provenance: https://arxiv.org/abs/2612.14021
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://allenai.github.io/RobotDLSS/
+      location: Project page and linked paper
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/allenai/RobotDLSS
+    provenance: https://allenai.github.io/RobotDLSS/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/allenai/RobotDLSS
+      location: Repository description and README
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/allenai/RobotDLSS
+    provenance: https://allenai.github.io/RobotDLSS/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/allenai/RobotDLSS
+      location: Model details and uses
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
+    provenance: https://allenai.github.io/RobotDLSS/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
+      location: Dataset summary and statistics
+      checked: '2026-12-24'
+components:
+  - id: inference-release
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/allenai/RobotDLSS
+        location: README introduction
+        checked: '2026-12-24'
+    note: >-
+      The repository describes inference code and a dataset re-rendering workflow; the model card says
+      fine-tuning is not covered.
+    evidence:
+      source: https://github.com/allenai/RobotDLSS
+      location: README introduction
+      checked: '2026-12-24'
+  - id: weights-release
+    kind: weights
+    resource: weights
+    model: robotdlss
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/allenai/RobotDLSS
+        location: Model description
+        checked: '2026-12-24'
+    note: >-
+      Checkpoint contains trained parameters; frozen FLUX.2 transformer and VAE are separately obtained.
+    evidence:
+      source: https://huggingface.co/allenai/RobotDLSS
+      location: Model description
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.14021v2
+  reading_scope: >-
+    Main text and appendices A–E, arXiv metadata and project, inference repository, model and dataset
+    cards.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.14021
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.14021v2
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://allenai.github.io/RobotDLSS/
+      location: Project links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, model_card, data_card, abstract]
+    evidence:
+      - source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3–4 and Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3.2–3.3 and Appendix A.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14021v2
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.14021v2
+        location: Sections 3.3–3.4 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/allenai/RobotDLSS-MolmoSpaces
+        location: Dataset summary
+        checked: '2026-12-24'
+      - source: https://arxiv.org/abs/2612.14021
+        location: Original abstract
+        checked: '2026-12-19'
+        note: technical_details (abstract)
+      - source: https://arxiv.org/abs/2612.14021
+        location: Original abstract
+        checked: '2026-12-19'
+        note: models (abstract)
+  evaluations:
+    status: partial
+    scope: [full_text, data_card, abstract]
+    evidence:
+      - source: https://arxiv.org/html/2612.14021v2
+        location: Section 4 and Appendices B–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/abs/2612.14021
+        location: Original abstract
+        checked: '2026-12-19'
+added: '2026-12-19'

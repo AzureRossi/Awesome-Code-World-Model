@@ -1,0 +1,222 @@
+id: playcompass
+title: >-
+  PlayCompass: Recursive Self-Improvement for Game Generation with Visually Grounded Evolving Rubrics
+short_title: PlayCompass
+authors: [Fuxiang Zhai, Sixiang Chen, Tengjun Huang, Lei Zhu]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-26'
+    arxiv: '2611.36378'
+    version: v1
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A training-free multi-role loop refines executable Godot games using gameplay-grounded evolving targets,
+  a fixed requirements rubric, and a frozen cross-task theme library.
+abstract: >-
+  Coding agents can turn text briefs into playable games whose initial builds often lack content depth
+  and visual polish. A fixed rubric can miss opportunities for improvement that emerge as a game changes,
+  and short gameplay recordings can omit the states needed to verify an improvement. We present PlayCompass,
+  a training-free framework for recursive game development that pairs a fixed anchor rubric for core requirements
+  with an evolving rubric for improvement targets. Each round, PlayCompass uses gameplay frames from the
+  current build to propose new targets and check which targets have been met. It ranks open targets using
+  a theme library distilled from scored tasks outside the evaluation set and frozen before evaluation.
+  After each accepted revision, showcase demos capture the core loop and changes to inform the next rubric
+  update. On 55 GameCraft-Bench tasks with one model in every role, PlayCompass improves the native coding
+  agent on every task, by 14.0 points on average, and outperforms a fixed-rubric loop by 5.4 points with
+  32% fewer tokens; human raters prefer its games on 25 of 30 tasks.
+contributions:
+  - >-
+    A recursive game-development loop proposes and checks visual targets against gameplay while a fixed
+    anchor rubric preserves core requirements.
+  - >-
+    A frozen theme library transfers lessons from scored task pairs outside the evaluation set.
+  - >-
+    The authors evaluate three-round refinement on GameCraft-Bench and SWE-Game, including ablations and
+    a blind video preference study.
+
+track:
+  primary: method
+tasks: [world_construction]
+domains: [games]
+taxonomy: [game-authoring-playability]
+
+technical_details:
+  models:
+    - id: development-model
+      name: GPT-5.6-sol
+      roles: [generator, planner, critic]
+      note: >-
+        One model serves target proposer, reviewer, designer, Codex editor, QA checker and presenter in
+        the reported experiments; the official scorer uses GPT-5.6 separately.
+      evidence:
+        source: https://arxiv.org/html/2611.36378v1
+        location: Sections 3 overview and 4.1 Evaluation
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-project
+      role: environment
+      stages: [construction, interaction, evaluation]
+      origin: edited
+      engines: [Godot]
+      note: >-
+        Codex edits existing native game projects; replayed input traces generate gameplay for refinement
+        and official scoring.
+      evidence:
+        source: https://arxiv.org/html/2611.36378v1
+        location: Sections 3, 3.1 and 3.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [development-model]
+    strategy: [multi_agent]
+    feedback: [visual, execution]
+    planning: >-
+      A designer selects target and anchor criteria and writes an acceptance contract with onscreen outcomes
+      and reaching inputs.
+    tools: [Godot, Codex]
+    execution_environment: Sandboxed Godot game projects and replayed input traces.
+    refinement: >-
+      Gameplay frames and logs inform target proposal and tri-state review; QA builds and replays checks;
+      a changed build is kept when build and runtime checks pass, even if target satisfaction remains
+      unverified.
+    evidence:
+      source: https://arxiv.org/html/2611.36378v1
+      location: Sections 3.1–3.3
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      The refinement framework uses no model training; its frozen theme library is distilled offline from
+      scored task comparisons, not a model training dataset.
+    evidence:
+      source: https://arxiv.org/html/2611.36378v1
+      location: Sections 3 overview and 3.2
+      checked: '2026-12-24'
+  evaluations:
+    - suite: GameCraft-Bench
+      role: used
+      task: >-
+        Refine 55 existing native Godot games over three rounds and score replayed demonstrations against
+        hidden expert rubrics.
+      verification_scope: >-
+        Build and trace validity, core mechanics, content depth, functional visuals and art/presentation
+        via official replay-based scoring; independent video preference study on 30 tasks.
+      note: >-
+        Mean overall score 66.6 versus 61.2 for Fixed-Verify and 52.6 for Native; +5.4 points versus Fixed-Verify,
+        95% bootstrap CI [3.1, 7.9]. PlayCompass was configured after verified loops ran on 29 of 55 tasks;
+        the remaining 26 yield +6.0 points [2.8, 9.7]. Reported scores conflate games and submitted demos
+        except the same-input qualitative comparison.
+      comparisons:
+        - label: Native (Codex)
+        - label: Fixed-Verify
+        - label: Native+Demos
+        - label: RSIGame
+          result_source: rerun
+          note: >-
+            Official implementation run on the 24-task ablation subset under the authors' shared model,
+            starting games, budget and judge.
+        - label: RGC
+          result_source: rerun
+          note: >-
+            Official implementation run on the same 24-task subset and shared setup.
+      evidence:
+        source: https://arxiv.org/html/2611.36378v1
+        location: Sections 4.1–4.4 and Tables 1–3
+        checked: '2026-12-24'
+    - suite: SWE-Game
+      role: used
+      task: Compare PlayCompass with Fixed-Verify on 12 tasks.
+      note: >-
+        Mean score difference +5.2 points, 95% bootstrap CI [0.2, 10.2], Wilcoxon p = 0.09.
+      comparisons:
+        - label: Fixed-Verify
+      evidence:
+        source: https://arxiv.org/html/2611.36378v1
+        location: Section 4.2 and Table 2
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://fuxiangzhai.github.io/PlayCompass/
+    provenance: https://arxiv.org/html/2611.36378v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.36378v1
+      location: Author block, project page link
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/fuxiangzhai/PlayCompass
+    provenance: https://fuxiangzhai.github.io/PlayCompass/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/fuxiangzhai/PlayCompass
+      location: Repository description, README Overview, Installation and License
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Project page and linked implementation were accessible. The repository states that upstream game assets
+  are not redistributed; no independent model weights or dataset release was established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.36378v1
+  reading_scope: >-
+    Entire available HTML paper, sections 1–5, figures, tables and references; no appendix was present
+    in the HTML.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.36378
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36378v1
+      location: Sections 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/fuxiangzhai/PlayCompass
+      location: README, Installation and License
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, full_text]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.36378v1
+        location: Sections 3–4 and Tables 1–3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36378v1
+        location: Sections 3 overview and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36378v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36378v1
+        location: Sections 3 and 3.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36378v1
+      location: Sections 4.1–4.5, Tables 1–3
+      checked: '2026-12-24'
+added: '2026-12-08'

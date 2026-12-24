@@ -1,0 +1,347 @@
+id: code-video-model
+title: Code Video Model
+short_title: Code Video Model
+authors: [Code Video Model Team]
+institutions: [Microsoft Research]
+
+publications:
+  - type: report
+    year: 2026
+    date: '2026-10-09'
+    doi: 10.13140/RG.2.2.34014.80961
+    source: https://code-video-model.github.io/tech_report.pdf
+    provenance: https://code-video-model.github.io/
+    evidence:
+      - source: https://github.com/code-video-model/CodeVideoModel
+        location: README, Citation; DOI registration metadata
+        checked: '2026-12-23'
+      - source: >-
+          https://github.com/code-video-model/code-video-model.github.io/commit/1d3a7c2edb45179708ca3225053d40c3dcda8c93
+        location: Technical report PDF added on 9 October 2026.
+        checked: '2026-12-24'
+      - source: >-
+          https://api.github.com/repos/code-video-model/code-video-model.github.io/deployments/6963242533/statuses
+        location: Successful Pages deployment with technical report on 9 October 2026.
+        checked: '2026-12-24'
+published: '2026-09-25'
+date_basis: official_release
+
+tldr: >-
+  A coding agent generates editable Three.js shot programs whose rendered proxy videos guide a frozen
+  reference-to-video model; early-step conditioning balances structure and appearance without additional
+  training.
+abstract: >-
+  Video diffusion models generate realistic videos in a black box. Physics is imagined rather than computed;
+  object placement, motion, and camera trajectories are resolved internally and only visible in the final
+  clip. Inspired by film production, we present Code Video Model, which gives video generation an executable
+  previs, with code as the engine. Given a prompt, Code Video Model writes a program that lays out a scene,
+  animates objects, places a camera, and computes dynamics from equations; rendering the program yields
+  a proxy video and a reference image. Rendering the resulting proxy video takes less than a minute, making
+  it fast to preview; it is grounded, since dynamics are computed, and directly and precisely controllable,
+  because code can modify each element. A pretrained video model is then conditioned on the proxy video
+  and reference image to generate the final clip. However, we observe that existing video models tend
+  to copy the flat appearance of the proxy video into the generated clip. To address this issue, Code
+  Video Model further introduces early-step conditioning, a training-free schedule that attends to the
+  proxy video only during early sampling steps when structure is established, and drops this conditioning
+  thereafter. As a result, Code Video Model is able to generate a final clip that follows the proxy video
+  structure while preserving the reference image appearance. We introduce CodeVideoBench to evaluate controllable
+  video generation across diverse applications including gaming, scene editing, world-model data, physics
+  grounding, bullet time, and 3D/4D reconstruction. On CodeVideoBench, Code Video Model with MiniMax-H3
+  achieves overall scores of 85.2, 82.1, and 85.8 under QwenVL-3.8-27B, GPT-5.6, and GPT-6, respectively,
+  versus 74.3, 73.1, and 80.6 for VACE, the strongest learned baseline.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [scene_construction, controlled_rendering]
+domains: [video]
+taxonomy:
+  - video-planning-previsualization
+  - proxy-conditioned-rendering
+  - scene-asset-programs
+
+technical_details:
+  models:
+    - id: h3
+      name: MiniMax-H3 R2V
+      roles: [renderer]
+      frozen: true
+      generates: [video]
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-23'
+    - id: coding-agent
+      name: GPT-6
+      roles: [generator]
+      generates: [code]
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.1, 4.1, and 9.2
+        checked: '2026-12-23'
+  proxies:
+    - id: threejs-video
+      source: program
+      representation: >-
+        Rendered procedural Three.js video of scene geometry, motion, camera, events, and timing.
+      modalities: [video]
+      engine: Three.js
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+  conditioning:
+    - target: h3
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: precomputed
+      proxy: threejs-video
+      injection: >-
+        Native joint Qwen3-VL encoder and visual VAE pathways; proxy is included only for the first 5
+        of 20 sampling steps by default.
+      purpose: >-
+        Supply shot structure and motion while limiting synthetic appearance leakage.
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-23'
+    - target: h3
+      signal: reference_image
+      role: input
+      stages: [inference]
+      timing: precomputed
+      purpose: Provide appearance guidance throughout sampling.
+      injection: Native multimodal encoder and visual VAE pathways.
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.1–3.3
+        checked: '2026-12-23'
+    - target: h3
+      signal: text
+      role: input
+      stages: [inference]
+      purpose: >-
+        Describe the requested shot and conditioning roles throughout sampling.
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.2–3.3
+        checked: '2026-12-23'
+  code_usage:
+    - id: shot-program
+      role: proxy
+      stages: [construction, inference]
+      origin: generated
+      proxy: threejs-video
+      languages: [JavaScript]
+      engines: [Three.js]
+      note: >-
+        Executable scene program specifies geometry, motion, camera, timing and sometimes computed dynamics.
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.1 and 9.2
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [coding-agent]
+    strategy: [single_agent]
+    feedback: [visual]
+    refinement: >-
+      Render keyframes and contact sheets, inspect them against the prompt, revise and re-render.
+    evidence:
+      source: https://code-video-model.github.io/tech_report.pdf
+      location: Sections 4.1 and 9.2
+      checked: '2026-12-23'
+  frameworks: [Three.js]
+  training:
+    status: training_free
+    note: >-
+      The proposed early-step conditioning requires no additional model training; this does not describe
+      pretraining of the reused models.
+    evidence:
+      source: https://code-video-model.github.io/tech_report.pdf
+      location: Sections 3.2–3.3 and 4.1
+      checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-rendering-evaluation-data]
+      id: codevideobench-data
+      name: CodeVideoBench
+      origin: new
+      access: public
+      coverage: full
+      scale:
+        - unit: videos
+          qualifier: exact
+          value: 22
+          purpose: evaluation
+          scope: 22 cases, each with a proxy video
+          evidence:
+            source: https://huggingface.co/datasets/code-video-model/CodeVideoBench
+            location: dataset card, Contents
+            checked: '2026-12-23'
+      purpose: [evaluation]
+      modalities: [code, video, image, text]
+      license: >-
+        Cases and baseline controls: CC BY 4.0; project-authored code and documentation: MIT; third-party
+        dependencies retain their licenses.
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/code-video-model/CodeVideoBench
+        location: dataset card, Contents and License
+        checked: '2026-12-23'
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-codevideobench
+      name: CodeVideoBench
+      input: >-
+        Prompts, Three.js proxy videos and appearance reference images for 22 cases across eight application
+        categories.
+      artifact: Generated video.
+      checks: >-
+        Score structural agreement with proxy, appearance alignment to reference, and visual and temporal
+        quality separately.
+      caveat: >-
+        Three vision-language judges score on 0–100 scales, each overall being the mean of three dimensions;
+        results are not cross-judge calibrated. Visual agreement does not prove pixel-exact or physical
+        correctness.
+      source: https://code-video-model.github.io/tech_report.pdf
+      reference_basis: Program-rendered proxy video and restyled reference image.
+  evaluations:
+    - suite: CodeVideoBench
+      role: used
+      models: [h3]
+      datasets: [codevideobench-data]
+      verification_scope: >-
+        22 cases; compares generated videos on structure, style and quality using three automated judges
+        and a blinded volunteer study. Includes input, conditioning time, pathway and noise ablations.
+      note: >-
+        Authors report overall 85.17 / 82.09 / 85.82 under Qwen-27B / GPT-5.6 / GPT-6; VACE scores 74.29
+        / 73.10 / 80.59. The blinded volunteer study gives 8.17 overall for this method and 7.00 for VACE.
+      evidence:
+        source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 4.1–4.3 and 7, Tables 1–6
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://code-video-model.github.io/
+    provenance: https://code-video-model.github.io/tech_report.pdf
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://code-video-model.github.io/
+      location: project landing page
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/code-video-model/CodeVideoModel
+    provenance: https://code-video-model.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/code-video-model/CodeVideoModel
+      location: README, installation and inference
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/code-video-model/CodeVideoBench
+    provenance: https://code-video-model.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/code-video-model/CodeVideoBench
+      location: dataset card and file listing
+      checked: '2026-12-23'
+components:
+  - id: implementation
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/code-video-model/CodeVideoModel
+        location: README, installation and inference
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/code-video-model/CodeVideoModel
+      location: README, installation and inference
+      checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://code-video-model.github.io/tech_report.pdf
+  reading_scope: >-
+    Complete 24-page technical report, including prompt templates and references; official project, repository
+    README, and dataset card inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://code-video-model.github.io/tech_report.pdf
+        location: Title page, abstract, and contributors
+        checked: '2026-12-23'
+      - source: >-
+          https://github.com/code-video-model/CodeVideoModel/commit/00c7c857c6c155a82a9c39b53cfbc4e5787382af
+        location: Initial Code Video Model source and README, 25 September 2026.
+        checked: '2026-12-24'
+      - source: >-
+          https://huggingface.co/datasets/code-video-model/CodeVideoBench/commits/main
+        location: Initial CodeVideoBench release, 25 September 2026.
+        checked: '2026-12-24'
+    note: >-
+      The first documented code and benchmark release is dated 25 September 2026. The report PDF followed
+      on 9 October.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://code-video-model.github.io/tech_report.pdf
+      location: Sections 1, 3–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/code-video-model/CodeVideoModel
+      location: README, installation, benchmark and citation
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3–4, 7–9
+        checked: '2026-12-23'
+      - source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.2 and 4.1
+        checked: '2026-12-23'
+      - source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+      - source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.2–3.3
+        checked: '2026-12-23'
+      - source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-23'
+      - source: https://code-video-model.github.io/tech_report.pdf
+        location: Sections 3.1, 4.1 and 9.2
+        checked: '2026-12-23'
+      - source: https://huggingface.co/datasets/code-video-model/CodeVideoBench
+        location: Contents and License
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://code-video-model.github.io/tech_report.pdf
+      location: Sections 4 and 7, Tables 1–6
+      checked: '2026-12-23'
+added: '2026-10-21'

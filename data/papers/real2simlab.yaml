@@ -1,0 +1,226 @@
+id: real2simlab
+title: 'Real2SimLab: A Unified Platform for Real-to-Simulation Transfer'
+short_title: Real2SimLab
+authors:
+  - Yongchang Zhang
+  - Jie Huang
+  - Yunhe Ni
+  - Ningyu Zhou
+  - Guangyu Zhao
+  - Ruixun Liu
+  - Rui Huang
+  - Yidi Wu
+  - TianZe Zhang
+  - Zixiang Jiang
+  - Xiang Li
+  - Kevin Shen
+  - Yiwu Zhong
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-25'
+    arxiv: '2611.34849'
+    version: v1
+published: '2026-11-25'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A shared real-to-simulation platform packages and re-runs generated programs, evaluates them through
+  adapted benchmark scorers, and generates contamination-checked training tasks and rewards.
+abstract: >-
+  Real-to-simulation transfer, which builds simulations from real-world observations, has long been studied
+  in research and industry. Recently, coding agents have become capable of generating simulation programs
+  from video recordings, and several benchmarks have been proposed to evaluate them. However, each individual
+  benchmark defines its own inputs, deliverables, and scoring pipeline. This leads to N × M integrations
+  when evaluating N methods on M benchmarks. To this end, we present Real2SimLab, a unified platform for
+  real-to-simulation transfer. It evaluates a method by running its written program and scoring the output
+  simulation with the original scorer of each benchmark. Moreover, Real2SimLab provides a pipeline to
+  create training data and reward annotations for real-to-simulation methods. Our pipeline carefully avoids
+  data contamination by filtering out the video recordings that exist in benchmarks. For each video recording,
+  a program is first produced, and then our pipeline computes its reward with the same code that Real2SimLab
+  uses for evaluation. So far, it supports 47 coding agents and 5 non-agent methods on 6 benchmarks. Both
+  the platform and Awesome-Real2Sim, our research map of nearly 300 real-to-simulation papers, are open
+  source, and we invite the Real2SimHub community to build them together.
+contributions:
+  - >-
+    A common task and deliverable interface connects real-to-simulation methods to benchmark adapters
+    and scores frozen offline program re-runs.
+  - >-
+    The platform adapts six existing benchmarks and adds a synthetic suite of five physical phenomena
+    with exact ground truth.
+  - >-
+    A training task and reward pipeline filters overlapping recordings; no model training is reported
+    in the paper.
+  - >-
+    A research map organizes real-to-simulation publications by their outputs or objectives.
+
+
+track:
+  primary: system
+  secondary: [benchmark, survey]
+tasks: [executable_verification, supervision]
+domains: [physical, embodied]
+taxonomy: [executable-verification]
+
+technical_details:
+  code_usage:
+    - id: submitted-programs
+      role: hypothesis
+      stages: [evaluation]
+      origin: generated
+      note: >-
+        For coding-agent methods, an agent generates a simulation program; the platform freezes and re-runs
+        the delivered program for scoring. Other connected methods need not use generated code.
+      evidence:
+        source: https://arxiv.org/html/2611.34849v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+  benchmarks:
+    - id: synthetic-reproduction
+      name: Real2SimLab synthetic suite
+      input: Rendered physical events with exact ground truth.
+      artifact: A runnable program producing object trajectories.
+      checks: >-
+        Reproduction skill compares trajectory error with a static-scene reference.
+      caveat: >-
+        The five phenomena are synthetic; exact-ground-truth results do not establish performance on real
+        recordings.
+      source: https://arxiv.org/html/2611.34849v1
+      stages: [system]
+      reference_basis: >-
+        Exact trajectories of bouncing ball, damped pendulum, sliding block, projectile with drag, and
+        two-ball collision.
+  evaluations:
+    - suite: Benchmark adapter validation
+      task: >-
+        Verify platform adapters and reproduction scoring against original releases and exact synthetic
+        ground truth.
+      role: used
+      verification_scope: >-
+        Physics-IQ scores match the official pipeline on the same videos; Video2World reference packages
+        reproduce recorded Push-T scores; the synthetic generating program achieves reproduction skill
+        1.
+      note: >-
+        The authors defer a systematic comparison of connected methods. IRIS uses trajectory reproduction
+        on its ball-drop class rather than the original parameter-recovery metric.
+      evidence:
+        source: https://arxiv.org/html/2611.34849v1
+        location: 'Sections 2, 4: Benchmarks and Checks against the original releases'
+        checked: '2026-12-24'
+    - suite: Training-recording overlap check
+      role: used
+      task: >-
+        Detect re-encoded or otherwise transformed copies of evaluation recordings in candidate training
+        tasks.
+      verification_scope: >-
+        The check detects 36 of 40 transformed synthetic copies and all 27 PhysCodeGym clips reused from
+        Physics-IQ, as reported by the authors.
+      evidence:
+        source: https://arxiv.org/html/2611.34849v1
+        location: 'Section 5: Filtering out evaluation recordings'
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://real2simhub.github.io/
+    provenance: https://arxiv.org/abs/2611.34849
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://real2simhub.github.io/
+      location: Open-Source Resources and Discover our research
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Real2SimHub/Real2SimLab
+    provenance: https://arxiv.org/html/2611.34849v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Real2SimHub/Real2SimLab
+      location: Repository root and README, citation and license
+      checked: '2026-12-24'
+  - id: data
+    kind: docs
+    url: https://github.com/Real2SimHub/Awesome-Real2Sim
+    provenance: https://arxiv.org/html/2611.34849v1
+    evidence:
+      source: https://arxiv.org/html/2611.34849v1
+      location: Abstract and linked research map
+      checked: '2026-12-24'
+    note: >-
+      Research map linked in the publication. Its repository was not inspected.
+components:
+  - id: platform-evaluation-code
+    kind: evaluation
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/Real2SimHub/Real2SimLab
+        location: 'Public repository root and README: evaluation and license'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Real2SimHub/Real2SimLab
+      location: 'README: Highlights and Evaluate your agent'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The paper also links its separate research map; it was not opened under the blind research boundary.
+  No standalone dataset or model weights release was established.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.34849v1
+  reading_scope: >-
+    Full HTML v1, sections 1–7, figures and references; arXiv metadata and official project and code repository.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.34849
+      location: Metadata, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.34849v1
+      location: Sections 1–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Real2SimHub/Real2SimLab
+      location: Repository root and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, full_text]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.34849v1
+        location: Sections 3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.34849v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.34849v1
+      location: Sections 4–5
+      checked: '2026-12-24'
+added: '2026-12-08'

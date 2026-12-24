@@ -1,0 +1,272 @@
+id: dycraft
+title: 'DyCraft: An Agentic System for Long-Horizon 4D Scene Generation'
+short_title: DyCraft
+authors:
+  - Jeff Tan
+  - Hang Dai
+  - Zeqian Long
+  - Yanzhe Lyu
+  - R. Kenny Jones
+  - Shangzhe Wu
+  - Chen Geng
+  - Jiajun Wu
+institutions: [Stanford University, University of Cambridge]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-29'
+    updated: '2026-10-29'
+    arxiv: '2610.40754'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.40754
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  DyCraft guides coding agents through editable Blender scene construction, 3D storyboarding, motion authoring
+  and geometric verification for long-horizon animation; DyBench tests 24 multi-shot briefs.
+abstract: >-
+  While frontier coding agents can generate high-quality 3D scenes and articulated assets, they struggle
+  to create coherent long-horizon animations. When equipped with general-purpose harnesses, they frequently
+  produce physically implausible outputs, generating objects that interpenetrate, lack physical support,
+  or move unnaturally. Such bare agents struggle to repair these errors because they default to scripting
+  the full animation in one pass, making it difficult to verify their work and disentangle complex spatiotemporal
+  constraints. Drawing on the practice of human animators, we introduce DyCraft, a system for animated
+  3D scene generation that breaks animation into steps that coding agents can more reliably solve. DyCraft
+  first expands the user's prompt into a detailed plan and builds a static scene. It then creates a 3D
+  storyboard of key animation poses, where each frame is a static 3D scene that the agent can build and
+  debug in isolation. Storyboarding decomposes the problem into pairs of verified start and end states,
+  allowing the agent to author local motion between them with a collection of motion authoring tools.
+  We evaluate DyCraft on 24 long-horizon, multi-shot animation tasks covering humanoid robots, human and
+  animal characters, and physical mechanisms. Compared with a native GPT-6 agent in Codex and prior agentic
+  baselines, DyCraft substantially reduces physical violations and generates higher-quality animated 3D
+  scenes that are more often preferred by human raters.
+
+track:
+  primary: system
+  secondary: [benchmark]
+domains: [physical, video]
+taxonomy: [scene-asset-programs, physical-scene-simulation]
+
+technical_details:
+  models:
+    - id: agent-model
+      name: GPT-6-Astra
+      roles: [generator]
+      note: >-
+        The model used by all experimental methods within Codex; prompt rewriter model identity is not
+        separately specified.
+      evidence:
+        source: https://arxiv.org/html/2610.40754v1
+        location: Sections 3.1 and 4
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      model: agent-model
+      engines: [Blender, build123d]
+      note: >-
+        Agent creates editable scene and animation through code, using CAD and Blender tools.
+      evidence:
+        source: https://arxiv.org/html/2610.40754v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+    - id: verifier-code
+      role: verifier
+      stages: [construction]
+      origin: existing
+      note: >-
+        Harness checks per-frame geometry, support, joint limits and custom assertions, with diagnostics
+        for agent repair.
+      evidence:
+        source: https://arxiv.org/html/2610.40754v1
+        location: Section 3.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [agent-model]
+    strategy: [multi_agent]
+    feedback: [visual, physical, execution]
+    planning: >-
+      Fresh-context scene and motion rewrites precede scene planning and a verified 3D storyboard of key
+      states.
+    tools: [build123d, Blender, scene and motion verifiers]
+    execution_environment: Codex harness with custom DyCraft operations
+    refinement: >-
+      Agent inspects rendered views and verifier diagnostics; may delegate object, scene or motion subtasks
+      and integrates results. Exceptions are supported as a fallback.
+    evidence:
+      source: https://arxiv.org/html/2610.40754v1
+      location: Sections 3.1–3.4 and 4
+      checked: '2026-12-24'
+  frameworks: [Blender, build123d]
+  datasets:
+    - id: films-dataset
+      name: DyCraft Films
+      origin: new
+      access: public
+      purpose: [demonstration]
+      license: >-
+        CC BY 4.0 with third-party exceptions; three films contain CC BY-NC 4.0 material.
+      resource: films
+      evidence:
+        source: https://huggingface.co/datasets/jefftan969/dycraft-films
+        location: 'Dataset card: DyCraft Films, Download and License'
+        checked: '2026-12-24'
+      scale_note: 24 generated films, with Blender projects, plans and prompts; 13.6 GB.
+  benchmarks:
+    - taxonomy: [benchmarks-generation]
+      id: dybench
+      name: DyBench
+      input: >-
+        24 text prompts: eight each humanoid robot, human/animal, and physical mechanism scenes.
+      artifact: Long-horizon multi-shot animated 3D scene and rendered film.
+      checks: >-
+        Human pairwise preference in realism, physical plausibility and motion; automated penetration
+        and support metrics.
+      caveat: >-
+        These measures assess generated animation and physical plausibility, not interactive policy control
+        or validated physical laws.
+      source: https://arxiv.org/html/2610.40754v1
+  evaluations:
+    - suite: DyBench
+      task: Text-to-4D scene generation on 24 shared prompts
+      role: used
+      models: [agent-model]
+      verification_scope: >-
+        Human preference on three aspects; frame-level penetration and dynamic body-frame support, with
+        specified exclusions.
+      comparisons:
+        - label: Bare coding agent
+          evidence:
+            source: https://arxiv.org/html/2610.40754v1
+            location: Sections 4.1–4.4
+            checked: '2026-12-24'
+        - label: VIGA
+          evidence:
+            source: https://arxiv.org/html/2610.40754v1
+            location: Sections 4.1–4.4
+            checked: '2026-12-24'
+      note: >-
+        Authors report 109 raters and 1,538 valid binary judgments; overall preference 89.7% against VIGA
+        and 72.3% against bare agent. Penetration: 13.0% versus 74.9% and 80.1%; floating: 2.7% versus
+        26.1% and 15.7%. Penetration is frame based; floating is dynamic body-frame based.
+      evidence:
+        source: https://arxiv.org/html/2610.40754v1
+        location: Sections 4.1–4.4, Tables 1–2 and Appendix B.2
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://dy-craft.github.io/
+    provenance: https://arxiv.org/abs/2610.40754
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://dy-craft.github.io/
+      location: Project page
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/jefftan969/dycraft
+    provenance: https://dy-craft.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/jefftan969/dycraft
+      location: Repository README and files
+      checked: '2026-12-24'
+  - id: films
+    kind: data
+    url: https://huggingface.co/datasets/jefftan969/dycraft-films
+    provenance: https://dy-craft.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/jefftan969/dycraft-films
+      location: Dataset card and Download
+      checked: '2026-12-24'
+components:
+  - id: system-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/jefftan969/dycraft
+        location: Public repository, README and files
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/jefftan969/dycraft
+      location: Overview and installation
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The public films card lists 24 generated films and their Blender projects, with per-part licenses. Its
+  dataset viewer reports a parsing error. The precise completeness of the code release versus the experiments
+  is not independently established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.40754v1
+  reading_scope: >-
+    Version 1, sections 1–5 and appendices A–D; official repository and dataset card also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.40754
+      location: Authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40754v1
+      location: Sections 1, 3–4 and Appendix C
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://huggingface.co/datasets/jefftan969/dycraft-films
+      location: Dataset card; project and code links separately inspected
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.40754v1
+        location: Sections 3–4 and appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40754v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40754v1
+        location: Section 4
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/jefftan969/dycraft-films
+        location: Dataset card
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40754v1
+      location: Sections 4.1–4.5 and Appendix B.2
+      checked: '2026-12-24'
+added: '2026-11-24'

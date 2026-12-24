@@ -1,0 +1,236 @@
+id: rvpa
+title: >-
+  Write Once, Plan Many: Building Reusable Visual Planning Systems from One Scene
+short_title: RVPA
+authors: [Ruixiao Yang, Yilun Hao, Mingxin Yu, Yang Zhang, Chuchu Fan]
+institutions: [MIT, MIT-IBM Watson AI Lab]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-13'
+    arxiv: '2610.19234'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.19234
+      location: submission history and bibliographic metadata
+      checked: '2026-12-24'
+published: '2026-10-13'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A VLM authors reusable perception, rendering, transition and planning programs from a domain specification
+  and a practice observation; executable reconstruction and simulated plans guide refinement before local
+  reuse.
+abstract: >-
+  Vision-language models (VLMs) can reason about visual planning tasks, but querying them for every instance
+  incurs repeated inference cost and latency. Generating reusable planning programs offers an alternative,
+  but constructing reliable planning systems for new problem domains without extensive supervision remains
+  challenging. We present a training-free framework that constructs reusable perception and planning programs
+  from a domain specification and a single practice scene without a paired solution. The central challenge
+  is obtaining useful feedback from the limited input. Our framework addresses it by leveraging VLM's
+  ability to provide a renderer and a dynamic model based on its scene understanding. Rendering detected
+  states enables comparison with the practice scene, while checking simulated action outcomes against
+  the domain specification helps expose errors in rule implementation. Together, these checks guide refinement
+  of the grounding program and planner without requiring solution labels. After refinement and component
+  selection, the programs are frozen and solve new instances without further VLM calls. The same framework
+  constructs systems across domains without manual pipeline redesign. Across fifteen domain variants spanning
+  2D and 3D scenes with discrete and continuous state, our systems achieve 99.3% average planning success,
+  compared with 80.9% for the strongest domain-level program-generation baseline and 90.7% for the strongest
+  instance-level baseline. Cost analyses show a favorable success-cost trade-off, and ablations confirm
+  the contributions of the executable domain model, execution feedback, and component selection.
+contributions:
+  - >-
+    Builds a shared-state domain model, visual grounding program and planner for each domain, then reuses
+    selected programs on new instances without further VLM calls.
+  - >-
+    Uses rendered reconstruction and plan simulation to provide construction feedback without reference
+    plans.
+  - >-
+    Reports visual planning success across 15 task variants, with independent task validators and comparisons
+    against domain-level and instance-level methods.
+
+track:
+  primary: method
+tasks: [simulation_authoring, planning, observation_rendering]
+taxonomy: [planning-world-models]
+
+technical_details:
+  world_states:
+    - id: planning-state
+      scope: >-
+        Recorded Blocks task state during model-based plan simulation, represented as ordered color stacks
+        and a goal; other domains have discrete or continuous state.
+      representation: [symbolic_state]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/html/2610.19234v1
+        location: Sections 3.1-3.4 and Appendix C.2.2-C.2.5
+        checked: '2026-12-24'
+  models:
+    - id: authoring-vlm
+      name: GPT-5.6-Luna
+      roles: [generator, critic]
+      note: >-
+        The reported framework and coding agents use this model at high reasoning effort; the method uses
+        separate judging calls.
+      evidence:
+        source: https://arxiv.org/html/2610.19234v1
+        location: Table 1 and Sections 3.2-3.3, Appendix C.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: domain-transition-code
+      role: transition
+      stages: [construction]
+      origin: generated
+      world_state: planning-state
+      languages: [Python]
+      note: >-
+        A VLM-authored dynamics program simulates candidate plans and returns validity, goal status, resulting
+        state and diagnostics; its source is provided to planner authors.
+      evidence:
+        source: https://arxiv.org/html/2610.19234v1
+        location: Sections 3.1, 3.3 and Appendix C.1.4-C.1.6
+        checked: '2026-12-24'
+    - id: planner-code
+      role: solver
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      note: >-
+        The selected planner operates on the grounded state and is frozen before instance-level execution.
+      evidence:
+        source: https://arxiv.org/html/2610.19234v1
+        location: Sections 3.3-3.4 and Appendix C.1.6
+        checked: '2026-12-24'
+    - id: appearance-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        An authored renderer generates observations from symbolic states for reconstruction feedback and
+        dynamics demonstrations.
+      evidence:
+        source: https://arxiv.org/html/2610.19234v1
+        location: Sections 3.1-3.2 and Appendix C.1.1, C.2.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [authoring-vlm]
+    feedback: [execution, visual, task]
+    refinement: >-
+      Independent candidate readers are revised using execution and rendered reconstruction feedback and
+      selected by agreement; the dynamics program is judged on rendered demonstrations; planners are refined
+      against simulated practice states and selected by execution scores. Appendix C says the task contract
+      supplies the state schema, while Section 3.1 says the VLM declares state variables. In the Blocks
+      case, renderer smoke checks used a known practice state.
+    evidence:
+      source: https://arxiv.org/html/2610.19234v1
+      location: Sections 3.1-3.3 and Appendix C.1
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      Framework construction uses prompting and program revision without parameter updates; this does
+      not claim that the underlying VLM was not pretrained.
+    evidence:
+      source: https://arxiv.org/html/2610.19234v1
+      location: Section 1 and Section 3
+      checked: '2026-12-24'
+  evaluations:
+    - task: Visual planning across 15 2D and 3D task variants
+      role: used
+      split: >-
+        The main text reports 20 held-out instances per task and five domain-level authoring runs. In
+        the recorded Blocks case, the 19 non-practice observations were included in the unlabeled reader-selection
+        pool, so they were outside revision but not unseen for reader selection; the result also includes
+        the practice instance.
+      verification_scope: >-
+        An independent task validator or execution environment checks task constraints and goal achievement;
+        construction failures, runtime errors and timeouts count as failures. This is not a physical robot
+        execution test.
+      note: >-
+        Authors report 99.3% task-macro success versus 80.9% for strongest domain-level and 90.7% for
+        strongest per-instance baseline. Appendix B cost table covers 15 versus 16 tasks and has different
+        aggregate values; do not combine those averages.
+      comparisons:
+        - label: Direct code writing with GPT-6-Astra
+        - label: OpenHands
+        - label: Per-instance code generation with GPT-6-Astra
+        - label: Without renderer
+          kind: ablation
+        - label: Without grounding refinement
+          kind: ablation
+        - label: Random grounding selection
+          kind: ablation
+        - label: Without planner refinement
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2610.19234v1
+        location: Section 4, Tables 1-3 and Appendices B.2 and C.2.6
+        checked: '2026-12-24'
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  The paper's reproducibility statement announces release of implementation, prompts, task-generation
+  scripts and evaluation code upon acceptance; it supplies no direct artifact link. Release has not been
+  independently established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.19234v1
+  reading_scope: >-
+    Version 1 main text and appendices A-C, including prompts and recorded Blocks run; arXiv abstract
+    and submission history checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.19234
+      location: metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.19234v1
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.19234v1
+      location: Reproducibility statement
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.19234v1
+        location: Sections 3-4 and Appendices A-C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19234v1
+        location: Sections 3.1-3.4 and Appendix C.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19234v1
+        location: Table 1 and Appendix C.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19234v1
+        location: Sections 3.1-3.4 and Appendix C.1-C.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19234v1
+        location: Sections 1 and 3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.19234v1
+      location: Section 4 and Appendices A-C
+      checked: '2026-12-24'
+added: '2026-11-24'

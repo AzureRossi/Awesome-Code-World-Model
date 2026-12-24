@@ -1,0 +1,271 @@
+id: chatatom
+title: >-
+  ChatAtom: A Multi-Agent LLM System for Molecular Dynamics Simulation and Visualization
+short_title: ChatAtom
+authors:
+  - Trupti Mohanty
+  - Ming Du
+  - Mitchell A. Wood
+  - Brad L. Boyce
+  - Rémi Dingreville
+  - Mathew J. Cherukara
+institutions: [Argonne National Laboratory, Sandia National Laboratories]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-19'
+    updated: '2026-11-27'
+    arxiv: '2611.26782'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.26782
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent system generates, reviews and executes LAMMPS molecular dynamics and OVITO visualization
+  scripts from natural language, with an autonomous simulation campaign demonstrated for crack growth.
+abstract: >-
+  Molecular dynamics (MD) simulation resolves atomic-scale motion and predicts the structural, mechanical,
+  and dynamic properties of materials, making it central to materials design and discovery. Yet an MD
+  study requires an expert-driven workflow: designing the simulation, writing reliable input scripts,
+  executing them, and analyzing the results with separate tools. Here we present ChatAtom, a multi-agent
+  large language model system that translates a natural-language request into a complete MD workflow without
+  the user writing input scripts or analysis code. Each agent has a defined responsibility within the
+  workflow. An orchestrator plans the study; the LAMMPS and OVITO agents each use a generator–reviewer
+  pair to prepare and review simulation and visualization scripts before execution; a high-performance
+  computing agent dispatches jobs to remote resources; and an analysis agent interprets the completed
+  run. The workflow is accessible through a browser interface that streams thermodynamic data and rendered
+  frames during local execution, allowing users to follow the simulation as it progresses. The architecture
+  also supports new capabilities through loadable skills without modifying the agents, enabling autonomous
+  hypothesis generation and testing. We evaluate ChatAtom through script-generation benchmarks, an end-to-end
+  study of crack propagation, and a closed-loop campaign. By bringing script generation, execution, visualization,
+  and analysis into one reviewed and observable pipeline, ChatAtom lowers the barrier to conducting MD
+  studies and broadens access to advanced simulation workflows.
+contributions:
+  - >-
+    A configurable orchestrator delegates simulation and visualization script generation to generator-reviewer
+    agents, then runs, visualizes and analyzes molecular dynamics simulations.
+  - >-
+    An eight-prompt script-generation evaluation compares execution and selected physical quantities across
+    direct prompting and two ChatAtom configurations.
+  - >-
+    A loadable skill runs a sequential, fixed-template simulation campaign that uses results to propose
+    and test new parameter settings.
+
+track:
+  primary: system
+  secondary: [benchmark]
+domains: [physical]
+taxonomy: [scientific-engineering-simulation, executable-reasoning]
+
+technical_details:
+  world_states:
+    - id: md-state
+      scope: >-
+        Molecular dynamics runs, including the copper and aluminum crack demonstrations
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [offline, editable]
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2.1–2.6, 3.2 and supplementary S5
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [md-state]
+      engines: [LAMMPS]
+      mechanism: >-
+        LAMMPS executes generated input using OpenKIM interatomic potentials, evolving atom configurations
+        through molecular dynamics.
+      parameters: >-
+        Crack case: 100,000 initial atoms, periodic boundaries, 300 K, 1 fs step, NPT equilibration, NVT
+        relaxation, and tensile loading.
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2.1, 3.2, Table 1 and supplementary S5
+        checked: '2026-12-23'
+  memory:
+    - content: >-
+        Previously successful and failed script-generation attempts, including failures and corrections;
+        conversation state is separately checkpointed.
+      mechanism: >-
+        Failures from earlier runs of the same material inform future LAMMPS generation; conversation
+        is checkpointed to local SQLite.
+      persistence: Persistent agent memory and resumable conversations.
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2.1–2.3
+        checked: '2026-12-23'
+  code_usage:
+    - id: md-input
+      role: solver
+      stages: [construction, inference]
+      origin: generated
+      world_state: md-state
+      languages: [LAMMPS input scripts]
+      engines: [LAMMPS]
+      note: >-
+        Generator-reviewer agents write simulation inputs; users may edit before execution.
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2.1–2.2, 2.6 and supplementary S5
+        checked: '2026-12-23'
+    - id: visualization
+      role: proxy
+      stages: [inference]
+      origin: generated
+      languages: [Python]
+      engines: [OVITO]
+      note: >-
+        The agent-generated visualization script applies an OVITO pipeline to trajectory frames; it renders
+        simulation state rather than driving LAMMPS dynamics.
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2.3 and 2.8; supplementary S7
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [multi_agent]
+    planning: >-
+      The orchestrator proposes a simulation plan, which the user approves or revises.
+    tools: [LAMMPS, OVITO, OpenKIM, Globus MCP]
+    execution_environment: Local execution or user-approved remote HPC job.
+    refinement: >-
+      LAMMPS and OVITO agents use generator-reviewer loops with at most three attempts; a curated knowledge
+      base and persistent memory inform script generation.
+    evidence:
+      source: https://arxiv.org/html/2611.26782v2
+      location: Sections 2.1–2.6
+      checked: '2026-12-23'
+  frameworks: [LangGraph, DSPy]
+  benchmarks:
+    - taxonomy: [benchmark-solver-construction]
+      id: script-prompts
+      name: Eight molecular dynamics scripting prompts
+      input: >-
+        Eight natural-language molecular dynamics requests specifying materials, systems, OpenKIM potentials
+        and protocols.
+      artifact: LAMMPS input script.
+      checks: >-
+        Execution completion for all prompts; numerical agreement with OpenKIM reference values for three
+        prompts.
+      caveat: >-
+        The additional rules were derived from errors observed on the same benchmark; physical-reference
+        checks cover only three of eight prompts.
+      source: https://arxiv.org/html/2611.26782v2
+      reference_basis: >-
+        OpenKIM values for matching interatomic potentials; 1% thresholds for lattice parameter and vacancy
+        energy, 5% for thermal expansion.
+  evaluations:
+    - task: Eight-prompt LAMMPS script generation
+      role: used
+      verification_scope: >-
+        Six base models; three repetitions of each prompt and condition. Compare zero-shot, ChatAtom,
+        and ChatAtom with additional scripting rules; check execution and three numerical quantities.
+      note: >-
+        Authors report 92, 123 and 132 executable scripts of 144 per condition, and 25, 43 and 50 correct
+        values of 54 for the three reference tasks.
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Section 3.1, Figures 2–3, supplementary S2–S4
+        checked: '2026-12-23'
+    - task: End-to-end copper and aluminum crack simulations
+      role: used
+      verification_scope: >-
+        Generated scripts, simulation trajectories, stress–strain and dislocation analyses; author discussion
+        checks limitations of model choices and overstatements.
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Section 3.2, Table 1, Figures 4–5 and supplementary S5–S6
+        checked: '2026-12-23'
+    - task: Autonomous copper crack-growth campaign
+      role: used
+      verification_scope: >-
+        15 sequential trials with strain rate, temperature and initial crack length varied through a fixed
+        user-approved script template; objective measured from trajectories.
+      note: >-
+        The best observed trial had no measured increase in crack surface area; the authors caution against
+        generalizing and identify misleading agent interpretation.
+      evidence:
+        source: https://arxiv.org/html/2611.26782v2
+        location: Section 3.3, Figure 6 and supplementary S7–S9
+        checked: '2026-12-23'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/mirage-scidac/chatatom
+    provenance: https://arxiv.org/html/2611.26782v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      - source: https://arxiv.org/html/2611.26782v2
+        location: 'Declarations: Code availability'
+        checked: '2026-12-23'
+      - source: https://github.com/mirage-scidac/chatatom
+        location: Repository root and README
+        checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Paper links the public code repository and says supporting data are in its supplementary information
+  and repository; precise complete data coverage and any separate weights were not verified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.26782v2
+  reading_scope: >-
+    Version 2 main text and supplementary sections S1–S9, including prompts, scripts, tables and campaign
+    reports; arXiv metadata for both versions and linked official repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.26782v2
+      location: >-
+        Title, author affiliations, abstract and Declarations; arXiv metadata confirms dates
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.26782v2
+      location: Sections 1–3 and 5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2611.26782v2
+        location: 'Declarations: Data and Code availability'
+        checked: '2026-12-23'
+      - source: https://github.com/mirage-scidac/chatatom
+        location: Repository landing page and README
+        checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2–3 and supplementary S2–S9
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2.1–2.6 and supplementary S5, S7
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.26782v2
+        location: Sections 2.1, 3.2 and supplementary S5
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.26782v2
+      location: Section 3 and supplementary S2–S9
+      checked: '2026-12-23'
+added: '2026-11-24'

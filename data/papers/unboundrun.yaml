@@ -1,0 +1,525 @@
+id: unboundrun
+title: >-
+  UnboundRun: Real-Time Endless Parkour Worlds with 3D Visibility-Guided Memory
+short_title: UnboundRun
+authors: [Xiyao Deng, Zhiyang Deng, Xingyi Yang, Yeying Jin]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-02'
+    updated: '2026-12-02'
+    arxiv: '2612.02942'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.02942
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A procedural parkour engine executes actions and extends courses, while a two-step whitebox-conditioned
+  renderer uses engine-visibility-indexed history to preserve static-surface appearance across revisits.
+abstract: |-
+  Playable generative worlds must preserve the appearance of previously rendered surfaces across long-horizon revisits during real-time exploration -- a capability we call interactive appearance persistence. Evaluating this capability under real-time interaction requires trajectories that combine rapid, controllable actions with nonlinear motion and long intervals between visits. Benchmarks based on passive video, short rollouts, or gradual camera motion capture only part of this setting.
+
+  To generate these conditions reproducibly, we construct a procedural parkour environment that lets us vary scene layouts, control routes, and replay them with exact geometry. We use it to build Parkour-Revisit for geometry-aligned evaluation and UnboundRun-Pairs for synchronized whitebox-RGB supervision. We address this task with UnboundRun, a real-time world model that combines agent-guided course extension with a two-step causal renderer conditioned on whitebox observations and a style frame.
+
+  Its training-free 3D visibility-guided memory uses exact engine geometry to retrieve historical key-value entries according to occlusion-aware surface visibility and restricts attention within those entries to tokens corresponding to currently visible surfaces. On Parkour-Revisit, UnboundRun reduces revisit LPIPS from 0.380 with FIFO-19 to 0.314 with the renderer and active-history budget held fixed. The full pipeline achieves 40 FPS at 832x480 on three GPUs.
+
+track:
+  primary: method
+  secondary: [system, dataset, benchmark]
+tasks: [world_construction, state_execution, controlled_rendering]
+domains: [games, video]
+taxonomy:
+  - interactive-worlds
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+
+technical_details:
+  world_states:
+    - id: parkour-state
+      scope: Interactive procedural course and player gameplay
+      representation: [geometry]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [action]
+      note: >-
+        The procedural engine executes player actions and maintains gameplay state, including player motion,
+        lane, coins and events; it instantiates validated plans as geometry and kinematic trajectories.
+        W jumps or vaults, S slides, and A/D change lanes. Coin collection updates count and visibility.
+        Dataset trajectories are pre-resolved replay; offscreen evolution and generated-RGB writeback
+        are not established.
+      evidence:
+        - source: https://arxiv.org/html/2612.02942v1
+          location: Sections 3.1–3.2
+          checked: '2026-12-23'
+        - source: https://github.com/YeyingLab/UnboundRun
+          location: Overview and Quick start
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/YeyingLab/UnboundRun-data
+          location: Gameplay and Episode files
+          checked: '2026-12-23'
+  models:
+    - id: renderer
+      name: UnboundRun two-step causal renderer
+      roles: [renderer, student]
+      base_models: [Wan2.2-TI2V-5B]
+      causal: true
+      autoregressive: true
+      streaming: true
+      note: >-
+        Final Stage 3 student; four frames per latent and two denoising passes plus clean KV commit.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3 and 7
+        checked: '2026-12-23'
+    - id: planner
+      name: Qwen3-VL-8B-Instruct
+      roles: [planner]
+      note: >-
+        Consumes instruction, dialogue and current plan; produces bounded parkour primitives. Evaluation
+        supplies no images.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.2 and 8
+        checked: '2026-12-23'
+    - id: style-generator
+      name: Qwen-Image-2.1-Turbo
+      roles: [generator]
+      note: >-
+        Edits the initial whitebox frame to provide a style reference at inference.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Section 3.3
+        checked: '2026-12-23'
+    - id: bidirectional
+      name: Stage 0 bidirectional renderer
+      roles: [renderer, student, teacher]
+      base_models: [Wan2.2-TI2V-5B]
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3 and 7
+        checked: '2026-12-23'
+    - id: causal-teacher
+      name: Stage 1 causal teacher
+      roles: [teacher]
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3 and 7
+        checked: '2026-12-23'
+    - id: distilled-student
+      name: Stage 2 distilled student
+      roles: [student]
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3 and 7
+        checked: '2026-12-23'
+    - id: critic
+      name: Stage 3 critic
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3 and 7
+        checked: '2026-12-23'
+  memory:
+    - models: [renderer]
+      representation: Historical pre-RoPE key–value entries and engine geometry
+      content: Prior rendered appearance features indexed by historical image grids
+      retrieval: >-
+        Four recent latents are fully readable; up to 15 older latents are ranked by visible static-token
+        share with 5% minimum, remaining slots filled by newest history.
+      read: >-
+        Visibility mask excludes occluded or irrelevant historical tokens for retrieved entries; recent
+        and filling entries remain fully readable.
+      write: >-
+        A zero-noise clean commit uses the same mask as denoising and appends KV to the bank.
+      history_window: >-
+        One sink plus at most 19 history latents; separate persistent style reference.
+      persistence: >-
+        Active attention is bounded; stored history and geometry checks grow with rollout length. Visibility-guided
+        retrieval and masking use static surfaces; recent and filling entries remain fully readable including
+        dynamic content.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.4 and 7
+        checked: '2026-12-23'
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+  proxies:
+    - id: whitebox
+      source: engine
+      representation: >-
+        Engine-rendered whitebox frames from geometry, motion and camera: synchronized recorded replay
+        for training and live four-frame blocks for interactive inference.
+      world_states: [parkour-state]
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.1–3.3, 4 and 7
+        checked: '2026-12-23'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: whitebox
+      injection_methods: [concatenation]
+      injection: >-
+        VAE-encoded whitebox and noisy RGB latents are channel-concatenated; separate patch projections
+        are summed, with whitebox projection initialized to zero. The current four-frame block geometry
+        is available before RGB generation; depth, normals, semantics and camera separately guide memory
+        retrieval and masking.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Section 3.3
+        checked: '2026-12-23'
+    - target: renderer
+      signal: reference_image
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      injection: >-
+        The first RGB training frame, or appearance-edited initial whitebox frame at inference, supplies
+        sink latent and reference KV.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3 and 7
+        checked: '2026-12-23'
+  video_generation:
+    configurations:
+      - delivery: [streaming, world_expansion]
+  code_usage:
+    - id: engine
+      role: environment
+      stages: [interaction, inference]
+      world_state: parkour-state
+      note: >-
+        Procedural engine instantiates and validates course plans and executes gameplay.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Section 3.2
+        checked: '2026-12-23'
+    - id: render-proxy
+      role: proxy
+      stages: [training, inference]
+      proxy: whitebox
+      note: >-
+        A lightweight whitebox renderer supplies structural frames; Unreal generates paired RGB targets
+        during data production.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3 and 4
+        checked: '2026-12-23'
+  training:
+    status: trained
+    note: >-
+      The visibility memory itself is training-free; the renderer is trained in four sequential stages.
+      Stage 3 initializes the student from Stage 2 EMA and uses a frozen Stage 0 bidirectional teacher
+      and critic initialized from Stage 0. The reported training and validation configuration uses the
+      five-hour UnboundRun-data subset, with 50 training runs (2,802 clips) and 10 validation runs (562
+      clips); stage-specific data mixtures are not enumerated.
+    stages:
+      - id: stage0
+        models: [bidirectional]
+        kind: adaptation
+        note: Bidirectional whitebox adaptation, 10,000 updates.
+        evidence:
+          source: https://arxiv.org/html/2612.02942v1
+          location: Sections 3.3, 4 and 7
+          checked: '2026-12-23'
+      - id: stage1
+        models: [causal-teacher]
+        kind: adaptation
+        note: Causal teacher initialized from Stage 0, 6,000 updates.
+        evidence:
+          source: https://arxiv.org/html/2612.02942v1
+          location: Sections 3.3 and 7
+          checked: '2026-12-23'
+      - id: stage2
+        models: [distilled-student]
+        methods: [distillation]
+        note: >-
+          Causal consistency distillation initializes from the final Stage 1 model and runs 12,000 updates;
+          a separate Stage 1 teacher instance during this stage is not established.
+        evidence:
+          source: https://arxiv.org/html/2612.02942v1
+          location: Sections 3.3 and 7
+          checked: '2026-12-23'
+      - id: stage3
+        models: [renderer, bidirectional, critic]
+        methods: [distillation]
+        note: >-
+          Self-forcing distribution matching on generated history; 500 student updates with five critic
+          updates per student update. Rollouts contain 20 generated latents after one real anchor, at
+          denoising timesteps 1000 and 250.
+        evidence:
+          source: https://arxiv.org/html/2612.02942v1
+          location: Sections 3.3 and 7
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: bidirectional
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2612.02942v1
+              location: Sections 3.3 and 7
+              checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: pairs
+      name: UnboundRun-Pairs
+      origin: new
+      scale:
+        - unit: hours
+          qualifier: exact
+          value: 40
+          scope: Full paired collection
+        - unit: scenes
+          qualifier: exact
+          value: 40
+      purpose: [training, validation]
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Section 4
+        checked: '2026-12-23'
+      note: >-
+        Synchronized procedural replay in whitebox and Unreal renderers with semantic, camera, joint and
+        event annotations. The official repository identifies the five-hour training and validation subset
+        as released; release of the full collection is not established.
+    - id: subset
+      name: UnboundRun-data (GameCrafter-Parkour-v3)
+      origin: new
+      scale:
+        - unit: hours
+          qualifier: exact
+          value: 5
+        - unit: scenes
+          qualifier: exact
+          value: 10
+      parent: pairs
+      purpose: [training, validation]
+      license: CC BY-NC 4.0
+      resource: data
+      evidence:
+        - source: https://github.com/YeyingLab/UnboundRun
+          location: README, Data
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/YeyingLab/UnboundRun-data
+          location: Dataset card, At a glance and license
+          checked: '2026-12-23'
+      note: >-
+        60 runs: 50 training, 10 validation. HF viewer reports a split-parsing error; no dataset files
+        were downloaded.
+    - id: training-runs
+      name: UnboundRun-Pairs training split
+      scale:
+        - unit: clips
+          qualifier: exact
+          value: 2802
+      parent: subset
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Section 4 and Table 4
+        checked: '2026-12-23'
+      note: >-
+        50 complete training runs, disjoint from 10 validation runs (562 clips); reported experimental
+        training configuration, without an asserted per-stage input binding.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-parkour-revisit
+      name: Parkour-Revisit
+      input: >-
+        90 separately generated engine routes and geometry, including 70 revisit routes and 20 forward
+        controls
+      artifact: Generated video on replayed routes
+      checks: >-
+        Geometry-aligned static-surface PSNR and LPIPS, plus MEt3R; compare policies on common renderer
+        and history-slot budget.
+      caveat: >-
+        Tests appearance consistency for co-visible static surfaces, not state persistence or dynamic-scene
+        behavior.
+      source: https://arxiv.org/html/2612.02942v1
+    - taxonomy: [benchmark-rendering]
+      id: style100
+      name: Parkour-Style100
+      input: 100 five-second clips from 10 held-out runs in five styles
+      artifact: Rendered video
+      checks: >-
+        Warping error, style similarity, imaging quality and aligned depth fidelity.
+      caveat: Short clip rendering quality; trajectories excluded from training.
+      source: https://arxiv.org/html/2612.02942v1
+  evaluations:
+    - suite: Parkour-Revisit
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        70 revisit routes; two seeds, same renderer and sink plus 19 history slots. Reimplemented memory
+        baselines; FIFO-19 LPIPS 0.380 versus 0.314 with visibility memory. Forward control: 0.349 versus
+        0.353.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Table 2, sections 5.2 and 11
+        checked: '2026-12-23'
+    - suite: Parkour-Style100
+      role: used
+      models: [renderer]
+      verification_scope: >-
+        100 held-out five-second clips; author reports 45 single-GPU DiT FPS with FIFO-19 including denoising
+        and clean commit, excluding condition encoding, RGB decoding and memory preparation; quality comparisons
+        use method-specific input interfaces.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Sections 5.1–5.4 and Table 2
+        checked: '2026-12-23'
+    - task: Agent-guided course planning
+      role: used
+      models: [planner]
+      verification_scope: >-
+        90 authored Chinese requests: 85/90 satisfy constraints, 89/90 pass first validation, 90/90 within
+        two calls; tests supported grammar and kinematics, not collision-free physical playability.
+      evidence:
+        source: https://arxiv.org/html/2612.02942v1
+        location: Table 1 and Section 8
+        checked: '2026-12-23'
+  performance_note: >-
+    Authors report browser pipeline throughput of 40 FPS at 832×480 on three GPUs with visibility memory.
+    A separate recorded-input generation profile averages 39.7 FPS over two runs; 45 FPS is single-GPU
+    DiT-only with FIFO-19, excluding condition encoding, RGB decoding and memory preparation. Historical
+    storage and visibility work grow over time.
+  code_roles: [scene, proxy]
+  world_representation:
+    representations: [scene_program, proxy_video, video_latents]
+    dynamics: [hybrid]
+  refinement_signals: [training]
+  interaction: [action]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: project
+    kind: project
+    url: https://yeyinglab.github.io/UnboundRun/
+    provenance: https://arxiv.org/abs/2612.02942
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://yeyinglab.github.io/UnboundRun/
+      location: Project overview and authors
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/YeyingLab/UnboundRun
+    provenance: https://arxiv.org/abs/2612.02942
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/YeyingLab/UnboundRun
+      location: README, News and repository tree
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/YeyingLab/UnboundRun
+    provenance: https://github.com/YeyingLab/UnboundRun
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/YeyingLab/UnboundRun
+      location: Model card, Files
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/YeyingLab/UnboundRun-data
+    provenance: https://github.com/YeyingLab/UnboundRun
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/YeyingLab/UnboundRun-data
+      location: Dataset card, At a glance
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Official project, repository, model card and data card were accessible. The repository reports inference,
+  demo, training and data-preparation code released; the model card identifies the Stage 3 checkpoint
+  and the dataset card describes a five-hour package. Page access does not establish successful file downloads,
+  release of all 40 hours, or benchmark data availability. The dataset viewer reports a split-parsing
+  error. No software or downloads were run.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.02942v1
+  reading_scope: >-
+    Full arXiv v1 HTML, sections 1–12 including supplementary material; abstract and submission history
+    checked separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.02942
+      location: Submission history and abstract
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.02942v1
+      location: Sections 3–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/YeyingLab/UnboundRun
+      location: README model zoo and data
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card, model_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.02942v1
+      location: Sections 5 and 8–12
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, model_card, data_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3–12
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.2–3.3 and 7
+        checked: '2026-12-23'
+        note: models (full_text, model_card)
+      - source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3, 4 and 7
+        checked: '2026-12-23'
+        note: training (full_text, data_card)
+      - source: https://huggingface.co/datasets/YeyingLab/UnboundRun-data
+        location: Dataset card
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.3–3.4
+        checked: '2026-12-23'
+        note: conditioning (full_text)
+      - source: https://arxiv.org/html/2612.02942v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-23'
+        note: proxies (full_text)
+      - source: https://github.com/YeyingLab/UnboundRun
+        location: README overview and repository tree
+        checked: '2026-12-23'
+        note: code (full_text, official_resources)
+added: '2026-12-08'

@@ -1,0 +1,284 @@
+id: autosim
+title: Programmatic Discovery of Physical Dynamics
+short_title: AutoSim
+authors:
+  - Dennis G. Wilson
+  - Robert Tjarko Lange
+  - Aravinth Kulanthaivelu
+  - Stefania Druga
+
+publications:
+  - type: preprint
+    venue: arXiv
+    date: '2026-12-07'
+    updated: '2026-12-09'
+    arxiv: '2612.11280'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2612.11280
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  AutoSim searches executable numerical simulation programs using coding agents and feedback from trajectory
+  measurements, jointly revising physical dynamics, numerical schemes, and boundary conditions. Its evaluations
+  include known simulations, withheld constructed dynamics, and partial observations, with important limits
+  on data isolation and reference information.
+abstract: >-
+  Science often advances when theory and measurement disagree. That theory, as a mathematical model or
+  a computer simulation, has historically been written by hand. Machine learning can now fit data automatically,
+  but the result is often a black box that predicts without providing a clear, physical explanation. Here
+  we show that simulation programs can instead be learned from data. We introduce programmatic regression,
+  the search for complete programs that reproduce data, and AutoSim, a system in which coding agents write,
+  execute, and iteratively revise such programs against measurements. Among the compared learned methods,
+  AutoSim achieves the lowest median terminal prediction error on 9 of 20 physical datasets. A manual
+  audit of three generated solvers identified the physical terms and numerical schemes they implement,
+  showing that programs produced by AutoSim can be executed, read, and edited like hand-written simulation
+  software. In formative interviews, 13 scientists emphasized that trusting such models requires checking
+  physical plausibility alongside accuracy, tracking changes across versions, and testing on independent
+  data. Together, these results show that programmatic regression opens a direct path from scientific
+  data to automated, testable physical understanding.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [system_identification, rule_induction, simulation_authoring]
+domains: [physical]
+taxonomy: [real-to-sim-identification, rule-induction]
+
+technical_details:
+  world_states:
+    - id: acoustic-state
+      scope: >-
+        Audited Acoustic discontinuous solver; other generated programs may use different state and methods.
+      representation: [program_variables, physical_parameters]
+      ownership: [program]
+      dynamics: [physics]
+      interaction: [offline, editable]
+      note: >-
+        The dynamic grid state contains pressure and two velocity components; material properties are
+        static inputs. A generated finite-volume solver advances it.
+      evidence:
+        source: https://arxiv.org/html/2612.11280v2
+        location: Appendix D.1
+        checked: '2026-12-23'
+  simulation:
+    - world_states: [acoustic-state]
+      solvers: [Tsit5]
+      mechanism: >-
+        Audited acoustic program uses finite-volume reconstruction and linear Riemann fluxes with material-aware
+        boundary rules and fixed-step Tsit5 Runge–Kutta integration; this is one generated solver, not
+        a universal AutoSim mechanism.
+      evidence:
+        source: https://arxiv.org/html/2612.11280v2
+        location: Appendix D.1
+        checked: '2026-12-23'
+  reconstruction:
+    - models: [fugu-ultra]
+      target: >-
+        Executable physical dynamics and their numerical implementation from observed trajectories and
+        available context.
+      methods: [program_synthesis, parameter_fitting]
+      parameter_estimation: >-
+        Generated programs may define an optional fit(train) procedure to estimate physical or numerical
+        parameters; it is not required of every candidate.
+      optimization: >-
+        Agents iteratively propose and evaluate programs; a valid archive admits executable candidates
+        even if they do not improve their parent.
+      evidence:
+        source: https://arxiv.org/html/2612.11280v2
+        location: Sections 3.1–3.3 and Appendix A.1
+        checked: '2026-12-23'
+  models:
+    - id: fugu-ultra
+      name: Fugu-ultra
+      roles: [generator]
+      note: >-
+        Main experimental coding agent model, invoked through Codex at maximum reasoning effort for selection,
+        modification and analysis calls. Alternatives are separate sensitivity experiments.
+      evidence:
+        source: https://arxiv.org/html/2612.11280v2
+        location: Appendix B.2
+        checked: '2026-12-23'
+  memory:
+    - models: [fugu-ultra]
+      representation: SQLite knowledge base
+      content: >-
+        Candidate programs, parent links, numeric measurements, dataset information and separate agent
+        analyses.
+      retrieval: >-
+        Agents inspect the tree, prior source, diagnostics and analyses to select a parent and develop
+        a candidate.
+      update: >-
+        Executable candidates are archived and agent analyses recorded after evaluation; failed programs
+        and diagnostics are also described.
+      evidence:
+        source: https://arxiv.org/html/2612.11280v2
+        location: Sections 3.1–3.2 and Appendix A.3
+        checked: '2026-12-23'
+  code_usage:
+    - id: generated-solver
+      role: solver
+      stages: [construction, evaluation]
+      origin: generated
+      model: fugu-ultra
+      languages: [Julia]
+      note: >-
+        Main experiments generate Julia rollout programs. A separate ablation compares independently searched
+        Python and Julia programs.
+      evidence:
+        source: https://arxiv.org/html/2612.11280v2
+        location: Sections 3.1–3.3 and Appendix B.3
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [fugu-ultra]
+    feedback: [execution, trajectory, visual]
+    tools: [Dataset inspection, rollout comparison, knowledge-base queries]
+    planning: >-
+      Separate selection, modification, and analysis agent calls use accumulated history; a selection
+      call chooses a parent in the program tree.
+    execution_environment: >-
+      Candidate rollout runs in a read-only, network-disabled separate process with time limits; evaluator
+      computes diagnostics externally.
+    refinement: >-
+      Agents inspect predictions and error diagnostics, modify program source, and document results. Archive
+      membership requires executable interface, not improvement; final selection uses validation error
+      with dynamics and source checks.
+    evidence:
+      source: https://arxiv.org/html/2612.11280v2
+      location: Sections 3.1–3.3 and Appendix A.1–A.3
+      checked: '2026-12-23'
+  evaluations:
+    - task: Autoregressive physical-field prediction on 20 datasets
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        vRMSE and correlation duration on 12 established simulations, 3 withheld-law constructed systems
+        and 5 observational datasets; manual audit of three generated solvers and wake statistics are
+        additional checks.
+      split: >-
+        Some The Well and constructed-system training, validation and test windows share trajectories
+        or frames; validation was visible to the agent and cross-run test isolation was not guaranteed.
+        Droplets uses disjoint movies. AutoSim receives additional pressure and sometimes masks on three
+        simulated RealPDEBench datasets. For ScalarFlow, whole recordings drawn from the source validation
+        partition are assigned to roles; established cases can receive published solver source and agents
+        have web access.
+      comparisons:
+        - label: U-Net
+        - label: ConvNeXt U-Net
+        - label: FNO
+        - label: DISCO
+        - label: PySR
+        - label: SymTorch
+        - label: ShinkaEvolve
+        - label: Persistence
+      note: >-
+        Authors report lowest median terminal error among compared learned methods on 9 of 20 datasets,
+        counting ties. Training budgets, context and inputs differ. Selected programs only partially recover
+        the hidden mechanisms; none reproduces the non-Euclidean transport geometry.
+      evidence:
+        source: https://arxiv.org/html/2612.11280v2
+        location: Sections 3.3, 4.1–4.3 and Appendices C–F
+        checked: '2026-12-23'
+  performance_note: >-
+    On 77 searches with completed evaluation, reported median search cost was 10 hours on 8 CPU cores
+    and 90 million provider-counted tokens; costs and inference times vary by dataset (Appendix A.5–A.6).
+
+resources:
+  - id: official-code
+    kind: code
+    url: https://github.com/SakanaAI/AutoSim
+    provenance: https://arxiv.org/html/2612.11280v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/SakanaAI/AutoSim
+      location: Repository overview and README; paper Section 3.3 links repository
+      checked: '2026-12-23'
+  - id: project
+    kind: project
+    url: https://pub.sakana.ai/autosim/
+    provenance: https://github.com/SakanaAI/AutoSim
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://pub.sakana.ai/autosim/
+      location: Project introduction and linked code
+      checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.11280v2
+  reading_scope: >-
+    v2 main text and selected appendices, including method, split design, solver audits, non-canonical
+    systems, evaluation and interviews; see source report.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11280
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11280v2
+      location: Sections 1 and 3–4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2612.11280v2
+        location: Section 3.3
+        checked: '2026-12-23'
+      - source: https://github.com/SakanaAI/AutoSim
+        location: Repository README
+        checked: '2026-12-23'
+      - source: https://pub.sakana.ai/autosim/
+        location: Project introduction
+        checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11280v2
+      location: Sections 3.3–4.3 and Appendices C–F
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.11280v2
+        location: Appendix B.2
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2612.11280v2
+        location: Sections 3–4 and Appendices A–F
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.11280v2
+        location: Sections 3.1–3.3 and Appendix B.3
+        checked: '2026-12-23'
+        note: code (full_text)
+      - source: https://arxiv.org/html/2612.11280v2
+        location: Appendix D.1
+        checked: '2026-12-23'
+        note: world_states (full_text)
+      - source: https://arxiv.org/html/2612.11280v2
+        location: Section 3.3 and Appendix C.1
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.11280v2
+        location: >-
+          Appendix C.2, baseline configuration; AutoSim parameter fitting in Section 3.3
+        checked: '2026-12-23'
+        note: training (full_text)
+added: '2026-12-08'

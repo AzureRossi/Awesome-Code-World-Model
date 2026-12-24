@@ -1,0 +1,371 @@
+id: vidu-s3
+title: 'Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming'
+short_title: Vidu S3
+authors:
+  - Jintao Zhang
+  - Kai Jiang
+  - Jintao Chen
+  - Deyuan Liu
+  - Yaole Wang
+  - Xu Wang
+  - Jungang Li
+  - Zinan Guo
+  - Qi Jia
+  - Kunyan Dai
+  - Xiaohang Wang
+  - Yangshuai Liu
+  - Haopeng Jin
+  - Jingjiang Zhou
+  - Zikun Dai
+  - Zhanqiang Zhang
+  - Huimei Wu
+  - Shuyue Xiong
+  - Baijun Song
+  - Xuanyi Liu
+  - Siyu Tao
+  - Haoxu Wang
+  - Ran Li
+  - Dechuang Chen
+  - Yuji Wang
+  - Mang Ning
+  - Chengyang Ye
+  - Lei Zhao
+  - Min Zhao
+  - Hongzhou Zhu
+  - Hengkai Tan
+  - Zeyuan Wang
+  - Chendong Xiang
+  - Kaiwen Zheng
+  - Zhijie Deng
+  - Fan Bao
+  - Jianfei Chen
+  - Jun Zhu
+institutions: [Tsinghua University, Shengshu Technology]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-03'
+    updated: '2026-12-09'
+    arxiv: '2612.05429'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2612.05429
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-03'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding-agent and multi-agent game runtime creates and modifies executable game worlds while a streaming
+  video model stylizes low-fidelity engine frames; the report also introduces real-time avatar and editing
+  models.
+abstract: >-
+  We present Vidu S3, a family of models for character interaction, video editing, and code-driven gaming.
+  Each uses a large mixture-of-experts backbone and outputs 1080p video in real time on consumer GPUs.
+  Vidu S3-Avatar generates character videos from speech, text instructions, and visual references. Users
+  can ask characters to move, handle objects, or change clothes and backgrounds during a stream. Vidu
+  S3-Editing edits incoming video streams, covering clothing changes, style transfer, background replacement,
+  subject replacement, local editing, and visual effects. Vidu S3-Game turns game descriptions into playable
+  worlds: agents write and update the game code, while a streaming video model renders low-fidelity RGB
+  gameplay in a chosen visual style. All three models support synchronized left- and right-eye views for
+  spatial interaction. Starting December 7, 2026, the model weights will be available on Hugging Face
+  (https://huggingface.co/GensPI/Vidu-S3) and the code on GitHub (https://github.com/shengshu-ai/Vidu-S3).
+
+track:
+  primary: system
+  secondary: [method, benchmark]
+tasks:
+  - world_construction
+  - environment_construction
+  - state_execution
+  - controlled_rendering
+domains: [games, video]
+taxonomy: [interactive-worlds, persistent-state-rules, proxy-conditioned-rendering]
+
+technical_details:
+  world_states:
+    - id: game-runtime-state
+      scope: >-
+        S3-Game persistent gameplay state and executable logic during live play.
+      representation: [explicit_state]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      note: >-
+        Runtime records player actions, dialogue and world transitions; role-play outcomes update persistent
+        state, and code patches apply in place without resetting the session. The precise state store
+        and ownership are not specified.
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, Agent-Based Game Generation
+        checked: '2026-12-24'
+  models:
+    - id: game-renderer
+      name: Vidu S3-Game renderer
+      roles: [renderer]
+      architecture: >-
+        Diffusion Transformer with block-causal attention, same architecture as Vidu S3-Editing.
+      paradigm: [diffusion, autoregressive]
+      generates: [video]
+      autoregressive: true
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, Streaming Game Rendering
+        checked: '2026-12-24'
+    - id: editing-model
+      name: Vidu S3-Editing
+      roles: [generator]
+      architecture: >-
+        Diffusion Transformer with frame-aligned source attention and block-causal target attention.
+      paradigm: [diffusion, autoregressive]
+      generates: [video]
+      autoregressive: true
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+  proxies:
+    - id: gameplay-rgb-proxy
+      source: engine
+      representation: >-
+        Low-fidelity RGB frames of simple 3D game models from the gameplay camera.
+      modalities: [rgb, video]
+      world_states: [game-runtime-state]
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, RGB Gameplay Proxies
+        checked: '2026-12-24'
+  conditioning:
+    - target: game-renderer
+      signal: proxy_video
+      stages: [inference]
+      timing: online
+      proxy: gameplay-rgb-proxy
+      injection_methods: [context_reference]
+      injection: >-
+        Gameplay, reference and noisy target tokens share context; M-RoPE distinguishes streams and attention
+        aligns target frames with corresponding gameplay frames.
+      purpose: Supply layout, motion, camera and basic clothing colors.
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, Streaming Game Rendering
+        checked: '2026-12-24'
+    - target: game-renderer
+      signal: reference_image
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      purpose: >-
+        Specify fine texture and lighting style independently of gameplay scene layout.
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Sections 4.1–4.2, Style Reference Pairing and Streaming Game Rendering
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-game-code
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: game-runtime-state
+      note: >-
+        Agent creates initial game rules and progressively patches executable logic during play.
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, Agent-Based Game Generation
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    planning: >-
+      A narrative agent writes plot and character profiles from gameplay and state; a role-playing agent
+      handles NPC encounters.
+    refinement: >-
+      A coding agent implements new mechanics, entities and routines as live patches retained across scenes.
+    evidence:
+      source: https://arxiv.org/html/2612.05429v3
+      location: Section 4.2, Agent-Based Game Generation
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: game-bidirectional
+        models: [game-renderer]
+        data:
+          - dataset: game-training-pairs
+        note: Bidirectional renderer trained on paired gameplay clips.
+        evidence:
+          source: https://arxiv.org/html/2612.05429v3
+          location: Section 4.2, Streaming Game Rendering
+          checked: '2026-12-24'
+      - id: game-causal
+        models: [game-renderer]
+        methods: [distillation]
+        note: >-
+          Initialized from bidirectional renderer and trained with Self-Replay Forcing following Editing
+          procedure.
+        evidence:
+          source: https://arxiv.org/html/2612.05429v3
+          location: Sections 3.2 and 4.2, Causal Streaming Training
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: game-training-pairs
+      name: Vidu S3-Game paired training data
+      origin: new
+      purpose: [training]
+      modalities: [video, rgb, image]
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.1 and Figure 12
+        checked: '2026-12-24'
+      note: >-
+        Time-aligned low-fidelity gameplay and high-fidelity video with separate style reference. Route
+        1 reconstructs proxies from game and film footage; route 2 records generated worlds and restyles
+        them. Release and mixture proportions are unspecified.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: s3-bench-game-rendering
+      name: S3-Bench-Game rendering track
+      input: >-
+        89 low-fidelity RGB gameplay clips, proxy control signals and style references from five game
+        environments; 5 seconds each.
+      artifact: Rendered gameplay clips.
+      checks: >-
+        Human pairwise preferences independently rate video quality, motion quality, first-frame consistency,
+        temporal consistency and overall preference.
+      caveat: >-
+        This is a short-clip visual evaluation, not a test of executable state persistence, runtime code
+        updates or rule correctness.
+      source: https://arxiv.org/html/2612.05429v3
+    - id: s3-bench-game-world-model
+      name: S3-Bench-Game world-model generation track
+      input: >-
+        35 aligned opening views and style references with synchronized engine trajectories; 10 seconds
+        each.
+      artifact: Generated or rendered gameplay clips.
+      checks: >-
+        Human pairwise preferences for visual and motion quality, first-frame and temporal consistency,
+        and overall preference.
+      caveat: >-
+        Comparison inputs differ by baseline; it does not verify persistent state or game code updates.
+      source: https://arxiv.org/html/2612.05429v3
+  evaluations:
+    - suite: S3-Bench-Game
+      task: Rendering and world-model tracks
+      role: used
+      models: [game-renderer]
+      verification_scope: >-
+        Human pairwise visual preferences on 89 five-second rendering clips and 35 ten-second world-model
+        clips; not runtime rule correctness, code updates or persistent state.
+      note: >-
+        Authors report higher tie-adjusted overall preference for S3 against each compared baseline; rates
+        range from 0.5674 to 0.7247 on rendering and 0.8714 to 0.9429 on world-model track.
+      evidence:
+        source: https://arxiv.org/html/2612.05429v3
+        location: Sections 6.1.3 and 6.4, Table 6
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/shengshu-ai/Vidu-S3
+    provenance: https://arxiv.org/abs/2612.05429
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/shengshu-ai/Vidu-S3
+      location: README, Key Features and Model components
+      checked: '2026-12-24'
+    note: >-
+      Repository README describes Avatar and Editing inference, director and browser client; Game release
+      is not established.
+  - id: s3-weights-resource
+    kind: weights
+    url: https://huggingface.co/GensPI/Vidu-S3
+    provenance: https://arxiv.org/abs/2612.05429
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/GensPI/Vidu-S3
+      location: Checkpoints and Weight access
+      checked: '2026-12-24'
+    note: >-
+      Card lists Avatar and Editing Pro/Mini quantized checkpoints and refiners; access requires a qualifying
+      account. Game weights are not established.
+  - id: project
+    kind: project
+    url: https://vidu.com/vidu-stream
+    provenance: https://arxiv.org/pdf/2612.05429v3
+    role: official
+    evidence:
+      source: https://arxiv.org/pdf/2612.05429v3
+      location: Title page, Try it link
+      checked: '2026-12-24'
+    note: >-
+      Product link in the paper. HTTPS check timed out; access and Game branch availability remain unconfirmed.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.05429v3
+  reading_scope: >-
+    Report sections 1–7, figures and tables, with the code repository and model card; evaluation and release
+    limitations are recorded in the source report.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.05429
+      location: Title, authors, abstract, submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.05429v3
+      location: Sections 1 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://huggingface.co/GensPI/Vidu-S3
+      location: Checkpoints and Weight access
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.05429v3
+        location: Sections 3–6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.05429v3
+        location: Sections 3.2 and 4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, Agent-Based Game Generation
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, RGB Gameplay Proxies
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.2, Streaming Game Rendering
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.05429v3
+        location: Section 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.05429v3
+      location: Sections 6.1 and 6.4, Table 6
+      checked: '2026-12-24'
+added: '2026-12-08'

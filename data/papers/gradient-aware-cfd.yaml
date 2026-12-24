@@ -1,0 +1,803 @@
+id: gradient-aware-cfd
+title: >-
+  Gradient-Aware AI Agents for Autonomous Turbulence Model Discovery via Differentiable CFD
+short_title: Gradient-Aware Turbulence Discovery
+authors: [Yi Liu, Xiantao Fan, Mingqi Xu, Jian-Xun Wang]
+institutions: [Cornell University]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-11'
+    updated: '2026-11-11'
+    arxiv: '2611.16082'
+    version: v1
+    evidence:
+      checked: '2026-12-23'
+      location: Submission history
+      source: https://arxiv.org/abs/2611.16082
+published: '2026-11-11'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent system proposes and implements turbulence closures, while a differentiable CFD solver
+  supplies truncated-rollout gradients for sensitivity analysis and a posteriori parameter fitting.
+abstract: >-
+  Turbulence modeling relies on human choices of closure form, physical inputs, and tunable parameters.
+  Training closures a posteriori is efficient only with gradients through long chaotic rollouts, which
+  few solvers provide. Most a posteriori approaches therefore resort to gradient-free optimization, and
+  nearly all fix the closure form in advance, learning only its parameters. In this work, we introduce
+  a gradient-aware agentic framework that poses closure discovery as a bilevel problem: a multi-agent
+  large language model (LLM) system searches over closure forms, while a GPU-native differentiable computational
+  fluid dynamics (CFD) solver supplies gradients, making differentiable a posteriori learning an action
+  of the autonomous AI agent. For each proposal, the agents construct a differentiable training program
+  by embedding the analytical, neural, or hybrid closure in the solver, implementing a differentiable
+  objective, and validating the gradient path. They then decide whether to evaluate the closure, compute
+  its parameter sensitivities, or train it a posteriori, select the optimization settings, and revise
+  subsequent proposals using the simulation outcomes and returned gradients. Truncated-horizon gradients
+  make this training usable under chaotic dynamics for closures with tens of thousands of parameters.
+  Demonstrations include dissipation-law and subgrid-scale closure discovery in two-dimensional turbulence
+  and wall-model discovery for large-eddy simulation of three-dimensional channel flow. With gradient-based
+  training, the agent recovers reference coefficients that forward evaluation alone does not reach within
+  the same budget, and autonomously discovers and trains analytical and neural closures that improve agreement
+  with the targeted reference statistics. These results demonstrate the feasibility of end-to-end autonomous
+  turbulence model development in time-resolved flows.
+contributions:
+  - >-
+    A bilevel closure discovery workflow combining LLM-generated forms with differentiable solver-in-the-loop
+    parameter optimization.
+  - >-
+    Autonomous experiments on dissipation laws and subgrid closures in two-dimensional turbulence and
+    wall closures in three-dimensional channel flow.
+  - >-
+    Controlled solver-mode comparison and a replay ablation of gradient feedback to the proposer.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [rule_induction, physical_parameter_identification, simulation_authoring]
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Fits unknown closure forms and parameters to reference flow statistics.
+  - node: rule-induction
+    reason: >-
+      Autonomously proposes executable equations/closures from reference behavior.
+  - node: model-reliability
+    reason: >-
+      Controlled comparison of modes and assessment of other physical statistics and transfer limitations.
+
+technical_details:
+  world_states:
+    - dynamics: [physics]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.1; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: flow-2d-dissipation
+      interaction: [offline]
+      note: >-
+        Alternative analytical forms share this state carrier and numerical mechanism; see individually
+        model-bound simulation configurations.
+      ownership: [simulator]
+      representation: [program_variables, physical_parameters]
+      scope: >-
+        Forced 2D 256×256 periodic flow, alternative analytical dissipation laws
+    - dynamics: [physics]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: flow-2d-sgs
+      interaction: [offline]
+      note: >-
+        Alternative analytical forms share this state carrier and numerical mechanism; see individually
+        model-bound simulation configurations.
+      ownership: [simulator]
+      representation: [program_variables, physical_parameters]
+      scope: Forced 2D 64×64 LES, alternative analytical eddy-viscosity laws
+    - dynamics: [physics, learned]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.3; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: flow-channel
+      interaction: [offline]
+      models: [wall-closure]
+      ownership: [simulator]
+      representation: [program_variables, physical_parameters]
+      scope: >-
+        3D channel WMLES 48×24×48 with hybrid convolutional wall-stress boundary
+    - dynamics: [physics, learned]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.1; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: flow-2d-dissipation-neural
+      interaction: [offline]
+      models: [dissipation-neural]
+      ownership: [simulator]
+      representation: [program_variables, physical_parameters]
+      scope: Forced 2D 256×256 periodic flow with trained spectral MLP closure
+    - dynamics: [physics, learned]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: flow-2d-sgs-neural
+      interaction: [offline]
+      models: [sgs-convolutional]
+      ownership: [simulator]
+      representation: [program_variables, physical_parameters]
+      scope: >-
+        Forced 2D LES 64×64 with trained local convolutional eddy-viscosity closure
+    - dynamics: [physics]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.3; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: flow-channel-analytic
+      interaction: [offline]
+      note: >-
+        Alternative analytical forms share this state carrier and numerical mechanism; see individually
+        model-bound simulation configurations.
+      ownership: [simulator]
+      representation: [program_variables, physical_parameters]
+      scope: 3D channel WMLES 48×24×48, alternative analytical wall-stress laws
+  simulation:
+    - constraints: >-
+        Grid, domain, viscosity and numerics held fixed; dissipation form, inputs, parameters and forcing
+        parameters may be modified.
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.1
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable through simulation trajectory, reverse-mode AD; 5 averaged and 5 differentiated
+        windows
+      models: [dissipation-analytic]
+      solvers: [Finite-volume CFD, Fractional-step pressure Poisson solve]
+      world_states: [flow-2d-dissipation]
+    - constraints: >-
+        Grid, domain, viscosity and numerics held fixed; dissipation form, inputs, parameters and forcing
+        parameters may be modified.
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.1
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable through simulation trajectory, reverse-mode AD; 5 averaged and 5 differentiated
+        windows
+      models: [dissipation-hyper-only]
+      solvers: [Finite-volume CFD, Fractional-step pressure Poisson solve]
+      world_states: [flow-2d-dissipation]
+    - constraints: >-
+        Grid, domain, viscosity and numerics held fixed; dissipation form, inputs, parameters and forcing
+        parameters may be modified.
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.1
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable through simulation trajectory, reverse-mode AD; 5 averaged and 5 differentiated
+        windows
+      models: [dissipation-neural]
+      solvers: [Finite-volume CFD, Fractional-step pressure Poisson solve]
+      world_states: [flow-2d-dissipation-neural]
+    - constraints: Fixed grid, domain, viscosity, forcing, drag, numerics
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.2
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable LES through resolved-flow eddy viscosity; 5 averaged and 5 differentiated windows
+      models: [sgs-smagorinsky]
+      world_states: [flow-2d-sgs]
+    - constraints: Fixed grid, domain, viscosity, forcing, drag, numerics
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.2
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable LES through resolved-flow eddy viscosity; 5 averaged and 5 differentiated windows
+      models: [sgs-leith]
+      world_states: [flow-2d-sgs]
+    - constraints: Fixed grid, domain, viscosity, forcing, drag, numerics
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.2
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable LES through resolved-flow eddy viscosity; 5 averaged and 5 differentiated windows
+      models: [sgs-convolutional]
+      world_states: [flow-2d-sgs-neural]
+    - constraints: >-
+        Fixed domain, grid, bulk flow rate, Vreman SGS and numerics; resolved velocity inputs
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.3; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable wall-stress boundary, warm-up plus 5 averaged windows; reverse pass through final
+        1 window
+      models: [wall-closure]
+      world_states: [flow-channel]
+    - constraints: >-
+        Fixed domain, grid, bulk flow rate, Vreman SGS and numerics; resolved velocity inputs
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.3; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable wall-stress boundary, warm-up plus 5 averaged windows; reverse pass through final
+        1 window
+      models: [wall-analytic]
+      world_states: [flow-channel-analytic]
+    - constraints: >-
+        Fixed domain, grid, bulk flow rate, Vreman SGS and numerics; resolved velocity inputs
+      engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: §2.3; §3.1; §4.3; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      mechanism: >-
+        Differentiable wall-stress boundary, warm-up plus 5 averaged windows; reverse pass through final
+        1 window
+      models: [wall-power]
+      world_states: [flow-channel-analytic]
+  reconstruction:
+    - evidence:
+        checked: '2026-12-23'
+        location: §2.1–2.4; §4
+        source: https://arxiv.org/pdf/2611.16082v1
+      methods: [program_synthesis, parameter_fitting]
+      models: [proposer]
+      observations: [state]
+      optimization: >-
+        Heuristic discrete search; continuous optimization uses finite gradient steps against noisy objective;
+        neither global optimum is guaranteed
+      parameter_estimation: >-
+        Reverse-mode differentiation of rollout statistics, truncated horizons and best-loss checkpoint
+      target: Closure form and parameters matching flow statistics
+      world_states: [flow-2d-dissipation, flow-2d-sgs, flow-channel]
+  models:
+    - evidence:
+        checked: '2026-12-23'
+        location: §3.1; §4
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: proposer
+      name: GPT-5-mini
+      note: >-
+        Same LLM serves proposer, modifier, validator, executor and analyzer role-specific calls; closure
+        parameters are optimized in the numerical solver, not the LLM.
+      roles: [generator]
+    - architecture: Two-sink spectral dissipation with scalar coefficients
+      evidence:
+        checked: '2026-12-23'
+        location: §4.1; Fig. 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: dissipation-analytic
+      name: Analytical drag plus hyperviscosity closure
+    - architecture: >-
+        Spectral MLP with approximately 26,000 parameters mapping instantaneous log spectrum to nonnegative
+        coefficient; nearly input-insensitive after training.
+      evidence:
+        checked: '2026-12-23'
+        location: §4.1; Fig. 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: dissipation-neural
+      name: Neural dissipation closure
+    - architecture: Eddy viscosity with fitted scalar coefficient
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2; Fig. 4
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: sgs-smagorinsky
+      name: Smagorinsky closure
+    - architecture: Analytical eddy viscosity
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2; Fig. 4
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: sgs-leith
+      name: Modified Leith closure
+    - architecture: >-
+        Local 3×3 convolutional network, approximately 15,000 parameters, mapping four resolved scalars
+        to nonnegative eddy viscosity.
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2; Fig. 4
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: sgs-convolutional
+      name: Convolutional SGS closure
+    - architecture: >-
+        3×3 convolutional network with 3,202 parameters over five wall-plane fields, bounded correction
+        to fixed friction-velocity anchor.
+      evidence:
+        checked: '2026-12-23'
+        location: §4.3; Fig. 8
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: wall-closure
+      name: Hybrid convolutional wall-stress closure
+    - architecture: Single fitted hyperviscosity coefficient; base drag held unchanged
+      evidence:
+        checked: '2026-12-23'
+        location: §4.1 pp.17–19; Fig. 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: dissipation-hyper-only
+      name: Hyperviscosity-only dissipation closure
+    - architecture: >-
+        Fixed equilibrium stress anchor plus bounded tanh correction with fitted Δτ, c1 and c2
+      evidence:
+        checked: '2026-12-23'
+        location: §4.3 pp.25–27; Fig. 8
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: wall-analytic
+      name: Near-constant analytical wall-stress law
+    - architecture: >-
+        Wall stress proportional to square of matching-cell velocity; adjusted coefficient
+      evidence:
+        checked: '2026-12-23'
+        location: §4.3 p.27; Fig. 8
+        source: https://arxiv.org/pdf/2611.16082v1
+      id: wall-power
+      name: Power-law wall-stress closure
+  code_usage:
+    - evidence:
+        checked: '2026-12-23'
+        location: Sections 3.1–3.4 and 4; Table 2
+        source: https://arxiv.org/html/2611.16082v1
+      id: generated-closures
+      languages: [Python]
+      note: >-
+        Agents write closure and coupling code and a differentiable objective; shared templates implement
+        rollout, gradients, optimization and output.
+      origin: generated
+      role: hypothesis
+      stages: [construction, training, evaluation]
+    - engines: [Diff-FlowFSI]
+      evidence:
+        checked: '2026-12-23'
+        location: Sections 2.1–2.4 and 3.1
+        source: https://arxiv.org/html/2611.16082v1
+      id: flow-solver
+      languages: [Python]
+      origin: existing
+      role: solver
+      stages: [training, evaluation]
+  agentic_construction:
+    evidence:
+      checked: '2026-12-23'
+      location: Sections 3.1–3.4 and 4; Table 2
+      source: https://arxiv.org/html/2611.16082v1
+    execution_environment: >-
+      GPU-based time-resolved CFD; reported experiments disable optional human review points. Appendix
+      B instead shows an abridged human-reviewed demonstration, with six metric windows, separate from
+      the five-window Section 4 studies.
+    feedback: [execution, physical, training]
+    models: [proposer]
+    planning: >-
+      A proposer chooses closure form, inputs, parameters, solver mode and optimizer settings from prior
+      records. Modifier, validator, executor and analyzer implement and test each proposal; a synthesizer
+      reports results.
+    refinement: >-
+      Static checks and short trials repair invalid scripts; objective, diagnostics, gradient signs or
+      norms, loss histories and failures inform subsequent proposals. Best closure is incorporated into
+      the base script. Forward-only and sensitivity modes leave parameters fixed during an experiment;
+      only optimization performs repeated parameter updates.
+    strategy: [multi_agent]
+    tools: [Diff-FlowFSI, JAX, LangGraph]
+  frameworks: [JAX, LangGraph, Equinox, Optax]
+  training:
+    evidence:
+      checked: '2026-12-23'
+      location: §2.3–2.4; §4
+      source: https://arxiv.org/pdf/2611.16082v1
+    note: >-
+      Closure coefficients or neural weights, rather than GPT-5-mini, are optimized through separate solver-in-the-loop
+      experiments. Forward-only and sensitivity experiments do not update their parameters.
+    stages:
+      - data:
+          - dataset: reference-dissipation
+        evidence:
+          checked: '2026-12-23'
+          location: §4.1; Fig. 2
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: dissipation-parameter-fit
+        models: [dissipation-analytic]
+        note: >-
+          A posteriori fit of drag and hyperviscosity through CFD; not conventional paired-data supervision.
+          The objective averages five windows; gradients pass through all five windows.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: '§4.1 pp.17–19: fitted drag and hyperviscosity coefficients'
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [full]
+            model: dissipation-analytic
+      - data:
+          - dataset: reference-dissipation
+        evidence:
+          checked: '2026-12-23'
+          location: §4.1; Fig. 2
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: neural-dissipation-fit
+        models: [dissipation-neural]
+        note: >-
+          Neural closure trained via rollout loss. The objective averages five windows; gradients pass
+          through all five windows.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: '§4.1 pp.18–19: 2.6×10^4 parameters trained'
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [full]
+            model: dissipation-neural
+      - data:
+          - dataset: reference-sgs
+        evidence:
+          checked: '2026-12-23'
+          location: §4.2; Fig. 4
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: sgs-smagorinsky-fit
+        models: [sgs-smagorinsky]
+        note: >-
+          Analytical coefficient fitted a posteriori. The objective averages five windows; gradients pass
+          through all five windows.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: '§4.2 p.20: trained Cs'
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [full]
+            model: sgs-smagorinsky
+      - data:
+          - dataset: reference-sgs
+        evidence:
+          checked: '2026-12-23'
+          location: §4.2; Fig. 4
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: sgs-leith-fit
+        models: [sgs-leith]
+        note: >-
+          Independent unrestricted-run closure fit. The objective averages five windows; gradients pass
+          through all five windows.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: >-
+                §4.2 p.21: fitted amplitude, offset and filter structure described; update extent not
+                explicit
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [not_reported]
+            model: sgs-leith
+      - data:
+          - dataset: reference-sgs
+        evidence:
+          checked: '2026-12-23'
+          location: §4.2; Fig. 4
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: sgs-conv-fit
+        models: [sgs-convolutional]
+        note: >-
+          Independent neural-run closure fit. The objective averages five windows; gradients pass through
+          all five windows.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: >-
+                §4.2 p.22: local CNN trained a posteriori; exact update extent unreported
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [not_reported]
+            model: sgs-convolutional
+      - data:
+          - dataset: reference-channel
+        evidence:
+          checked: '2026-12-23'
+          location: §4.3; Fig. 8
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: wall-fit
+        models: [wall-closure]
+        note: >-
+          A posteriori gradient-based fit against mean velocity, using one differentiated window out of
+          five. The objective averages five windows; gradients pass through the final window.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: >-
+                §4.3 p.26: trainable bounded CNN correction and fixed friction-velocity anchor
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [not_reported]
+            model: wall-closure
+      - data:
+          - dataset: reference-dissipation
+        evidence:
+          checked: '2026-12-23'
+          location: §4.1; Fig. 2
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: dissipation-hyper-only-fit
+        models: [dissipation-hyper-only]
+        note: >-
+          Separate analytical closure fit, drag unchanged. The objective averages five windows; gradients
+          pass through all five windows.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: '§4.1 p.18: trains its single coefficient'
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [full]
+            model: dissipation-hyper-only
+      - data:
+          - dataset: reference-channel
+        evidence:
+          checked: '2026-12-23'
+          location: §4.3; Fig. 8
+          source: https://arxiv.org/pdf/2611.16082v1
+        id: wall-analytic-fit
+        models: [wall-analytic]
+        note: >-
+          Separate analytical stress-law fit in the unrestricted run, anchor fixed at equilibrium-model
+          level. The objective averages five windows; gradients pass through the final window.
+        parameter_updates_by_model:
+          - evidence:
+              checked: '2026-12-23'
+              location: '§4.3 p.26: Δτ, c1 and c2 trained, fixed anchor'
+              source: https://arxiv.org/pdf/2611.16082v1
+            methods: [partial]
+            model: wall-analytic
+    status: trained
+  datasets:
+    - id: reference-dissipation
+      name: Case 1 reference kinetic energy spectrum
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [state]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.1; Eq. 11–12; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      note: >-
+        Same forcing flow with reference drag and hyperviscosity; reference spectrum only, not known law
+        provided to agent. This reference is a case-specific objective target; distribution and release
+        are unconfirmed.
+    - id: reference-sgs
+      name: Case 2 512×512 reference flow spectrum
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [state]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      note: >-
+        Higher-resolution simulation provides spectral targets for coarse LES. This reference is a case-specific
+        objective target; distribution and release are unconfirmed.
+    - id: reference-channel
+      name: Moser et al. channel DNS at Re_tau 392
+      origin: existing
+      purpose: [training, evaluation]
+      modalities: [state]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.3; citation [109]
+        source: https://arxiv.org/pdf/2611.16082v1
+      note: >-
+        Reference mean velocity profile and target Reynolds number used by closure objective. This reference
+        is a case-specific objective target; distribution and release are unconfirmed.
+  evaluations:
+    - comparisons:
+        - label: Linear drag base model
+        - label: Reference drag plus hyperviscosity
+      datasets: [reference-dissipation]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.1; Fig. 2; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      models: [dissipation-analytic, dissipation-hyper-only, dissipation-neural]
+      note: >-
+        256² on [0, 2π]², viscosity 0.0008 and forcing 1.5 sin(5y); baseline drag 0.075. Reference drag
+        0.15 plus fourth-order hyperviscosity 5e-7. Weighted log-spectrum loss over k=1–100; five one-unit
+        windows all differentiated. Baseline 41.4; fitted drag plus hyperviscosity 0.76, neural MLP 1.67.
+        The final analytical-only experiment adds Smagorinsky eddy viscosity to the fitted two-sink law
+        and reaches 0.34, while moving hyperviscosity away from its reference value. Three separate 30-experiment
+        runs restrict proposals to analytical, neural, and unrestricted forms.
+      role: used
+      stages: [state_transition, system]
+      suite: CFD closure discovery
+      task: 2D dissipation-law recovery
+      verification_scope: >-
+        Spectral target and additional enstrophy flux/damping statistics; reference form known only to
+        evaluator.
+    - comparisons:
+        - label: Coarse-grid model without SGS
+        - label: Resolved 512×512 reference
+      datasets: [reference-sgs]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2; Fig. 4; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      models: [sgs-smagorinsky, sgs-leith, sgs-convolutional]
+      note: >-
+        64² coarse grid against a distinct 512² reference, with the same domain, viscosity and forcing
+        as Case 1, drag 0.15 and no baseline SGS. Loss covers k=1–30; five one-unit windows all differentiated.
+        Three separate 30-experiment regimes. Baseline 9.5; Smagorinsky 0.66, modified Leith 0.71, CNN
+        1.96. Similar spectral scores do not establish identical physical behavior.
+      role: used
+      stages: [state_transition, system]
+      suite: CFD closure discovery
+      task: 2D SGS eddy-viscosity discovery
+      verification_scope: >-
+        Spectral objective, vorticity-gradient PDF and flow fields; distinct forms can have similar spectral
+        loss.
+    - comparisons:
+        - label: Equilibrium wall model
+        - label: DNS reference
+      datasets: [reference-channel]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.3; Figs. 7–8; Table 2
+        source: https://arxiv.org/pdf/2611.16082v1
+      models: [wall-closure, wall-analytic, wall-power]
+      note: >-
+        One unrestricted 30-experiment run; 48×24×48 grid on 2π×2×π, viscosity 1/7000, Vreman SGS, constant
+        bulk flow and matching height 0.21δ. The reference is the Moser et al. DNS mean velocity at friction
+        Reynolds number 392. Five 16-unit windows averaged, last differentiated. Baseline objective 55.9
+        and friction Reynolds number 410; near-constant stress 17.9 and 400; hybrid CNN 16.5 and 397.
+        Equilibrium baseline is closer in the logarithmic region; transfer beyond this Reynolds number
+        is untested.
+      role: used
+      stages: [state_transition, system]
+      suite: CFD closure discovery
+      task: 3D wall-model discovery
+      verification_scope: >-
+        Mean-velocity error in wall units and friction; single case, not generalization across arbitrary
+        flows.
+    - comparisons:
+        - kind: ablation
+          label: Forward evaluation only
+        - kind: ablation
+          label: Gradient sensitivity
+        - kind: ablation
+          label: A posteriori optimization
+      datasets: [reference-dissipation]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.5; Fig. 9
+        source: https://arxiv.org/pdf/2611.16082v1
+      models: [dissipation-analytic]
+      note: >-
+        Sensitivity helped reach the low-objective region, while a posteriori optimization recovered the
+        reference coefficients and forward-only did not within the experiment budget. Equal compute budgets
+        are not established.
+      role: used
+      stages: [system]
+      suite: CFD closure discovery
+      task: Fixed-form solver-mode comparison
+      verification_scope: >-
+        Three runs per mode with fixed two-sink law and equal experiment budget. Forward and sensitivity
+        modes leave parameters fixed inside one experiment; gradient descent updates them repeatedly.
+    - datasets: [reference-sgs]
+      evidence:
+        checked: '2026-12-23'
+        location: §4.2 p.23; Fig. 6
+        source: https://arxiv.org/pdf/2611.16082v1
+      models: [sgs-smagorinsky, sgs-leith, sgs-convolutional]
+      note: >-
+        Evaluated against matching 512² references, including for each forcing change; model coefficients
+        and weights remain frozen.
+      role: used
+      stages: [state_transition]
+      suite: CFD closure discovery
+      task: Frozen SGS transfer to grid and forcing changes
+      verification_scope: >-
+        Authors evaluate trained closures without retraining on 128² and 32² grids and forcing amplitudes
+        0.75 and 3.0. No claim of transfer to arbitrary different flows.
+    - comparisons:
+        - kind: ablation
+          label: Gradient feedback removed, loss and fit results retained
+      evidence:
+        checked: '2026-12-23'
+        location: §4.5 pp.29–31; Fig. 9c
+        source: https://arxiv.org/pdf/2611.16082v1
+      models: [proposer, dissipation-analytic]
+      note: >-
+        This is one replayed decision; it does not establish a general effect across all tasks.
+      role: used
+      stages: [system]
+      suite: CFD closure discovery
+      task: One-step proposer gradient-feedback ablation
+      verification_scope: >-
+        Replay next proposal without reported gradient; optimizer remains gradient-based. The proposer
+        lowered the learning rate on each replay.
+  code_roles: [hypothesis, solver]
+  world_representation:
+    dynamics: [physics]
+    representations: [physics_program]
+  refinement_signals: [training, physical]
+  interaction: [offline]
+  evaluation_targets: [physical]
+
+resources_checked: '2026-12-23'
+resources_note: >-
+  Full paper, appendices and bibliography inspected for paper-specific artifacts. No exact public repository,
+  data distribution, checkpoints or artifact licenses established. The stated MCP-server capability alone
+  does not establish public access; upstream dependencies are not this paper’s release.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  reading_scope: >-
+    Full text, tables, figures and appendices A and B; bibliography inspected for reference identity.
+  source: https://arxiv.org/html/2611.16082v1
+module_coverage:
+  bibliography:
+    evidence:
+      checked: '2026-12-23'
+      location: Title, authors and submission history
+      source: https://arxiv.org/abs/2611.16082
+    scope: [full_text]
+    status: partial
+  classification:
+    evidence:
+      checked: '2026-12-23'
+      location: Sections 3.1–3.4 and 4; Table 2
+      source: https://arxiv.org/html/2611.16082v1
+    scope: [full_text]
+    status: partial
+  evaluations:
+    evidence:
+      checked: '2026-12-23'
+      location: Table 2 and Sections 4.1–4.5; Figures 2–9
+      source: https://arxiv.org/html/2611.16082v1
+    scope: [full_text]
+    status: partial
+  resources:
+    evidence:
+      checked: '2026-12-23'
+      location: Sections 3.1–3.4 and 4; Table 2
+      source: https://arxiv.org/html/2611.16082v1
+    note: >-
+      Paper inspected for official artifact links; no paper-specific repository or data link found.
+    scope: [full_text]
+    status: partial
+  technical_details:
+    note: >-
+      datasets: References are described in the report; data release and precise dataset distribution
+      are not established.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - checked: '2026-12-23'
+        location: Sections 3.1–3.4 and 4; Table 2
+        source: https://arxiv.org/html/2611.16082v1
+        note: code (full_text)
+      - checked: '2026-12-23'
+        location: Table 2 and Sections 4.1–4.3
+        source: https://arxiv.org/html/2611.16082v1
+        note: datasets (full_text)
+      - checked: '2026-12-23'
+        location: Sections 3.1–3.4 and 4; Table 2
+        source: https://arxiv.org/html/2611.16082v1
+        note: models (full_text)
+      - checked: '2026-12-23'
+        location: Sections 2.1–2.4 and 3.1
+        source: https://arxiv.org/html/2611.16082v1
+        note: technical_details (full_text)
+      - checked: '2026-12-23'
+        location: Sections 3.1–3.4 and 4; Table 2
+        source: https://arxiv.org/html/2611.16082v1
+        note: training (full_text)
+      - checked: '2026-12-23'
+        location: Table 2 and Sections 4.1–4.3
+        source: https://arxiv.org/html/2611.16082v1
+        note: world_states (full_text)
+added: '2026-11-24'

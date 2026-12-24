@@ -1,0 +1,518 @@
+id: humanoid-world
+title: >-
+  Humanoid World: A Comprehensive Benchmark for Humanoid Loco-Manipulation from Simulation to the Real
+  World
+short_title: Humanoid World
+authors:
+  - Kuangji Zuo
+  - Jiaqi Bai
+  - Zhuoyuan Yu
+  - Wenqi Liang
+  - Chuhao Zhou
+  - Bofan Lyu
+  - Hengyu Dai
+  - Junpeng Zhang
+  - Tong Li
+  - Yiyan He
+  - Zhiqin Zhang
+  - Fengrui Huang
+  - Wenrui Hu
+  - Daoyuan Zhu
+  - Yuhang Zhang
+  - Yuman Gao
+  - Jindou Jia
+  - Jiahua Dong
+  - Jianfei Yang
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-07'
+    arxiv: '2612.11498'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.11498
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A real-to-simulation humanoid benchmark combines reconstructed scenes and executable physics with agent-generated
+  demonstrations to train and evaluate loco-manipulation policies, including real-robot transfer.
+abstract: >-
+  Humanoid robots need to coordinate locomotion, posture, and dexterous hand actions in human environments,
+  yet collecting demonstrations by teleoperation is costly and hard to scale across embodiments. Simulation
+  is a scalable alternative, but existing humanoid benchmarks assemble scenes from modeled assets rather
+  than real deployment spaces, lack visual and geometric fidelity, focus on rigid and articulated objects,
+  and rarely support cross-embodiment or cross-scene evaluation. To address these challenges, we propose
+  Humanoid World, a comprehensive sim-to-real benchmark for whole-body loco-manipulation and dexterous
+  manipulation. Specifically, we reconstruct 50 scenes from real-world homes, hotels, restaurants, and
+  offices with LiDAR and 3D Gaussian Splatting, and a coding agent builds 1K physically validated assets
+  spanning rigid, articulated, deformable, granular, and liquid interactions. A coding agent also generates
+  demonstrations in these scenes, physically verifying each stage and reusing validated skills across
+  tasks and embodiments. The benchmark provides 100 tasks for multiple humanoids, including 40 foundational
+  interaction, 20 dexterous manipulation, and 40 long-horizon compositional tasks, and supports within-scene,
+  cross-scene, and sim-to-real evaluation. On Humanoid World, representative imitation-learning policies,
+  vision-language-action models, and world action models struggle with long-horizon execution and dexterous
+  manipulation and achieve limited success in unseen scenes. On the real Unitree G1, policies trained
+  in simulation transfer zero-shot to foundational interaction tasks, whereas long-horizon compositional
+  tasks require few-shot fine-tuning on real demonstrations for deployment.
+
+track:
+  primary: benchmark
+  secondary: [dataset, method]
+domains: [embodied, physical]
+taxonomy: [policy-evaluation, agent-environments-curricula]
+
+technical_details:
+  world_states:
+    - id: newton-state
+      scope: >-
+        Humanoid World interactive scene, asset and robot state during simulation and policy rollout.
+      representation: [explicit_state, physical_parameters, geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action, closed_loop]
+      note: >-
+        Agent-generated programs and policies act on simulation; rendered robot observations follow simulated
+        states. Privileged object poses, articulation states and contacts are used by program verification
+        but omitted from recorded demonstrations.
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Sections 3.1–3.3, 4; Appendix C.2–D.2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [newton-state]
+      engines: [Newton]
+      mechanism: >-
+        Physics simulation of rigid, articulated, deformable, granular and liquid interactive assets aligned
+        to reconstructed scene geometry.
+      contact: >-
+        Asset validation checks task-specific physical contact responses; masses measured and friction
+        and damping calibrated.
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 3.2; Appendix B.1
+        checked: '2026-12-24'
+  models:
+    - id: act
+      name: ACT
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.1; Appendix D.1
+        checked: '2026-12-24'
+    - id: fm-dit
+      name: FM-DiT
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.1; Appendix D.1
+        checked: '2026-12-24'
+    - id: flash
+      name: FLASH
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.1; Appendix D.1
+        checked: '2026-12-24'
+    - id: groot-n17
+      name: GR00T N1.7
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.1; Appendix D.1
+        checked: '2026-12-24'
+    - id: psi-zero
+      name: Ψ0
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.1; Appendix D.1
+        checked: '2026-12-24'
+    - id: fast-wam
+      name: Fast-WAM
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.1; Appendix D.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: verification
+      role: verifier
+      stages: [construction]
+      note: >-
+        Simulator-state checks verify stage completion and handoffs and direct repairs.
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 4; Appendix C.2
+        checked: '2026-12-24'
+  agentic_construction:
+    planning: >-
+      The agent decomposes task instructions into stages and adapts or generates executable skills from
+      a reusable library; optional human video priors initialize skill parameters.
+    feedback: [physical, visual, execution]
+    execution_environment: Newton simulation with G1 SONIC controller and H2 hybrid control.
+    refinement: >-
+      Failed state checks and visual keyframe review guide code or parameter revisions; accepted repairs
+      must improve randomized success without regression on validated interactions.
+    evidence:
+      source: https://arxiv.org/pdf/2612.11498v1
+      location: Section 4; Appendix C.1–C.3
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Six policy branches use 100 verified simulated demonstrations per task. ACT and FM-DiT image encoders
+      initialize from ImageNet; remaining parts train from scratch; FLASH image encoders train from scratch.
+      GR00T N1.7 fine-tunes language, vision, projector and action head; Ψ0 fine-tunes its VLM backbone
+      and action head with reinitialized I/O projections; Fast-WAM fine-tunes video and action experts
+      while freezing video autoencoder and text encoder. Separately, sim-trained checkpoints are fine-tuned
+      on ten real pedal-bin demonstrations; no general real/synthetic co-training is established. H2 controller
+      training is separate from policy fitting.
+    evidence:
+      source: https://arxiv.org/pdf/2612.11498v1
+      location: Sections 5.1, 5.5; Appendices C.2 and D.1–D.3
+      checked: '2026-12-24'
+    stages:
+      - id: sim-fit-act
+        models: [act]
+        kind: post_training
+        data:
+          - dataset: experimental-sim-demonstrations
+            note: 100 simulated demonstrations per evaluated task.
+        data_disclosure: partial
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Section 5.1; Appendix D.1–D.3
+          checked: '2026-12-24'
+      - id: sim-fit-fm-dit
+        models: [fm-dit]
+        kind: post_training
+        data:
+          - dataset: experimental-sim-demonstrations
+            note: 100 simulated demonstrations per evaluated task.
+        data_disclosure: partial
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Section 5.1; Appendix D.1–D.3
+          checked: '2026-12-24'
+      - id: sim-fit-flash
+        models: [flash]
+        kind: post_training
+        data:
+          - dataset: experimental-sim-demonstrations
+            note: 100 simulated demonstrations per evaluated task.
+        data_disclosure: partial
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Section 5.1; Appendix D.1–D.3
+          checked: '2026-12-24'
+      - id: sim-fit-groot-n17
+        models: [groot-n17]
+        kind: finetuning
+        data:
+          - dataset: experimental-sim-demonstrations
+            note: 100 simulated demonstrations per evaluated task.
+        data_disclosure: partial
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Section 5.1; Appendix D.1–D.3
+          checked: '2026-12-24'
+        parameter_updates_by_model:
+          - model: groot-n17
+            methods: [partial]
+            note: Fine-tunes language model, vision encoder, projector and action head.
+      - id: sim-fit-psi-zero
+        models: [psi-zero]
+        kind: finetuning
+        data:
+          - dataset: experimental-sim-demonstrations
+            note: 100 simulated demonstrations per evaluated task.
+        data_disclosure: partial
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Section 5.1; Appendix D.1–D.3
+          checked: '2026-12-24'
+        parameter_updates_by_model:
+          - model: psi-zero
+            methods: [partial]
+            note: >-
+              Tunes VLM and full action head, with input and output projections reinitialized.
+      - id: sim-fit-fast-wam
+        models: [fast-wam]
+        kind: finetuning
+        data:
+          - dataset: experimental-sim-demonstrations
+            note: 100 simulated demonstrations per evaluated task.
+        data_disclosure: partial
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Section 5.1; Appendix D.1–D.3
+          checked: '2026-12-24'
+        parameter_updates_by_model:
+          - model: fast-wam
+            methods: [partial]
+            note: >-
+              Fine-tunes video and action experts; video autoencoder and text encoder frozen.
+      - id: sim-then-real-act
+        models: [act]
+        kind: finetuning
+        data:
+          - dataset: pedal-bin-real-demonstrations
+        note: >-
+          Pedal-bin disposal; simulation-trained checkpoint fine-tuned on ten real demonstrations.
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Appendix F.3, Table 13
+          checked: '2026-12-24'
+      - id: real-only-act
+        models: [act]
+        kind: post_training
+        data:
+          - dataset: pedal-bin-real-demonstrations
+        note: Pedal-bin disposal; trained on ten real demonstrations only.
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Appendix F.3, Table 13
+          checked: '2026-12-24'
+      - id: sim-then-real-groot-n17
+        models: [groot-n17]
+        kind: finetuning
+        data:
+          - dataset: pedal-bin-real-demonstrations
+        note: >-
+          Pedal-bin disposal; simulation-trained checkpoint fine-tuned on ten real demonstrations.
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Appendix F.3, Table 13
+          checked: '2026-12-24'
+      - id: real-only-groot-n17
+        models: [groot-n17]
+        kind: post_training
+        data:
+          - dataset: pedal-bin-real-demonstrations
+        note: Pedal-bin disposal; trained on ten real demonstrations only.
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Appendix F.3, Table 13
+          checked: '2026-12-24'
+      - id: sim-then-real-psi-zero
+        models: [psi-zero]
+        kind: finetuning
+        data:
+          - dataset: pedal-bin-real-demonstrations
+        note: >-
+          Pedal-bin disposal; simulation-trained checkpoint fine-tuned on ten real demonstrations.
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Appendix F.3, Table 13
+          checked: '2026-12-24'
+      - id: real-only-psi-zero
+        models: [psi-zero]
+        kind: post_training
+        data:
+          - dataset: pedal-bin-real-demonstrations
+        note: Pedal-bin disposal; trained on ten real demonstrations only.
+        evidence:
+          source: https://arxiv.org/pdf/2612.11498v1
+          location: Appendix F.3, Table 13
+          checked: '2026-12-24'
+  datasets:
+    - id: dataset-humanoid-world-asset-collection
+      name: Humanoid World asset collection
+      origin: new
+      access: unknown
+      coverage: partial
+      resource: data
+      evidence:
+        - source: https://arxiv.org/pdf/2612.11498v1
+          location: Sections 3.1–3.2; Appendix B.1
+          checked: '2026-12-24'
+        - source: https://github.com/NTUMARS/HumanoidWorld/
+          location: README, News and Repository Structure
+          checked: '2026-12-24'
+      scale_note: >-
+        Paper reports 50 reconstructed scenes and about 1,000 interactive assets; current G1 release describes
+        25 environments and 874 objects.
+    - id: humanoid-world-g1-released-demonstrations
+      name: Humanoid World G1 released demonstrations
+      origin: new
+      access: unknown
+      coverage: partial
+      modalities: [rgb, state, action]
+      resource: data
+      evidence:
+        - source: https://arxiv.org/pdf/2612.11498v1
+          location: Sections 4–5.1; Appendix D.2
+          checked: '2026-12-24'
+        - source: https://github.com/NTUMARS/HumanoidWorld/
+          location: README, News and Repository Structure
+          checked: '2026-12-24'
+        - source: https://huggingface.co/api/datasets/ntumars/HumanoidWorld
+          location: private and gated flags; file listing
+          checked: '2026-12-24'
+      note: >-
+        Author-described G1 public package contains 100 episodes per task across 22 tasks; no demonstrated
+        identity with paper training sets. Small metadata file was retrieved without authentication; actual
+        episode data access not tested.
+    - id: experimental-sim-demonstrations
+      name: Humanoid World experimental simulated demonstrations
+      origin: new
+      modalities: [rgb, state, action]
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Sections 4–5.1; Appendix D.2
+        checked: '2026-12-24'
+      note: >-
+        100 screened simulated demonstrations per evaluated task; recorded proprioception and images omit
+        privileged simulator object state. Exact identity with the later G1 release is unestablished.
+    - id: pedal-bin-real-demonstrations
+      name: Real G1 pedal-bin demonstrations
+      origin: new
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.5; Appendix F.3 and Table 13
+        checked: '2026-12-24'
+      note: >-
+        Ten real demonstrations used for real-only training and fine-tuning on pedal-bin disposal.
+  benchmarks:
+    - id: benchmark-humanoid-world
+      name: Humanoid World
+      input: >-
+        Language task instruction, simulated scene and embodiment; policy receives robot-view images and
+        proprioception.
+      artifact: Body and hand action commands for humanoid manipulation.
+      checks: >-
+        Task-level success and sequential stage progress in standard, within-scene, cross-scene, and sim-to-real
+        evaluation.
+      caveat: >-
+        Paper defines 100 tasks across two embodiments but reports standard results on ten tasks; public
+        release currently covers 22 G1 tasks.
+      source: https://arxiv.org/pdf/2612.11498v1
+  evaluations:
+    - suite: Humanoid World
+      task: Ten standard simulation tasks across G1 and H2
+      role: used
+      models: [act, fm-dit, flash, groot-n17, psi-zero, fast-wam]
+      note: 50 trials per policy and task; eight tasks on G1 and two on H2.
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.1 and Table 3; Appendix D.4
+        checked: '2026-12-24'
+    - suite: Humanoid World
+      task: Real G1 foundational tasks and pedal-bin disposal
+      role: used
+      models: [act, groot-n17, psi-zero]
+      note: >-
+        50 real trials per policy and task. Fine-tuning simulation-trained policies on ten real demonstrations
+        yields pedal-bin success of 0% ACT, 40% GR00T N1.7 and 20% Ψ0.
+      evidence:
+        source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 5.5; Appendix F.2–F.3 and Table 13
+        checked: '2026-12-24'
+  performance_note: >-
+    Standard evaluation reports six policies on ten tasks, 50 trials each; real G1 evaluation covers three
+    foundational tasks and pedal-bin disposal, not the entire 100-task suite. On pedal-bin disposal, simulation-only
+    and 10-real-only training yield 0% for all three real-robot policies; simulation pretraining followed
+    by ten real demonstrations yields 40% for GR00T N1.7, 20% for Ψ0, and 0% for ACT.
+
+resources:
+  - id: project
+    kind: project
+    url: https://humanoidworld.github.io/
+    provenance: https://arxiv.org/abs/2612.11498
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://humanoidworld.github.io/
+      location: Project page
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/NTUMARS/HumanoidWorld/
+    provenance: https://humanoidworld.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NTUMARS/HumanoidWorld/
+      location: README, G1 release
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/ntumars/HumanoidWorld
+    provenance: https://humanoidworld.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/api/datasets/ntumars/HumanoidWorld
+      location: Dataset API metadata and file listing
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Current public release is G1-only and does not represent the entire paper benchmark; weights were not
+  independently inspected.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2612.11498v1
+  reading_scope: >-
+    Full v1 PDF main text and appendices A–F; arXiv abstract and linked project, repository and exact
+    dataset API also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11498
+      location: Title, authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.11498v1
+      location: Sections 1, 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/NTUMARS/HumanoidWorld/
+      location: README, News and release scope
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2612.11498v1
+        location: Sections 3–5; Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.11498v1
+        location: Sections 3.1–3.3 and 4; Appendices B–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.11498v1
+        location: Section 4; Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.11498v1
+        location: Sections 4–5.1; Appendix D.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.11498v1
+        location: Sections 5.1, 5.5; Appendices C.2 and D.1–D.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2612.11498v1
+        location: Sections 5.1 and 5.5; Appendix D.1 and F.2–F.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.11498v1
+      location: Sections 3.5 and 5; Appendices D–F
+      checked: '2026-12-24'
+added: '2026-12-19'

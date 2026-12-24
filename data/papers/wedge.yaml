@@ -1,0 +1,278 @@
+id: wedge
+title: >-
+  From Failures to Learnable Worlds: Policy-Conditioned Environment Generation for Navigation Agents
+short_title: WEDGE
+authors: [Yue Zhang, Han Lin, Zun Wang, Yidong Huang, Zaid Khan, Mohit Bansal]
+institutions: [UNC Chapel Hill]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-14'
+    arxiv: '2610.19420'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.19420
+      location: Submission history and citation
+      checked: '2026-12-24'
+published: '2026-10-14'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  WEDGE mines executable features of a navigation policy's failures and uses them to construct and calibrate
+  procedural training environments, improving three differently adapted agents in author-reported experiments.
+abstract: >-
+  Simulated environments enable scalable training data generation for embodied agents, but more data does
+  not necessarily provide what a particular agent needs to learn. Existing environment-generation pipelines
+  largely optimize generic properties such as realism, diversity, or task coverage, while different pretrained
+  policies can fail for different environmental reasons. We therefore introduce WEDGE, a framework for
+  weakness-guided navigation learning in which the failure modes of a pretrained agent guide the generation
+  of training environments at each adaptation round. Given a pretrained policy, WEDGE uses an LLM to propose
+  executable weakness features from contrasting successful and failed rollouts, automatically validates
+  them on the diagnostic set, and selects the strongest validated weakness based on its success-rate gap.
+  The validated weaknesses are then mapped to the environmental factors that control them. WEDGE varies
+  these factors to construct environments in the difficulty regimes where the policy struggles, producing
+  targeted training experience for adaptation. Across three navigation agents with different adaptation
+  mechanisms, we find that policies exhibit distinct weakness profiles and benefit from different training
+  environments. Weakness-conditioned adaptation consistently outperforms matched random and hard-example
+  alternatives on ProcTHOR, while the resulting gains for Uni-NaVid and Gemini also extend to HM3D after
+  ProcTHOR adaptation. Iterative re-diagnosis further shows that dominant weaknesses can persist or shift
+  as the policy improves, providing updated guidance for subsequent environment construction. Together,
+  these results show that policy failures are not only diagnostic signals, but actionable guidance for
+  constructing training environments that target a policy's current weaknesses.
+contributions:
+  - >-
+    Proposes and validates executable environmental weakness features from contrastive policy rollouts,
+    then selects the most predictive for a generation round.
+  - >-
+    Targets controllable scene factors and uses repeated policy rollouts to retain weak-regime episodes
+    of intermediate difficulty.
+  - >-
+    Studies policy-specific adaptation and iterative re-diagnosis across reinforcement learning, imitation
+    fine-tuning, and in-context navigation agents.
+
+track:
+  primary: method
+tasks: [environment_construction, experience_generation]
+domains: [embodied]
+taxonomy:
+  - agent-environment-construction
+  - agent-environments-curricula
+  - policy-evaluation
+
+technical_details:
+  models:
+    - id: feature-proposer
+      name: Gemini-2.5-Pro
+      roles: [generator]
+      note: >-
+        Proposes executable weakness features from contrastive diagnostic episodes.
+      evidence:
+        source: https://arxiv.org/html/2610.19420v1
+        location: Sections 3.2 and 4.1
+        checked: '2026-12-24'
+    - id: ddppo-policy
+      name: ProcTHOR DD-PPO ObjectNav policy
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2610.19420v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: uninavid-policy
+      name: Uni-NaVid
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2610.19420v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: gemini-policy
+      name: Gemini-3.8-flash
+      roles: [policy]
+      note: >-
+        Closed-weight navigator receives four RGB views and its previous 16 decisions; examples are added
+        to its prompt rather than updating weights.
+      evidence:
+        source: https://arxiv.org/html/2610.19420v1
+        location: Sections 3.4, 4.1 and Appendix A.2.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: weakness-feature-code
+      role: verifier
+      stages: [construction]
+      origin: generated
+      model: feature-proposer
+      languages: [Python]
+      note: >-
+        LLM-generated functions compute candidate weakness features on diagnostic episodes; gates assess
+        coverage, redundancy, predictiveness and incremental value.
+      evidence:
+        source: https://arxiv.org/html/2610.19420v1
+        location: Section 3.2 and Appendix A.1
+        checked: '2026-12-24'
+    - id: procedural-environment
+      role: environment
+      stages: [construction, training, evaluation]
+      origin: existing
+      note: >-
+        ProcTHOR provides procedural simulator and controllable factors; WEDGE selects or generates layouts,
+        relocates targets and samples starts.
+      evidence:
+        source: https://arxiv.org/html/2610.19420v1
+        location: Sections 3.1, 3.3 and 4.1
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Independent adaptation branches; Gemini receives in-context examples without parameter access and
+      is not represented as weight training.
+    stages:
+      - id: ddppo-adaptation
+        models: [ddppo-policy]
+        kind: adaptation
+        methods: [reinforcement_learning]
+        note: >-
+          Continue from pretrained checkpoint for 10M environment steps, mixing selected episodes with
+          original training distribution; ratio not stated.
+        evidence:
+          source: https://arxiv.org/html/2610.19420v1
+          location: Sections 3.4 and 4.1
+          checked: '2026-12-24'
+      - id: uninavid-adaptation
+        models: [uninavid-policy]
+        kind: finetuning
+        methods: [imitation_learning]
+        parameter_updates_by_model:
+          - model: uninavid-policy
+            methods: [lora]
+        note: >-
+          Fine-tunes on successful self-rollouts from selected ProcTHOR episodes using six HM3D-shared
+          object categories. Original HM3D training data are unavailable.
+        evidence:
+          source: https://arxiv.org/html/2610.19420v1
+          location: Sections 3.4 and 4.1; Appendix A.2.1
+          checked: '2026-12-24'
+  evaluations:
+    - task: ObjectNav policy adaptation and cross-domain transfer
+      role: used
+      models: [ddppo-policy, uninavid-policy, gemini-policy]
+      verification_scope: >-
+        Success rate and success weighted by path length; matched random and hard-mined controls with
+        agent-specific budgets; ProcTHOR evaluation for all three agents and HM3D for Uni-NaVid and Gemini
+        after ProcTHOR adaptation.
+      note: >-
+        Evaluation sizes: 1,550 ProcTHOR episodes for DD-PPO; 655 ProcTHOR and 1,000 HM3D for Uni-NaVid;
+        300 each for Gemini. Two adaptation rounds improve ProcTHOR SR from 82.1 to 85.6, 51.6 to 55.7,
+        and 41.0 to 44.3 respectively; comparisons are author-reported.
+      evidence:
+        source: https://arxiv.org/html/2610.19420v1
+        location: Section 4.1 and Table 1
+        checked: '2026-12-24'
+  performance_note: >-
+    A single top-ranked weakness is targeted per round; candidates must fall in the weak regime and succeed
+    in two or three of five policy rollouts. Uni-NaVid combines 1,630 existing-pool and 850 newly generated-pool
+    successful trajectories, yielding 51,162 training samples.
+
+resources:
+  - id: project
+    kind: project
+    url: https://zhangyuejoslin.github.io/WEDGE/
+    provenance: https://arxiv.org/abs/2610.19420
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/abs/2610.19420
+        location: Comments, website link
+        checked: '2026-12-24'
+      - source: https://zhangyuejoslin.github.io/WEDGE/
+        location: Official project page
+        checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/zhangyuejoslin/WEDGE
+    provenance: https://arxiv.org/html/2610.19420v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2610.19420v1
+        location: Abstract footnote, code link
+        checked: '2026-12-24'
+      - source: https://github.com/zhangyuejoslin/WEDGE
+        location: Repository root and README Layout
+        checked: '2026-12-24'
+    note: >-
+      Repository includes weakness discovery code and episode corpora; full generation and adaptation
+      pipeline availability is not established.
+components:
+  - id: discovery-code
+    kind: data_processing
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/zhangyuejoslin/WEDGE
+        location: README Layout and Running it; public repository tree
+        checked: '2026-12-24'
+    note: >-
+      Code for weakness discovery; coverage refers to the overall WEDGE implementation, not a complete
+      verified reproduction.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.19420v1
+  reading_scope: >-
+    v1 HTML main text and Appendix A; PDF pages 17–19 checked for prompt and limitations; official project
+    and linked repository landing page and README inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.19420
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.19420v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/zhangyuejoslin/WEDGE
+      location: Repository root and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.19420v1
+        location: Sections 3–4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19420v1
+        location: Section 4.1 and Appendix A.2.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19420v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19420v1
+        location: Sections 3.4, 4.1 and Appendix A.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.19420v1
+      location: Section 4 and Tables 1–3
+      checked: '2026-12-24'
+added: '2026-11-24'

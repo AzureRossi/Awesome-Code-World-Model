@@ -1,0 +1,370 @@
+id: gamecwm-distillation
+title: >-
+  Distilling Game Code World Model Generation into Lightweight Large Language Models
+short_title: Distilling Game Code World Model Generation
+authors: [Tyrone Serapio, Arjun Prakash, Haoyang Xu, Kevin Wang, Amy Greenwald]
+institutions: [Brown University]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-05-23'
+    arxiv: '2605.24375'
+    version: v1
+    evidence:
+      source: https://arxiv.org/html/2605.24375v1
+      location: Title and arXiv header
+      checked: '2026-12-24'
+published: '2026-05-23'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Post-trains Qwen2.5-3B-Instruct to generate executable game environments using supervised fine-tuning
+  and verification-rewarded GRPO, with held-out tests showing gains but weak semantic and imperfect-information
+  performance.
+abstract: >-
+  Large Language Models (LLMs) have shown great ability in generating executable code from natural language,
+  opening the possibility of automatically constructing environments for AI agents. Recent work on Code
+  World Models (CWMs) demonstrates that LLMs can translate game rules into Python implementations compatible
+  with solvers like Monte Carlo Tree Search. We study this problem in game settings, where generated environments
+  must implement rules, legal actions, state transitions, observations, and rewards. We refer to these
+  game-specific executable models as Game Code World Models (GameCWMs). However, current approaches to
+  generating code world models rely on frontier models and inference-time refinement loops, limiting accessibility
+  and scalability. This work investigates whether GameCWM generation capabilities can be distilled into
+  smaller models through post-training. We introduce: (1) a curated dataset of 30 games spanning perfect
+  and imperfect information games, (2) a verification framework that evaluates generated code against
+  structural and semantic game properties, and (3) a post-training pipeline combining Supervised Fine-Tuning
+  (SFT) with Reinforcement Learning with Verifiable Rewards (RLVR). We experiment with Qwen2.5-3B-Instruct
+  and find that SFT can increase syntactic correctness, while RLVR can improve execution-level adherence
+  to game rules, thereby improving Qwen's ability to generate valid GameCWMs in both perfect and imperfect
+  information games. Overall, our pipeline makes Qwen2.5-3B-Instruct more capable of generating valid
+  GameCWMs, thereby offering a scalable path toward automatic environment generation from natural language.
+contributions:
+  - >-
+    A 30-game prompt and implementation dataset, split into 23 training and 7 held-out games.
+  - >-
+    A four-tier verifier for generated game programs, used for both reward and held-out evaluation.
+  - >-
+    SFT and GRPO post-training of Qwen2.5-3B-Instruct, with separate and sequential baselines.
+
+track:
+  primary: method
+  secondary: [dataset, benchmark]
+tasks: [environment_construction, verification]
+domains: [games]
+taxonomy: [game-authoring-playability]
+
+technical_details:
+  world_states:
+    - id: generated-game-state
+      scope: >-
+        Intended interface and verification of generated Python GameCWMs, not a guarantee that every sample
+        is correct.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      note: >-
+        State is a Python dictionary; apply_action returns a successor, get_legal_actions and get_observations
+        implement game behavior. Chance nodes are allowed; tests do not prove faithfulness.
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §3.2, §4.2 and Appendix A.1–A.3
+        checked: '2026-12-24'
+  models:
+    - id: qwen-base
+      name: Qwen2.5-3B-Instruct
+      roles: [base_model, generator]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §4.3 and §5.1
+        checked: '2026-12-24'
+    - id: qwen-sft
+      name: SFT Qwen2.5-3B-Instruct
+      roles: [student, generator]
+      base_models: [Qwen2.5-3B-Instruct]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §5.1 and Appendix C
+        checked: '2026-12-24'
+    - id: qwen-grpo
+      name: GRPO Qwen2.5-3B-Instruct
+      roles: [student, generator]
+      base_models: [Qwen2.5-3B-Instruct]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §5.1 and Appendix C
+        checked: '2026-12-24'
+    - id: qwen-sft-grpo
+      name: SFT+GRPO Qwen2.5-3B-Instruct
+      roles: [student, generator]
+      base_models: [Qwen2.5-3B-Instruct]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §5.1 and Appendix C
+        checked: '2026-12-24'
+    - id: gemini-teacher
+      name: Gemini 3 Pro
+      roles: [teacher, generator]
+      note: >-
+        Generates candidate ground-truth implementations, which are iteratively refined and tested; frontier-generated
+        scenarios are described separately and not definitively bound to this model.
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §4.1
+        checked: '2026-12-24'
+    - id: gpt4o
+      name: GPT-4o
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §5.2 Tables 2–4
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-program
+      role: environment
+      stages: [inference, evaluation]
+      origin: generated
+      world_state: generated-game-state
+      languages: [Python]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §3.2, §4.3 and §5.1
+        checked: '2026-12-24'
+    - id: game-verifier
+      role: verifier
+      stages: [training, evaluation]
+      languages: [Python]
+      note: >-
+        Static/API checks, randomized execution, scenario replay and imperfect-information resampling
+        checks.
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §4.2–4.3 and Appendix A.3–A.4
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: sft
+        models: [qwen-sft]
+        kind: finetuning
+        methods: [sft, distillation]
+        parameter_updates_by_model:
+          - model: qwen-sft
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2605.24375v1
+              location: §5.1 and Appendix C
+              checked: '2026-12-24'
+        data:
+          - dataset: game-pairs-train
+            evidence:
+              source: https://arxiv.org/html/2605.24375v1
+              location: §4.3, §5.1 and Appendix D
+              checked: '2026-12-24'
+        evidence:
+          source: https://arxiv.org/html/2605.24375v1
+          location: §4.3, §5.1 and Appendix C
+          checked: '2026-12-24'
+        note: >-
+          This SFT checkpoint is also the starting point for the separate SFT+GRPO continuation; the direct
+          GRPO branch starts from the base.
+      - id: grpo-direct
+        models: [qwen-grpo]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: qwen-grpo
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2605.24375v1
+              location: Appendix C
+              checked: '2026-12-24'
+        data:
+          - dataset: game-pairs-train
+            note: >-
+              Game prompts; execution-based verifier supplies reward, not necessarily paired target code.
+            evidence:
+              source: https://arxiv.org/html/2605.24375v1
+              location: §4.3 and §5.1
+              checked: '2026-12-24'
+        evidence:
+          source: https://arxiv.org/html/2605.24375v1
+          location: §4.3, §5.1 and Appendix C
+          checked: '2026-12-24'
+      - id: grpo-after-sft
+        models: [qwen-sft-grpo]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: qwen-sft-grpo
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2605.24375v1
+              location: Appendix C
+              checked: '2026-12-24'
+        data:
+          - dataset: game-pairs-train
+            note: Game prompts with execution-based verification reward.
+            evidence:
+              source: https://arxiv.org/html/2605.24375v1
+              location: §4.3 and §5.1
+              checked: '2026-12-24'
+        note: >-
+          Initialized from the SFT model; the direct GRPO branch is an independent comparison.
+        evidence:
+          source: https://arxiv.org/html/2605.24375v1
+          location: §4.3, §5.1 and Appendix C
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2605.24375v1
+      location: §4.3 and §5.1
+      checked: '2026-12-24'
+  datasets:
+    - id: game-pairs
+      name: Curated 30-game GameCWM dataset
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [text, code]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §4.1, §5.1 and Appendix D
+        checked: '2026-12-24'
+      scale_note: >-
+        30 games in total; 23 train and 7 held-out; no claim of a distinct public subset release.
+      note: >-
+        Prompt includes game description, API, action names and an LLM-generated scenario trace; target
+        is a tested Python game implementation.
+    - id: game-pairs-train
+      name: 23 training games
+      origin: new
+      parent: game-pairs
+      purpose: [training]
+      modalities: [text, code]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §5.1 and Appendix D
+        checked: '2026-12-24'
+      scale_note: 23 games, listed in Appendix D.
+    - id: game-pairs-heldout
+      name: 7 held-out games
+      origin: new
+      parent: game-pairs
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §5.1 Table 1 and Appendix D
+        checked: '2026-12-24'
+      scale_note: Seven games, including five designated OOD by authors.
+  benchmarks:
+    - taxonomy: [benchmark-game-interaction]
+      id: game-verifier-protocol
+      name: Four-tier GameCWM verification
+      input: >-
+        Natural-language game specification, API, valid action strings and example scenario.
+      artifact: Generated Python implementation of the game interface.
+      checks: >-
+        Static syntax/API, fuzzed dynamics invariants, LLM-generated scenario traces and, for imperfect-information
+        games, resampled-history observation consistency.
+      caveat: >-
+        Scenario traces are generated by an LLM and need not be correct or complete; information leakage
+        is not exhaustively checked, and downstream gameplay is not measured.
+      source: https://arxiv.org/html/2605.24375v1
+  evaluations:
+    - task: Held-out GameCWM generation and tiered verification
+      role: used
+      models: [qwen-base, qwen-sft, qwen-grpo, qwen-sft-grpo, gpt4o]
+      datasets: [game-pairs-heldout]
+      split: >-
+        Seven held-out games, 25 generations per game, temperature 0.3; missing imports injected before
+        testing.
+      verification_scope: >-
+        Four-tier static, fuzz, semantic scenarios and imperfect-information history consistency; information
+        tier applies only to imperfect-information games. No downstream gameplay evaluation.
+      note: >-
+        Reported aggregate mean 47.3% base, 49.0% SFT, 50.4% direct GRPO, 53.2% SFT+GRPO and 66.7% GPT-4o.
+        SFT+GRPO semantic score 14.4% and information score 5.3%; author-reported results. Table 4 reports
+        Hand of War information scores of 1.0%, 0.0%, 1.0%, and 1.0% for base, SFT, direct GRPO and SFT+GRPO,
+        respectively; §6 instead claims all Qwen models score 0%. Appendix E Table 9 reports 0% for SFT+GRPO
+        in a separate five-sample ablation.
+      evidence:
+        source: https://arxiv.org/html/2605.24375v1
+        location: §5.1–5.2 Tables 1–4 and §6 limitations
+        checked: '2026-12-24'
+  note: >-
+    The code verifier supplies training feedback; it is not an inference-time repair loop. The operational
+    behavior described is the intended generated game interface, with empirical failures documented in
+    the paper.
+
+resources:
+  - id: official-code
+    kind: code
+    url: https://github.com/tktserapio/internalizing-cwm-sft-grpo
+    provenance: https://arxiv.org/html/2605.24375v1
+    role: official
+    reachability: unreachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2605.24375v1
+      location: §1 footnote 2 and §5.2
+      checked: '2026-12-24'
+    note: >-
+      Paper links this repository for code and dataset; direct GitHub page returned HTTP 404 on check.
+      Availability and contents cannot be established.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2605.24375v1
+  reading_scope: >-
+    Full HTML v1, sections 1–6, references and appendices A–F including generated code samples; author-linked
+    repository checked but returned 404.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2605.24375v1
+      location: Title, arXiv header and §1
+      checked: '2026-12-24'
+    note: >-
+      Title, authors, arXiv date and v1; conference imprint identified but independent proceedings record
+      not located.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2605.24375v1
+      location: §3–5, Appendix A–F
+      checked: '2026-12-24'
+    note: Generated executable game environments and their own verification.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2605.24375v1
+      location: §1 footnote 2 and §5.2
+      checked: '2026-12-24'
+    note: Exact paper-linked repository checked; HTTP 404.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    note: >-
+      Full text and appendices; scoped state, models, dataset, training, code and evaluation. 30 games
+      and 23/7 split; repository inaccessible. Base, training branches, teacher and evaluation comparator.
+      SFT, direct GRPO and sequential GRPO branches and dataset bindings. Generated game functions and
+      verifier. Intended dictionary state and action transitions, with reported errors.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2605.24375v1
+        location: §3–5, Appendix A–F
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2605.24375v1
+      location: §3–5, Appendix A–F
+      checked: '2026-12-24'
+    note: Held-out games, four verification tiers, comparisons and limitations.
+added: '2026-12-16'

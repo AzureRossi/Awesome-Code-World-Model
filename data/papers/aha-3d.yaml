@@ -1,0 +1,300 @@
+id: aha-3d
+title: 'AHa-3D: 3D-Based Feedback and Refinement Loop for Agentic Real2Sim'
+short_title: AHa-3D
+authors: [Congrong Xu, Siyuan Bian, Jun Gao]
+institutions: ['University of Michigan, Ann Arbor']
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-09'
+    arxiv: '2612.15487'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.15487
+      location: Submission history and abstract
+      checked: '2026-12-23'
+published: '2026-12-09'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 3D-guided agent harness reconstructs editable Blender rooms from photos or videos, using geometric
+  error feedback and numerical pose and lighting fits to guide scene-program refinement.
+abstract: |-
+  Frontier coding agents such as GPT-6 Astra can now write a whole room as a Blender program, which makes them a promising route to real-to-sim (Real2Sim) reconstruction from a photo or a video. These agents work in a feedback-refinement loop: they render the scene, compare it with the input and edit the scene program. We systematically study this loop and find a problem in each of its two parts.
+  In feedback, the agent struggles to locate errors: it does not know which objects and frames to inspect, and can overlook small misalignments. In refinement, it predicts numerical values, such as object poses and light powers, by trial and error, which is slow and imprecise. Both, however, are well-studied problems in 3D vision. We present AHa-3D, a harness that brings 3D vision into the agentic loop as tools and leaves the judgments to the agent.
+  For feedback, we leverage 3D-based priority queues and frame proposals to tell the agent what to inspect and from which frames, and X-Ray overlays the depth difference and the object's edges on the input, so that even a few-pixel offset becomes visible. For refinement, numerical solvers fit object poses and light powers, and the agent accepts or rejects each fit.
+  AHa-3D lowers the Chamfer Distance of the best prior method on HARMONY300 by 20% and its photometric loss by half, outperforms all the baselines on two video benchmarks, and builds complete rooms from in-the-wild RGB videos. The project page is at https://kevinxu02.github.io/real2sim-indoor-site/aha3d/.
+contributions:
+  - >-
+    Analyzes failures in agent-selected feedback and numerical refinement for room reconstruction.
+  - >-
+    Combines error-prioritized 3D feedback, frame proposals, X-Ray overlays, and pose and light-power
+    solvers in an agent-driven scene reconstruction workflow.
+  - >-
+    Constructs a held-out-view evaluation from five NYC apartment videos and evaluates single-photo and
+    video reconstructions.
+
+track:
+  primary: method
+  secondary: [benchmark, analysis]
+tasks: [scene_construction, visual_reconstruction]
+domains: [physical]
+taxonomy: [world-reconstruction, inverse-graphics, scene-asset-programs]
+
+technical_details:
+  reconstruction:
+    - observations: [rgb, video]
+      target: >-
+        Editable Blender room program including geometry, materials and lights.
+      geometry: >-
+        Pi3X estimates cameras and depth; SAM 3 masks lift object points; agent fits a room shell and
+        authors meshes.
+      parameter_estimation: >-
+        Support-constrained multistart ICP fits object poses to reference points; a linear-light-transport
+        solver fits light powers.
+      optimization: >-
+        Deterministic queues and X-Ray guide agent edits and acceptance; iterative rebuild and rollback
+        allow geometric correction.
+      methods: [inverse_graphics, parameter_fitting, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Sections 4.1–4.3 and appendix B
+        checked: '2026-12-23'
+  models:
+    - id: geometry-astra
+      name: GPT-6 Astra
+      roles: [generator]
+      note: >-
+        Default geometry agent; NYC comparison uses high effort. Not the BVB configuration.
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Sections 5.1 and 5.2.3
+        checked: '2026-12-23'
+    - id: appearance-sol
+      name: GPT-6.1 Sol
+      roles: [generator]
+      note: >-
+        Default appearance agent; on BVB both agents use this model at high effort.
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Sections 5.1–5.2.3
+        checked: '2026-12-23'
+    - id: pi3x
+      name: Pi3X
+      note: Predicts camera poses and metric depths for reference geometry.
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Section 4.1
+        checked: '2026-12-23'
+    - id: sam3
+      name: SAM 3
+      note: >-
+        Segments objects and structural surfaces for lifting into reference points.
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Section 4.1 and appendix B.1
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Geometry and appearance agents write and refine a scene-building Python program.
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Section 4.1 and appendix B
+        checked: '2026-12-23'
+    - id: fitting-solvers
+      role: solver
+      stages: [construction]
+      origin: authored
+      note: >-
+        Deterministic support-constrained pose fitting and joint light-power fitting support agent decisions.
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Section 4.3 and appendix B.2–B.3
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [geometry-astra, appearance-sol]
+    strategy: [multi_agent]
+    feedback: [visual, physical]
+    tools: [Pi3X, SAM 3, X-Ray, pose solver, light-power solver]
+    execution_environment: Blender scene program and rendered views
+    refinement: >-
+      Rank object physical errors and unexplained depth regions, propose views and overlay projected edges
+      and depth differences; agent inspects and edits or decides whether to accept constrained pose fits.
+      Appearance agent chooses lights and materials after geometry.
+    evidence:
+      source: https://arxiv.org/html/2612.15487v1
+      location: Sections 4.1–4.3 and appendix B
+      checked: '2026-12-23'
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: nyc-apartment-evaluation
+      name: NYC apartment held-out-view evaluation
+      input: >-
+        17–56 input frames per room, Pi3X-predicted cameras and point cloud, and SAM 3 as a tool
+      artifact: Editable Blender room with geometry, lights and textures
+      checks: >-
+        Render held-out cameras; compare appearance to held-out RGB and geometry to predicted Pi3X depth.
+      caveat: >-
+        Five rooms; Pi3X depth is a predicted reference, not ground-truth geometry.
+      source: https://arxiv.org/html/2612.15487v1
+  evaluations:
+    - suite: HARMONY300
+      role: used
+      verification_scope: >-
+        Single-photo reconstruction: geometry on 100 synthetic scenes with 3D ground truth; appearance
+        on all 300 input views. Unless otherwise stated, geometry uses GPT-6 Astra and appearance GPT-6.1
+        Sol; both at high effort.
+      comparisons:
+        - label: HARMONY
+          reference:
+            arxiv: '2609.26793'
+          result_source: quoted
+          note: Main metrics taken from HARMONY; LPIPS computed from released scenes.
+      note: >-
+        Authors report CD 0.039 vs 0.049, photometric loss 0.025 vs 0.053 and LPIPS 0.395 vs 0.563 for
+        HARMONY.
+      evidence:
+        source: https://arxiv.org/pdf/2612.15487
+        location: Sections 5.1–5.2.1, Table 2 and Appendix C.6
+        checked: '2026-12-24'
+    - suite: BVB
+      role: used
+      verification_scope: >-
+        19 of 288 test scenes; latent similarity from 64 source/render frames, without the Dual VQA component.
+        Both AHa-3D agents use GPT-6.1 Sol at high effort.
+      comparisons:
+        - label: BVB reference harness
+          reference:
+            arxiv: '2609.15478'
+          result_source: quoted
+          note: >-
+            Reference harness released results use GPT-6.1 Sol at extra-high effort.
+      note: >-
+        Authors report mean latent similarity 92.33 vs 89.37, improved in 17 of 19 scenes.
+      evidence:
+        source: https://arxiv.org/html/2612.15487v1
+        location: Sections 5.1 and 5.2.2, Table 3
+        checked: '2026-12-23'
+    - suite: NYC apartment
+      role: used
+      verification_scope: >-
+        Five rooms, 142 input frames and 555 held-out frames; geometry compared to Pi3X predicted depth.
+        AHa-3D uses GPT-6 Astra at high effort for geometry (at most five refinement rounds) and GPT-6.1
+        Sol for appearance.
+      comparisons:
+        - label: GPT-6 Astra
+          result_source: rerun
+          note: Baseline receives the same Pi3X and SAM 3 tools, runs at high effort.
+      note: Reported mean AbsRel 0.086 vs 0.094 and PSNR 14.38 vs 12.83 dB.
+      evidence:
+        source: https://arxiv.org/pdf/2612.15487
+        location: Section 5.2.3, Table 4
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://kevinxu02.github.io/real2sim-indoor-site/aha3d/
+    provenance: https://arxiv.org/abs/2612.15487
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/abs/2612.15487
+      location: Abstract project link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/KevinXu02/aha-3d
+    provenance: https://kevinxu02.github.io/real2sim-indoor-site/aha3d/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      - source: >-
+          https://kevinxu02.github.io/real2sim-indoor-site/aha3d/sections/header.html
+        location: Header links Code to repository
+        checked: '2026-12-23'
+      - source: https://github.com/KevinXu02/aha-3d
+        location: Repository README and file listing
+        checked: '2026-12-23'
+components:
+  - id: reconstruction-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/KevinXu02/aha-3d
+        location: Public repository; README identifies v1.0 as paper release
+        checked: '2026-12-23'
+    note: >-
+      Repository labels v1.0 as the paper release; current main is a later configuration.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2612.15487
+  reading_scope: >-
+    arXiv v1 full text and appendices A–D; project sections and public repository README inspected separately
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.15487
+      location: Title, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15487v1
+      location: Sections 1, 4 and 5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: >-
+        https://kevinxu02.github.io/real2sim-indoor-site/aha3d/sections/header.html
+      location: Project header and linked public repository
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.15487v1
+        location: Sections 3–5 and appendices B–D
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.15487v1
+        location: Sections 4, 5.1–5.2 and appendix C.5
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.15487v1
+        location: Section 4 and appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.15487v1
+        location: Sections 4–5 and appendix B; no adaptation path specified
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2612.15487v1
+        location: Section 5.1–5.2
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15487v1
+      location: Sections 5.1–5.4 and appendix C
+      checked: '2026-12-23'
+added: '2026-12-19'

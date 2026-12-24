@@ -1,16 +1,16 @@
-## Contribution
+## Change
 
-Describe the research question and why this record belongs in the collection.
+Identify the work and primary source, or describe the engineering or editorial change. Mark incomplete proposals as drafts.
 
 ## Evidence
 
-- Primary source:
-- Review basis: abstract / official project / full text
-- Primary category and cross-categories:
-- Role of code and dynamics authority:
+Summarize the scope, factual changes, precise source locations and unresolved questions. Identify any module scopes proposed for human confirmation. Attribute public author statements separately.
 
-## Validation
+## Taxonomy (optional)
 
-- [ ] Checked exact title, authors and first submission date (or kept date null).
-- [ ] Distinguished source-provided resources from verified runnable releases.
-- [ ] Ran `python3 scripts/build.py` and the test suite.
+<!-- Optional context for the taxonomy placements already proposed in the paper or exact object record. Leave empty to skip. -->
+
+## Checks
+
+- [ ] I checked the final diff and included no private material.
+- [ ] Paper changes pass formatting and strict validation, or the PR is still a draft.

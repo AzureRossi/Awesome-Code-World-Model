@@ -1,0 +1,297 @@
+id: robochemgym
+title: >-
+  RoboChemGym: A Protocol-Driven Generative Simulation Framework for Long-Horizon Chemical Manipulation
+short_title: RoboChemGym
+authors:
+  - Chenxi Li
+  - Haiyuan Wan
+  - Rui Li
+  - Jingyuan Li
+  - Sha Zhang
+  - Bohan Feng
+  - Jianbao Cao
+  - Zhangrui Zhao
+  - Di Hu
+  - Wangmeng Zuo
+  - Shixiang Tang
+  - Minting Pan
+  - Dongzhan Zhou
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-02'
+    arxiv: '2610.02708'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.02708
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RoboChemGym converts chemical protocols into simulated laboratory scenes and action programs, refines
+  execution and layout using monitored failures and memory, and evaluates learned manipulation policies
+  on a 20-task hierarchical suite.
+abstract: >-
+  Wet-lab experimentation serves as the gold standard for hypothesis verification in scientific discovery;
+  yet it is inherently labor-intensive, costly, and safety-critical. Embodied agents hold the promise
+  of automating these tedious workflows, but their development is hindered by the scarcity of real-world
+  training data. While simulation offers a scalable alternative for producing demonstrations, current
+  methods primarily target relatively short-horizon tasks with loosely structured interactions, failing
+  to meet the strict procedural constraints and fine-grained manipulation demands of chemical experiments.
+  To bridge this gap, we introduce RoboChemGym, a framework that autonomously generates high-fidelity
+  manipulation demonstrations aligned with real-world experiment protocols, featuring a self-improving
+  task synthesis mechanism to iteratively refine task execution and scene configurations, enabling the
+  reliable generation of expert trajectories for complex, multi-object protocols exceeding 10 interaction
+  steps. Furthermore, we introduce a hierarchical benchmark that systematically assesses performance across
+  varying granularities, spanning from atomic operations to full-cycle experimental workflows. RoboChemGym
+  sets a scalable paradigm for the automated data synthesis and capability evaluation of embodied agents
+  in intricate chemical tasks, serving as a critical stepping stone toward fully intelligent laboratories.
+contributions:
+  - >-
+    Constructs laboratory scenes and executable manipulation sequences from textual experimental protocols.
+  - >-
+    Refines action parameters and scene layouts using monitored execution failures and action and scene
+    memory.
+  - >-
+    Introduces a hierarchical chemical manipulation policy benchmark and studies simulated-data training
+    and real-world transfer.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [scene_construction, environment_construction, experience_generation]
+domains: [physical, embodied]
+taxonomy:
+  - agent-environment-construction
+  - agent-environments-curricula
+  - policy-evaluation
+
+technical_details:
+  models:
+    - id: claude-opus
+      name: Claude 3 Opus
+      roles: [generator]
+      note: >-
+        Named for extraction of scene descriptions and action sequences. The paper describes an LLM for
+        failure diagnosis and action and layout refinement without explicitly repeating the model name
+        for those calls.
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Protocol-Driven Data Generation, Generative Protocol Instantiation and Self-Improving Task Synthesis
+        checked: '2026-12-24'
+    - id: act-policy
+      name: ACT
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Experiments, Evaluation of Various Manipulation Policies; Appendix, Policy Training and Inference
+          Details
+        checked: '2026-12-24'
+    - id: diffusion-policy
+      name: Diffusion Policy
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Experiments, Evaluation of Various Manipulation Policies; Appendix, Policy Training and Inference
+          Details
+        checked: '2026-12-24'
+    - id: pi-zero
+      name: π0
+      roles: [policy]
+      backbones: [PaliGemma]
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Experiments, Evaluation of Various Manipulation Policies; Appendix, Policy Architectures
+        checked: '2026-12-24'
+  memory:
+    - representation: Structured textual diagnoses and optimization histories.
+      content: >-
+        Action memory retains failed-action diagnoses, pose deviations and parameter adjustments; scene
+        memory retains spatial reconfigurations and constraints.
+      retrieval: >-
+        Similar corrective experience is retrieved to guide subsequent refinements.
+      update: >-
+        Failure records and optimization results are archived during iterative synthesis.
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Self-Improving Task Synthesis, Memory-Driven Self-Improvement; Appendix, Structured Monitoring
+          Feedback and Memory Representations
+        checked: '2026-12-24'
+  code_usage:
+    - id: action-program
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        The action planning engine composes parameterized atomic controllers into executable task programs;
+        the appendix provides a controller-class generation prompt. Subsequent refinement changes parameters
+        rather than non-parameterized controller code.
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Generative Protocol Instantiation, Action Planning; Appendix, Prompt for Controller-Class Code
+          Generation and Prompt for Controller-Parameter Optimization
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, trajectory]
+    planning: >-
+      A language model extracts a scene inventory and atomic action sequence from a chemical protocol;
+      the system composes executable controllers.
+    refinement: >-
+      The monitor logs action-stage and object trajectories; the inner loop uses failures and action memory
+      to adjust controller parameters, escalating persistent failures to scene-layout refinement with
+      scene memory.
+    evidence:
+      source: https://arxiv.org/html/2610.02708v1
+      location: >-
+        Protocol-Driven Data Generation, Generative Protocol Instantiation and Self-Improving Task Synthesis
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      The three evaluated manipulation policies are trained on generated expert trajectories; their branches
+      are separate. The π0 real-transfer experiment additionally compares synthetic-only, real-only and
+      combined data settings. The paper does not establish exact parameter coverage.
+    stages:
+      - id: policy-training
+        models: [act-policy, diffusion-policy, pi-zero]
+        methods: [imitation_learning]
+        data:
+          - dataset: generated-trajectories
+        evidence:
+          source: https://arxiv.org/html/2610.02708v1
+          location: >-
+            Evaluation of Various Manipulation Policies; Appendix, Policy Training and Inference Details
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.02708v1
+      location: >-
+        Evaluation of Various Manipulation Policies; Appendix, Policy Training and Inference Details
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [datasets-applications]
+      id: generated-trajectories
+      name: RoboChemGym generated expert trajectories
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Evaluation of Various Manipulation Policies and Evaluation on Sim-to-Real Performance
+        checked: '2026-12-24'
+      note: >-
+        For simulation policy experiments the authors collect 200 trajectories per task separately under
+        clean and randomized setups; separate real-transfer experiments use 1,000 synthetic trajectories
+        and 10 real demonstrations. No public dataset access is established.
+  benchmarks:
+    - taxonomy: [benchmarks-applications]
+      id: hierarchical-chemical-protocols
+      name: RoboChemGym hierarchical chemical manipulation benchmark
+      input: >-
+        Simulated chemical laboratory tasks derived from experimental protocols, with visual and robot-state
+        observations.
+      artifact: Policy actions executing ordered manipulation sequences.
+      checks: >-
+        Atomic-action goal states and tolerances, conditional step success, and complete sequence success
+        requiring every step to succeed.
+      caveat: >-
+        The authors report 20 tasks in three levels; policy comparisons cover different levels and the
+        real-world study covers three Level-1 tasks.
+      source: https://arxiv.org/html/2610.02708v1
+      stages: [downstream]
+  evaluations:
+    - task: Policy evaluation on three levels of chemical manipulation protocols
+      role: used
+      models: [act-policy, diffusion-policy, pi-zero]
+      stages: [downstream]
+      verification_scope: >-
+        Randomized test environments; conditional action and full-sequence success for 3-, 7-, and 11-action
+        tasks. Level 3 results in Table 3 are reported for π0.
+      note: >-
+        For Level 2, π0 trained on clean and randomized trajectories achieves 18.2% and 28.4% full-sequence
+        success, respectively; Level 3 randomized π0 reaches 1.7%.
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: Evaluation of Various Manipulation Policies, Tables 2–3
+        checked: '2026-12-24'
+    - task: Simulated trajectory generation and physical robot replay
+      role: used
+      stages: [construction, downstream]
+      verification_scope: >-
+        Generation success across 20 protocols and open-loop physical replay of 300 sampled trajectories
+        with matched scene placements, with and without reset actions.
+      note: >-
+        Authors report clean simulated generation success of 89.2%, 73.4%, and 52.3% by level; real replay
+        without resets is 85.7%, 69.2%, and 54.6%.
+      evidence:
+        source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Evaluation of Automated Task Generation, Table 1; Appendix, Additional Sim-to-Real Results and
+          Figure 6
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.02708v1
+  reading_scope: >-
+    Version 1 main text, tables, and appendices, with the PDF checked for protocol examples missing from
+    the HTML conversion.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.02708
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02708v1
+      location: >-
+        Introduction; Protocol-Driven Data Generation; Protocol-Aligned Hierarchical Benchmark; Experiments
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.02708v1
+        location: Protocol-Driven Data Generation; Experiments; appendices
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Generative Protocol Instantiation; Appendix, Policy Training and Inference Details
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Generative Protocol Instantiation; Appendix, prompts for controller generation and parameter
+          optimization
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Evaluation of Various Manipulation Policies and Evaluation on Sim-to-Real Performance
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.02708v1
+        location: >-
+          Evaluation of Various Manipulation Policies; Appendix, Policy Training and Inference Details
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.02708v1
+      location: >-
+        Protocol-Aligned Hierarchical Benchmark; Experiments; Appendix, Additional Sim-to-Real Results
+      checked: '2026-12-24'
+added: '2026-11-24'

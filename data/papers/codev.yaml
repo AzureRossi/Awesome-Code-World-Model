@@ -1,0 +1,353 @@
+id: codev
+title: 'CodeV: Taming Video Generation via Agentic Coding'
+short_title: CodeV
+authors:
+  - Longbin Ji
+  - Wenxue Li
+  - Kaifei Wang
+  - Yujia Zhang
+  - Jiaqi Xu
+  - Songlian Li
+  - Xiaodi Li
+  - Le Wang
+  - Quande Liu
+  - Xi Chen
+institutions: ['Online Video BU, Tencent']
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-04'
+    arxiv: '2612.07890'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.07890
+      location: Submission history and metadata
+      checked: '2026-12-24'
+published: '2026-12-04'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  CodeV uses agents to plan, execute, and refine a Three.js scene program into a structural proxy video,
+  then renders it with a proxy-conditioned video model; CodeVid-Bench tests complex action, camera, and
+  scene-state constraints.
+abstract: >-
+  Recent advances in video generation are shifting the paradigm from coarse-grained synthesis toward fine-grained
+  directorial control. However, existing models still struggle to satisfy complex, compositional constraints,
+  particularly in achieving fine-grained intent alignment, accurate and expressive motion dynamics, and
+  persistent scene--state consistency across shots and viewpoints. To address these challenges, we propose
+  CodeV, a framework that couples code-driven spatiotemporal proxy generation with diffusion-based photorealistic
+  video synthesis. To construct accurate proxies under intricate constraints, we develop Hierarchical
+  Agent Orchestration for coordinated constraint interpretation, spatiotemporal planning, adaptive motion
+  modeling, and code generation, together with Constraint-Aware Adaptive Refinement for execution-based
+  verification and targeted iterative correction. We further introduce a Generalized Proxy Renderer that
+  combines Cross-Granularity Proxy Training with proxy-prompt alignment, enabling precise spatiotemporal
+  control and robust generalization across proxies of varying geometric complexity. Its versatility extends
+  beyond agentic coding to broader 3D content creation and animation workflows. Furthermore, we introduce
+  CodeVid-Bench, a comprehensive benchmark featuring intertwined action, camera, and scene-state constraints.
+  Extensive experiments on CodeVid-Bench and a public benchmark demonstrate that CodeV substantially outperforms
+  state-of-the-art open-source video generation models and achieves performance comparable to leading
+  closed-source models in constraint satisfaction, motion quality, and scene-state consistency.
+
+track:
+  primary: method
+  secondary: [benchmark]
+domains: [video]
+taxonomy: [video-planning-previsualization, proxy-conditioned-rendering]
+
+technical_details:
+  world_states:
+    - id: shared-scene
+      scope: Generated scene program along a continuous timeline across shots
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        The Coder maintains a shared 3D world state; events modify objects and changes persist in later
+        shots. This is a scripted video plan, not an established interactive environment.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Section 3.2.1, State-Consistent Code Generation
+        checked: '2026-12-24'
+  models:
+    - id: renderer
+      name: CodeV-Renderer
+      roles: [renderer]
+      base_models: [MiniMax-H3]
+      note: Fine-tuned and subsequently distilled to an eight-step generator.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.3.2 and 5.1, Implementation Details
+        checked: '2026-12-24'
+    - id: agents
+      name: Claude Opus 5.5
+      roles: [planner, generator]
+      note: Underlying LLM for all agents in the main experimental configuration.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Section 5.1, Implementation Details
+        checked: '2026-12-24'
+  proxies:
+    - id: clay-video
+      source: program
+      representation: >-
+        Lightweight clay-rendered proxy video with simplified geometry, texture-free materials and basic
+        shading
+      modalities: [video]
+      engine: Three.js
+      world_states: [shared-scene]
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.1 and 3.3.1
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer
+      signal: proxy_video
+      stages: [inference]
+      proxy: clay-video
+      purpose: >-
+        Transfer spatiotemporal structure, subject motion and camera guidance to generated video
+      note: >-
+        Agent-generated clay proxy is the inference configuration; training includes proxy examples of
+        varying geometric granularity.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.1, 3.3.2–3.3.3
+        checked: '2026-12-24'
+    - target: renderer
+      signal: proxy_video
+      stages: [training]
+      purpose: >-
+        Train structural adherence across proxy representations of varying geometric detail
+      note: >-
+        Proxy-conditioned samples comprise 50% of the R2V training subset; their identity with the agent-generated
+        inference proxy is not established.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Section 3.3.2
+        checked: '2026-12-24'
+    - target: renderer
+      signal: text
+      stages: [inference]
+      purpose: >-
+        Aligned prompt specifies semantics and the proxy structural-reference role
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Section 3.3.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: proxy
+      stages: [inference]
+      origin: generated
+      world_state: shared-scene
+      proxy: clay-video
+      engines: [Three.js]
+      note: >-
+        Agent-generated program controls geometry, trajectories, cameras, articulation and state and is
+        executed to produce proxy and metadata.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [agents]
+    planning: >-
+      Parser extracts visual constraints; Director creates shot-by-shot schedules; Choreographer routes
+      body representation and motion tools; Coder builds the program.
+    execution_environment: Three.js-based execution
+    refinement: >-
+      Verifier examines pose previews, execution metadata and rendered preview; routes corrections to
+      relevant agents under a fixed budget.
+    evidence:
+      source: https://arxiv.org/html/2612.07890v1
+      location: Sections 3.1–3.2, 5.1
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: renderer-finetune
+        models: [renderer]
+        kind: finetuning
+        note: >-
+          MiniMax-H3 fine-tuned for 5,000 steps, batch size 128, learning rate 1e-5. T2V:R2V samples 1:1;
+          within R2V, 50% proxy, 30% camera-motion references and 20% multi-reference. Dataset identities
+          not disclosed.
+        evidence:
+          source: https://arxiv.org/html/2612.07890v1
+          location: Sections 3.3.2 and 5.1
+          checked: '2026-12-24'
+      - id: renderer-distill
+        models: [renderer]
+        methods: [distillation]
+        note: >-
+          Following fine-tuning, distribution matching distillation creates an 8-step generator on 20,000
+          samples. Teacher/student parameter bindings are not specified here.
+        evidence:
+          source: https://arxiv.org/html/2612.07890v1
+          location: Section 5.1, Implementation Details
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.07890v1
+      location: Sections 3.3.2 and 5.1
+      checked: '2026-12-24'
+  benchmarks:
+    - id: codevid-bench
+      name: CodeVid-Bench
+      input: >-
+        60 generation requests with detailed text instructions and 1–9 visual references per request
+      artifact: >-
+        Generated video satisfying composed action, camera, and scene-state constraints
+      checks: >-
+        Gemini 3.1 Pro judges constraint satisfaction, motion quality, scene consistency and visual quality;
+        overall averages four dimension scores.
+      caveat: >-
+        Video output evaluation; does not require submitted executable scene or proxy. The paper reports
+        5–18 second requests.
+      source: https://arxiv.org/html/2612.07890v1
+    - taxonomy: [benchmark-rendering]
+      id: stagewise-protocol
+      name: CodeV stage-wise proxy diagnostic
+      input: >-
+        User request and executed proxy with metadata; paired proxy and generated video
+      artifact: Intermediate proxy and rendered video
+      checks: >-
+        Text-to-proxy intent realization on atomic constraints; proxy-to-video evaluates proxy following,
+        motion quality and visual quality.
+      caveat: >-
+        Diagnostic described for two-stage systems that construct intermediate proxies; results are author-reported.
+      source: https://arxiv.org/html/2612.07890v1
+      stages: [construction, rendering]
+  evaluations:
+    - suite: CodeVid-Bench
+      role: used
+      protocol:
+        paper: codev
+        benchmark: codevid-bench
+      stages: [system]
+      verification_scope: >-
+        60 requests assessed with Gemini 3.1 Pro across constraints, motion, scene consistency and visual
+        quality.
+      note: >-
+        Reported overall scores: CodeV 0.791, Seedance 2.5 0.778, MiniMax-H3 0.733; individual metrics
+        vary, and Seedance has better visual quality.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Sections 4.2–4.3, 5.1 and Table 1
+        checked: '2026-12-24'
+    - suite: VGIF-Bench
+      role: used
+      split: 50 randomly sampled instances
+      stages: [system]
+      note: >-
+        Author-reported overall scores CodeV 0.836, Seedance 2.5 0.829 and MiniMax-H3 0.810.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Section 5.1 and Table 2
+        checked: '2026-12-24'
+    - suite: CodeV stage-wise proxy diagnostic
+      role: used
+      protocol:
+        paper: codev
+        benchmark: stagewise-protocol
+      stages: [construction, rendering]
+      note: >-
+        Against Code Video Model, CodeV intent realization 0.880 versus 0.973 and proxy following 0.922
+        versus 0.796; see Table 5.
+      evidence:
+        source: https://arxiv.org/html/2612.07890v1
+        location: Section 5.1 Stage-wise Evaluation, Section 5.2 and Table 5
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://codev-project.github.io/
+    provenance: https://arxiv.org/html/2612.07890v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.07890v1
+      location: Author project link, top of paper
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/robingg1/CodeV
+    provenance: https://codev-project.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/robingg1/CodeV
+      location: >-
+        Repository root and README release checklist; official project links repository
+      checked: '2026-12-24'
+    note: >-
+      Public repository contains a harness directory; release checklist lists harness, benchmark, and
+      renderer with unchecked boxes. Release extent not established.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Project and linked repository checked; repository harness directory and GitHub API returned errors.
+  No exact weights or benchmark artifact link established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.07890v1
+  reading_scope: >-
+    Complete HTML v1, sections 1–6, figures and tables as text, and references; official project and repository
+    landing pages inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.07890
+      location: Submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07890v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://codev-project.github.io/
+      location: Code link
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3–5, Tables 1–9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.3.2 and 5.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07890v1
+        location: Section 3.2.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.1 and 3.3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.1 and 3.3.2–3.3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.07890v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.07890v1
+      location: Sections 4–5 and Tables 1–9
+      checked: '2026-12-24'
+added: '2026-12-08'

@@ -1,0 +1,437 @@
+id: meshaxiom
+title: 'MeshAxiom: An Agent-Native 3D Foundation Stack for Programmable Worlds'
+short_title: MeshAxiom
+authors:
+  - Yonghao Yu
+  - Ruihan Yu
+  - Sho Kuno
+  - Muyao Niu
+  - Yu-Ju Tsai
+  - Zheng-Hui Huang
+  - Fengbo Lan
+  - Guixu Lin
+  - Runyi Li
+  - Chuanhao Li
+  - Ming-Hsuan Yang
+  - Kaipeng Zhang
+  - Zhixiang Wang
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-26'
+    arxiv: '2611.36484'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.36484
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-23'
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An image-to-mesh generator and agent workflow create inspectable low-polygon assets that assembly and
+  scene programs reuse; evaluations report geometry quality, agent effort, and a fixed-weight workflow-learning
+  pilot.
+abstract: >-
+  Agents that build 3D worlds need assets they can inspect, edit and reuse through code, yet dense generators
+  such as TRELLIS.2 and Pixal3D produce hundreds of thousands to millions of triangles from one image.
+  We present MeshAxiom, an agent-native 3D foundation stack for building programmable worlds from explicit
+  low-polygon meshes. Its geometry backend, MeshAxiom-Base, generates vertices and triangles from a single
+  image and a target face count. We train it on 600,000 real-world Unreal Engine (UE) assets, each with
+  fewer than 20,000 faces. On a development set of 500 objects, MeshAxiom-Base at 2K, 4K and 8K requested
+  faces obtains lower Chamfer, Hausdorff and edge distances and higher ULIP similarity than TRELLIS, TRELLIS.2
+  and Pixal3D after their official simplification to 8K faces. Requests of 2K, 4K and 8K faces yield 1,978,
+  4,188 and 8,837 faces on average. At a budget of 4K faces, generation takes a median of 6.7 s on one
+  NVIDIA H200 GPU. In our export, rigging and assembly tests, the agent used 2% to 32% fewer language
+  model tokens and took 7% to 76% less time with low-polygon inputs than with dense inputs. The agent
+  checks geometry, makes bounded repairs to mesh files and calls external tools to refine materials. It
+  records accepted assets for reuse in assembly and scene programs. In a pilot of skill-level recursive
+  self-improvement (RSI) with fixed model weights, a workflow learned from episode traces used fewer tokens
+  and took less time per successful asset than the original workflow under the same quality checks. We
+  use the stack to build 123 assets, 19 assemblies and 12 animated scenes. The asset library, inference
+  code and model weights are publicly available.
+contributions:
+  - >-
+    Image- and face-budget-conditioned low-polygon mesh generation with separate vertex and topology stages.
+  - >-
+    Agent tools and asset records support reusable programmatic assemblies and animated scenes.
+  - >-
+    Geometry, agent-effort and fixed-weight workflow-learning pilot evaluations.
+
+track:
+  primary: system
+  secondary: [method]
+taxonomy: [scene-asset-programs]
+
+technical_details:
+  world_states:
+    - id: scene-state
+      scope: Authored assembly and animated scene programs
+      representation: [geometry, program_variables]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        Scene programs instantiate reusable mesh assets using transforms and add rigs, motion, cameras
+        and timing; paired geometry and material renders share a state. The paper does not demonstrate
+        interactive action-conditioned dynamics.
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Sections 3.2–3.3 and 4.4, Figures 2 and 8
+        checked: '2026-12-23'
+  models:
+    - id: vertex
+      name: MeshAxiom-Base vertex transformer
+      roles: [generator]
+      architecture: >-
+        22-block width-2048 transformer, coarse-to-fine sparse octree occupancy flow matching, conditioned
+        on frozen DINOv3 image tokens and face budget.
+      generates: [geometry]
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.1, Vertex diffusion and Architecture and data
+        checked: '2026-12-23'
+    - id: topology
+      name: MeshAxiom-Base topology transformer
+      roles: [generator]
+      architecture: >-
+        22-block width-2048 transformer samples topology latents per vertex conditioned on generated vertices
+        and image.
+      generates: [geometry]
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.1, Topology diffusion and Architecture and data
+        checked: '2026-12-23'
+    - id: topology-ae
+      name: Topology autoencoder
+      roles: [encoder, decoder]
+      note: >-
+        Encodes vertex topology latents; decoder scores edges and triangular cycles.
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.1, Topology diffusion and Training
+        checked: '2026-12-23'
+    - id: image-encoder
+      name: DINOv3
+      roles: [encoder]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.1, Vertex diffusion and Architecture and data
+        checked: '2026-12-23'
+    - id: agent
+      name: gpt-6.1-sol
+      roles: [policy]
+      version: medium reasoning
+      note: >-
+        Agent model explicitly identified for downstream effort experiment, not necessarily all workflows.
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 4.5
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-programs
+      role: scene
+      stages: [construction]
+      world_state: scene-state
+      note: >-
+        Assembly programs place asset instances; scene programs add rigs, motion and cameras.
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.3
+        checked: '2026-12-23'
+  agentic_construction:
+    tools:
+      - Mesh generation
+      - Geometry checks and bounded repair
+      - Material refinement
+      - Export
+    refinement: >-
+      Failed checks trigger revision and retry. A separate learner proposes workflow changes from traces;
+      fixed model weights and matched quality/cost tests govern adoption. Named agent model is established
+      for the effort experiment.
+    evidence:
+      source: https://arxiv.org/html/2611.36484v1
+      location: Sections 3, 3.2–3.3, 4.5–4.6
+      checked: '2026-12-23'
+  training:
+    status: trained
+    note: >-
+      Topology autoencoder trained first, then its encoder frozen for topology transformer targets. The
+      vertex and topology transformers are separately trained by flow matching; their relative ordering
+      is not specified. No model-weight update in workflow-learning pilot.
+    stages:
+      - id: autoencoder-training
+        models: [topology-ae]
+        note: >-
+          Binary cross-entropy on edge and face indicators and KL regularization.
+        evidence:
+          source: https://arxiv.org/html/2611.36484v1
+          location: Section 3.1 Training and Architecture and data
+          checked: '2026-12-23'
+      - id: vertex-training
+        models: [vertex, image-encoder]
+        parameter_updates_by_model:
+          - model: image-encoder
+            methods: [frozen]
+        data:
+          - dataset: ue-training
+        note: >-
+          Predicts child cell occupancy velocity with flow matching; DINOv3 frozen.
+        evidence:
+          source: https://arxiv.org/html/2611.36484v1
+          location: Section 3.1 Vertex diffusion, Training, Architecture and data
+          checked: '2026-12-23'
+      - id: topology-training
+        models: [topology, topology-ae, image-encoder]
+        data:
+          - dataset: ue-training
+        note: >-
+          Predicts topology latent velocity; autoencoder encoder frozen after its prior training.
+        evidence:
+          source: https://arxiv.org/html/2611.36484v1
+          location: Section 3.1 Topology diffusion, Training, Architecture and data
+          checked: '2026-12-23'
+        parameter_updates_by_model:
+          - model: image-encoder
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2611.36484v1
+              location: Section 3.1, Figure 3 and Architecture and data
+              checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.36484v1
+      location: Section 3.1 Training
+      checked: '2026-12-23'
+  datasets:
+    - id: ue-training
+      name: Curated Unreal Engine training assets
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.1, Architecture and data
+        checked: '2026-12-23'
+      note: >-
+        600,000 real-world UE assets, each under 20,000 faces; rendered images condition training. The
+        authors do not identify a public release for this training corpus.
+    - id: ue-development
+      name: UE development objects
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+      note: >-
+        500 additional objects; authors verified no overlap with training assets.
+    - id: space-assets
+      name: MeshAxiom 3D Assets
+      origin: new
+      resource: assets
+      evidence:
+        source: https://huggingface.co/datasets/AlayaLab/MeshAxiom-Assets
+        location: Browse the collection
+        checked: '2026-12-23'
+      note: >-
+        123 generated meshes, separate from the 600,000 training assets; the associated card also describes
+        19 assemblies and 12 animated scene previews.
+  evaluations:
+    - task: Image-conditioned mesh geometry quality and face-budget control
+      role: used
+      models: [vertex, topology, topology-ae]
+      datasets: [ue-development]
+      verification_scope: >-
+        500 held-out UE objects, 19 configurations of 14 methods. Image-conditioned and TRELLIS.2 geometry-conditioned
+        groups; CD, HD, edge CD, ULIP, Uni3D and normal consistency.
+      note: >-
+        Authors report lower mean CD, HD and edge CD than baselines at 2K, 4K and 8K. The paper compares
+        author-run methods but does not establish independent reproduction.
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 4.1 and Table 1
+        checked: '2026-12-23'
+    - task: >-
+        Downstream agent effort for budget export, rigging and flight, and rigid assembly
+      role: used
+      models: [agent]
+      verification_scope: >-
+        Each low-polygon and dense geometry tested twice; tokens and elapsed time measured.
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 4.5 and Table 3
+        checked: '2026-12-23'
+    - task: Workflow-learning pilot
+      role: used
+      verification_scope: >-
+        24 additional UE assets for skill learning and 24 for evaluation; each workflow runs twice per
+        evaluation asset. Model weights fixed, same geometry, appearance and export requirements. Cost
+        excludes learning.
+      note: >-
+        Authors report 73% fewer tokens and 34% less time per successful asset versus the original agent.
+      evidence:
+        source: https://arxiv.org/html/2611.36484v1
+        location: Section 4.6 and Table 4
+        checked: '2026-12-23'
+  performance_note: >-
+    At a 4K requested face budget, median geometry generation time is 6.7 seconds on one NVIDIA H200 across
+    500 development objects. Table 2 separately specifies sampling and decoding with models resident and
+    loading excluded for the Star Kraken timing.
+
+resources:
+  - id: project
+    kind: project
+    url: https://alaya-lab.github.io/MeshAxiom/
+    provenance: https://arxiv.org/html/2611.36484v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://alaya-lab.github.io/MeshAxiom/
+      location: Project overview
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/AlayaLab/MeshAxiom
+    provenance: https://arxiv.org/html/2611.36484v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/AlayaLab/MeshAxiom
+      location: Release Status and Generate a mesh
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/AlayaLab/MeshAxiom-Base
+    provenance: https://alaya-lab.github.io/MeshAxiom/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/AlayaLab/MeshAxiom-Base
+      location: Latest release, Weights and inference
+      checked: '2026-12-23'
+  - id: assets
+    kind: data
+    url: https://huggingface.co/datasets/AlayaLab/MeshAxiom-Assets
+    provenance: https://huggingface.co/AlayaLab/MeshAxiom-Base
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/AlayaLab/MeshAxiom-Assets
+      location: Browse the collection and Files and checksums
+      checked: '2026-12-23'
+components:
+  - id: geometry-inference
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/AlayaLab/MeshAxiom
+        location: Release Status and Generate a mesh
+        checked: '2026-12-23'
+    note: >-
+      Exact geometry inference code; no claim that the entire workflow is released.
+    evidence:
+      source: https://github.com/AlayaLab/MeshAxiom
+      location: Release Status
+      checked: '2026-12-23'
+  - id: base-weights
+    kind: weights
+    resource: weights
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://huggingface.co/AlayaLab/MeshAxiom-Base
+        location: Latest release and Files
+        checked: '2026-12-23'
+    note: >-
+      2026-11-30 updated checkpoint; paper metrics cannot automatically be attributed to the later checkpoint.
+      Weight license is separate and no separate public license for authors’ weights is stated.
+    evidence:
+      source: https://huggingface.co/AlayaLab/MeshAxiom-Base
+      location: Latest release, Weights and inference, License
+      checked: '2026-12-23'
+  - id: space-library
+    kind: assets
+    resource: assets
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/datasets/AlayaLab/MeshAxiom-Assets
+        location: Browse the collection and Files and checksums
+        checked: '2026-12-23'
+    note: >-
+      Generated meshes and assembly GLBs, images and previews; not the training set.
+    evidence:
+      source: https://huggingface.co/datasets/AlayaLab/MeshAxiom-Assets
+      location: Browse the collection
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.36484v1
+  reading_scope: >-
+    Read full arXiv v1 HTML sections 1–5, figures, tables and references; checked 13-page PDF text ends
+    at references, with no appendix. Official project, repository, model and asset cards inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.36484
+      location: Submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36484v1
+      location: Sections 1 and 3.3
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/AlayaLab/MeshAxiom
+      location: Release Status; see also model and data cards
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.36484v1
+        location: Sections 3–4 and Tables 1–4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.1 and 4.5
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.36484v1
+        location: Sections 3.1 and 4.1; separate generated asset card inspected
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.1 Training and Architecture and data
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.36484v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.36484v1
+        location: Section 3.3 and 4.4
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36484v1
+      location: Sections 4.1–4.6 and Tables 1–4
+      checked: '2026-12-23'
+added: '2026-12-08'

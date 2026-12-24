@@ -1,0 +1,86 @@
+id: worldmirror
+title: >-
+  WorldMirror: Agentic Real-to-Sim Generation of Interactive Worlds from In-the-Wild Robot Demonstrations
+short_title: WorldMirror
+authors:
+  - Tianling Xu
+  - Weijie Wan
+  - Honghao Su
+  - Kailun Su
+  - Junyuan Tang
+  - Huichi Zhou
+  - Haozheng Zhang
+  - Qi Xiong
+  - Ping Luo
+  - Wenbo Ding
+  - Tianxing Chen
+  - Yue Chen
+
+publications:
+  - type: preprint
+    date: '2026-10-22'
+    updated: '2026-10-22'
+    arxiv: '2610.31834'
+published: '2026-10-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Constructs editable interactive digital twins from in-the-wild robot demonstrations, refining executable
+  scene programs using reconstruction and trajectory-replay feedback.
+
+abstract: >-
+  Existing approaches for robot learning in simulation often require substantial manual effort to construct
+  scenes and specify tasks, limiting training scalability and data diversity. Meanwhile, in-the-wild robot
+  demonstrations naturally provide diverse and realistic observations of real-world interactions. Leveraging
+  these demonstrations for simulation requires both high-fidelity visual reconstruction and physically
+  consistent interactions. General-purpose agents offer flexible adaptation to diverse scenarios and strong
+  reasoning about 3D spatial relationships, while specialized generative models provide high-fidelity
+  reconstruction of scene appearance and geometry. We introduce WorldMirror, an agentic real-to-sim framework
+  that constructs interactive digital twins from in-the-wild robot demonstrations. Our central idea is
+  to formulate real-to-sim construction as the iterative refinement of an executable world program. A
+  coding agent decomposes the observed scene, plans reconstruction steps, and orchestrates specialized
+  image and 3D generation tools, refining the program through verification feedback. A camera-pose-anchored
+  scene representation organizes the world into static visual context, support geometry, and editable
+  interactive assets while preserving spatial relationships among the scene, objects, and robot. The agent
+  uses this representation to diagnose and correct reconstruction errors, enabling physically consistent
+  interaction and trajectory replay. Experiments on DROID demonstrate that WorldMirror can reconstruct
+  visually faithful and geometrically consistent interactive worlds while preserving the physical validity
+  of recorded robot trajectories.
+
+track:
+  primary: method
+domains: [embodied]
+
+technical_details:
+  code_roles: [scene, hypothesis]
+  world_representation:
+    representations: [scene_program, physics_program]
+    dynamics: [physics]
+  refinement_signals: [visual, trajectory]
+  interaction: [editable, action]
+  evaluation_targets: [visual, functional]
+
+resources:
+  - id: project
+    kind: project
+    url: https://worldmirror-page.github.io/
+    provenance: https://worldmirror-page.github.io/
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.31834
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.31834v1
+      location: Sections 1, 3–5
+      checked: '2026-12-24'
+    note: Primary track only.
+added: '2026-11-24'

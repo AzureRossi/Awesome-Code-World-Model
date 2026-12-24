@@ -1,0 +1,36 @@
+nodes:
+  - id: code-guided-visual-generation
+    title: Code-Guided Visual Generation
+    content: |
+      A program can specify where a camera moves, which objects enter the frame and when events
+      occur. A learned renderer can use those instructions through a visual proxy. When reading a
+      method, trace which details reach the renderer and which it has to supply.
+    children:
+      - id: video-planning-previsualization
+        title: Video Planning & Previsualization
+        content: |
+          [VideoCoCo](paper:videococo) and [PrevisWorld](paper:previsworld) use executable Blender
+          scenes to produce drafts before video synthesis. If an event is missing from the final
+          clip, inspect the draft first. Was the event visible there? That comparison helps narrow
+          down where information was lost during [rendering](topic:proxy-conditioned-rendering).
+      - id: proxy-conditioned-rendering
+        title: Proxy-conditioned Rendering
+        content: |
+          [Code World Model](paper:code-world-model) compiles frame-by-frame constraints into a proxy
+          video that guides a learned renderer. [FastCWM](paper:fastcwm) synchronizes code updates
+          with short chunks of video, so an edit can change the next chunk without rendering the
+          entire history again.
+      - id: appearance-persistence-revisits
+        title: Appearance Persistence & Revisits
+        content: |
+          Suppose the camera returns to a door. A renderer can use earlier views to recover its
+          texture, as illustrated by the geometry-based memory in [MemCWM](paper:memcwm). To tell
+          whether the door should still be open, look at [how the world tracks
+          state](topic:persistent-state-rules).
+      - id: programmatic-video-editing
+        title: Programmatic Video Editing
+        content: |
+          Changing motion in existing footage does not require rebuilding the entire scene in code.
+          [Agentic Video Motion Editing](paper:agentic-video-motion-editing) writes edits over
+          measured point tracks, while [ProxyEditor](paper:proxyeditor) builds a 3D proxy of the
+          geometry and motion relevant to the edit and uses it to guide video generation.

@@ -1,0 +1,149 @@
+id: cwm-omitted-mode
+title: >-
+  An Omitted Mode Is a Rare Rule: The Sampling-Verification Danger Law in Continuous Code World Models
+short_title: An Omitted Mode Is a Rare Rule
+authors: [Javier Aguilar Martín]
+institutions: [AGILabs]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-08-18'
+    arxiv: '2608.17956'
+    version: v1
+published: '2026-08-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Analyzes how sampled-transition acceptance can miss rare hybrid modes in continuous executable world
+  models and how planners exploit the resulting errors; LLM repair varies sharply between tested one-dimensional
+  and two-dimensional mode geometries.
+abstract: >-
+  In the Code World Model paradigm an LLM synthesizes an executable world model that a classical planner
+  searches, and the model is accepted when it reproduces sampled transitions. We ask what that acceptance
+  certifies in continuous control. We define the pipeline's danger as an expected risk and isolate its
+  exact factor: the probability that N i.i.d. gate rollouts all miss a critical event of probability r
+  is exactly (1-r)^N; an independent acceptance sample adds its budget to the exponent. On three hybrid
+  instruments the accepted mode-blind model is exploited: the planner is pinned at the mode boundary at
+  a regret of nearly the whole attainable return. We prove a localization budget, valid at boundary points:
+  models with Lipschitz constant at most L differing by eta at a point disagree above tolerance eps on
+  a region of volume at least kappa((eta-eps)/L)^(d+m); the discontinuous reset modes studied pay no such
+  budget. With real LLM synthesis, GPT-5.x repairs an omitted 1D clamp in 105 of 111 mode-containing draws
+  -- every attempt exact on 50 of 56 instrument-stream blocks (95% CI [0.781, 0.960]). On 2D regions no
+  artifact recovers the rule (0/156); eight targeted interventions leave the failure in place, and positive
+  controls locate it: a located rule is not induced, while given form and location the constants follow
+  exactly. A version-space certificate proves identification is class-relative: at the widest dose the
+  declared fit succeeds in 20/20 blocks and every sample-consistent circle is within tolerance in 18/20.
+  We prove a class of entry rules exactly consistent with every sample yet harmless at play, so identifiability
+  is a measurable property of the instrument. Re-scoring all 1034 artifacts on independent samples confirms
+  acceptance certifies sample consistency and no more: where the gate is provably informative it covers
+  about two percent of the exploited planner's queries.
+contributions:
+  - >-
+    Derives the sample-miss probability under independent rollouts and bounds localization for bounded-Lipschitz
+    models, while explaining why the studied discontinuous reset modes escape that bound.
+  - >-
+    Evaluates mode-blind control on cart, pendulum, and four-dimensional patch-field instruments, including
+    random-shooting and cross-entropy planning.
+  - >-
+    Reports 105/111 exact repairs among mode-containing one-dimensional GPT synthesis draws (50/56 instrument–stream
+    blocks all repaired), and 0/156 GPT-5.4 and GPT-5.4-mini draws across four tested two-dimensional
+    treatments on 20 raw stream blocks. A separate agent-relayed Claude spot-check is 0/3.
+
+
+track:
+  primary: analysis
+taxonomy: [model-reliability, identifiability-coverage, planning-adequacy]
+
+technical_details:
+  code_usage:
+    - id: synthesized-transition
+      role: transition
+      stages: [construction, inference, evaluation]
+      origin: generated
+      note: >-
+        The synthesis experiments produce executable transition models searched by a planner; hand-authored
+        mode-blind proxies are separately used in the instrument experiments.
+      evidence:
+        source: https://arxiv.org/pdf/2608.17956v1
+        location: Sections 1, 2 and 7
+        checked: '2026-12-24'
+  evaluations:
+    - task: >-
+        Sampled gate acceptance and planner performance on three hybrid control instruments
+      role: used
+      verification_scope: >-
+        Tests rare-mode gate misses, regret and mode contact on cart-with-wall, pendulum-with-stop and
+        four-dimensional bimodal PatchField2D; synthesis experiments separately test recovery of one-
+        and two-dimensional rules.
+      evidence:
+        source: https://arxiv.org/pdf/2608.17956v1
+        location: Sections 2, 4.1–4.2 and 7–9; Tables 1–3
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/JaviMaligno/code-world-models
+    provenance: https://arxiv.org/abs/2608.17956
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/JaviMaligno/code-world-models
+      location: README, Paper 2 and Shared sections
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The author-linked repository lists source, results and per-seed artifacts. Completeness and access to
+  each individual artifact were not verified.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2608.17956v1
+  reading_scope: >-
+    ArXiv v1 PDF pp. 1–85, including main text and substantive appendices, read in chunks. Selected related
+    bibliography entries in pp. 86–92. Exact arXiv abstract and author-linked repository landing README
+    inspected; some directory views returned errors.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2608.17956
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.17956v1
+      location: Sections 1–2 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/JaviMaligno/code-world-models
+      location: README, Paper 2 and Shared sections
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2608.17956v1
+        location: Sections 1, 2, 4 and 7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2608.17956v1
+        location: Sections 1, 2 and 7
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.17956v1
+      location: Sections 2, 4 and 7
+      checked: '2026-12-24'
+added: '2026-11-24'

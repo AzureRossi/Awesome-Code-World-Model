@@ -1,0 +1,244 @@
+id: reworldbench
+title: >-
+  ReWorldBench: Evaluating Code-Based Reconstruction and Editing of Realistic 3D Scenes
+short_title: ReWorldBench
+authors:
+  - Ruibing Wang
+  - Congyue Zhou
+  - Zhen Fang
+  - Xinge Peng
+  - Yongxuan Lv
+  - Haodong Li
+  - Guohui Zhang
+  - Xiaoxiao Ma
+  - Lin Chen
+  - Jie Huang
+  - Feng Zhao
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-26'
+    arxiv: '2611.36206'
+    version: v1
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark evaluates coding agents on reconstructing, arranging and editing Blender scenes with visual,
+  execution and task-specific geometric checks.
+abstract: >-
+  Reliable 3D scenes provide a foundation for interactive experiences and embodied simulation. Coding
+  agents offer a flexible way to build and edit these scenes through executable programs that describe
+  geometry, appearance, and layout. These tasks, however, require not only executable code and convincing
+  renderings, but also coherent layouts and physically plausible object relationships. Assessing these
+  requirements is challenging, since spatial relationships are complex and meshes are often not clearly
+  grouped into objects. We introduce ReWorldBench, a benchmark for code-based reconstruction and editing
+  of realistic 3D scenes. First, we construct a dataset using a multi-agent pipeline for reference-image
+  analysis and a three-stage workflow for Blender Python code generation, yielding 50 scenes across 20
+  categories with 2,350 assets. Second, we define three complementary tasks: image-conditioned reconstruction,
+  asset-constrained layout, and instruction-guided editing. Together, they comprise 200 task instances
+  spanning indoor and outdoor environments. Third, we establish a task-specific evaluation framework that
+  assesses execution validity, task fulfillment, visual quality, and physical plausibility. Experiments
+  on eight frontier coding agents show that, while leading agents reliably produce executable code, no
+  single agent excels across all three tasks. These results highlight the gap between executable code
+  and visually faithful, physically plausible, and controllable 3D scenes.
+contributions:
+  - >-
+    A scene collection pairs reference views with executable Blender programs and 2,350 individually modeled
+    assets in 50 indoor and outdoor scenes.
+  - >-
+    Three tasks evaluate image-conditioned reconstruction, fixed-asset layout, and instruction-guided
+    editing across 200 instances.
+  - >-
+    Task-specific evaluation combines execution, visual and geometric or agent-assisted physical checks;
+    eight coding agents are evaluated.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks: [visual_reconstruction, scene_construction, verification]
+taxonomy: [inverse-graphics]
+
+technical_details:
+  code_usage:
+    - id: scene-programs
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Programs construct scene geometry, appearance and layout; benchmark agents also edit provided
+        scene programs.
+      evidence:
+        source: https://arxiv.org/html/2611.36206v1
+        location: Sections 3, 4.2; Appendix A.4
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical]
+    planning: >-
+      Separate agents analyze objects, construct a scene graph and check consistency before staged framework,
+      asset and scene generation.
+    tools: [Blender 5.2 CLI]
+    refinement: >-
+      Execute and reassess revisions, retaining a scene only if the same code version achieves physical
+      score 100 and visual score above 80 within three revision rounds.
+    evidence:
+      source: https://arxiv.org/html/2611.36206v1
+      location: Sections 3.1–3.4; Appendix A.1–A.3
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: reworld-scenes
+      name: ReWorldBench scene collection
+      origin: new
+      access: not_reported
+      purpose: [evaluation]
+      modalities: [image, code, geometry]
+      evidence:
+        source: https://arxiv.org/html/2611.36206v1
+        location: Sections 3–4; Appendix A
+        checked: '2026-12-24'
+      scale_note: >-
+        50 scenes in 20 categories (29 indoor, 21 outdoor), with 2,350 assets. Rendered views are texture-refined
+        and manually checked.
+  benchmarks:
+    - id: benchmark-reworldbench
+      name: ReWorldBench
+      input: >-
+        200 instances from 50 scenes, comprising image reconstruction, fixed-asset layout and editing
+        with task-specific inputs.
+      artifact: >-
+        Executable Blender scene program or an explicit refusal on infeasible edits.
+      checks: >-
+        Task-specific execution, fulfillment, visual quality and geometric or agent-assisted physical
+        plausibility checks.
+      caveat: >-
+        The three protocols have different input and scoring rules. Geometric checks do not establish
+        dynamic stability.
+      source: https://arxiv.org/html/2611.36206v1
+    - taxonomy: [benchmark-inverse-graphics]
+      id: image-reconstruction
+      name: ReWorldBench image-conditioned reconstruction
+      input: One or more reference images and a scene description.
+      artifact: Executable Blender Python scene program.
+      checks: >-
+        Execution validity; reference similarity, visual quality and agent-assisted physical plausibility.
+      caveat: >-
+        Physical checks use agent judgment and targeted geometry checks; they do not simulate dynamic
+        stability.
+      source: https://arxiv.org/html/2611.36206v1
+    - taxonomy: [benchmark-inverse-graphics]
+      id: asset-layout
+      name: ReWorldBench asset-constrained layout
+      input: Target image, fixed-geometry assets and architectural structure.
+      artifact: Blender scene program positioning and orienting the supplied assets.
+      checks: >-
+        Execution validity, layout accuracy, and rule-based collision, support and attachment checks.
+      caveat: >-
+        Geometric plausibility checks do not simulate forces, material strength or dynamic stability.
+      source: https://arxiv.org/html/2611.36206v1
+    - id: instruction-editing
+      name: ReWorldBench instruction-guided editing
+      input: >-
+        Initial scene code and views, with a scene-specific editing instruction.
+      artifact: Edited executable program or refusal for infeasible instructions.
+      checks: >-
+        Completion, physical validity and preservation; fault repair and correct refusal have special
+        scoring rules.
+      caveat: >-
+        Semantic or visual judgments can require agent adjudication; geometry checks are scoped to rubric
+        conditions.
+      source: https://arxiv.org/html/2611.36206v1
+  evaluations:
+    - suite: ReWorldBench
+      role: used
+      datasets: [reworld-scenes]
+      verification_scope: >-
+        Eight coding agents are tested on reconstruction, layout and editing; output execution, visual
+        fidelity, physical geometry and task-specific completion are assessed. T4 rewards correct refusal
+        of infeasible edits.
+      note: >-
+        Each agent has 3,600 seconds per task instance. Authors report strongest reconstruction score
+        for GPT-6.1 Sol and strongest layout and editing scores for Claude Opus 5.5.
+      evidence:
+        source: https://arxiv.org/html/2611.36206v1
+        location: Sections 4.2–4.3, 5.1–5.2 and Table 2; Appendix B.1
+        checked: '2026-12-24'
+      protocol:
+        paper: reworldbench
+        benchmark: benchmark-reworldbench
+
+resources:
+  - id: project
+    kind: project
+    url: https://wwxs123w.github.io/reworldbench/
+    provenance: https://github.com/wwxs123W/reworldbench
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://github.com/wwxs123W/reworldbench
+        location: Project website repository and associated page link
+        checked: '2026-12-24'
+      - source: https://wwxs123w.github.io/reworldbench/
+        location: >-
+          Research project heading, linked arXiv 2611.36206 and benchmark overview
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.36206v1
+  reading_scope: >-
+    Version 1 main text and appendices A–G; captions reviewed, visual figures not independently inspected.
+    Bibliographic history checked on arXiv abstract page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.36206
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36206v1
+      location: Sections 1, 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://github.com/wwxs123W/reworldbench
+        location: Project website repository and associated page link
+        checked: '2026-12-24'
+      - source: https://wwxs123w.github.io/reworldbench/
+        location: >-
+          Research project heading, linked arXiv 2611.36206 and benchmark overview
+        checked: '2026-12-24'
+    note: >-
+      The project website is available. No code or benchmark data release established.
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36206v1
+      location: Sections 4–5; Appendices B–G
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.36206v1
+        location: Sections 3–5; Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36206v1
+        location: Sections 3–4; Appendix A
+        checked: '2026-12-24'
+added: '2026-12-08'

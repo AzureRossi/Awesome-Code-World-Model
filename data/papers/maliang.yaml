@@ -1,0 +1,468 @@
+id: maliang
+title: 'MaLiang: Painting Playable Game Worlds from Numbers'
+short_title: MaLiang
+authors: [Zhiyang Deng, Shushan Xu, Yeying Jin]
+institutions:
+  - Tencent
+  - National University of Singapore
+  - Nanyang Technological University
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-26'
+    arxiv: '2611.35782'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.35782
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-23'
+date_basis: official_release
+
+tldr: >-
+  A game rasterizes its state into integer class maps that condition a distilled streaming video renderer;
+  a browser game edits the maps as it runs.
+abstract: >-
+  Recent playable video generation systems use a simulator to update the game state and a video model
+  to render it. These systems typically condition the video model on proxy footage, such as low-poly or
+  color-coded frames, that must first be rendered in a game engine. We present MaLiang, which conditions
+  a video diffusion transformer directly on a per-pixel integer map representing the scene, characters,
+  body parts, and attack effects. Our Native Numerical Conditioning method encodes this map with a 9.4-million-parameter
+  class-pooling encoder, eliminating the need to render proxy footage or encode it with a video autoencoder.
+  The map serves as a Numerical Canvas that game rules can edit and the model renders into video. With
+  the backbone and training data held fixed, integer conditioning matches color-coded conditioning in
+  image quality and layout fidelity while providing more precise control over characters and effects,
+  even against a color encoder of equal cost. A distilled causal student streams at 22 frames per second
+  on a single GPU, reflects game-state edits in the next generation step, and renders previously unseen
+  procedurally generated worlds. On held-out recordings, MaLiang achieves a lower Frechet Video Distance
+  (154 vs. 391) than the strongest off-the-shelf renderer evaluated, a 33-billion-parameter model, with
+  no statistically significant difference in semantic accuracy. Project page: https://yeyinglab.github.io/MaLiang/,
+  Code: https://github.com/YeyingLab/MaLiang
+
+track:
+  primary: method
+tasks: [observation_rendering, controlled_rendering]
+domains: [games, video]
+taxonomy: [proxy-conditioned-rendering]
+
+technical_details:
+  world_states:
+    - id: game-state
+      scope: >-
+        Browser game: game state and rules are rasterized into a per-step integer map, with rules adding
+        objects and effects.
+      ownership: [program]
+      interaction: [action, editable]
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Sections 2, 4.4; Appendix F
+        checked: '2026-12-24'
+  models:
+    - id: teacher
+      name: MaLiang bidirectional teacher
+      roles: [renderer, teacher]
+      backbones: [Wan2.2-TI2V-5B]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Sections 3.2–3.3, 4.1
+        checked: '2026-12-24'
+    - id: student
+      name: MaLiang causal student
+      roles: [renderer, student]
+      backbones: [Wan2.2-TI2V-5B]
+      causal: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 3.3; Appendix A
+        checked: '2026-12-24'
+  proxies:
+    - id: integer-map
+      source: program
+      representation: >-
+        Camera-rasterized 8-bit per-pixel engine IDs, mapped to 24 model classes, including scene, player
+        and boss parts, and attack effects.
+      rendering: rasterization
+      world_states: [game-state]
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 3.1; Appendix F
+        checked: '2026-12-24'
+  conditioning:
+    - target: student
+      signal: segmentation
+      role: input
+      stages: [inference]
+      timing: online
+      proxy: integer-map
+      injection_methods: [feature_fusion]
+      injection: >-
+        Class-fraction pooling and convolutions create tokens added to noisy latent patch embeddings,
+        with per-step temporal grouping.
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Sections 3.1–3.3; 4.4
+        checked: '2026-12-24'
+    - target: student
+      signal: reference_image
+      role: input
+      stages: [inference]
+      injection: First frame encoded as a clean latent sets appearance.
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 3.2
+        checked: '2026-12-24'
+    - target: student
+      signal: text
+      role: input
+      stages: [inference]
+      injection_methods: [cross_attention]
+      injection: >-
+        One templated action caption per four-frame step is attended by tokens of that step.
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+  video_generation:
+    models: [student]
+    configurations:
+      - id: deploy
+        models: [student]
+        delivery: [streaming_generation]
+        streaming: true
+        real_time: true
+        chunk_frames: 4
+        resolution: 832x480
+        frame_rate: 16
+        generation_throughput: 21.8
+        decoding: >-
+          TAEHV; throughput includes sequential transformer and decoder on one GPU
+        context: 3 sink and 17 most recent latent steps in KV cache
+        evidence:
+          source: https://arxiv.org/html/2611.35782v1
+          location: Sections 3.3, 4.5; Appendices A and H
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.35782v1
+      location: Sections 3.3 and 4.5
+      checked: '2026-12-24'
+  code_usage:
+    - id: game
+      role: environment
+      stages: [interaction]
+      origin: authored
+      world_state: game-state
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 4.4; Appendix F
+        checked: '2026-12-24'
+    - id: rasterizer
+      role: proxy
+      stages: [training, interaction]
+      proxy: integer-map
+      note: Shared capsule code labels training data and rasterizes the live game.
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 3.1
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: teacher-training
+        models: [teacher]
+        kind: finetuning
+        data:
+          - dataset: training-clips
+            evidence:
+              source: https://arxiv.org/html/2611.35782v1
+              location: Section 4.1
+              checked: '2026-12-24'
+        data_disclosure: partial
+        note: >-
+          10,667 steps; paper reports batch 12, while official repository/model card says global batch
+          16.
+        evidence:
+          source: https://arxiv.org/html/2611.35782v1
+          location: Sections 3.2 and 4.1; Appendix A
+          checked: '2026-12-24'
+      - id: teacher-forcing
+        models: [student, teacher]
+        kind: adaptation
+        methods: [distillation]
+        note: Causal adaptation with teacher forcing, 8,000 steps.
+        evidence:
+          source: https://arxiv.org/html/2611.35782v1
+          location: Section 3.3; Appendix A
+          checked: '2026-12-24'
+      - id: consistency
+        models: [student, teacher]
+        kind: adaptation
+        methods: [distillation]
+        note: Causal consistency distillation onto four-step schedule, 8,000 steps.
+        evidence:
+          source: https://arxiv.org/html/2611.35782v1
+          location: Section 3.3; Appendix A
+          checked: '2026-12-24'
+      - id: dmd
+        models: [student, teacher]
+        kind: adaptation
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: teacher
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2611.35782v1
+              location: Section 3.3
+              checked: '2026-12-24'
+        note: >-
+          Self-forcing distribution matching, 500 steps; a trained critic also provides gradient. Real
+          map slices condition rollouts; exact dataset binding for all distillation stages is not established
+          here.
+        evidence:
+          source: https://arxiv.org/html/2611.35782v1
+          location: Section 3.3; Appendix A
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.35782v1
+      location: Sections 3.2–3.3 and 4.1
+      checked: '2026-12-24'
+  datasets:
+    - id: recordings
+      name: MaLiang-Data
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [rgb, segmentation, camera, action]
+      resource: data
+      evidence:
+        - source: https://arxiv.org/html/2611.35782v1
+          location: Section 4.1
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/YeyingLab/MaLiang-Data
+          location: Subsets and Download
+          checked: '2026-12-24'
+      note: >-
+        256 raw recordings across ten scenes; paper derives 5,205 photoreal and 6,750 restyled training
+        clips, including 1,893 with composited effects. The 100 evaluation clips are held out by recording.
+        Raw files and prepared augmented clips are distinct.
+    - id: training-clips
+      name: MaLiang training clips
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      note: >-
+        Prepared 11,955 clips from recorded material, including 1,893 with sprite-library effects composited;
+        not asserted to be a released subset.
+  evaluations:
+    - task: Held-out structure-to-video comparison
+      role: used
+      models: [student]
+      datasets: [recordings]
+      split: >-
+        100 five-second clips from ten recordings excluded from training; all ten scenes also appear in
+        training
+      verification_scope: >-
+        Appearance, layout, entity timing and location, hallucination and temporal stability; SolarRenderer,
+        CWM and AnyGameRenderer run off the shelf with native interfaces, no fine-tuning.
+      note: >-
+        FVD 154 versus SolarRenderer 391; layout mIoU 62.3 versus 62.7 statistically tied. Different backbones
+        and training data confound system comparison.
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 4.1–4.2; Table 1
+        checked: '2026-12-24'
+    - task: Same-backbone interface ablation
+      role: used
+      models: [teacher]
+      verification_scope: >-
+        Same Wan2.2 backbone, data and 5,000 steps: compare integer, VAE-encoded color, light color, and
+        no-map conditions; bootstrap over clips and recordings, repeat teacher sampling in three seeds.
+      note: >-
+        Integer improves position IoU versus both color conditions in all three seeds; effect advantages
+        against light color are significant in two of three seeds. Color light has small SSIM/LPIPS edge.
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Section 4.3; Table 2; Appendix I
+        checked: '2026-12-24'
+    - task: Interactive edits, generalization and long rollouts
+      role: used
+      models: [student]
+      verification_scope: >-
+        33 edits, 94 effect clips; 40 procedural and 20 sketch maps with held-out cameras/characters;
+        ten 60-second chains; per-class results and imperfect maps in appendices.
+      note: >-
+        Effects and edit response are conditional, not guaranteed: added buildings reach 9.4% target class
+        pixels in all-clip test.
+      evidence:
+        source: https://arxiv.org/html/2611.35782v1
+        location: Sections 4.4–4.6; Appendices E–G, K and N
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://yeyinglab.github.io/MaLiang/
+    provenance: https://arxiv.org/abs/2611.35782
+    role: official
+    reachability: unknown
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.35782
+      location: Abstract and project link
+      checked: '2026-12-24'
+  - id: project-current
+    kind: project
+    url: https://sylvana20.github.io/maliang/
+    provenance: https://github.com/YeyingLab/MaLiang
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://sylvana20.github.io/maliang/
+      location: Project page, title and author list
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/YeyingLab/MaLiang
+    provenance: https://arxiv.org/abs/2611.35782
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/YeyingLab/MaLiang
+      location: README / model or dataset card
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/YeyingLab/MaLiang
+    provenance: https://github.com/YeyingLab/MaLiang
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/YeyingLab/MaLiang
+      location: README / model or dataset card
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/YeyingLab/MaLiang-Data
+    provenance: https://github.com/YeyingLab/MaLiang
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/YeyingLab/MaLiang-Data
+      location: README / model or dataset card
+      checked: '2026-12-24'
+components:
+  - id: code-release
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/YeyingLab/MaLiang/releases/tag/v1.0
+        location: Release v1.0
+        checked: '2026-12-24'
+    note: >-
+      Public repository and v1.0 list training, inference, distillation and evaluation code; completeness
+      not independently verified.
+    evidence:
+      source: https://github.com/YeyingLab/MaLiang
+      location: 'README: repository layout and Downloads'
+      checked: '2026-12-24'
+  - id: student-weights
+    kind: weights
+    resource: weights
+    model: student
+    release:
+      released: true
+      coverage: unknown
+      access: unknown
+      evidence:
+        source: https://huggingface.co/YeyingLab/MaLiang/tree/main
+        location: Files list
+        checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/YeyingLab/MaLiang
+      location: Checkpoints
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.35782v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–N; official project, code repository, model and data cards
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      - source: https://arxiv.org/abs/2611.35782
+        location: Submission history
+        checked: '2026-12-24'
+      - source: https://github.com/YeyingLab/MaLiang/releases/tag/v1.0
+        location: Release timestamp; HTML datetime attribute
+        checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.35782v1
+      location: Sections 3–5 and Appendices A–N
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://github.com/YeyingLab/MaLiang
+        location: 'README: Model zoo, Data, Downloads'
+        checked: '2026-12-24'
+      - source: https://huggingface.co/YeyingLab/MaLiang
+        location: Model card and checkpoint table
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/YeyingLab/MaLiang-Data
+        location: Dataset card
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, model_card, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.35782v1
+        location: Sections 3–5 and Appendices A–N
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.35782v1
+        location: Sections 2, 4.4; Appendix F
+        checked: '2026-12-24'
+      - source: https://huggingface.co/YeyingLab/MaLiang
+        location: Model card and checkpoint table
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.35782v1
+        location: Section 3.1; Appendix F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.35782v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+      - source: https://github.com/YeyingLab/MaLiang
+        location: 'README: Model zoo, Data, Downloads'
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/YeyingLab/MaLiang-Data
+        location: Subsets and Download
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.35782v1
+      location: Sections 3–5 and Appendices A–N
+      checked: '2026-12-24'
+added: '2026-12-08'

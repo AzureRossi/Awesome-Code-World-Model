@@ -1,0 +1,199 @@
+id: vibeworlding
+title: >-
+  VibeWorlding: Can Multimodal Agents Construct 3D Open Worlds End-to-End?
+short_title: VibeWorlding
+authors:
+  - Yansong Ning
+  - Jingwen Ye
+  - Zhongkai Wu
+  - Yang Sun
+  - Yiqin Zhu
+  - Xingyi Li
+  - Weidong Zhang
+  - Hao Liu
+institutions: ['AI Thrust, HKUST(GZ)', 'TEG AIPD, Tencent']
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-08-15'
+    updated: '2026-08-19'
+    arxiv: '2608.15265'
+    version: v2
+published: '2026-08-15'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  VibeWorlding benchmarks and post-trains multimodal agents to construct or edit 3D asset layouts using
+  tool calls, rendered views, and geometric and model-based checks.
+
+track:
+  primary: benchmark
+  secondary: [method, dataset, system]
+
+technical_details:
+  models:
+    - id: worlder-8b
+      name: VibeWorlder-8B
+      roles: [policy]
+      base_models: [Qwen3-VL-8B]
+      evidence:
+        source: https://arxiv.org/html/2608.15265v2
+        location: Sections 1, 5.3–5.4
+        checked: '2026-12-24'
+    - id: worlder-30b
+      name: VibeWorlder-30B-A3B
+      roles: [policy]
+      base_models: [Qwen3-VL-30B-A3B]
+      evidence:
+        source: https://arxiv.org/html/2608.15265v2
+        location: Sections 5.3–5.4 and Table 4
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [visual]
+    planning: >-
+      The agent plans asset layout and calls retrieval and editing tools over multiple turns.
+    tools: [asset retrieval, add, delete, rotate, translate]
+    execution_environment: >-
+      Sandbox with Blender rendering, 3D asset map, and five fixed rendered views.
+    refinement: >-
+      After each edit, the agent observes the updated map and views and can make further edits.
+    evidence:
+      source: https://arxiv.org/html/2608.15265v2
+      location: Sections 2.1–2.2, 4.1; Appendix A.1
+      checked: '2026-12-24'
+  training:
+    note: >-
+      Cold-start SFT synthesizes trajectories from SFT-split queries; GRPO then uses a separate RL query
+      split. The retriever has an independent training path. Section 4.3 calls unverified reward binary,
+      whereas Appendix A.3.3 specifies partial credit for from-scratch failures; which reward was used
+      in experiments remains unresolved.
+    stages:
+      - id: policy-sft
+        models: [worlder-8b, worlder-30b]
+        kind: post_training
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: worlder-8b
+            methods: [full]
+          - model: worlder-30b
+            methods: [full]
+        evidence:
+          source: https://arxiv.org/html/2608.15265v2
+          location: Sections 4.3 and 5.3–5.4
+          checked: '2026-12-24'
+      - id: policy-rl
+        models: [worlder-8b, worlder-30b]
+        kind: post_training
+        methods: [reinforcement_learning]
+        note: >-
+          GRPO follows the cold-start policy in the flagship runs; an 8B RL-from-base ablation is also
+          reported.
+        evidence:
+          source: https://arxiv.org/html/2608.15265v2
+          location: Sections 4.3, 5.4 and 6.2; Appendix A.3.3
+          checked: '2026-12-24'
+  datasets:
+    - id: dataset-vwe-bench
+      name: VWE-Bench data
+      origin: new
+      purpose: [training, evaluation]
+      resource: data
+      evidence:
+        source: https://arxiv.org/html/2608.15265v2
+        location: Sections 3 and 5.1, Tables 2–3
+        checked: '2026-12-24'
+      scale_note: >-
+        2,616 assets, 323 seed worlds, and 6,828 queries; 5,567 SFT, 1,007 RL, and 254 test queries.
+  benchmarks:
+    - id: benchmark-vwe-bench
+      name: VWE-Bench
+      input: >-
+        Text construction queries or text instructions with an existing 3D map and rendered views.
+      artifact: Constructed or edited 3D asset map and its rendered views.
+      checks: >-
+        Precise edits are scored against a target map; open-ended queries use geometric collision checks
+        and a rubric-based multimodal judge, with a geometric height precheck confirmed by the judge.
+      caveat: >-
+        The 254-query test split measures construction and editing, not a demonstrated playable runtime;
+        the human study's physical column mirrors the automatic collision reference.
+      source: https://arxiv.org/html/2608.15265v2
+  note: >-
+    The defined artifact is a map of placed assets and rendered views. The agent authors an editable 3D
+    asset map using executable sandbox tools; no playable runtime or dynamic simulation is established.
+
+resources:
+  - id: project
+    kind: project
+    url: https://usail-hkust.github.io/VibeWorlding-Gym/
+    provenance: https://arxiv.org/html/2608.15265v2
+  - id: code
+    kind: code
+    url: https://github.com/usail-hkust/VibeWorlding-Gym
+    provenance: https://arxiv.org/html/2608.15265v2
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/usail-hkust/VWE-Bench
+    provenance: https://arxiv.org/html/2608.15265v2
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/collections/usail-hkust/vibeworlder
+    provenance: https://arxiv.org/html/2608.15265v2
+    note: >-
+      Historical collection URL. Individual checkpoints and access remain unverified.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Paper links a model collection; individual model cards and files were not inspected. Dataset viewer
+  reported a schema casting error.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2608.15265v2
+  reading_scope: >-
+    Main paper and selected appendix sections on interaction, retrieval, evaluation, and prompts; portions
+    of the episode transcripts and prompts were inspected selectively.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2608.15265
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    note: >-
+      Included for executable scene authoring and evaluation of construction agents; no playable runtime
+      is established. Topic nominations are recorded in the review.
+    evidence:
+      source: https://arxiv.org/html/2608.15265v2
+      location: Sections 2.1–2.2 and 4.1
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/usail-hkust/VibeWorlding-Gym
+      location: README and repository listing
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2608.15265v2
+        location: Sections 2–6 and Appendices A.1–A.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2608.15265v2
+        location: Sections 5.3–5.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2608.15265v2
+        location: Sections 4.3 and 5.1–5.4; Appendix A.3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2608.15265v2
+        location: Sections 3 and 5.1
+        checked: '2026-12-24'
+added: '2026-10-23'

@@ -1,0 +1,79 @@
+id: codereel
+title: >-
+  CodeReel: Accelerating Code-to-Video Agents with Exact Frame Reuse and Blocking-Aware Scheduling
+short_title: CodeReel
+authors: [Junyi Shen, Yao Lu]
+
+publications:
+  - type: preprint
+    date: '2026-11-17'
+    updated: '2026-11-17'
+    arxiv: '2611.22967'
+published: '2026-11-17'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Accelerates iterative code-to-video agents with exact frame reuse and blocking-aware build scheduling;
+  EditLoop checks output equivalence to fresh renders while measuring waiting time and rendering work.
+
+abstract: >-
+  Coding agents make videos by writing and refining programs in a build--inspect--edit loop. A finished
+  film costs a median of $2.85 in model calls and 11 minutes, over a third of that time in builds that
+  block the agent. We find that much of this time is avoidable, for two reasons. First, 37.5% of the frames
+  of a session's later films were drawn before, many shifted in time or inside an edited scene. Second,
+  half of the builds stop at a check, where the agent needs only the verdict, but which builds stop is
+  unknown until the checks finish. We present CodeReel, a training-free execution layer behind agents'
+  existing commands. Exact frame reuse keys each frame by its drawing commands, regardless of its position
+  in time, and reuses each frame whose key recurs. Blocking-aware scheduling runs the checks first and
+  starts the render alongside them, at idle priority, unless the session's recent builds make a pass unlikely.
+  Scheduling spends CPU to answer sooner and reuse returns it; exact keys let later versions use frames
+  rendered for a failed one as the agent thinks. We introduce EditLoop, a benchmark of replayable agent
+  sessions whose films are checked against renders from scratch. On it, CodeReel cuts the agent's wait
+  by 36.3% against Rebuild, a warm pipeline with parallel rendering, and by 57.9% against Sequential,
+  today's step-by-step pipeline. On time-shifting edits its reuse renders 43.9%, close to the 43.0% whose
+  pixels are new, while Manim-style caching renders 99.8%. With real agents, the median wait per build
+  is 0.62x Rebuild's in Claude Code, on topics never used in development, and 0.67x in Codex CLI. The
+  gain holds for five models and two frameworks.
+
+track:
+  primary: system
+domains: [video]
+
+technical_details:
+  benchmarks:
+    - id: benchmark-editloop
+      name: EditLoop
+      input: Replayable code-to-video agent editing sessions
+      artifact: Rendered films produced with caching and scheduling
+      checks: Agent wait, work saved and exact comparison with renders from scratch
+      caveat: >-
+        An execution-efficiency benchmark; it does not measure neural world-model quality.
+      source: https://arxiv.org/abs/2611.22967
+
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script]
+  refinement_signals: [execution]
+  interaction: [offline]
+  evaluation_targets: [latency, visual]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.22967
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.22967v1
+      location: Sections 1–4 and 6; appendices S1–S6
+      checked: '2026-12-24'
+    note: Primary track only. Inclusion or scope pending editorial decision.
+added: '2026-11-24'

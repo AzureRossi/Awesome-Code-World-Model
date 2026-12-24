@@ -1,0 +1,218 @@
+id: recursive-cwm
+title: >-
+  Recursive Code World Models: Building Complex Worlds through Recursive Scene Programs
+short_title: Recursive Code World Models
+authors: [Zhiqi Li, Yuxuan Liao, Bo Zhu]
+institutions: [Georgia Institute of Technology]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-09-10'
+    updated: '2026-09-13'
+    arxiv: '2609.11499'
+    evidence:
+      source: https://arxiv.org/abs/2609.11499
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-09-10'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A vision-language coding agent recursively reconstructs editable Three.js scene programs from a single
+  image, revisiting each assembled parent after refining its parts.
+contributions:
+  - >-
+    Recursive Scene Programs organize executable geometry, materials and placement into nested, editable
+    subprograms.
+  - >-
+    A recursive visual solver establishes a whole, reconstructs selected parts using matched image and
+    camera crops, then revisits their composition.
+  - >-
+    Experiments compare image-to-scene program methods and ablate construction order, revisitation and
+    recursion depth.
+
+
+track:
+  primary: method
+taxonomy:
+  - node: inverse-graphics
+    reason: >-
+      Reconstructs executable, editable 3D scene code from a single reference image and assesses rendered
+      fidelity.
+
+
+technical_details:
+  reconstruction:
+    - models: [coding-agent]
+      observations: [image]
+      target: >-
+        Executable parameterized 3D scene program and reference-view camera from one image.
+      geometry: >-
+        Nested scene components with editable procedures, geometry, materials and placement. Hidden geometry
+        and absolute scale remain ambiguous.
+      optimization: >-
+        Visual comparison and iterative code edits, recursive child solves and parent-level reinspection.
+      methods: [inverse_graphics, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2609.11499v2
+        location: Sections 2.1–2.2 and 5
+        checked: '2026-12-24'
+  models:
+    - id: coding-agent
+      name: gpt-6-astra
+      roles: [generator]
+      frozen: true
+      frameworks: [Codex]
+      note: >-
+        Used at high reasoning effort for each recursive solver node and the compared methods.
+      evidence:
+        source: https://arxiv.org/html/2609.11499v2
+        location: Sections 2.2 and 4.1, methods and execution
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: coding-agent
+      languages: [JavaScript]
+      engines: [Three.js]
+      note: >-
+        Compositional executable scene code is edited against rendered views; child programs are composed
+        into parents.
+      evidence:
+        source: https://arxiv.org/html/2609.11499v2
+        location: Sections 2.1–2.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-agent]
+    feedback: [visual]
+    planning: >-
+      Each node establishes its whole, delegates unresolved parts recursively, then integrates and revisits
+      the parent. The agent chooses decomposition and remaining work.
+    tools: [Three.js, Codex]
+    execution_environment: >-
+      Each recursive node runs as a Codex session; a runner starts children and resumes the parent.
+    refinement: >-
+      The agent compares reference-aligned image crops with contextual renders, edits code and checks
+      assembled geometry and relationships.
+    evidence:
+      source: https://arxiv.org/pdf/2609.11499v2
+      location: Sections 2.2, 4.1 and Appendix A, pages 19–20
+      checked: '2026-12-24'
+  evaluations:
+    - role: used
+      task: Single-image reconstruction of executable 3D scene programs
+      models: [coding-agent]
+      verification_scope: >-
+        Ten references: five whole scenes and five local crops. Native-resolution PSNR, SSIM, edge F1,
+        LPIPS and CLIP similarity; visual inspection of relationships and editability; additional viewpoints;
+        two-scene single-run ablations.
+      note: >-
+        The authors report highest PSNR and lowest LPIPS for RCWM on all ten references; VIGA has higher
+        SSIM on valley-village. SEIG was reproduced from its paper, while VIGA and img2threejs used released
+        pipelines with a common model endpoint. Single-view unseen geometry is ambiguous; evaluation is
+        limited in scale and repetition.
+      evidence:
+        source: https://arxiv.org/html/2609.11499v2
+        location: Sections 4.1–4.3, Tables 1–2 and Section 5
+        checked: '2026-12-24'
+
+resources:
+  - id: project-page
+    kind: project
+    url: https://zhiqili-cg.github.io/RecursiveCWM/
+    provenance: https://arxiv.org/html/2609.11499v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://zhiqili-cg.github.io/RecursiveCWM/
+      location: Project title, author list and overview
+      checked: '2026-12-24'
+  - id: code-repository
+    kind: code
+    url: https://github.com/ZhiqiLi-CG/RecursiveCWM_code
+    provenance: https://arxiv.org/html/2609.11499v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ZhiqiLi-CG/RecursiveCWM_code
+      location: README, title, status and quick start
+      checked: '2026-12-24'
+components:
+  - id: solver-code
+    kind: inference
+    resource: code-repository
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code-repository
+      evidence:
+        source: https://github.com/ZhiqiLi-CG/RecursiveCWM_code
+        location: Repository files and README quick start
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ZhiqiLi-CG/RecursiveCWM_code
+      location: README version 0.1 and quick start
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Official project and code repository inspected; no separate weights release established. The public
+  repository describes version 0.1 as still being tested.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.11499v2
+  reading_scope: >-
+    Full v2 main text, references and appendices A and B; PDF pages 19–21 for solver instruction omitted
+    from HTML.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2609.11499
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.11499v2
+      location: Sections 1–2 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/ZhiqiLi-CG/RecursiveCWM_code
+      location: Repository and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2609.11499v2
+        location: Sections 2 and 4–5; Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.11499v2
+        location: Sections 2.2 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.11499v2
+        location: Sections 2.1–2.2 and Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.11499v2
+      location: Sections 4–5, Tables 1–2
+      checked: '2026-12-24'
+added: '2026-10-21'

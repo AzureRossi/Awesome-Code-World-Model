@@ -1,0 +1,376 @@
+id: context-renderer
+title: >-
+  ContextRenderer: Dynamic-Context Video Generation for Interactive Game Worlds
+short_title: ContextRenderer
+authors:
+  - Runze Wang
+  - Fei Zha
+  - Bing He
+  - Ke Xu
+  - Zhongyuan Wu
+  - Yuxuan Xie
+  - Wenzheng Wu
+  - Zhongyuan Liu
+  - Youcheng Cai
+  - Ligang Liu
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-19'
+    updated: '2026-12-01'
+    arxiv: '2611.25838'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.25838
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An autoregressive renderer follows changing engine-proxy chunks, text and subject references while compressing
+  visual history, trained on multi-proxy WorldPrism and tested on GWM-Bench and Solar-Bench.
+abstract: >-
+  Interactive game world models separate executable world evolution from visual generation, using video
+  models as generative renderers to turn engine proxies into detailed observations. During sustained gameplay,
+  however, existing renderers struggle to track evolving conditions without losing long-horizon continuity,
+  and rarely generalize across diverse proxy formats and target styles. We therefore introduce ContextRenderer,
+  an autoregressive video diffusion framework designed for both dynamic conditioning and cross-proxy generalization.
+  It couples Dynamic-Context Learning (DCL) for chunk-level interaction supervision with Recurrent History
+  Compression (RHC) to follow condition updates while preserving visual continuity within a bounded token
+  budget. Across proxy representations, Cross-Representation Flow Alignment (CRFA) connects proxy reconstruction
+  with appearance and interaction variation through a shared high-fidelity reconstruction. WorldPrism,
+  our interaction-centric dataset constructed from agent-built worlds, AAA gameplay, and open-source videos,
+  supplies the corresponding renderings and chunk-level annotations for these learning tasks. Experiments
+  on GWM-Bench and Solar-Bench show improved reconstruction and visual quality, while qualitative results
+  demonstrate minute-long interactive rendering under changing prompts and subject references.
+contributions:
+  - >-
+    Dynamic-Context Learning and Recurrent History Compression support updated chunk-level rendering conditions
+    with bounded visual history.
+  - >-
+    Cross-Representation Flow Alignment connects proxy reconstruction and appearance variation through
+    a shared reconstruction during training.
+  - >-
+    WorldPrism pairs proxy and target variants and annotations; GWM-Bench measures reconstruction and
+    visual variation.
+
+track:
+  primary: method
+  secondary: [dataset, benchmark]
+domains: [games, video]
+taxonomy: [proxy-conditioned-rendering, appearance-persistence-revisits]
+
+technical_details:
+  models:
+    - id: wan-renderer
+      name: ContextRenderer Wan 5B/14B
+      roles: [renderer]
+      backbones: [Wan 5B, Wan 14B]
+      paradigm: [autoregressive, flow_matching]
+      autoregressive: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Section 4.1; Appendix A.1
+        checked: '2026-12-23'
+    - id: h3-renderer
+      name: ContextRenderer H3 33B
+      roles: [renderer]
+      backbones: [MiniMax-H3]
+      paradigm: [autoregressive, flow_matching]
+      autoregressive: true
+      streaming: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Sections 3.2 and 4.1; Appendices A.1 and A.4
+        checked: '2026-12-23'
+  memory:
+    - models: [wan-renderer, h3-renderer]
+      representation: VAE latent frames with multiscale patch embeddings
+      content: >-
+        First-frame anchor and bounded rolling visual history; finer recent and coarser older history
+      update: >-
+        Generated latent frames append to window; oldest are replaced at capacity
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Section 3.2 Recurrent History Compression; Appendix A.4
+        checked: '2026-12-23'
+  conditioning:
+    - target: wan-renderer
+      signal: proxy_video
+      stages: [training, inference]
+      injection: >-
+        Visual tokens join visual self-attention sequence, with aligned proxy-target RoPE.
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Sections 3.1–3.2 and Appendix A.1
+        checked: '2026-12-23'
+    - target: h3-renderer
+      signal: proxy_video
+      stages: [training, inference]
+      injection: >-
+        Visual tokens join unified joint self-attention sequence, with aligned proxy-target RoPE.
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Sections 3.1–3.2 and Appendix A.1
+        checked: '2026-12-23'
+    - target: wan-renderer
+      signal: text
+      stages: [training, inference]
+      injection: Frozen UMT5 encoder and cross-attention
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Appendix A.1–A.2
+        checked: '2026-12-23'
+    - target: h3-renderer
+      signal: text
+      stages: [training, inference]
+      injection: Frozen Qwen3-VL encoder with joint self-attention
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Appendix A.1–A.2
+        checked: '2026-12-23'
+    - target: wan-renderer
+      signal: reference_image
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Section 3.2 and Appendix A.1
+        checked: '2026-12-23'
+    - target: h3-renderer
+      signal: reference_image
+      stages: [training, inference]
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Section 3.2 and Appendix A.1
+        checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: control
+        models: [wan-renderer, h3-renderer]
+        kind: finetuning
+        note: >-
+          Chunk-level conditional flow matching and CRFA with proxy-to-target, proxy-to-reconstruction,
+          and reconstruction-to-target objectives; LoRA and history projection training. WorldPrism training
+          trajectories are split by source.
+        data:
+          - dataset: worldprism
+            evidence:
+              source: https://arxiv.org/html/2611.25838v2
+              location: Section 3.4 and Appendix B.1
+              checked: '2026-12-23'
+        evidence:
+          source: https://arxiv.org/html/2611.25838v2
+          location: Sections 3.2–3.4 and Appendix A.3
+          checked: '2026-12-23'
+      - id: h3-distill
+        models: [h3-renderer]
+        kind: post_training
+        methods: [step_distillation]
+        note: >-
+          Four-step distribution matching distillation freezes backbone, control adapter and RHC projections,
+          training the acceleration adapter; fake score denoiser is updated online.
+        evidence:
+          source: https://arxiv.org/html/2611.25838v2
+          location: Appendix A.3 Decoupled few-step distillation
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2611.25838v2
+      location: Sections 3.2–3.4 and Appendix A.3
+      checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: worldprism
+      name: WorldPrism
+      origin: new
+      modalities: [video, text, image]
+      annotations:
+        - >-
+          Chunk-level prompts describing scene appearance, interactions and state changes; visible subject
+          references.
+      evidence:
+        - source: https://arxiv.org/html/2611.25838v2
+          location: Section 3.4 and Appendix B.1–B.2
+          checked: '2026-12-23'
+        - source: https://rainzor.github.io/contextrenderer/
+          location: 'Header: Dataset Planned'
+          checked: '2026-12-23'
+      note: >-
+        20K+ retained clips: 11K proxy clips in 11 formats and 9K target variants; approximately 40K deduplicated
+        within-trajectory training pairs. Source-trajectory split precedes expansion. Dataset release
+        marked planned on project page.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: gwm-reconstruction
+      name: GWM-Bench Reconstruction
+      input: >-
+        200 held-out proxy and real-target pairs across depth, semantic, low-poly, voxel and greybox formats
+      artifact: Rendered videos
+      checks: >-
+        Reconstruction fidelity, structural and motion alignment, and temporal consistency
+      caveat: >-
+        Tests rendered observations, not executable dynamics; author-constructed benchmark.
+      source: https://arxiv.org/html/2611.25838v2
+    - taxonomy: [benchmark-rendering]
+      id: gwm-variation
+      name: GWM-Bench Variation
+      input: >-
+        120 held-out multi-format proxies, generated style references and chunk-level dynamic prompts
+        and subject references
+      artifact: Rendered videos
+      checks: >-
+        Visual quality, proxy alignment, motion and temporal consistency; dynamic-update subset for ablations
+      caveat: Tests rendered observations rather than engine dynamics.
+      source: https://arxiv.org/html/2611.25838v2
+  evaluations:
+    - suite: GWM-Bench
+      role: used
+      models: [wan-renderer, h3-renderer]
+      verification_scope: >-
+        200 reconstruction and 120 variation pairs; PSNR, LPIPS, DOVER, VideoScore2, motion error, edge
+        F1 and adjacent-frame similarity. Dynamic-update subset of 63 used for ablation.
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Sections 4.1–4.4, Tables 1–3 and Appendix B.3
+        checked: '2026-12-23'
+    - suite: Solar-Bench
+      role: used
+      models: [h3-renderer]
+      verification_scope: >-
+        Heldout53 reconstruction and Hard208 variation; visual, motion, structural and temporal metrics.
+        Stronger visual quality did not imply stronger motion and structure scores.
+      evidence:
+        source: https://arxiv.org/html/2611.25838v2
+        location: Sections 4.1–4.2, Tables 1–2 and Appendix C.1
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://rainzor.github.io/contextrenderer/
+    provenance: https://arxiv.org/html/2611.25838v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2611.25838v2
+      location: Abstract project link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/Rainzor/ContextRenderer
+    provenance: https://rainzor.github.io/contextrenderer/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Rainzor/ContextRenderer
+      location: README News and Quick Start
+      checked: '2026-12-23'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/Rainzor/ContextRenderer
+    provenance: https://rainzor.github.io/contextrenderer/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/Rainzor/ContextRenderer
+      location: Model Zoo and H3-FAR-4step files
+      checked: '2026-12-23'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      released_on: '2026-12-18'
+      evidence:
+        source: https://github.com/Rainzor/ContextRenderer
+        location: README News, Quick Start and License
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Rainzor/ContextRenderer
+      location: README News, Quick Start
+      checked: '2026-12-23'
+  - id: h3-adapter
+    kind: weights
+    resource: weights
+    release:
+      released: true
+      coverage: partial
+      access: unknown
+      released_on: '2026-12-18'
+      evidence:
+        source: https://github.com/Rainzor/ContextRenderer
+        location: README News and Download the weights
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Rainzor/ContextRenderer
+      location: README News
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.25838v2
+  reading_scope: >-
+    arXiv v2 main paper, references, appendices A–D and figure/table captions; project page, linked inference
+    repository and model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.25838
+      location: Title, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.25838v2
+      location: Sections 1, 3 and 4; Appendix B.3
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://rainzor.github.io/contextrenderer/
+      location: Paper, code and weights links; dataset planned
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.25838v2
+        location: Sections 3–4 and Appendices A–C
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.25838v2
+        location: Section 4.1 and Appendix A.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.25838v2
+        location: Sections 3.1–3.3 and Appendix A.1–A.2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.25838v2
+        location: Sections 3.2–3.4 and Appendix A.3, B.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.25838v2
+        location: Section 3.4 and Appendix B
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.25838v2
+      location: Section 4 and Appendices B.3, C
+      checked: '2026-12-23'
+added: '2026-11-24'

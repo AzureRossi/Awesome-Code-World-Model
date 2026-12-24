@@ -1,0 +1,242 @@
+id: sceneanything
+title: >-
+  SceneAnything: Agentic Reconstruction of Large-Scale Mesh Scenes from a Single Video
+short_title: SceneAnything
+authors:
+  - Bowen Xue
+  - Saeed Hadadan
+  - Fabrice Rousselle
+  - Zahra Montazeri
+  - Ravi Ramamoorthi
+  - Milos Hasan
+institutions: [NVIDIA, University of Manchester, 'University of California, San Diego']
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-19'
+    arxiv: '2611.25340'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.25340
+      location: Submission history and citation
+      checked: '2026-12-24'
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent reconstruction harness uses video-derived geometry and segmentation to author, fit, and
+  visually check editable Blender scene programs, with unobserved geometry explicitly marked as inferred.
+abstract: >-
+  Reconstructing an editable 3D scene from video requires matching visible structure while plausibly completing
+  unseen surfaces. Agents can write scene-construction programs, but direct reconstruction attempts often
+  produce errors in layout, scale, and lighting. We introduce SceneAnything, an automated system for reconstructing
+  mesh scenes from real and generated videos, enabling text-to-scene construction when paired with video
+  generation. A software harness coordinates agents, pretrained vision models, and graphics tools through
+  an explicit reconstruction protocol. Shared camera, depth, and segmentation estimates ground component
+  construction: a scene-owner agent plans the environment and briefs authors, who write parameterized
+  Blender programs. A visibility- and fit-based level-of-detail rule selects the construction level, while
+  unseen regions are completed and marked as inferred. Assembled scenes use fitted lighting and supported
+  motion, and revisions undergo programmatic checks and independent visual comparisons. Accepted programs
+  and lessons are reused across scenes. We evaluate on 100 scenes; subset comparisons show improved original-view
+  fidelity over direct-agent reconstruction and higher novel-view content similarity than the compared
+  video-to-3D methods. We will release the harness, agent instructions, reusable libraries, and scenes.
+contributions:
+  - >-
+    Coordinates scene-owner and author agents around common video-derived camera, depth and segmentation
+    measurements to reconstruct editable scenes.
+  - >-
+    Allocates detail from visibility and fit, then applies programmatic checks and blinded render comparisons
+    to scene-level revisions.
+  - >-
+    Evaluates 100 scenes with subset comparisons, a detail-policy ablation and author-model substitutions.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [visual_reconstruction, scene_construction]
+domains: [general]
+taxonomy:
+  - node: inverse-graphics
+    reason: >-
+      Recovers editable scene programs, geometry, materials and lighting from video observations.
+  - node: scene-asset-programs
+    reason: >-
+      Agents produce reusable parameterized Blender generators for scene components.
+
+technical_details:
+  reconstruction:
+    - observations: [video, camera, depth, segmentation]
+      target: >-
+        Separate editable mesh objects, materials, lights and supported motion for one continuous shot.
+      geometry: >-
+        Parameterized Blender generators construct visible structures and complete unseen parts marked
+        as inferred; Lyra 2 geometry is a correctable measurement prior rather than the final scene.
+      parameter_estimation: >-
+        Fits cameras, scale, geometry, lighting, materials and supported motion to video-derived observations.
+      methods: [inverse_graphics, parameter_fitting, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2611.25340v1
+        location: Sections 3.1–3.6
+        checked: '2026-12-24'
+  models:
+    - id: opus-agent
+      name: Claude Opus 5.5
+      roles: [planner, generator, critic]
+      note: >-
+        Default scene owner; the main author-model comparison uses this author and the evaluation pairwise
+        judges use Opus 5.5. Distinct sessions and roles are coordinated by the harness.
+      evidence:
+        source: https://arxiv.org/html/2611.25340v1
+        location: Sections 3.1, 4.1 and 4.4
+        checked: '2026-12-24'
+    - id: lyra-prior
+      name: Lyra 2
+      note: >-
+        Reconstruction branch estimates cameras, depth and a Gaussian prior; supplementary S8 describes
+        VIPE camera estimation and tuned Depth Anything 3 reconstruction.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25340
+        location: Section 3.2; supplement S8 and Table S2
+        checked: '2026-12-24'
+    - id: deepseek-author
+      name: DeepSeek V4.1 Flash
+      roles: [generator]
+      note: >-
+        Alternative component author on 14 scenes, with owner and judges unchanged.
+      evidence:
+        source: https://arxiv.org/html/2611.25340v1
+        location: Section 4.4
+        checked: '2026-12-24'
+    - id: nemotron-author
+      name: Nemotron 3.5 Super VL
+      roles: [generator]
+      note: >-
+        Alternative component author on 14 scenes, with owner and judges unchanged.
+      evidence:
+        source: https://arxiv.org/html/2611.25340v1
+        location: Section 4.4
+        checked: '2026-12-24'
+  code_usage:
+    - id: generator-programs
+      role: scene
+      stages: [construction]
+      origin: generated
+      engines: [Blender]
+      note: >-
+        Author agents write and revise parameterized programs that build separate named mesh objects and
+        materials; accepted generators may be reused and refitted in later runs.
+      evidence:
+        source: https://arxiv.org/html/2611.25340v1
+        location: Sections 3.4 and 3.6
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical]
+    planning: >-
+      The owner validates estimates, chooses components and family-level detail thresholds, and briefs
+      component authors; a separate judge compares candidate and parent renders.
+    tools: [Blender, Cycles, Mask2Former, SAM 3.1, SAM 2.1]
+    execution_environment: >-
+      Harness coordinates model calls, scripts, assembly, checks and acceptance.
+    refinement: >-
+      Delivery and scene checks precede matched render comparisons in both display orders. A two-sided
+      sign test on consistent pairs, controls and no loss in other view groups govern acceptance; physical-validity
+      corrections follow a modified rule.
+    evidence:
+      source: https://arxiv.org/pdf/2611.25340
+      location: Sections 3.1–3.6 and supplement S2, S8
+      checked: '2026-12-24'
+  evaluations:
+    - task: Video-to-3D scene reconstruction
+      role: used
+      verification_scope: >-
+        100 scenes overall; video-to-3D methods run on 21 (8 real and 13 generated), with quantitative
+        table restricted to 10 jointly registered scenes. Original-view LPIPS and DINOv3, and novel-view
+        DINOv3 to the best-matching input frame, measure image/content similarity rather than unseen geometry
+        accuracy.
+      note: >-
+        On 10 jointly aligned scenes the authors report original-view LPIPS 0.50 versus best baseline
+        0.56 and novel-view content similarity 0.53 versus at most 0.38. Original-view DINOv3 ties Pi3-X
+        at 0.74.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25340
+        location: Sections 4.1–4.2, Table 1 and supplement S12
+        checked: '2026-12-24'
+    - task: Direct-agent reconstruction
+      role: used
+      verification_scope: >-
+        101 original-camera frames across 30 scenes; direct agents have video and Blender but not the
+        proposed harness and measurement tools.
+      note: >-
+        Authors report LPIPS 0.51 and DINOv3 0.76 for SceneAnything versus 0.66/0.55 and 0.69/0.52 for
+        Claude Opus 5.5 and GPT-6 Astra respectively.
+      evidence:
+        source: https://arxiv.org/html/2611.25340v1
+        location: Sections 4.1–4.2
+        checked: '2026-12-24'
+    - task: Level-of-detail policy ablation
+      role: used
+      verification_scope: >-
+        Three garden beds and one city, evaluated on pixels of the elements governed by the detail rule.
+      note: >-
+        Reported LPIPS changes from 0.64/0.65/0.70/0.53 to 0.55/0.57/0.58/0.49 compared with one generator
+        per element.
+      evidence:
+        source: https://arxiv.org/pdf/2611.25340
+        location: Section 4.3 and Table 2
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.25340
+  reading_scope: >-
+    arXiv v1 main paper, references, and supplementary sections S1–S14; arXiv abstract and version history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.25340
+      location: Title, authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.25340v1
+      location: Sections 1 and 3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.25340
+      location: Abstract, supplement S4, S7 and Fig. S6
+      checked: '2026-12-24'
+    note: >-
+      No project or artifact URL identified in the paper; release wording has an internal tension documented
+      in the source report.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.25340
+        location: Sections 3–4 and supplementary material
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.25340
+        location: Sections 3–4 and supplement S8–S9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.25340v1
+        location: Sections 3.4–3.6
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.25340
+      location: Section 4, Tables 1–2 and supplement S12
+      checked: '2026-12-24'
+added: '2026-11-24'

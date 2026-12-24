@@ -1,0 +1,188 @@
+id: prio
+title: 'PRIO: Pre-trained Representation for Interactive Objects in 4D Worlds'
+short_title: PRIO
+authors:
+  - Shixun Huang
+  - Lifu Wei
+  - Yue Chang
+  - Chen Geng
+  - Heng Zhang
+  - Jinhyung Ahn
+  - Caoliwen Wang
+  - Siyuan Chen
+  - Donglai Xiang
+  - Jiajun Wu
+  - Peter Yichen Chen
+institutions:
+  - University of British Columbia
+  - University of Toronto
+  - Stanford University
+  - Yonsei University
+  - NVIDIA
+
+publications:
+  - type: preprint
+    date: '2026-11-19'
+    arxiv: '2611.25500'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.25500
+      location: Submission history and citation
+      checked: '2026-12-24'
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PRIO predicts an object-specific linear configuration space from static geometry, then uses reduced
+  Lagrangian dynamics and user forces to animate unseen objects interactively without repeated network
+  inference.
+abstract: >-
+  3D worlds can now be captured, reconstructed, and generated at scale, yet the objects in them stay still:
+  a pressed pillow does not compress, and a pulled door does not swing. Bringing these objects into interactive
+  4D world models requires a representation of how they can move, deform, and respond physically to user
+  actions in real time. We present PRIO, a pre-trained representation for interactive objects. Given static
+  geometry, PRIO predicts an object-specific configuration space in a single forward pass. This space
+  provides generalized coordinates for Lagrangian mechanics, allowing physical laws and user actions to
+  govern motion. Configurations are linear in these coordinates, allowing the quantities needed by the
+  dynamics to be precomputed. Dynamics then run at interactive rates without further network inference.
+  Pre-trained on diverse 4D trajectories, PRIO learns priors over object configurations that generalize
+  to unseen shapes. It supports meshes, point clouds, and 3D Gaussians, bringing objects in reconstructed
+  and generated scenes into interaction. We demonstrate its use in real-to-sim workflows and robot manipulation.
+  In addition, compared with existing 4D generation methods, PRIO generates dynamics faster and follows
+  user actions more faithfully.
+contributions:
+  - >-
+    A pretrained geometry-conditioned representation predicts a linear object configuration space that
+    transfers to unseen shapes.
+  - >-
+    Reduced Lagrangian dynamics and precomputed quantities enable action-driven interaction without neural
+    inference at each simulation step.
+
+track:
+  primary: method
+domains: [physical, embodied]
+taxonomy: [physical-scene-simulation]
+
+technical_details:
+  world_states:
+    - id: reduced-object
+      scope: >-
+        Action-driven simulation of an object with a fixed predicted configuration basis; generalized
+        coordinates and their velocities describe evolving motion.
+      representation: [program_variables, geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2611.25500v1
+        location: Sections 3.1 and 4.1–4.2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [reduced-object]
+      solvers: [implicit Euler]
+      mechanism: >-
+        Euler–Lagrange equations advance generalized coordinates under elasticity, gravity and applied
+        forces; the geometry is reconstructed using a precomputed linear basis. The network is not rerun
+        during time stepping.
+      evidence:
+        source: https://arxiv.org/html/2611.25500v1
+        location: Sections 4.1–4.2
+        checked: '2026-12-24'
+  models:
+    - id: prio-model
+      name: PRIO
+      architecture: >-
+        Shape features from DiffusionNet and self-attention tokens feed a query-conditioned decoder that
+        predicts a continuous linear configuration basis; K is 512 in experiments.
+      evidence:
+        source: https://arxiv.org/html/2611.25500v1
+        location: Sections 3.1–3.2 and Figure 2
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: pretraining
+        models: [prio-model]
+        kind: pretraining
+        note: >-
+          Trained on simulated 4D object-configuration trajectories using least-squares fitted coordinates
+          and reconstruction, smoothness and coordinate regularization losses; source identities and complete
+          mixture are not disclosed in the available main text.
+        evidence:
+          source: https://arxiv.org/html/2611.25500v1
+          location: Sections 3.3 and 5, Figure 4
+          checked: '2026-12-24'
+  evaluations:
+    - task: Inverse kinematics of unseen object configurations
+      role: used
+      models: [prio-model]
+      verification_scope: >-
+        Target configurations are fitted within predicted spaces and assessed by Chamfer L1, Chamfer L2
+        and volumetric IoU; zero-shot transfer is also measured on 10 sampled Deform360 objects.
+      note: >-
+        The authors report PRIO achieves 0.00522 Chamfer L1, 0.000054 Chamfer L2 and 0.975 IoU in Table
+        1. Deform360 is used for evaluation, not established as pretraining data.
+      evidence:
+        source: https://arxiv.org/html/2611.25500v1
+        location: Sections 5.1–5.2, Tables 1–2
+        checked: '2026-12-24'
+    - task: Action-conditioned 4D motion generation
+      role: used
+      models: [prio-model]
+      verification_scope: >-
+        Three objects and actions are compared with four methods using VLM scores for semantic adherence,
+        physical commonsense and video quality and average end-to-end generation time.
+      note: >-
+        The authors report 36 seconds for PRIO in Table 3; the VLM assessment is not a direct physical
+        validity test.
+      evidence:
+        source: https://arxiv.org/html/2611.25500v1
+        location: Section 5.4 and Table 3
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.25500
+  reading_scope: >-
+    All 12 pages of arXiv v1, including references; paper refers to supplementary material but no supplement
+    appears in the PDF or linked HTML.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.25500
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.25500v1
+      location: Sections 1, 4 and 6
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.25500v1
+        location: Sections 3–6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.25500v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.25500v1
+        location: Sections 3.1 and 4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.25500v1
+        location: Sections 3.3 and 5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.25500v1
+      location: Sections 5–6
+      checked: '2026-12-24'
+added: '2026-11-24'

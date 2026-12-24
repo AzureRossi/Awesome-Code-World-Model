@@ -1,0 +1,243 @@
+id: playcraft
+title: 'PlayCraft: Designing Engaging Games from Agent Play Experience'
+short_title: PlayCraft
+authors: [Weihao Cheng]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-19'
+    arxiv: '2611.26624'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.26624
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-24'
+published: '2026-11-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A player agent repeatedly plays browser games and reports its experiences; a crafter uses the reports
+  to revise game code for mastery, evaluated through fresh agent learning curves.
+abstract: >-
+  Recent AI agents can generate playable games, but these games are not necessarily engaging. Mastery
+  is a key source of engagement, yet designing for it requires extensive human play and tuning. We propose
+  PlayCraft, an automated framework that uses a vision-based agent to play games and draws on its detailed
+  play experience to revise them for mastery. Starting from an initial game, PlayCraft alternates between
+  playing and crafting. In the playing stage, a player agent watches the game screen, uses the controls,
+  and pursues the game objective over repeated episodes while retaining memory. After each episode, it
+  reports its progress, outcomes, decisions, and reflections. In the crafting stage, a crafter agent uses
+  these reports to revise the game. It estimates player abilities, predicts performance at different proficiency
+  levels, and compares those predictions with a target learning progression. It diagnoses the game and
+  addresses the gaps by giving players meaningful opportunities to improve through better decisions and
+  execution. We evaluate games in fresh runs with player agents across three intelligence settings, measuring
+  learning gain and learning slope. Compared with the initial games, PlayCraft yields larger learning
+  gains and steeper learning slopes in most games. It also outperforms the baselines on the macro-average
+  of each metric at every intelligence setting.
+contributions:
+  - >-
+    A play–craft loop uses vision-based player reports to estimate proficiency and revise games toward
+    mastery targets.
+  - >-
+    Evaluation compares initial and revised games using repeated agent play at three model and reasoning
+    settings.
+
+track:
+  primary: method
+tasks: [world_construction, environment_construction]
+domains: [games]
+taxonomy:
+  - node: game-authoring-playability
+    reason: >-
+      Revises playable game code using repeated agent play and checks the affected gameplay and visuals.
+
+technical_details:
+  models:
+    - id: sol
+      name: GPT-6.1 Sol
+      roles: [policy, generator]
+      note: >-
+        Plays and reviews episodes, and acts as designer and implementer in PlayCraft; also evaluates
+        Medium and High configurations with distinct reasoning efforts.
+      evidence:
+        source: https://arxiv.org/html/2611.26624v1
+        location: Sections 4.1.1 and 4.1.3, Table 1
+        checked: '2026-12-24'
+    - id: terra
+      name: GPT-6.1 Terra
+      roles: [policy]
+      note: >-
+        Player in the Low evaluation setting; not the player used to produce the PlayCraft revision records.
+      evidence:
+        source: https://arxiv.org/html/2611.26624v1
+        location: Sections 4.1.1 and 4.1.3, Table 1
+        checked: '2026-12-24'
+  memory:
+    - models: [sol, terra]
+      representation: Natural-language lessons and a continuing conversation
+      content: Episode reflections, decisions, outcomes and consolidated lessons
+      update: >-
+        After each episode the player keeps supported lessons, merges overlaps and updates or removes
+        contradicted ones.
+      persistence: >-
+        The game resets between episodes, while player memory is retained within the run.
+      evidence:
+        source: https://arxiv.org/html/2611.26624v1
+        location: Section 3.2.2, Learning across episodes; Section 4.1.3 and Table 1
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-code
+      role: environment
+      stages: [construction, interaction, evaluation]
+      origin: edited
+      engines: [Three.js]
+      note: >-
+        The crafter changes the code of existing browser games; their executable games are played and
+        evaluated. Three.js applies to the experimental suite.
+      evidence:
+        source: https://arxiv.org/html/2611.26624v1
+        location: Sections 3.2.3 and 4.1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sol]
+    strategy: [multi_agent]
+    feedback: [execution, visual, task]
+    planning: >-
+      Crafter estimates baseline player abilities and expected beginner, intermediate and expert performance
+      against predefined anchors before proposing changes.
+    refinement: >-
+      Player reports guide separate design and implementation sessions; the crafter edits code and checks
+      builds, affected gameplay and rendered visuals. Three iterations were used in experiments.
+    execution_environment: >-
+      Browser games implemented with Three.js; player observes rendered frames and uses keyboard and mouse
+      controls.
+    evidence:
+      source: https://arxiv.org/html/2611.26624v1
+      location: Sections 3.2 and 4.1.1
+      checked: '2026-12-24'
+  evaluations:
+    - task: Support for mastery in ten browser games
+      role: used
+      models: [sol, terra]
+      verification_scope: >-
+        Fresh runs evaluate initial games and final revisions from PlayCraft, Code and Policy. Each game
+        and method has three independent ten-episode runs per intelligence setting. Learning gain compares
+        episodes 1–3 and 8–10; slope fits all ten episodes. Scores are normalized separately by game and
+        method using the maximum of 90 outcomes pooled across settings and runs.
+      note: >-
+        At Low, Medium and High, PlayCraft macro-average gains are 13.7, 31.5 and 34.3 percentage points.
+        Macro-average slopes are 1.95, 4.61 and 4.74; Low is slightly below the initial game mean, though
+        above both baselines. Agent learning is an unvalidated surrogate for human mastery.
+      comparisons:
+        - label: Initial games
+        - label: Code
+          note: >-
+            Same targets and revision procedure guided by code analysis without player evidence.
+        - label: Policy
+          note: >-
+            Same targets and revision procedure guided by ten generated state-accessing controllers without
+            experience retention.
+      evidence:
+        source: https://arxiv.org/html/2611.26624v1
+        location: Sections 4.1–4.4, Tables 1–3, and Section 5 limitations
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/xt4d/PlayCraft
+    provenance: https://arxiv.org/html/2611.26624v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/xt4d/PlayCraft
+      location: Repository overview, README and license
+      checked: '2026-12-24'
+  - id: project
+    kind: project
+    url: https://xt4d.github.io/playcraft-web
+    provenance: https://arxiv.org/html/2611.26624v1
+    role: official
+    reachability: unknown
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.26624v1
+      location: Website link following abstract
+      checked: '2026-12-24'
+    note: >-
+      The paper link redirects to playcraft.cheng.website; the destination could not be inspected on this
+      check.
+components:
+  - id: playcraft-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/xt4d/PlayCraft
+        location: Public repository, README overview, setup and license
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/xt4d/PlayCraft
+      location: README setup and PlayCraft loop
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Author-linked repository is public and states MIT licensing. The redirected project website could not
+  be inspected; the completeness of any release of games, data or model weights remains unresolved.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.26624v1
+  reading_scope: >-
+    Full v1 HTML, including all sections, figures and tables; no appendix is present. Author-linked repository
+    README was also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.26624
+      location: Bibliographic metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.26624v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/xt4d/PlayCraft
+      location: Repository overview and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, full_text]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.26624v1
+        location: Sections 3–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.26624v1
+        location: Sections 4.1.1 and 4.1.3, Table 1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.26624v1
+        location: Sections 3.2.3 and 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.26624v1
+      location: Sections 4.1–4.4, Tables 1–3
+      checked: '2026-12-24'
+added: '2026-11-24'

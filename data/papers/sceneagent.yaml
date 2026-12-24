@@ -1,0 +1,248 @@
+id: sceneagent
+title: 'SceneAgent: A Multi-Agent Framework for Portable Game Scene Generation'
+short_title: SceneAgent
+authors: [Xingyi Li, Jiahao Yang, Yiqin Zhu, Jingwen Ye, Yang Sun, Weidong Zhang]
+institutions: [Tencent, Fudan University]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-13'
+    arxiv: '2611.17821'
+    version: v1
+published: '2026-11-13'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent system builds portable game scenes through a shared editable scene state, backend adapters,
+  and human-approved reusable spatial and semantic skills.
+abstract: >-
+  Moving a scene generator to a new game engine requires more than exporting its final output: planning,
+  construction tools, and stored experience may also depend on the original backend. We present SceneAgent,
+  a multi-agent framework for reusing the construction process and its experience across backends. A canonical
+  SceneContext maintains the evolving world, while backend adapters isolate coordinate conventions, asset
+  bindings, and export. Structured handoffs let fresh Builder sessions query this persistent state without
+  inheriting the full construction transcript. Across generations, human-approved traces are distilled
+  into asset-ID-free Layout skills and semantic Content skills that can be retrieved and recombined. We
+  introduce GameSceneBench, comprising 69 indoor and outdoor prompts. Under a common asset and evaluation
+  protocol, SceneAgent obtains human tie-adjusted preference scores of 78.2–89.4% against five baselines.
+  Ablations show that reusable skills and the multi-agent protocol primarily improve prompt alignment
+  and scene completeness, with additional runtime. Deployment in a second engine preserves the shared
+  construction protocol and skill library while replacing backend integration components. Together, these
+  results support separating persistent scene state, task-local reasoning, and reusable experience for
+  portable scene construction.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [scene_construction]
+domains: [games]
+taxonomy: [scene-asset-programs]
+
+technical_details:
+  world_states:
+    - id: scene-context
+      scope: >-
+        Canonical construction state within one scene generation, shared by Builder sessions.
+      representation: [geometry, program_variables]
+      ownership: [program]
+      interaction: [editable]
+      note: >-
+        Stores actor asset references, transforms, bounds, source and subtask metadata, scene bounds and
+        occupancy; construction tools query and modify it. This is not evidence of player-driven runtime
+        or offscreen simulation.
+      evidence:
+        source: https://arxiv.org/html/2611.17821v1
+        location: Sections 3-4.2 and Appendix B
+        checked: '2026-12-24'
+  models:
+    - id: deepseek-construction
+      name: DeepSeek-V4-Flash
+      roles: [planner, generator]
+      note: >-
+        Main language-model backbone for the construction agents; alternate backbones evaluated separately.
+      evidence:
+        source: https://arxiv.org/html/2611.17821v1
+        location: Sections 6.1 and 6.3; LLM Usage Statement
+        checked: '2026-12-24'
+    - id: asset-retrieval-encoder
+      name: Entity-first asset retrieval encoder
+      roles: [encoder]
+      note: >-
+        Shared encoder trained with InfoNCE using synthesized asset-grounded queries and hard negatives;
+        no named base model or training corpus is specified.
+      evidence:
+        source: https://arxiv.org/html/2611.17821v1
+        location: Appendix B.1, Entity-First Asset Retrieval
+        checked: '2026-12-24'
+  memory:
+    - representation: >-
+        Separate indexed Layout and Content skills plus prompt-specific thin recipes.
+      content: >-
+        Asset-ID-free spatial rules and backend-independent semantic roles, style and substitution guidance.
+      retrieval: >-
+        Orchestrator retrieves compact relevant skills for read-only Planner and Builder prompts.
+      update: >-
+        Human-approved scene traces are factorized, schema-validated and deduplicated; rejected traces
+        and critiques are retained separately.
+      persistence: >-
+        Across scene generations; evaluation library frozen before GameSceneBench.
+      evidence:
+        source: https://arxiv.org/html/2611.17821v1
+        location: Sections 4.3-4.4, 6.4 and Appendix G
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [deepseek-construction]
+    strategy: [multi_agent]
+    planning: >-
+      Orchestrator retrieves skills and launches Planner and fresh Builder sessions. Planner creates ordered
+      semantic subtasks; Builders receive compact handoffs and query shared state.
+    tools:
+      - asset retrieval and inspection
+      - procedural and direct placement
+      - scene queries and targeted editing
+      - geometry checks
+      - backend export
+    execution_environment: >-
+      Canonical SceneContext with engine-specific adapters, asset bindings and capability wrappers; deployed
+      in Engine A and Engine B.
+    refinement: >-
+      Checks identify collisions, unsupported or out-of-bounds actors, invalid assets and anomalies; conservative
+      corrections and bounded refinement follow where applicable.
+    evidence:
+      source: https://arxiv.org/html/2611.17821v1
+      location: Sections 3-4.2 and Appendix B
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: asset-retriever-training
+        models: [asset-retrieval-encoder]
+        note: >-
+          Shared retrieval encoder trained using InfoNCE, asset-grounded synthetic queries and semantically
+          similar hard negatives; training data size and composition are not disclosed. This does not
+          establish training of the construction LLM.
+        evidence:
+          source: https://arxiv.org/html/2611.17821v1
+          location: Appendix B.1, Entity-First Asset Retrieval
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.17821v1
+      location: Appendix B.1
+      checked: '2026-12-24'
+  benchmarks:
+    - taxonomy: [benchmarks-generation]
+      id: benchmark-gamescenebench
+      name: GameSceneBench
+      input: 69 text prompts, comprising 56 outdoor and 13 indoor scenes.
+      artifact: >-
+        Complete 3D scenes using a common asset catalog and rendering protocol.
+      checks: >-
+        Five-view CLIPScore, generation runtime, VLM pairwise alignment, spatial plausibility and completeness,
+        and blinded human pairwise preference.
+      caveat: >-
+        No unique reference scene; visible scene judgments do not directly test physical stability, navigation
+        or gameplay.
+      source: https://arxiv.org/html/2611.17821v1
+  evaluations:
+    - suite: GameSceneBench
+      role: used
+      protocol:
+        paper: sceneagent
+        benchmark: benchmark-gamescenebench
+      task: >-
+        Text-driven scene construction in Engine A with common assets; three independent runs per prompt.
+      verification_scope: >-
+        Five-view render comparisons assess visible alignment, completeness and spatial plausibility;
+        no direct test of physical stability or navigation.
+      note: >-
+        Across 1,860 retained human judgments, tie-adjusted preferences against five baselines range from
+        78.2% to 89.4%; AutoUE is restricted to its adapted layout stage. Mean SceneAgent generation runtime
+        is 203.2 seconds, excluding offline rendering and evaluation.
+      evidence:
+        source: https://arxiv.org/html/2611.17821v1
+        location: Sections 5-6.2; Appendices C-F, Tables 2 and 8
+        checked: '2026-12-24'
+    - task: Cross-engine retargeting on all 69 prompts in Engine B.
+      role: used
+      verification_scope: >-
+        Shared protocol and skill library maintained while adapters, asset catalog and wrappers change;
+        different catalogs preclude a matched quality comparison.
+      evidence:
+        source: https://arxiv.org/html/2611.17821v1
+        location: Section 6.3 and Appendix F.2
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://xingyi-li.github.io/sceneagent/
+    provenance: https://arxiv.org/abs/2611.17821
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://xingyi-li.github.io/sceneagent/
+      location: Project page, linked from arXiv metadata comments
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Project page has a hidden placeholder code link, not a linked code release. All 69 benchmark prompts
+  are printed in Appendix A.2; it also mentions a machine-readable transcription in a supplementary archive,
+  but no direct archive link was found. Availability of code, assets and the machine-readable file remains
+  unconfirmed.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.17821v1
+  reading_scope: >-
+    Full v1 text and appendices A-H, including benchmark prompts and export examples; project page and
+    arXiv metadata also checked. Figures were reviewed through captions, not independently measured.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2611.17821
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.17821v1
+      location: Sections 3-6 and Appendices A-B
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://xingyi-li.github.io/sceneagent/
+      location: Project page, paper and code link area
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.17821v1
+        location: Sections 3-6 and Appendices A-G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.17821v1
+        location: Sections 4.1-4.2 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.17821v1
+        location: Sections 6.1 and 6.3, Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.17821v1
+        location: Appendix B.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.17821v1
+      location: Sections 5-6 and Appendices A, C-F
+      checked: '2026-12-24'
+added: '2026-11-24'

@@ -1,0 +1,254 @@
+id: gs-agent
+title: 'GS-Agent: Creating 4D Physical Worlds With Generative Simulation'
+short_title: GS-Agent
+authors:
+  - Hongxin Zhang
+  - Chunru Lin
+  - Junyan Li
+  - Zhou Xian
+  - Tsun-Hsuan Wang
+  - Chuang Gan
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-07-23'
+    arxiv: '2607.21522'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2607.21522
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-07-23'
+date_basis: arxiv_first_submission
+relations:
+  - kind: dependency
+    label: NewtonGen — physical invariance evaluation suite
+    reference:
+      arxiv: '2509.21309'
+    evidence:
+      source: https://arxiv.org/html/2607.21522v1
+      location: Section 4.1 and NewtonGen reference, 24 evaluation scenes
+      checked: '2026-12-24'
+
+tldr: >-
+  A multi-agent system constructs and iteratively refines executable Genesis physics simulations and rendered
+  videos from natural language, coordinating scene entities, dynamics, cameras, and lighting.
+abstract: >-
+  Creating dynamic and physically realistic 4D worlds from natural language descriptions is both fascinating
+  and challenging. Traditional computer graphics methods rely on manual creation, requiring extensive
+  human effort to fine-tune materials, motions, and visual fidelity. Recent advances in generative foundation
+  models have sparked interest in learning to generate such 4D worlds from large-scale data; however,
+  existing methods still struggle to ensure physical plausibility and controllability. In this work, we
+  take a different path by leveraging foundation models to construct an agentic system that emulates how
+  humans traditionally create 4D worlds, yet automates the entire process. We present GS-Agent, an end-to-end
+  multi-agent framework that integrates physics engines in the loop to generate realistic, dynamic, and
+  controllable 4D physical worlds from natural language. Inspired by how humans build 4D worlds, GS-Agent
+  decomposes the task into entity management, covering 3D asset curation, material tuning, placement,
+  and motion control, and rendering configuration, including camera and lighting manipulation. Multiple
+  agents with distinct expertise interact with the physics engine via code, seek multimodal feedback,
+  and collaborate to iteratively construct 4D worlds that align with the given descriptions. Experimental
+  results show that GS-Agent effectively converts natural language into diverse and physically plausible
+  4D worlds exhibiting rich interactions among liquids, deformable objects, and rigid bodies, while achieving
+  cinematic camera and lighting control. We envision GS-Agent as a foundation for a new paradigm in 4D
+  world generation, empowering creative content creation and physical AI. Project page at https://umass-embodied-agi.github.io/gs-agent/
+
+track:
+  primary: method
+  secondary: [system]
+tasks:
+  - world_construction
+  - scene_construction
+  - simulation_authoring
+  - state_execution
+  - observation_rendering
+taxonomy: [physical-scene-simulation, scene-asset-programs]
+
+technical_details:
+  world_states:
+    - id: genesis-scene
+      scope: >-
+        Generated Genesis simulation scenes during scene advancement; entities contain geometry, material
+        and motion inputs. User changes are made through the construction agents and re-simulation.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics, script]
+      interaction: [editable]
+      evidence:
+        source: https://arxiv.org/html/2607.21522v1
+        location: Sections 3.1–3.4; Appendix B.1, Table 5
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [genesis-scene]
+      engines: [Genesis]
+      solvers: [rigid-body solver, Material Point Method, Smoothed Particle Hydrodynamics]
+      mechanism: >-
+        The engine advances material-specific dynamics; per-step control functions can apply rigid-body
+        position, velocity, force and PD control, or operate particle emitters.
+      evidence:
+        source: https://arxiv.org/html/2607.21522v1
+        location: Sections 3.1, 3.3 and 4.1
+        checked: '2026-12-24'
+  models:
+    - id: gpt-5
+      name: gpt-5
+      roles: [base_model]
+      note: >-
+        Default foundation model backbone for the multi-agent method and agent baselines; paper does not
+        establish separate model instances per role.
+      evidence:
+        source: https://arxiv.org/html/2607.21522v1
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: meshy
+      name: Meshy
+      roles: [generator]
+      note: >-
+        Text-to-3D asset generation fallback when asset retrieval fails; primitives are used after repeated
+        failures.
+      evidence:
+        source: https://arxiv.org/html/2607.21522v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      world_state: genesis-scene
+      engines: [Genesis]
+      note: >-
+        Agents generate and revise executable scene, entity, motion, and camera code; the result is a
+        simulation script and video.
+      evidence:
+        source: https://arxiv.org/html/2607.21522v1
+        location: Sections 3, 3.3–3.4; Appendix B.1, Table 5
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [gpt-5]
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical]
+    planning: >-
+      Manager decomposes instructions and delegates one task at a time to Entity or Render Agent, verifying
+      results.
+    tools:
+      - SendMessage
+      - GetSceneInfo
+      - GetEntityInfo
+      - AdvanceScene
+      - ResetScene
+      - ConfigureEntitiesControl
+      - RenderCurrentFrame
+    execution_environment: >-
+      Genesis physics engine with structured role-specific agent-simulator tools.
+    refinement: >-
+      Agents inspect engine state, runtime output, rendered images and videos and iteratively adjust entities,
+      materials, controls and rendering until satisfied or tool limits are reached.
+    evidence:
+      source: https://arxiv.org/html/2607.21522v1
+      location: Sections 3.2–3.4; Appendix B.1–B.3
+      checked: '2026-12-24'
+  evaluations:
+    - suite: NewtonGen
+      task: Physical invariance on 24 scenes spanning 12 physical laws
+      role: used
+      verification_scope: >-
+        Video-PIS from video estimates versus State-PIS from simulated 3D center-of-mass kinematics; State-PIS
+        unavailable for video-only baselines.
+      note: >-
+        Authors report GS-Agent Video-PIS 0.71 and State-PIS 0.83; baselines include Sora 2, Wan 2.2 and
+        SWE-Agent with and without visual feedback.
+      evidence:
+        source: https://arxiv.org/html/2607.21522v1
+        location: Sections 4.1–4.2, Table 1
+        checked: '2026-12-24'
+    - suite: 30 complex scenes
+      task: >-
+        Text alignment and aesthetics for complex interactions and camera control
+      role: used
+      verification_scope: >-
+        Perception Encoder alignment and VBench aesthetic metrics; user study separately rates videos
+        on four criteria.
+      note: >-
+        The 15-person study collected 270 valid responses; GS-Agent led in physical plausibility, camera
+        control and content alignment but Sora 2 had higher aesthetics. Table 1 alignment for GS-Agent
+        is 32.2 while Tables 3–4 report 29.9; paper does not explain the discrepancy.
+      evidence:
+        source: https://arxiv.org/html/2607.21522v1
+        location: Sections 4.1–4.4, Tables 1–4; Appendix C.2
+        checked: '2026-12-24'
+  note: >-
+    Physical AI training and evaluation are proposed downstream uses, not demonstrated in the reported
+    experiments.
+
+resources:
+  - id: project
+    kind: project
+    url: https://umass-embodied-agi.github.io/gs-agent/
+    provenance: https://arxiv.org/abs/2607.21522
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://umass-embodied-agi.github.io/gs-agent/
+      location: Project page title, authors, paper links and reachable content
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Paper-linked project page provides video demonstrations and scene-code examples; no project software
+  repository or model/data release link was found there. The excerpted scene code is not evidence of a
+  complete framework release.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2607.21522v1
+  reading_scope: arXiv v1 main text and appendices A–C; paper-linked project page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2607.21522
+      location: Title, author list and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.21522v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://umass-embodied-agi.github.io/gs-agent/
+      location: Project page and example scene code
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2607.21522v1
+        location: Sections 3–4 and Appendix B–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.21522v1
+        location: Sections 3.1–3.4 and Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.21522v1
+        location: Sections 3.3 and 4.1, Table 3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.21522v1
+        location: Sections 3 and Appendix B.1–B.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.21522v1
+      location: Sections 4.1–4.4 and Appendix C
+      checked: '2026-12-24'
+
+added: '2026-10-21'

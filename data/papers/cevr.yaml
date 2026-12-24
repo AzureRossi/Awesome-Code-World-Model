@@ -1,0 +1,255 @@
+id: cevr
+title: >-
+  Image to Code to Image: Bridging the Photorealism Gap with Coding Agent Harness
+short_title: CEVR
+authors: [Jiacheng Cui, Xinyue Bi, Jiacheng Liu, Xiaohan Zhao, Zhiqiang Shen]
+institutions: [Mohamed bin Zayed University of Artificial Intelligence]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-16'
+    updated: '2026-12-16'
+    arxiv: '2612.27210'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.27210
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-16'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding agent iteratively builds and revises editable Blender scene programs using a photographic rendering
+  harness and a separate visual critic; the authors report improved photographic distribution metrics
+  relative to Canvas 2D, with a substantial gap remaining.
+abstract: >-
+  Modern image generation relies on implicit visual representations by GANs, diffusion or autoregressive
+  models, which synthesize pixels without explicit objects, lights or camera, so their output cannot be
+  verified or corrected except by generating again. We explore an alternative paradigm: code as an executable
+  visual representation (CEVR) implemented through an Image-to-Code-to-Image framework, in which coding
+  agents generate images through structured scene construction, physical rendering, and iterative refinement.
+  Despite its interpretability, editability, and verifiability, code-based image generation exhibits a
+  substantial photorealism gap. We argue that much of this realism gap is a harness gap. To bridge it,
+  we introduce a photographic agentic harness integrating three essential components: a physical world,
+  a photographic camera, and a critical eye. The harness enables physically grounded scene construction,
+  photographic rendering, and feedback-driven code refinement, without generative models or external assets.
+  Across four frontier coding agents and 12,790 real photographs from ten ImageNet-1K scene categories,
+  CEVR reduces KD-DINOv2 by 41-61% and CMMD by 4-17% relative to a Canvas2D harness. Although a realism
+  gap remains, our findings highlight the potential of CEVR and establish agentic harness design as a
+  promising direction for photorealistic image generation. Code is available at https://github.com/Jiacheng8/CEVR.
+contributions:
+  - >-
+    A photographic harness combines true-scale procedural parts, path tracing and camera development with
+    a visual judge providing code-level fixes.
+  - >-
+    A controlled study compares the harness with Canvas 2D and raw Blender across four coding agents,
+    with component and finishing ablations.
+
+track:
+  primary: method
+  secondary: [analysis]
+tasks: [scene_construction, observation_rendering]
+taxonomy: [scene-asset-programs]
+
+technical_details:
+  models:
+    - id: astra
+      name: astra-6.2
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.27210
+        location: §4.1 Coding agents
+        checked: '2026-12-23'
+    - id: sol
+      name: sol-6.2
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.27210
+        location: §4.1 Coding agents
+        checked: '2026-12-23'
+    - id: opus
+      name: Claude Opus 5.5
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.27210
+        location: §4.1 Coding agents
+        checked: '2026-12-23'
+    - id: fable
+      name: Claude Fable 5.2
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2612.27210
+        location: §4.1 Coding agents
+        checked: '2026-12-23'
+    - id: judge
+      name: sol-6.2
+      roles: [critic]
+      note: >-
+        Separate memoryless judge call, including when sol-6.2 is also the coding agent.
+      evidence:
+        source: https://arxiv.org/pdf/2612.27210
+        location: §§3.3, 4.1
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        The agent rewrites a full editable Blender scene program per turn; optional JavaScript Canvas
+        2D paint-overs add small details.
+      evidence:
+        source: https://arxiv.org/pdf/2612.27210
+        location: §§3.1–3.4; Appendix B
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [astra, sol, opus, fable, judge]
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    tools: [Blender 4.5 Cycles, Canvas 2D, procedural scene and material library]
+    execution_environment: >-
+      Fresh sandboxed Blender process without network or data access, 600-second limit; 512×512 Cycles
+      renders with 256 adaptive samples and up to eight bounces.
+    refinement: >-
+      At most six turns; agent sees render and execution report and receives three actionable fixes from
+      an independent VLM critic. The highest-scored turn is selected, with ties resolved in favor of the
+      later turn.
+    evidence:
+      source: https://arxiv.org/pdf/2612.27210
+      location: §§3.1–3.4; Appendix B
+      checked: '2026-12-23'
+  frameworks: [Blender, Cycles, Canvas 2D]
+  datasets:
+    - id: scene10
+      name: scene10
+      origin: new
+      purpose: [evaluation]
+      modalities: [image, text]
+      evidence:
+        - source: https://arxiv.org/pdf/2612.27210
+          location: §4.1 Data; Appendix D
+          checked: '2026-12-23'
+        - source: https://github.com/Jiacheng8/CEVR
+          location: README Data
+          checked: '2026-12-23'
+      note: >-
+        Ten ImageNet-1K scene classes: 12,790 reference photographs; 20 held-out photographs per class,
+        of which 10 per class yield the 100 evaluation captions. Original photographs are not included
+        in the repository.
+  evaluations:
+    - task: Caption-conditioned photorealistic scene generation
+      role: used
+      models: [astra, sol, opus, fable]
+      datasets: [scene10]
+      verification_scope: >-
+        100 generated images per agent and harness are compared as distributions with 12,790 reference
+        photos; CMMD and KD-DINOv2 are primary metrics. Source photos are not shown to the agent or judge.
+        Five-per-class rerun ablations use astra-6.2.
+      comparisons:
+        - label: Canvas 2D
+          result_source: rerun
+          evidence:
+            source: https://arxiv.org/pdf/2612.27210
+            location: §4.1 Harnesses and Table 2
+            checked: '2026-12-23'
+        - label: Raw Blender
+          result_source: rerun
+          evidence:
+            source: https://arxiv.org/pdf/2612.27210
+            location: §4.1 Harnesses and Table 2
+            checked: '2026-12-23'
+        - label: Without judge
+          kind: ablation
+          evidence:
+            source: https://arxiv.org/pdf/2612.27210
+            location: §4.3 and Table 3
+            checked: '2026-12-23'
+        - label: Without parts and scene kits
+          kind: ablation
+          evidence:
+            source: https://arxiv.org/pdf/2612.27210
+            location: §4.3 and Table 3
+            checked: '2026-12-23'
+      note: >-
+        Authors report KD reductions of 41–61% and CMMD reductions of 4–17% relative to Canvas 2D across
+        four agents. All main rows receive identical finishing; without finishing, Canvas 2D has the lowest
+        CMMD for the two agents tested. Distribution comparisons do not measure per-image reconstruction
+        accuracy.
+      evidence:
+        source: https://arxiv.org/pdf/2612.27210
+        location: §§4.1–4.3, Tables 2–4; Appendix E Tables 12–13
+        checked: '2026-12-23'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/Jiacheng8/CEVR
+    provenance: https://arxiv.org/abs/2612.27210
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Jiacheng8/CEVR
+      location: 'README: Layout, Data, Running, Results'
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  The paper-linked public repository contains code, configurations, captions, image lists and results;
+  original ImageNet photographs are not included. No other author-linked project, model weights or data
+  release was established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2612.27210
+  reading_scope: >-
+    Version 1, pp. 1–22 including appendices A–E and references; official repository README also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.27210
+      location: Submission history and authors
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.27210
+      location: §§1, 3–4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/Jiacheng8/CEVR
+      location: README Layout and Data
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.27210
+      location: §4 and Appendix E
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2612.27210
+        location: §3 and Appendices A–C
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.27210
+        location: §4.1 Coding agents and Harnesses
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.27210
+        location: §§3.1–3.4 and Appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.27210
+        location: §4.1 and Appendix D
+        checked: '2026-12-23'
+added: '2026-12-18'

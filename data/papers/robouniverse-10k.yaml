@@ -1,0 +1,398 @@
+id: robouniverse-10k
+title: >-
+  RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments
+short_title: RoboUniverse-10K
+authors:
+  - Jinkun Liu
+  - Yingze Wang
+  - Situ Wang
+  - Deyao Hong
+  - Mingju Gao
+  - Wenyi Li
+  - Yizhe Chi
+  - Youjie Zheng
+  - Kaisen Yang
+  - Xiangyang Wang
+  - Bingxiang He
+  - Yuxin Zuo
+  - Boyuan Chen
+  - Yue Chen
+  - Cheng Qian
+  - Tianxing Chen
+  - Huichi Zhou
+  - Huaxiu Yao
+  - Hao Tang
+  - Hao Zhou
+  - Ya-Qin Zhang
+  - Calvin Xiao
+  - Tiga Altman
+  - Huan-ang Gao
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-23'
+    arxiv: '2611.31002'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.31002
+      location: Submission history and citation
+      checked: '2026-12-24'
+published: '2026-11-23'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agentic real-to-simulation pipeline constructs robot manipulation environments from videos, with
+  isolated policy evaluation and supervised training on collected interaction trajectories.
+abstract: >-
+  Agentic Robotics, in which foundation models act as coding agents to control robots through executable
+  programs, has emerged as a compelling paradigm for embodied intelligence. Yet unlike software engineering,
+  where massive executable environments power post-training, robotics remains constrained by small, manual
+  benchmarks and in-distribution evaluation. To bridge this gap, we introduce RoboUniverse-10K, 10,807
+  interactive, resettable, and verifiable physics environments built from real-world videos via an automated
+  Real2Sim and quality assurance pipeline. Each runs in an isolated, Harbor-compatible harness that hides
+  privileged states and grading logic to mirror real-world sensing. From the same pipeline, we hold out
+  500 unseen tasks to establish RoboUniverse-Verified, an expert-verified zero-shot benchmark. Evaluating
+  11 closed- and open-source models reveals a huge gap: frontier models reach 85.8% success, while open-source
+  baselines lag at 2.6% to 10.0%, bottlenecked by low-level grasping, deformable-object manipulation,
+  and post-contact physical control. Finally, we collect about 17K multi-turn trajectories totaling 0.79B
+  tokens with GPT-6 Astra and perform full-parameter supervised fine-tuning on Qwen3.6-35B-A3B, yielding
+  RoboUniverse-35B-A3B. Our model achieves substantial zero-shot gains on RoboUniverse-Verified, lifting
+  the success rate from 0.8% to 21.2%, while achieving zero-shot task completions across LIBERO-MAX, RoboCasa,
+  RoboTwin 2.0, and a real Franka arm. We open-source the RL-ready environments and model to lay the foundation
+  for large-scale reinforcement learning in Agentic Robotics.
+contributions:
+  - >-
+    A builder and separate QA agent convert real robot demonstrations into resettable Isaac Sim environments
+    with task-specific verifiers.
+  - >-
+    RoboUniverse-Verified holds out 500 expert-verified tasks for zero-shot coding-agent evaluation.
+  - >-
+    Supervised fine-tuning of a vision-language coding agent on generated trajectories improves held-out
+    task success, with exploratory transfer tests.
+
+track:
+  primary: benchmark
+  secondary: [dataset, method]
+tasks:
+  - environment_construction
+  - scene_construction
+  - simulation_authoring
+  - experience_generation
+  - executable_verification
+domains: [embodied, physical]
+taxonomy:
+  - agent-environment-construction
+  - physical-scene-simulation
+  - learning-executable-worlds
+  - policy-evaluation
+
+technical_details:
+  world_states:
+    - id: robot-sim-state
+      scope: Isaac Sim manipulation environments during a rollout
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            Public interface supplies RGB camera observations and measured joint positions and velocities;
+            ground-truth object state and verifier remain hidden.
+          evidence:
+            source: https://arxiv.org/html/2611.31002v1
+            location: Section 2.1 and Appendix 7.1
+            checked: '2026-12-24'
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Section 2.1 and Table 1
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [robot-sim-state]
+      engines: [Isaac Sim]
+      mechanism: >-
+        Physics progresses during action steps and remains paused during observation reads and inference.
+      contact: >-
+        Builder configures collision geometry and physical interaction; QA checks contact and object movement.
+      joint_constraints: Builder configures joint limits and drives.
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Sections 2.1 and 2.3; Appendix 7.1
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [robot-sim-state]
+      observations: [video]
+      target: Task-relevant robot scenes and physical interactions
+      geometry: >-
+        Segmentation and depth estimates guide asset selection and spatial layouts; missing geometry may
+        be procedurally generated or retrieved.
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Section 2.3
+        checked: '2026-12-24'
+  models:
+    - id: robouniverse-agent
+      name: RoboUniverse-35B-A3B
+      base_models: [Qwen3.6-35B-A3B]
+      note: >-
+        Fine-tuned coding agent; language backbone updated while vision encoder and aligner remain frozen
+        during SFT.
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Section 4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-builder
+      role: scene
+      stages: [construction]
+      origin: generated
+      engines: [Isaac Sim]
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Section 2.3
+        checked: '2026-12-24'
+    - id: verifier-builder
+      role: verifier
+      stages: [construction, evaluation]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Sections 2.1 and 2.3
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [visual, execution, physical]
+    tools: [SAM 3.1, DA3, Isaac Sim, curated asset library]
+    execution_environment: >-
+      A builder creates scene, controller and verifier; an independent QA agent checks source fidelity,
+      reset and replay, and verifier validity.
+    refinement: >-
+      Failing environments return for revision and re-audit; Appendix 7.3 also describes QA repair and
+      rerunning checks.
+    evidence:
+      source: https://arxiv.org/html/2611.31002v1
+      location: Section 2.3 and Appendix 7.3
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: agent-sft
+        models: [robouniverse-agent]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: robouniverse-agent
+            methods: [partial]
+            note: >-
+              Full language backbone updated, with vision encoder and aligner frozen.
+        data:
+          - dataset: interaction-trajectories
+        evidence:
+          source: https://arxiv.org/html/2611.31002v1
+          location: Section 4.1
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.31002v1
+      location: Section 4.1
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [datasets-applications]
+      id: robouniverse-environments
+      name: RoboUniverse-10K
+      origin: new
+      scale:
+        - unit: environments
+          qualifier: exact
+          value: 10807
+      purpose: [training, evaluation]
+      releases:
+        - subset: Full collection of 10,807 environments
+          released: true
+          coverage: full
+          access: unknown
+          resource: official-environment-archives
+          evidence:
+            source: https://huggingface.co/datasets/Einsia/RoboUniverse-10K
+            location: Dataset card, RoboUniverse-10K environments
+            checked: '2026-12-24'
+      resource: official-environment-archives
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Section 2.2 and Appendix 8.1
+        checked: '2026-12-24'
+      note: >-
+        The paper specifies 10,307 training tasks and 500 held-out evaluation tasks. The official card
+        describes a release of 10,807 archives; individual archives were not downloaded.
+    - id: interaction-trajectories
+      name: RoboUniverse interaction trajectories
+      origin: new
+      scale:
+        - unit: trajectories
+          qualifier: approximate
+          value: 17000
+        - unit: tokens
+          qualifier: approximate
+          value: 790000000
+      purpose: [training]
+      modalities: [trajectory, text]
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Sections 1 and 4.1; Appendix 8.1
+        checked: '2026-12-24'
+      note: >-
+        GPT-6 Astra medium generated trajectories on training environments; release status is not independently
+        verified.
+  benchmarks:
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-robouniverse-verified
+      name: RoboUniverse-Verified
+      input: >-
+        Natural-language task instruction and public observation/control API in a reset simulated scene.
+      artifact: An agent's executable robot control actions over a single episode.
+      checks: >-
+        Hidden task-specific verifier examines execution logs and final simulator state for binary success.
+      caveat: >-
+        500 held-out tasks from the same construction pipeline; physics and reconstructed scenes are simplified.
+      source: https://arxiv.org/html/2611.31002v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 500
+  evaluations:
+    - suite: RoboUniverse-Verified
+      task: Zero-shot robot manipulation under isolated single-attempt evaluation
+      role: used
+      models: [robouniverse-agent]
+      datasets: [robouniverse-environments]
+      verification_scope: >-
+        Verifier-based terminal task success across 200 single-arm and 300 dual-arm held-out tasks; base
+        versus fine-tuned model follows the same Claude Code protocol.
+      note: >-
+        Authors report 0.8% overall success for the base and 21.2% after SFT; different harnesses are
+        used across other model families.
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Sections 3.1 and 4.2, Tables 2 and 3
+        checked: '2026-12-24'
+    - task: >-
+        Zero-shot transfer probes in external simulators and on a physical Franka arm
+      role: used
+      models: [robouniverse-agent]
+      verification_scope: >-
+        Reports task completions under different simulator backends and a physical robot; no general claim
+        of robust real-world performance.
+      evidence:
+        source: https://arxiv.org/html/2611.31002v1
+        location: Section 4.3
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://lab.einsia.ai/robo-universe/
+    provenance: https://arxiv.org/abs/2611.31002
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.31002
+      location: Comments, project page link
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Einsia/RoboUniverse-10K
+    provenance: https://lab.einsia.ai/robo-universe/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://lab.einsia.ai/robo-universe/
+      location: GitHub link
+      checked: '2026-12-24'
+  - id: official-environment-archives
+    kind: data
+    url: https://huggingface.co/datasets/Einsia/RoboUniverse-10K
+    provenance: https://lab.einsia.ai/robo-universe/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://lab.einsia.ai/robo-universe/
+      location: Hugging Face dataset link
+      checked: '2026-12-24'
+  - id: official-agent-weights
+    kind: weights
+    url: https://huggingface.co/Einsia/RoboUniverse-35B-A3B
+    provenance: https://github.com/Einsia/RoboUniverse-10K
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Einsia/RoboUniverse-10K
+      location: Run the released model
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Official code, environment archive card and model card are reachable. Cards and repository describe
+  released artifacts; individual archives and weights were not downloaded or executed. Third-party assets
+  have separate terms.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.31002v1
+  reading_scope: >-
+    Main text and appendices; PDF consulted for prompt excerpts omitted from HTML. Official project page
+    inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.31002
+      location: Citation and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31002v1
+      location: Sections 2 through 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://lab.einsia.ai/robo-universe/
+      location: Project overview and resource links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.31002v1
+        location: Sections 2 through 4 and Appendices 7 and 8
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31002v1
+        location: Sections 2.2 and 4.1, Appendix 8.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31002v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31002v1
+        location: Sections 2.1 and 2.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31002v1
+        location: Section 2.1 and Appendix 7.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31002v1
+      location: Sections 3 and 4
+      checked: '2026-12-24'
+added: '2026-12-08'

@@ -1,0 +1,366 @@
+id: fane
+title: >-
+  FANE: Function-Aligned Neural Engine for Rule-Consistent Video Game Simulation
+short_title: FANE
+authors: [Ziyuan Zhao, Yuxuan Wu, Gus Xia]
+institutions: [Mohamed bin Zayed University of Artificial Intelligence]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-27'
+    arxiv: '2611.37049'
+    version: v1
+published: '2026-11-27'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A learned action-conditioned explicit game-state engine steers a video backbone and uses rendered latents
+  to correct geometry; DoomState tests rollout fidelity and counterfactual state edits against a game
+  engine.
+abstract: >-
+  Current video generation models can produce high-quality, game-style videos from text prompts. Game
+  world models build on this by injecting action control into video backbones, turning generative models
+  into interactive game simulators. While such works move toward playable world models, maintaining consistency
+  with underlying game rules remains a key challenge, which is crucial for human gameplay. Recent works
+  typically address this by explicitly modeling rule-based states. However, these methods depend on deterministic
+  logic programmed by humans or LLM agents, or on full-parameter joint fine-tuning, which limits the models’
+  generalizability and flexibility. In this paper, we propose FANE, a hierarchical architecture that aligns
+  a neural state engine with a pretrained video backbone so that the two levels complement each other:
+  the engine provides the rules that the video lacks, and the video provides the geometry of the map that
+  the engine lacks. With the backbone frozen, we train only one lightweight neural state engine and lightweight
+  adaptation modules, achieving rule-consistent game simulation. To test our method, we release DoomState,
+  a benchmark with exact ground truth on both videos and game states from engine simulation. Experiments
+  show that our method maintains strong rule adherence, state accuracy and visual quality on both trained
+  maps and unseen maps compared with other control architectures. Overall, our bi-directionally aligned
+  neural engine architecture is rule-consistent and training-efficient, and it offers a new perspective
+  on designing playable game world models.
+contributions:
+  - >-
+    Learns a separate action-conditioned state engine coupled bidirectionally to a video generator, with
+    selective geometry correction.
+  - >-
+    Introduces DoomState, with game-state and frame ground truth and counterfactual state-edit evaluation.
+  - >-
+    Compares state and video fidelity on training and held-out maps with shared-backbone baselines.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [state_execution, rule_induction, controlled_rendering]
+domains: [games, video]
+taxonomy: [persistent-state-rules, rule-induction, model-reliability]
+
+technical_details:
+  world_states:
+    - id: game-state
+      scope: >-
+        FANE DoomState action-conditioned generated state: player, up to 16 entity slots and events; rendered-latent
+        correction restricted to geometry. Rollout alternates generated video and state under recorded
+        actions.
+      representation: [explicit_state, geometry]
+      ownership: [learned_model]
+      models: [state-engine]
+      dynamics: [learned]
+      writeback: direct
+      interaction: [action, editable]
+      note: >-
+        The game state distinguishes continuous pose/velocity geometry from discrete rule quantities such
+        as health and ammunition. The engine keeps a separate trajectory occupancy map.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3.1–3.3 and 5.3; Appendix A.1–A.2
+        checked: '2026-12-24'
+  models:
+    - id: state-engine
+      name: FANE neural state engine
+      roles: [world_model]
+      architecture: >-
+        Set encoder and causal transformer with per-variable prediction heads and a vision corrector
+      causal: true
+      autoregressive: true
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3.1–3.3; Appendix A.2
+        checked: '2026-12-24'
+    - id: video-backbone
+      name: SkyReels-V2-DF-1.3B with FANE interfaces
+      roles: [renderer]
+      base_models: [SkyReels-V2-DF-1.3B]
+      note: >-
+        Backbone weights frozen, while state cross-attention, CNN adapter and LoRA are trained; a separately
+        fine-tuned autoencoder decoder is used. A second configuration uses Wan2.2-TI2V-5B. For 5B, Section
+        5.5 reports 163M interface parameters; Table S1 lists 203.5M across interfaces, neural engine
+        and corrector, excluding the separately fine-tuned decoder.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3.2, 5.1, 5.5; Appendices A.3–A.4
+        checked: '2026-12-24'
+    - id: decoder
+      name: Fine-tuned Wan 2.1 autoencoder decoder
+      roles: [decoder]
+      note: Decoder fine-tuned separately; shared by baseline comparisons.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Section 5.1; Appendix A.4
+        checked: '2026-12-24'
+  conditioning:
+    - target: video-backbone
+      signal: state
+      stages: [training, inference]
+      injection_methods: [cross_attention, feature_fusion]
+      injection: >-
+        Time-sliced state-token cross-attention and a CNN adapter ingesting rasterized state condition
+        maps; LoRA adapts attention.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3.2–3.3; Appendix A.3
+        checked: '2026-12-24'
+    - target: state-engine
+      signal: latent
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      injection: >-
+        Vision corrector attends to video latents, correcting only geometry; training uses noised real-video
+        latents, inference uses four most recent generated latents.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3.2–3.3; Appendix A.2
+        checked: '2026-12-24'
+  video_generation:
+    models: [video-backbone]
+    configurations:
+      - id: main-rollout
+        models: [video-backbone]
+        real_time: false
+        chunk_frames: 12
+        context_frames: 40
+        resolution: 384 x 512
+        generation_throughput: 0.35
+        note: >-
+          Three new latents, ten history latents, 20 denoising steps; 0.35 generated frames/s on one GPU,
+          model of GPU unspecified.
+        evidence:
+          source: https://arxiv.org/html/2611.37049v1
+          location: Sections 5.1 and 6; Appendix A.4
+          checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: engine-training
+        models: [state-engine]
+        methods: [supervised_learning]
+        data:
+          - dataset: doomstate-train
+        note: >-
+          24k steps; teacher-forced next-state negative log likelihood plus periodically sampled rollout
+          loss. Corrector uses noised real video latents, with video dropped on half the frames. Exact
+          fraction of the named model updated is not established.
+        evidence:
+          source: https://arxiv.org/html/2611.37049v1
+          location: Section 3.3; Appendix A.2
+          checked: '2026-12-24'
+      - id: interfaces-training
+        models: [state-engine, video-backbone]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: video-backbone
+            methods: [adapter, lora]
+            note: >-
+              Base backbone weights remain frozen; new cross-attention and CNN adapter and LoRA train.
+        data:
+          - dataset: doomstate-train
+        note: >-
+          30k steps flow-matching; conditioning mixes logged state, one-step engine prediction and noisy
+          logged state; state dropout is 10% of clips. The paper describes the levels as separately trainable.
+        evidence:
+          source: https://arxiv.org/html/2611.37049v1
+          location: Sections 3.3 and 5.1; Appendix A.3
+          checked: '2026-12-24'
+      - id: decoder-training
+        models: [decoder, video-backbone]
+        kind: finetuning
+        note: >-
+          Decoder trained first on real-frame latents, then mostly on generated latents with reconstruction,
+          perceptual and adversarial losses. Scope of update recorded at decoder level; discriminator
+          is trained alongside it. Exact fraction of the named model updated is not established.
+        evidence:
+          source: https://arxiv.org/html/2611.37049v1
+          location: Section 5.1; Appendix A.4
+          checked: '2026-12-24'
+      - id: self-forcing
+        models: [video-backbone]
+        kind: finetuning
+        note: >-
+          Optional 10k-step self-forcing continuation, excluded from main experiments; distinct variant.
+        evidence:
+          source: https://arxiv.org/html/2611.37049v1
+          location: Appendices A.4 and D.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.37049v1
+      location: Section 3.3; Appendix A.2–A.4
+      checked: '2026-12-24'
+  datasets:
+    - id: doomstate
+      name: DoomState
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [video, state, action]
+      annotations: [Exact game state and derived events for every frame]
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Section 4; Appendix B.1, Table S2
+        checked: '2026-12-24'
+      scale_note: >-
+        60.9 hours training, 6.2 hours unseen-map test, 6.6 hours held-out episodes on training maps.
+      note: >-
+        ViZDoom recordings on Freedoom Phase 2 maps and scenarios. Public release asserted in paper but
+        no download URL provided.
+    - id: wildworld-subset
+      name: WildWorld 40-hour subset
+      origin: existing
+      purpose: [training, evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Section 4; Appendix B.4
+        checked: '2026-12-24'
+      note: >-
+        226 samples; 202 training and 24 testing, with regions shared across the sample split. Logged
+        states drive the reported video rendering experiment.
+    - id: doomstate-train
+      name: DoomState training split
+      origin: new
+      parent: doomstate
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Appendix B.1, Table S2
+        checked: '2026-12-24'
+      scale_note: 2,963 episodes, 60.9 hours across 15 maps.
+  benchmarks:
+    - taxonomy: [benchmarks-understanding]
+      id: doomstate-protocol
+      name: DoomState
+      input: Initial real frame and state, recorded actions or explicit state edits
+      artifact: Generated rollout video and game state
+      checks: >-
+        Compare rendered HUD, enemy counts, ego-motion and rule violations with simulator references;
+        compare edited and unedited game re-simulations for edit compliance.
+      caveat: >-
+        Evaluator is fitted on real training frames; rollout comparisons are subject to stochastic game
+        divergence. Not a real-time demonstration.
+      source: https://arxiv.org/html/2611.37049v1
+  evaluations:
+    - suite: DoomState
+      task: 30-second closed-loop action rollouts
+      split: 24 items each on training maps and unseen maps
+      role: used
+      models: [state-engine, video-backbone]
+      datasets: [doomstate]
+      verification_scope: >-
+        Status agreement, visible-enemy error, ego-motion error, rule violations per minute and visual
+        metrics against real game; adapted comparisons share backbone and training budget.
+      note: >-
+        On unseen maps FANE reports 74.3% status agreement and 1.92 violations/minute; table results are
+        author-reported.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 4–5.2, Table 1; Appendix B.2–B.3
+        checked: '2026-12-24'
+    - suite: DoomState
+      task: State-edit counterfactual video
+      split: >-
+        Appendix B.2 specifies 24 edits per split; the scored denominator of Table 2 is not resolved.
+      role: used
+      datasets: [doomstate]
+      verification_scope: >-
+        Apply a single edit at 2 seconds and compare the rendered result to edited and unedited engine
+        re-simulations within 1 second.
+      note: >-
+        On unseen maps the authors report 78.3% overall compliance; summon and warp edits were harder.
+        Appendix B.2 says 24 edits (12 give, 4 take, 4 summon, 4 warp), while Table 2 percentages imply
+        a different scored denominator. Edits use true state, not the learned engine.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 4 and 5.3, Table 2; Appendix B.2, Table S3
+        checked: '2026-12-24'
+    - suite: WildWorld
+      task: Rendering from logged states
+      role: used
+      datasets: [wildworld-subset]
+      verification_scope: >-
+        Video quality only; no state evaluator or HUD for WildWorld. Test samples share regions with training.
+      evidence:
+        source: https://arxiv.org/html/2611.37049v1
+        location: Sections 4 and 5.5, Table 6; Appendix B.4
+        checked: '2026-12-24'
+  performance_note: >-
+    Map layout can drift without a map file. Logged game states and a hand-chosen state schema are required.
+    The decoder is fine-tuned; the frozen-backbone statement does not mean the entire system is frozen.
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  The paper claims DoomState release but provides no direct project, code, model or dataset URL; independent
+  public availability, scope and license remain unverified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.37049v1
+  reading_scope: >-
+    arXiv v1 full HTML main text and appendices A–F; arXiv abstract and submission history
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37049v1
+      location: >-
+        Title, authors and abstract; arXiv v1 full text and submission history at https://arxiv.org/abs/2611.37049
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37049v1
+      location: Sections 1, 3–6 and Appendix B
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.37049v1
+      location: >-
+        Entire manuscript, including appendices A–F and references; no artifact URL supplied
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3–6 and appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3, 5.1 and 5.5; Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3.1–3.3; Appendix A.1–A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37049v1
+        location: Sections 3.2–3.3; Appendix A.2–A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37049v1
+        location: Section 4; Appendix B.1 and B.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37049v1
+        location: Section 3.3; Appendix A.2–A.4; Appendix D.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37049v1
+      location: Sections 4–5; Appendices B–F
+      checked: '2026-12-24'
+added: '2026-12-08'

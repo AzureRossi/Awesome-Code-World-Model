@@ -1,0 +1,66 @@
+id: worldsketch
+title: 'WorldSketch: Sketching World Models for Zero-Shot Mobile Manipulation'
+short_title: WorldSketch
+authors: [Jiaming Wang]
+
+publications:
+  - type: preprint
+    date: '2026-10-31'
+    updated: '2026-10-31'
+    arxiv: '2611.00513'
+published: '2026-10-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Builds and updates minimal task-relevant kinematic world models through perception and execution feedback,
+  then uses geometric planning for mobile manipulation.
+
+abstract: >-
+  Most agentic robotic systems use vision-language models (VLMs) either to orchestrate predefined skills
+  or to directly generate actions, constraints, and control programs. The former is limited by the available
+  skill library, while the latter requires VLMs to reason about precise geometry and contact. In this
+  paper, we propose WorldSketch, a new paradigm for agentic robotics in which a VLM constructs a world
+  model rather than generating robot actions. The VLM acts as an agent that actively queries perception
+  tools to build and visually validate a minimal kinematic world model, capturing only task-relevant objects,
+  their interaction geometry, and possible motions. A geometric planner then jointly optimizes contact
+  and whole-body motion on the resulting model. Moreover, the world model is self-improving: execution
+  feedback verifies outcomes, updates uncertain hypotheses, and enables the agent to revise the model
+  when its predictions are contradicted. We demonstrate the generality of this paradigm across RoboCasa,
+  LIBERO-PRO, and R2R-CE navigation, achieving zero-shot success rates of 91%, 97%, and 76%, respectively.
+  On RoboCasa, WorldSketch outperforms the next-best zero-shot agent baseline by 58 percentage points
+  while using 10 times fewer VLM input tokens; on LIBERO-PRO, it exceeds CaP-X by 82 percentage points.
+  In navigation, it matches the success rate of step-by-step VLM agents while using 6 times fewer input
+  tokens.
+
+track:
+  primary: method
+domains: [embodied]
+
+technical_details:
+  code_roles: [hypothesis, transition]
+  world_representation:
+    representations: [scene_program, program_model]
+    dynamics: [script]
+  refinement_signals: [execution, trajectory]
+  interaction: [closed_loop]
+  evaluation_targets: [functional]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2611.00513
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.00513v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+    note: Primary track only.
+added: '2026-11-24'

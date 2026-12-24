@@ -1,0 +1,81 @@
+id: worldsmith
+title: 'WorldSmith: Unified Agentic 3D and 4D Content Creation'
+short_title: WorldSmith
+authors:
+  - Ke Gui
+  - Ru Zhang
+  - Saining Zhang
+  - Weibin Yun
+  - Henghaofan Zhang
+  - Junhao Chen
+  - Yuanbo Lyu
+  - Peilin Yang
+  - Jiarui Guo
+  - Jiawei Weng
+  - Hao Zhao
+  - Huimin Lu
+
+publications:
+  - type: preprint
+    date: '2026-11-28'
+    updated: '2026-12-06'
+    arxiv: '2611.38609'
+published: '2026-11-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A vision-language agent writes Blender programs, calls specialist tools and revises explicit assets
+  from renders, with task-specific harnesses for mesh editing, surface emission, rig-based animation and
+  3D/4D scene generation; no task-specific agent training.
+
+abstract: >-
+  Creating usable 3D and 4D content requires more than generating geometry: assets must be edited without
+  damaging existing content, articulated motion must respect a rig, and objects must retain their identities
+  when assembled into scenes. These operations are typically addressed by separate models and workflows.
+  We present a unified agentic framework that organizes them around executable Blender programs and visual
+  feedback. A vision-language agent authors code, invokes specialist tools, inspects rendered outcomes,
+  and revises explicit assets within a shared execution environment, without task-specific agent training.
+  Task-specific execution harnesses make this loop concrete: asset editing couples local operations on
+  the original mesh with an issue ledger, candidate-bound evidence, and source-preservation checks; animation
+  operates on native rigs; and scene creation separates layout reasoning from detailed asset generation.
+  The same architecture supports five tasks spanning 3D asset editing, surface emission, rig-based animation,
+  and 3D/4D scene generation. Across five tasks, our framework achieves the best reported results on key
+  metrics for editing, emission generation, animation, and scene reconstruction.
+
+track:
+  primary: method
+domains: [general]
+
+technical_details:
+  code_roles: [scene]
+  world_representation:
+    representations: [scene_program]
+    dynamics: [script]
+  refinement_signals: [execution, visual]
+  interaction: [editable]
+  evaluation_targets: [visual]
+
+resources:
+  - id: project
+    kind: project
+    url: https://gkgo14.github.io/worldsmith/
+    provenance: https://arxiv.org/abs/2611.38609
+resources_checked: '2026-12-08'
+resources_note: >-
+  Official project page linked from the arXiv page; no code repository linked from it. No code execution
+  or independent reproduction.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-08'
+  source: https://arxiv.org/abs/2611.38609
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38609v2
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+    note: Primary track only.
+added: '2026-12-08'

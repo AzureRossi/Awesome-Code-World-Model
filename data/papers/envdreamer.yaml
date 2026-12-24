@@ -1,0 +1,252 @@
+id: envdreamer
+title: >-
+  EnvDreamer: Large-Scale Multimodal-to-Environment Generation for Embodied AI
+short_title: EnvDreamer
+authors: [Kabir Swain, Sijie Han, Antonio Torralba]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-10-03'
+    arxiv: '2610.04301'
+    version: v1
+published: '2026-10-03'
+date_basis: arxiv_first_submission
+
+relations:
+  - kind: dependency
+    label: VirtualEnv
+    reference:
+      arxiv: '2601.07553'
+    evidence:
+      source: https://arxiv.org/pdf/2610.04301v1
+      location: Section 2, LLM evaluation in embodied environments; references
+      checked: '2026-12-24'
+
+tldr: >-
+  EnvDreamer compiles language- and image-conditioned plans into interactive Unreal Engine 5 environments,
+  checks scene and task validity, and reports policy learning experiments on generated environments.
+abstract: >-
+  Large datasets and high capacity models have accelerated progress in vision and language. This work
+  introduces a platform aimed at bringing comparable gains to embodied learning, world models, and robotics.
+  We present EnvDreamer, a framework that uses large language and vision language models to generate Unreal
+  Engine 5 environments for embodied AI and robot training. EnvDreamer enables sampling of large, diverse,
+  interactive, customizable, and validator passed virtual environments for training and evaluation across
+  navigation, interaction, and manipulation. We illustrate the platform with a large set of generated
+  scenes and simple baselines. Policies trained on EnvDreamer generated environments, without explicit
+  mapping or human task supervision, achieve competitive results on multiple embodied benchmarks spanning
+  navigation, rearrangement, and manipulation. EnvDreamer also supports image-conditioned reconstruction
+  for real-to-sim studies. Finally, we release EnvDreamer-20k, a dataset of 20,000 validator passed environments
+  with task programs, scene graphs, trajectories, and metadata to support reproducible benchmarking.
+
+track:
+  primary: system
+  secondary: [dataset]
+tasks:
+  - environment_construction
+  - scene_construction
+  - experience_generation
+  - visual_reconstruction
+domains: [embodied, physical]
+taxonomy:
+  - agent-environment-construction
+  - agent-environments-curricula
+  - scene-asset-programs
+
+technical_details:
+  world_states:
+    - id: ue5-world
+      scope: >-
+        Generated environments executed in Unreal Engine 5 for navigation and manipulation.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action, closed_loop]
+      note: >-
+        Engine actors, transforms and articulated objects make scene state inspectable; do not infer persistence
+        outside the active simulation or deterministic physics from seeded layouts.
+      evidence:
+        source: https://arxiv.org/html/2610.04301v1
+        location: Sections 3 and 8.1; 8.5
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [ue5-world]
+      engines: [Unreal Engine 5]
+      mechanism: >-
+        UE5 physics governs collisions, constraints and dynamics; robot actions are resolved via the corresponding
+        controller and IK for the Franka arm.
+      contact: >-
+        Grasping, placing, stacking and contact-rich manipulation are described.
+      joint_constraints: Articulated object joints and robot joints are supported.
+      evidence:
+        source: https://arxiv.org/html/2610.04301v1
+        location: Section 3 Interactivity; Section 8.5
+        checked: '2026-12-24'
+  models:
+    - id: planner
+      name: GPT-5-class vision-language model
+      roles: [planner]
+      note: >-
+        The interactive editing backend is GPT-5-class; the paper does not establish this exact backend
+        for every dataset generation run.
+      evidence:
+        source: https://arxiv.org/html/2610.04301v1
+        location: Section 3 and Figure 3; Section 8.3
+        checked: '2026-12-24'
+    - id: policy
+      roles: [policy]
+      note: >-
+        Simple RGB-only policies evaluated with synchronous PPO; the exact backbone is not specified.
+      evidence:
+        source: https://arxiv.org/html/2610.04301v1
+        location: Sections 5.1–5.2 and 8.6
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: ue5-world
+      languages: [Python, C++]
+      engines: [Unreal Engine 5]
+      note: >-
+        A compiler emits Unreal Python; C++ is a fallback when custom rules, sensors or physics components
+        are required. Generated task programs specify preconditions and success predicates.
+      evidence:
+        source: https://arxiv.org/html/2610.04301v1
+        location: Section 3 Plan–compile–apply–validate; Section 4 Tasks and validators
+        checked: '2026-12-24'
+  agentic_construction:
+    planning: >-
+      A planner produces layout or scene programs from text or images; a normalizer aligns plans with
+      the scene graph.
+    tools: [Unreal Engine 5 Remote Control API, Unreal Python]
+    execution_environment: Unreal Engine 5
+    refinement: >-
+      Executors apply edits and return renders and scene-graph diffs; validators check reachability, collisions,
+      articulation constraints and task predicates for iterative revision.
+    feedback: [execution, visual, physical, task]
+    evidence:
+      source: https://arxiv.org/html/2610.04301v1
+      location: Figure 1 and Section 3 Plan–compile–apply–validate
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: policy-pretraining
+        models: [policy]
+        kind: pretraining
+        methods: [reinforcement_learning]
+        data:
+          - dataset: envdreamer-20k
+        note: >-
+          Synchronous PPO with navigation-heavy, rearrangement and mixed task phases. Section 4 specifies
+          a 16k training split unless otherwise noted; Table 3 explicitly describes a full-20k pretraining
+          ablation. Their relationship to held-out scenes is unclear.
+        evidence:
+          source: https://arxiv.org/html/2610.04301v1
+          location: Sections 5.2–5.3 and 8.6
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-executable-corpora]
+      id: envdreamer-20k
+      name: EnvDreamer-20k
+      origin: new
+      scale:
+        - unit: environments
+          value: 20000
+          qualifier: exact
+      purpose: [training, validation, evaluation]
+      annotations:
+        - scene programs
+        - scene graphs
+        - task programs
+        - validator outcomes
+        - optional reference trajectories
+      evidence:
+        source: https://arxiv.org/html/2610.04301v1
+        location: Section 4 and Section 5.3 Table 3; Section 6
+        checked: '2026-12-24'
+      note: >-
+        Section 4 states a 16k/2k/2k train/validation/test split unless otherwise noted; Table 3 explicitly
+        describes a full-20k pretraining ablation. The relationship between these regimes and held-out
+        scenes is unclear. Release availability is unverified; indoor versus outdoor scope is inconsistent.
+  evaluations:
+    - role: used
+      task: Object navigation, ArmPointNav and one-phase room rearrangement
+      models: [policy]
+      verification_scope: >-
+        Author-reported transfer against training from scratch and ProcTHOR-10K pretraining, using RGB-only
+        policies and matched environment-step budgets; Section 5 reports success and SPL for ObjectNav
+        and success metrics for manipulation.
+      note: >-
+        Results are author-reported; benchmark implementation and exact split reproducibility are not
+        independently verified.
+      evidence:
+        source: https://arxiv.org/html/2610.04301v1
+        location: Sections 5.1–5.3, Tables 2–3; Section 8.6
+        checked: '2026-12-24'
+
+resources_checked: '2026-12-24'
+resources_note: >-
+  Paper and checklist disagree on present versus future availability; no direct project, repository, dataset
+  or model link was identified in the paper, so release access is unverified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2610.04301v1
+  reading_scope: >-
+    Full paper, supplementary sections 8.1–8.9, and checklist; arXiv abstract and submission history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.04301
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.04301v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.04301v1
+      location: Section 4 Release format and NeurIPS checklist item 5
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.04301v1
+        location: Sections 3–5 and 8.1–8.9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.04301v1
+        location: Sections 3 and 8.1, 8.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.04301v1
+        location: Section 3 and Sections 8.1, 8.3, 8.9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.04301v1
+        location: Sections 3, 5 and 8.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.04301v1
+        location: Sections 4–6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.04301v1
+        location: Sections 5 and 8.6
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.04301v1
+      location: Sections 5 and 8.6–8.7
+      checked: '2026-12-24'
+added: '2026-11-24'

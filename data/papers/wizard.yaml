@@ -1,0 +1,85 @@
+id: wizard
+title: 'Wizard: Manipulate Any World in Real Time via Agentic Control'
+short_title: Wizard
+authors: [Yuzhe Wu, Zijun Lin, Cheston Tan, Bihan Wen, Yeying Jin]
+
+publications:
+  - type: preprint
+    date: '2026-10-29'
+    updated: '2026-11-17'
+    arxiv: '2610.40339'
+published: '2026-10-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Combines agentic game-state control with skeleton and geometry proxies for customizable gameplay, including
+  a two-step real-time rendering variant evaluated on WBench.
+
+abstract: >-
+  Recent advances in video world models have enabled increasingly realistic and interactive virtual environments,
+  opening new possibilities for player-customizable gameplay. Agentic frameworks further advance this
+  direction by decoupling explicit game logic and controllable world representations from visual generation.
+  However, existing approaches support only simple game settings and predefined motion patterns, generalize
+  poorly to unseen environments and characters, and offer limited real-time interactivity. In this paper,
+  we introduce Wizard, an agentic game world model that enables real-time, precise control over character
+  motions while generalizing zero-shot across novel scenes, characters, and actions. To achieve this,
+  we construct a diverse dataset spanning 805 scenes and 178 characters, incorporating skeleton and geometry
+  information as structured proxies to condition video generation. Our agentic framework explicitly tracks
+  and updates game states to support character-aware adaptive masking and world-anchored spatial conditioning,
+  improving character identity preservation and spatial consistency. Experiments on WBench show that our
+  method achieves higher gameplay fidelity with comparable video quality and spatiotemporal consistency,
+  while using fewer parameters and less training data than state-of-the-art world models. These advantages
+  are also retained in our two-step real-time variant. Overall, Wizard combines agentic control with structured
+  proxy-based generation to enable player-driven game creation with real-time, generalizable, and mechanically
+  consistent world simulation.
+
+track:
+  primary: method
+domains: [games, video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  benchmarks:
+    - id: benchmark-wbench
+      name: WBench
+      input: Gameplay and controllable world-generation tasks
+      artifact: Interactive generated observations
+      checks: Gameplay fidelity, video quality and temporal consistency
+      caveat: >-
+        Reported real-time variant uses two-step rendering; setup-specific speed is not universal latency.
+      source: https://arxiv.org/abs/2610.40339
+
+  code_roles: [transition, proxy]
+  world_representation:
+    representations: [state_program, proxy_video]
+    dynamics: [hybrid]
+  refinement_signals: [training]
+  interaction: [closed_loop, editable]
+  evaluation_targets: [visual, latency]
+
+resources_checked: '2026-11-24'
+resources_note: >-
+  Official resources checked against primary abstract/project/repository. No code execution or independent
+  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-11-24'
+  source: https://arxiv.org/abs/2610.40339
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40339v2
+      location: Sections 3–5
+      checked: '2026-12-23'
+    note: Primary track only.
+added: '2026-11-24'

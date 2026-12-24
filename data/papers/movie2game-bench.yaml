@@ -1,0 +1,194 @@
+id: movie2game-bench
+title: >-
+  Movie2Game-Bench: Holistic Evaluation of Film-to-Game Adaptation Beyond Playability
+short_title: Movie2Game-Bench
+authors: [Jialing Xie, Yifan Zhou, Yiwen Zhang, Junjun He]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-18'
+    arxiv: '2611.24669'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.24669
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark tests coding agents' film-to-browser-game adaptations using source-grounded content judgments,
+  game-code and observed interaction evidence, and GUI model playtesting across 22 films.
+abstract: >-
+  Adapting a film into a game requires selecting source elements and translating them into player actions,
+  rules, and feedback. We introduce Movie2Game-Bench (M2G-bench), a benchmark for evaluating film-to-game
+  adaptation beyond playability. M2G-bench combines general evaluation, movie-specific evaluation, and
+  playtesting by three GUI model players. The protocol connects source content to gameplay steps and implementation
+  evidence, capturing both content preservation and interactive realization. The benchmark comprises 22
+  films and 658 source-specific reference items. Evaluating 14 models on the same films with their selected
+  primary harnesses reveals complementary strengths in game quality, adaptation, and player experience.
+  A shared weakness concerns playable sequences: this category has the lowest content-presence mean in
+  all 14 models, averaging 37.9 out of 100 compared with 54.8 for iconic elements. Among judgments of
+  retained emotional development content, narrative choices account for 60.0% and scenario operation for
+  7.2%. These findings identify two linked priorities for film-to-game adaptation: preserving source situations
+  that can support gameplay and connecting retained content to player actions and consequences.
+contributions:
+  - >-
+    A 22-film benchmark uses 658 fixed source-reference items in five categories to evaluate film-to-browser-game
+    adaptation.
+  - >-
+    The protocol combines general game quality, source-grounded presence and interactive realization,
+    and three GUI players' observed experience.
+  - >-
+    Fourteen models are compared on their assigned primary harnesses, with failures scored zero and a
+    separate eight-film cross-harness study.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+tasks: [environment_construction, executable_verification]
+domains: [games, video, software]
+taxonomy: [game-authoring-playability]
+
+technical_details:
+  code_usage:
+    - id: generated-games
+      role: environment
+      stages: [interaction, evaluation]
+      origin: generated
+      note: >-
+        Coding agents generate self-contained browser games; model players use screenshots and mouse or
+        keyboard actions, and game code provides implementation evidence.
+      evidence:
+        source: https://arxiv.org/html/2611.24669v1
+        location: Sections 3.1, 4.2–4.3 and A.2
+        checked: '2026-12-24'
+  datasets:
+    - id: film-reference-inventory
+      name: Movie2Game-Bench film and source-reference inventory
+      origin: new
+      access: unknown
+      scale:
+        - unit: videos
+          qualifier: exact
+          value: 22
+          scope: Complete source films used in the benchmark.
+        - unit: samples
+          qualifier: exact
+          value: 658
+          scope: Fixed source-specific reference items across the 22 films.
+      purpose: [evaluation]
+      annotations:
+        - >-
+          Plot, characters and relationships, iconic elements, playable sequences, and emotional development.
+      evidence:
+        source: https://arxiv.org/html/2611.24669v1
+        location: Sections 3.1 and A.3, Table S3
+        checked: '2026-12-24'
+      note: >-
+        The paper identifies films and item counts but does not establish public access to the films or
+        the full inventory.
+  benchmarks:
+    - taxonomy: [benchmark-game-interaction]
+      id: benchmark-movie2game-bench
+      name: Movie2Game-Bench
+      input: >-
+        A complete audiovisual film and a common open-ended game-adaptation instruction; evaluators additionally
+        receive a fixed film-specific reference inventory.
+      artifact: >-
+        A self-contained browser game with an HTML entry point and bundled assets, served on a local static
+        server.
+      checks: >-
+        General game quality via 103 rubric questions; source-content presence and realization via gameplay
+        and code evidence; three GUI model players' action traces and 24-item experience questionnaires.
+      caveat: >-
+        Film content can admit multiple valid adaptations; model judges are imperfect and human playtesting
+        covers a sample. Untriggered and unknown evidence have distinct handling.
+      source: https://arxiv.org/html/2611.24669v1
+      stages: [construction, state_transition, system]
+      reference_basis: >-
+        22 films and 658 items across five source-content categories, derived using six model extraction
+        roles and merged with timestamp and dialogue checks.
+      scale:
+        - unit: videos
+          qualifier: exact
+          value: 22
+          scope: Source films.
+        - unit: samples
+          qualifier: exact
+          value: 658
+          scope: Source-specific reference items.
+  evaluations:
+    - suite: Movie2Game-Bench
+      task: >-
+        Evaluate film-to-game generators under their assigned primary harnesses on all 22 films.
+      role: used
+      datasets: [film-reference-inventory]
+      stages: [construction, state_transition, system]
+      verification_scope: >-
+        Three GUI model players exercise browser games; highest source-interaction level requires an observed
+        gameplay step and an exact implementation excerpt. Scores use three perspectives weighted 0.4,
+        0.4 and 0.2; unsuccessful generation scores zero.
+      note: >-
+        Fourteen model–harness settings are evaluated; three harnesses are also compared on the same eight
+        films. Human comparison covers 100 distinct games and ten participants, not inter-human agreement.
+      evidence:
+        source: https://arxiv.org/html/2611.24669v1
+        location: Sections 3.2, 4.1–4.4, C.1 and C.5
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.24669v1
+  reading_scope: >-
+    Main text and appendices A–D in arXiv HTML; PDF link failed in the browser tool and the accompanying
+    prompt files were not linked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.24669
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24669v1
+      location: Sections 3–4 and A.2
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.24669v1
+      location: Main text, references and appendices
+      checked: '2026-12-24'
+    note: >-
+      No author project or downloadable benchmark artifacts were directly linked in the examined paper;
+      access remains unknown.
+    status: partial
+    scope: [full_text]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24669v1
+      location: Sections 4, A–C
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.24669v1
+        location: Sections 3–4 and appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.24669v1
+        location: Sections 3.1 and A.3, Table S3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.24669v1
+        location: Sections 3.1, 4.2–4.3 and A.2
+        checked: '2026-12-24'
+added: '2026-11-24'

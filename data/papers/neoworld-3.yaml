@@ -1,0 +1,401 @@
+id: neoworld-3
+title: 'NeoWorld-3: From Pixels to Code-Defined Physical Worlds'
+short_title: NeoWorld-3
+authors:
+  - Eachen Soong
+  - Zijian Niu
+  - Haoran Xu
+  - Haoan Yu
+  - Yihong Dong
+  - Yunbo Wang
+  - Xiaokang Yang
+institutions: [Shanghai Jiao Tong University, Doxi AI]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-20'
+    updated: '2026-11-26'
+    arxiv: '2610.27690'
+    doi: 10.48550/arXiv.2610.27690
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.27690
+      location: Submission history, title and authors
+      checked: '2026-12-24'
+published: '2026-10-20'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Coding agents reconstruct editable scene programs from images, with numerical fitting and physics checks;
+  reconstructed MuJoCo twins support robot task-program development and a held-out real-robot comparison.
+  The associated 10K-asset collection has a 1,324-object public initial release.
+abstract: >-
+  Existing 3D reconstruction prioritizes visual fidelity over physical interactivity, whereas cutting-edge
+  MLLMs can synthesize geometry programs via tools like Blender yet lack effective physical validation.
+  Unlike prior coding agents, NeoWorld-3 integrates editable scene reconstruction, physics-in-the-loop
+  optimization, and embodied validation within a unified framework, transforming visual observations into
+  executable physical worlds. We make two technical contributions. First, we introduce a structured, editable
+  scene representation based on a hierarchical scene program tree, enabling planner-guided decomposition
+  and parallel reconstruction of composed scenes and articulated objects. Second, we develop NeoSDK, a
+  physics-in-the-loop optimization workflow that couples parallel GPU fitting of program parameters and
+  object poses with automated geometric and physical repair. NeoWorld-3 surpasses coding-agent baselines
+  on object geometry benchmarks, raises scene-level DINOv3 similarity on RoboCasa365 from 0.785 to 0.863,
+  and boosts zero-shot real-robot success on multiple manipulation tasks from 12.5% to 52.5%. We also
+  release NeoWorld-10K, comprising 10K articulated assets across 912 categories and 19 domains.
+contributions:
+  - >-
+    Hierarchical editable scene programs reconstruct geometry, layout and articulation from visual inputs.
+  - >-
+    NeoSDK combines program-parameter and pose fitting with geometric and physical checks and repair.
+  - >-
+    Reconstructed MuJoCo twins support simulated development and real-robot execution of task programs.
+  - >-
+    NeoWorld-10K introduces articulated assets with geometry programs and joint descriptions.
+
+track:
+  primary: method
+  secondary: [dataset]
+tasks: [visual_reconstruction, scene_construction, simulation_authoring, planning]
+domains: [physical, embodied]
+taxonomy:
+  - inverse-graphics
+  - real-to-sim-identification
+  - scene-asset-programs
+  - planning-world-models
+
+technical_details:
+  world_states:
+    - id: live-blender
+      scope: >-
+        Single-agent live-scene reconstruction session; generated programs create and modify Blender scene
+        objects across calls.
+      representation: [geometry, executable_program]
+      interaction: [editable]
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Appendices A.2.5 and C.2, live scene
+        checked: '2026-12-24'
+    - id: robot-twin
+      scope: >-
+        Reconstructed MuJoCo robot workspace twin used to rehearse task programs and check trajectories.
+        Mass, friction and actuator properties are configured, not inferred from visual observations.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Section 3.4 and Appendix B.1
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [robot-twin]
+      engines: [MuJoCo]
+      mechanism: >-
+        A reconstructed workspace twin supports task state-machine rollouts, trajectory collision checks
+        and robot program refinement.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Section 3.4; Appendix B.1
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [rgb, depth, camera]
+      target: Editable object and scene geometry, placement and articulated joints
+      geometry: >-
+        Python scene program tree with named parameters, poses, part hierarchy and joint descriptions.
+      parameter_estimation: >-
+        Observation-derived measurements; batched CEM fitting of geometry and scene pose search. In the
+        RoboCasa setting, only RGB views are inputs: depth is predicted by MoGe-3 and cameras estimated
+        by VGGT-Ω. Physical-robot registration and pose updates separately use RGB-D cameras.
+      methods: [inverse_graphics, parameter_fitting, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Sections 3.1–3.3 and Appendix A.2–A.4
+        checked: '2026-12-24'
+  models:
+    - id: object-llm
+      name: GPT-5.6 Terra high
+      roles: [generator]
+      note: >-
+        Object reconstruction on 3DCodeBench and PartNet-Mobility; shared model across compared methods
+        in this setting.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Appendix E.2, Reconstruction model
+        checked: '2026-12-24'
+    - id: scene-llm
+      name: GPT-6 Sol high
+      roles: [planner, generator]
+      note: >-
+        Scene reconstruction; gpt-6-sol is used by the planner and Codex CLI region and room sub-agents.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Appendices A.2.1–A.2.2 and E.2
+        checked: '2026-12-24'
+    - id: image-model
+      name: GPT Image 2.5
+      roles: [generator]
+      note: >-
+        Dataset generation: one reference and three independently reference-conditioned views, not the
+        reconstruction agent.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Appendix D.3, Reference-image synthesis and Additional views
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Sections 3.1–3.3 and Appendix C.1
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent, single_agent]
+    feedback: [visual, physical, execution]
+    planning: >-
+      A planner allocates disjoint scene regions to parallel agents; a single live-scene agent is a separate
+      supported route.
+    tools: [NeoMCP, NeoSDK, Blender]
+    execution_environment: >-
+      Programs build a live Blender scene; agents compare calibrated renders and observed views.
+    refinement: >-
+      Observation-grounded rollback, numerical shape and pose fitting, joint checks, mesh repair and bounded
+      placement corrections.
+    evidence:
+      source: https://arxiv.org/html/2610.27690v2
+      location: Sections 3.2–3.3 and Appendix A.2.5
+      checked: '2026-12-24'
+  datasets:
+    - id: neoworld-10k
+      name: NeoWorld-10K
+      origin: new
+      access: public
+      coverage: partial
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 10000
+          scope: Full described collection of articulated object instances
+          evidence:
+            source: https://arxiv.org/html/2610.27690v2
+            location: Section 5 and Appendix D
+            checked: '2026-12-24'
+      modalities: [geometry, code, image]
+      license: CC BY 4.0
+      releases:
+        - subset: initial public release v0.1
+          released: true
+          coverage: partial
+          access: public
+          resource: data
+          scale:
+            - unit: samples
+              qualifier: exact
+              value: 1324
+              scope: v0.1 object instances
+              evidence:
+                source: https://huggingface.co/datasets/Doxi-AI/NeoWorld-10K
+                location: Dataset Overview
+                checked: '2026-12-24'
+          plan: announced
+          evidence:
+            source: https://huggingface.co/datasets/Doxi-AI/NeoWorld-10K
+            location: 'Dataset Overview: v0.1 and additional assets planned'
+            checked: '2026-12-24'
+      resource: data
+      evidence:
+        - source: https://arxiv.org/html/2610.27690v2
+          location: Section 5 and Appendix D
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/Doxi-AI/NeoWorld-10K
+          location: Dataset Overview, Taxonomy, Physics Metadata and License
+          checked: '2026-12-24'
+      note: >-
+        The dataset card reports 1,324 objects in v0.1 across 632 leaf categories; 10,000 and 912 refer
+        to the whole described collection. Physics properties are estimated rather than measured.
+  evaluations:
+    - suite: 3DCodeBench
+      task: Object reconstruction
+      role: used
+      verification_scope: >-
+        212 target objects; quality metrics use the common 211-object set with complete reference inputs
+        and exclude failed outputs. Execution and closure have their own denominators.
+      note: >-
+        Framed IoU 0.7310 vs VIGA 0.5870; mesh closure 99.1% vs Articraft 69.8%, as reported by authors.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Section 4.1–4.2 and Table 2; Appendix E.3.1
+        checked: '2026-12-24'
+    - suite: PartNet-Mobility
+      task: Articulated-object reconstruction
+      role: used
+      verification_scope: >-
+        77 selected assets with SINGAPO annotations; sampled-state geometry, joint type, axis, pivot and
+        closure, with further joint-sweep tests.
+      note: >-
+        91.45% joint-type accuracy; no-refutation on sampled joint positions does not verify all physical
+        behavior.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Section 4.1–4.2 and Table 3; Appendices E.3.2 and E.6
+        checked: '2026-12-24'
+    - suite: RoboCasa365
+      task: Scene reconstruction
+      split: Nine held-out scenes 02–10
+      role: used
+      verification_scope: >-
+        View-paired visual similarity, layout and object placement, LLM-judged static plausibility and
+        area-weighted mesh closure.
+      note: >-
+        DINOv3 0.863 vs VIGA 0.785; static Function is not an executed-interaction metric.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Section 4.1, 4.3 and Table 4; Appendix E.3.3
+        checked: '2026-12-24'
+    - suite: RoboDojo-adapted real-robot tasks
+      task: Four tabletop manipulation tasks
+      role: used
+      verification_scope: >-
+        Ten held-out layouts per task, one trial per method per layout, human-scored; full score required
+        for success.
+      note: >-
+        21/40 successes vs 5/40 for pi-0.5 and 3/40 SIMPACT. Task programs were rehearsed in the twin
+        and refined using real-robot logs on separate layouts with occasional operator hints; no task
+        demonstrations or task-specific policy training.
+      evidence:
+        source: https://arxiv.org/html/2610.27690v2
+        location: Section 4.4, Table 5 and Appendix E.8
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://neoworldproject.github.io/Studio/
+    provenance: https://arxiv.org/html/2610.27690v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://neoworldproject.github.io/Studio/
+      location: Project page and framework
+      checked: '2026-12-24'
+  - id: studio-code
+    kind: code
+    url: https://github.com/NeoWorldProject/NeoWorldStudio
+    provenance: https://arxiv.org/html/2610.27690v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NeoWorldProject/NeoWorldStudio
+      location: 'README: project introduction'
+      checked: '2026-12-24'
+    note: >-
+      Public repository contains documentation only; implementation and installable application are not
+      included.
+  - id: sdk-code
+    kind: code
+    url: https://github.com/NeoWorldProject/NeoSDK
+    provenance: https://github.com/NeoWorldProject/NeoWorldStudio
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NeoWorldProject/NeoSDK
+      location: 'README: project introduction'
+      checked: '2026-12-24'
+    note: Documentation only; no implementation or installable SDK.
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/Doxi-AI/NeoWorld-10K
+    provenance: https://arxiv.org/html/2610.27690v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/Doxi-AI/NeoWorld-10K
+      location: Dataset overview and usage
+      checked: '2026-12-24'
+  - id: modelscope
+    kind: data
+    url: https://modelscope.cn/datasets/Doxi-AI/NeoWorld-10K
+    provenance: https://arxiv.org/html/2610.27690v2
+    note: >-
+      Direct link resolves to ModelScope dataset page; dynamically rendered contents were not accessible
+      in the reader.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.27690v2
+  reading_scope: >-
+    v2 main text and technical appendices A–E, with detailed checks of the key procedures and evaluation
+    conditions; individual formula derivations and every prompt and table cell were not independently
+    reproduced. v1 metadata, official project, repositories and dataset card also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.27690
+      location: Submission history and v2 abstract
+      checked: '2026-12-24'
+    note: v1 author list differs; see report.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.27690v2
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://huggingface.co/datasets/Doxi-AI/NeoWorld-10K
+        location: Dataset Overview
+        checked: '2026-12-24'
+      - source: https://github.com/NeoWorldProject/NeoWorldStudio
+        location: README, Project introduction
+        checked: '2026-12-24'
+      - source: https://github.com/NeoWorldProject/NeoSDK
+        location: README, Project introduction
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    note: >-
+      No task-specific policy training in robot comparison; upstream pretrained model data not established.
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.27690v2
+        location: Sections 3–5 and Appendices A–E
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/Doxi-AI/NeoWorld-10K
+        location: Dataset Overview, Taxonomy, Construction and Physics Metadata
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.27690v2
+        location: Appendices A.2, D.3 and E.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.27690v2
+        location: Sections 3.1–3.4 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.27690v2
+        location: Sections 3.1–3.4 and Appendices A.2.5, B.1 and C.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.27690v2
+        location: Table E.8 and Appendix E.8
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.27690v2
+      location: Section 4 and Appendix E
+      checked: '2026-12-24'
+added: '2026-10-21'

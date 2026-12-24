@@ -1,0 +1,207 @@
+id: visualpatchworld
+title: >-
+  VisualPatchWorld: Code LLMs as Hypothesis Generators for Executable World Models
+short_title: VisualPatchWorld
+authors: [Jiaxin Bai, Jiaxuan Xiong]
+institutions: [Hong Kong Baptist University]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    title: >-
+      VisualPatchWorld: Code LLMs as Hypothesis Generators for Executable World Models
+    year: 2026
+    date: '2026-07-28'
+    updated: '2026-12-03'
+    arxiv: '2607.25236'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2607.25236
+      location: Title, abstract, and submission history
+      checked: '2026-12-24'
+published: '2026-07-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  VisualPatchWorld induces executable, parameterized transition programs from scene-graph traces, fits
+  and selects them by rollout error, and uses them for model-predictive planning; an optional revision
+  stage combines trace analysis and tested LLM-written solvers.
+abstract: >-
+  World models predict how an environment evolves under action so agents can plan. Neural latent models
+  learn this from pixels, leaving dynamics implicit, whereas simulators expose laws written by hand. Prompting
+  a code LLM for a single executable program and repairing it often matches one-step transitions with
+  the wrong qualitative law. VisualPatchWorld turns visual observations into scene graphs, prompts a code
+  LLM once for a family of parametric programs, fits constants numerically on offline traces, and selects
+  by held-out rollout error. On contact-rich tasks, a later revision stage pairs physics-tested LLM solvers
+  with geometry recovered from the traces. Across four control domains and three open-weight LLMs, VisualPatchWorld
+  beats six code world model baselines, reaching a 91.8% mean over three LLM runs on simulator state and
+  90.8% in live RGB replanning without human-written physics, near the 96.2% simulator ceiling. Under
+  a fair RGB-only protocol with zero simulator state in fitting or planning, it averages 87.6%, ahead
+  of pixel world models including LeWM at 85.8%. A verified solver helps only when the traces contain
+  the events it models.
+contributions:
+  - >-
+    Generate a family of six qualitatively different executable transition programs, fit their parameters
+    to offline traces and select by held-out multi-step prediction error.
+  - >-
+    Optionally revise structure using scene geometry, state limits and actuation inferred from traces,
+    along with LLM-generated solvers tested on synthetic physical properties.
+  - >-
+    Compare planning in four simulated control domains under state and RGB protocols, with ablations of
+    proposals, mechanism banks, revision, and perception.
+
+track:
+  primary: method
+domains: [physical, embodied]
+taxonomy:
+  - real-to-sim-identification
+  - rule-induction
+  - planning-world-models
+  - planning-adequacy
+  - identifiability-coverage
+
+technical_details:
+  code_usage:
+    - id: induced-transition-program
+      role: transition
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      note: >-
+        A code LLM proposes step functions, then numerical fitting and held-out selection produce a program
+        rolled forward by the planner.
+      evidence:
+        source: https://arxiv.org/html/2607.25236v2
+        location: Section 3, induction and planning; Appendix A
+        checked: '2026-12-24'
+    - id: tested-contact-solver
+      role: solver
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Optional structural revision uses LLM-authored physics solvers tested and repaired on synthetic
+        scenes, with geometry and parameters inferred from traces.
+      evidence:
+        source: https://arxiv.org/html/2607.25236v2
+        location: Section 3, Algorithm 1; Appendix F
+        checked: '2026-12-24'
+  agentic_construction:
+    note: >-
+      One LLM call proposes six transition hypotheses; failed candidates may be repaired once. Optional
+      structural revision uses four rounds, with three proposals per round, fitted constants and mode-balanced
+      held-out rollout selection. The optional mechanism bank is generated before observing evaluation
+      domains.
+    refinement: >-
+      Per-mode residual reports, trace-derived geometry and limits, and synthetic solver tests guide revisions.
+    evidence:
+      source: https://arxiv.org/html/2607.25236v2
+      location: Section 3 and Algorithm 1; Appendices B, E and F
+      checked: '2026-12-24'
+  evaluations:
+    - suite: LeWM continuous-control suite
+      task: Goal-directed planning in Two-room, Reacher, Cube and PushT
+      role: used
+      split: >-
+        50 starts per domain across five evaluation seeds; some revision results average three LLM runs
+      verification_scope: >-
+        Shared frozen CEM or shooting planners query induced or baseline transitions; execution is in
+        the true simulator. RGB-only fits and plans from RGB, while state-to-RGB fits on simulator state
+        and replans from live RGB.
+      note: >-
+        Authors report 87.6% mean for one Qwen3.5 revised program fitted and replanned on calibrated RGB,
+        compared with LeWM's 85.8% under its own latent planner; state-fitted live RGB replanning averages
+        90.8% across three runs, versus 91.8% with state and a 96.2% simulator ceiling. Cube pose perception
+        uses a network trained with simulator-state labels on 50 separate offline episodes, so RGB-only
+        fitting and planning do not imply perception training without privileged supervision. Code baselines
+        are shared-interface reimplementations that may omit their original online components.
+      evidence:
+        source: https://arxiv.org/html/2607.25236v2
+        location: Sections 4–5, Tables 1–4, Appendix C Table 7, Appendix G
+        checked: '2026-12-24'
+  performance_note: >-
+    The authors evaluate simulation only; physical robots and cluttered real scenes remain future work.
+    Solver tests do not ensure identifiability when relevant events are absent from offline traces.
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/HKBU-KnowComp/VisualPatchWorld/
+    provenance: https://arxiv.org/html/2607.25236v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/HKBU-KnowComp/VisualPatchWorld/
+      location: README, repository layout and citation
+      checked: '2026-12-24'
+components:
+  - id: vpw-inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/HKBU-KnowComp/VisualPatchWorld/
+        location: Repository layout, install and pipeline overview
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/HKBU-KnowComp/VisualPatchWorld/
+      location: Repository layout and pipeline overview
+      checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2607.25236v2
+  reading_scope: >-
+    Version 2 main text and appendices A–G; version 1 abstract and method compared; official repository
+    README inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      - source: https://arxiv.org/abs/2607.25236
+        location: Submission history and versioned abstracts
+        checked: '2026-12-24'
+      - source: https://arxiv.org/abs/2607.25236v1
+        location: First version title
+        checked: '2026-12-24'
+    note: >-
+      The v1 title was VisualPatchWorld: Code World Models as Latent Structured Representations for Planning.
+      The current title follows arXiv v2.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.25236v2
+      location: Sections 3–5 and limitations
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/HKBU-KnowComp/VisualPatchWorld/
+      location: README, layout and license
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2607.25236v2
+        location: Sections 3–5, Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.25236v2
+        location: Section 3 and Appendices A, B, F
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.25236v2
+      location: Sections 4–5, Tables 1–4, Appendices C–G
+      checked: '2026-12-24'
+added: '2026-10-21'

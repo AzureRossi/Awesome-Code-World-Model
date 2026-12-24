@@ -1,0 +1,134 @@
+name: Automated paper review
+run-name: >-
+  ${{ github.event_name == 'workflow_run' && !github.event.workflow_run.pull_requests[0].number && 'No pull request' ||
+      github.event_name == 'issue_comment' && !contains(github.event.comment.body, '/review') && 'Discussion' ||
+      format('Review PR #{0}', github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) }}
+on:
+  workflow_run:
+    workflows: [Validate collection]
+    types: [completed]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+      approved_ci:
+        description: CI run ID for an approved Actions-created PR (automation only)
+        type: string
+permissions: {}
+# Ordinary comments must not cancel an ongoing paper review.
+concurrency:
+  group: paper-review-${{ (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(github.event.comment.body, '/review') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))) && (github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) || github.run_id }}
+  cancel-in-progress: false
+env:
+  PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr }}
+  ACTOR: ${{ github.actor }}
+jobs:
+  pending:
+    name: Prepare review
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.path == '.github/workflows/check.yml' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.run_attempt == 1 &&
+        github.event.workflow_run.pull_requests[0].number &&
+        github.event.workflow_run.pull_requests[0].base.sha == github.sha)) &&
+      (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(github.event.comment.body, '/review') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      statuses: write
+      actions: read
+    outputs:
+      head: ${{ steps.start.outputs.head }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+      - id: start
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          CI_RUN_ID: ${{ inputs.approved_ci }}
+          CI_HEAD: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [[ "$EVENT" == issue_comment ]]; then
+            body=$(jq -r '.comment.body' "$GITHUB_EVENT_PATH")
+            [[ "$body" =~ ^[[:space:]]*/review[[:space:]]*$ ]] || exit 0
+          fi
+          args=()
+          if [[ -n "$CI_RUN_ID" ]]; then args+=(--approved-ci "$CI_RUN_ID"); fi
+          if [[ "$EVENT" == workflow_run ]]; then
+            args+=(--head "$CI_HEAD")
+          fi
+          if [[ "$EVENT" == issue_comment || "$EVENT" == workflow_dispatch ]]; then args+=(--actor "$ACTOR"); fi
+          cwm internal pr-review start --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" "${args[@]}"
+  research:
+    name: Verify paper claims
+    needs: pending
+    if: github.run_attempt == 1 && needs.pending.outputs.head != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+    outputs:
+      artifact: ${{ steps.output.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+        with:
+          profile: agent
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_HEAD: ${{ needs.pending.outputs.head }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: cwm internal pr-review assess --head "$REVIEW_HEAD" --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --file "$RUNNER_TEMP/review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: output
+        with:
+          name: review-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review.json
+          retention-days: 1
+  publish:
+    name: Publish review report
+    needs: [pending, research]
+    if: always() && !cancelled() && github.run_attempt == 1 && needs.pending.outputs.head != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.research.outputs.artifact != ''
+        with:
+          artifact-ids: ${{ needs.research.outputs.artifact }}
+          path: ${{ runner.temp }}
+          merge-multiple: true
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_HEAD: ${{ needs.pending.outputs.head }}
+        run: cwm internal pr-review publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --head "$REVIEW_HEAD" --file "$RUNNER_TEMP/review.json"

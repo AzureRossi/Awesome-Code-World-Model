@@ -1,0 +1,269 @@
+id: spatial-harness
+title: >-
+  Spatial Harness: Grounding Spatial Reasoning in Executable World States with Physics Engines
+short_title: Spatial Harness
+authors: [Chentao Cao, Zhanke Zhou, Sangni Duan, Bo Han, Hang Li]
+institutions: [Hong Kong Baptist University, ByteDance Seed]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-08'
+    arxiv: '2611.11344'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.11344
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-24'
+published: '2026-11-08'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A VLM-based Perceiver compiles question constraints and visual estimates into a shared geometric scene,
+  and a Reasoner queries its persistent MuJoCo instantiation for measurements and rendered views to answer
+  spatial questions.
+abstract: >-
+  Spatial reasoning requires understanding how objects and observers are arranged in a scene and how their
+  relations change with viewpoint or movement. Vision-language models (VLMs) typically perform both steps
+  through model-internal reasoning, forming an implicit scene interpretation from partial views and imagining
+  the consequences of spatial transformations. A misread scene can lead to a wrong answer, while even
+  a correct interpretation does not ensure that imagined transformations satisfy spatial constraints.
+  We introduce Spatial Harness, which represents scenes as explicit and executable world states to ground
+  spatial reasoning in physics-engine feedback. A Perceiver integrates scene constraints extracted from
+  the question with specialized visual estimates to place objects and cameras in a shared coordinate frame.
+  The resulting state is instantiated in a physics engine, where a Reasoner executes viewpoint changes
+  and uses computed measurements and rendered views to guide reasoning. We evaluate on MindCube, SAT,
+  MMSI-Bench, and SpatialRGPT-Bench with open- and closed-weight VLMs. On MindCube, Spatial Harness improves
+  Qwen3.5-27B from 52.70% to 71.14%, surpassing pySpatial by 7.52 percentage points. Given identical annotated
+  object and camera poses, it reaches 98.25% versus 71.81% for model-internal reasoning. Code is publicly
+  available at: https://github.com/tmlr-group/Spatial-Harness.
+contributions:
+  - >-
+    Compiles visual estimates and question-stated relations and camera motions into an inspectable layout
+    with observations and constraints.
+  - >-
+    Uses Python calls to query a persistent MuJoCo scene for camera operations, geometric measurements
+    and rendered views during spatial reasoning.
+  - >-
+    Evaluates end-to-end reasoning and matched ground-truth-map reasoning, with perception, feedback and
+    state-quality ablations.
+
+track:
+  primary: method
+domains: [physical]
+taxonomy: [executable-reasoning, world-reconstruction]
+
+technical_details:
+  world_states:
+    - id: scene-state
+      scope: >-
+        Question-specific layout and persistent camera pose in the instantiated MuJoCo scene during a
+        supported reasoning trajectory; reset between questions. Entity proxies are static. Unsupported
+        or incomplete states route to direct VLM answers.
+      representation: [geometry, constraints]
+      ownership: [simulator]
+      dynamics: [script]
+      stochasticity: deterministic
+      observations: [rgb, text]
+      interaction: [action, closed_loop]
+      feedback:
+        - signal: execution
+          target: >-
+            Reasoner receives computed camera pose, distances and relative motion to guide subsequent
+            calls and answer.
+        - signal: visual
+          target: >-
+            Reasoner receives rendered labeled proxy views to guide subsequent calls and answer.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Sections 3.1–3.3; Appendix C.3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [scene-state]
+      engines: [MuJoCo]
+      mechanism: >-
+        Instantiates geometric object proxies and cameras, applies requested camera movements and computes
+        measurements and rendered views. No object-dynamics prediction is required for the evaluated static
+        scenes.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Sections 2 and 3.3; Appendix C.3
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [scene-state]
+      observations: [image, text]
+      target: >-
+        Question-relevant entity and camera layout, per-view observations, and question-stated constraints.
+      geometry: >-
+        Grid layout for MindCube-style questions; continuous metric boxes for SpatialRGPT-Bench quantitative
+        questions.
+      optimization: >-
+        Combine VLM-extracted constraints, detection, depth, orientation, relative-pose estimates, and
+        deterministic local search for layout.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Sections 3.1–3.2; Appendix C.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: reasoner-calls
+      role: environment
+      stages: [inference, interaction]
+      origin: generated
+      world_state: scene-state
+      languages: [Python]
+      engines: [MuJoCo]
+      note: >-
+        The Reasoner writes Python calls against the provided engine API; the engine maintains the scene
+        and camera state.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Section 3.3 and Appendix C.3
+        checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      The project describes the harness as training-free across seven VLMs; this does not describe the
+      prior training of those VLMs or visual specialists.
+    evidence:
+      source: https://spatial-harness.github.io/
+      location: 'Header results: training-free across seven VLMs'
+      checked: '2026-12-24'
+  evaluations:
+    - suite: MindCube
+      task: Spatial question answering with estimated and annotated maps
+      split: MindCube-Tiny, 1,050 questions
+      role: used
+      verification_scope: >-
+        End-to-end comparison and matched annotated map comparison; Qwen3.5-27B reaches 71.14% versus
+        52.70% direct without maps and 98.25% versus 71.81% direct with the same GT map. GT map results
+        average three runs.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Section 4.1–4.3, Tables 1, 2 and 5; Appendices C.6 and D.7
+        checked: '2026-12-24'
+    - suite: SAT
+      task: Spatial question answering
+      split: 500 validation questions sampled across five categories
+      role: used
+      verification_scope: >-
+        Qwen3.5-27B end-to-end answer accuracy 83.20%, versus 81.80% direct; Qwen2.5-VL-72B-Instruct 71.60%
+        versus 68.60%.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Table 3; Appendix C.6
+        checked: '2026-12-24'
+    - suite: MMSI-Bench
+      task: Spatial question answering
+      split: 1,000 questions
+      role: used
+      verification_scope: >-
+        End-to-end Qwen3.5-27B accuracy 39.50% versus 33.40% direct; Qwen2.5-VL-72B-Instruct 29.00% versus
+        29.60% direct.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Table 3; Appendices C.6 and D.1
+        checked: '2026-12-24'
+    - suite: SpatialRGPT-Bench
+      task: Quantitative direction and distance or size questions
+      split: 749 quantitative questions
+      role: used
+      verification_scope: >-
+        Qwen3.5-27B success within benchmark tolerances 83.31% versus 48.20% direct; entity regions identify
+        queried objects and reference metric values are not substituted for predicted measurements.
+      evidence:
+        source: https://arxiv.org/html/2611.11344v1
+        location: Table 3; Appendices C.2 and C.6
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: code
+    url: https://github.com/tmlr-group/Spatial-Harness
+    provenance: https://arxiv.org/abs/2611.11344
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/tmlr-group/Spatial-Harness
+      location: Repository overview, README and file list
+      checked: '2026-12-24'
+  - id: official-project
+    kind: project
+    url: https://spatial-harness.github.io/
+    provenance: https://github.com/tmlr-group/Spatial-Harness
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://spatial-harness.github.io/
+      location: Project header, method and results
+      checked: '2026-12-24'
+components:
+  - id: released-inference-code
+    kind: inference
+    resource: project
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/tmlr-group/Spatial-Harness
+        location: Public repository, README, MuJoCo Engine API and installation
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/tmlr-group/Spatial-Harness
+      location: README, MuJoCo Engine API and installation
+      checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.11344v1
+  reading_scope: >-
+    Version 1 main text and appendices C–E; inspected author repository and project page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.11344
+      location: Title, authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.11344v1
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/tmlr-group/Spatial-Harness
+      location: Public repository and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.11344v1
+        location: Sections 3–5 and appendices C–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11344v1
+        location: Sections 3.1–3.3; Appendix C.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11344v1
+        location: Section 3.3; Appendix C.3
+        checked: '2026-12-24'
+      - source: https://spatial-harness.github.io/
+        location: 'Header results: training-free across seven VLMs'
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.11344v1
+      location: Section 4 and appendices C.6 and D
+      checked: '2026-12-24'
+added: '2026-11-24'

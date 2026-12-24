@@ -1,0 +1,30 @@
+name: Install catalog tools
+description: Sync the locked environment from the checked-out revision.
+inputs:
+  profile:
+    description: Dependency set (core, agent, dev or all)
+    default: core
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@681c641aba71e4a1c380be3ab5e12ad51f415867 # v7.1.6
+      with:
+        version: "0.8.15"
+        enable-cache: ${{ github.event_name != 'pull_request' }}
+        cache-dependency-glob: |
+          uv.lock
+          pyproject.toml
+          .python-version
+        cache-suffix: ${{ inputs.profile }}
+    - shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+      run: |
+        case "$PROFILE" in
+          core) uv sync --locked --no-dev ;;
+          agent) uv sync --locked --no-dev --group agent ;;
+          dev) uv sync --locked ;;
+          all) uv sync --locked --all-groups ;;
+          *) exit 2 ;;
+        esac
+        echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"

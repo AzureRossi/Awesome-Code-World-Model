@@ -1,0 +1,284 @@
+id: cineact
+title: >-
+  CineAct: Interaction-State Agents for Playable, Branching Film Generation
+short_title: CineAct
+authors:
+  - Junyan Lin
+  - Jianqi Ma
+  - Shujie Duan
+  - Hanxin Zhu
+  - Zhihao Hu
+  - Jinming Liu
+  - Shuai Li
+  - Jun Zhang
+  - Xin Jin
+  - Chang Wen Chen
+  - Weidong Zhang
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-23'
+    updated: '2026-11-25'
+    arxiv: '2611.30613'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.30613
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-11-23'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  CineAct combines a symbolic scene graph, spatial layout and visual memory with language agents and frozen
+  image/video renderers to generate turn-based branching interactive films; its benchmark tests execution
+  consistency and branch admissibility.
+contributions:
+  - >-
+    Formulates goal-grounded branching video generation with user-chosen routes and persistent consequences.
+  - >-
+    Constructs a symbolic scene graph, fixed-camera spatial layout and visual asset memory, with action
+    gating and target-frame verification before video rendering.
+  - >-
+    Introduces a multi-space benchmark for multi-step execution and branching admissibility.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [world_construction, state_execution, observation_rendering]
+domains: [video, games]
+taxonomy:
+  - persistent-state-rules
+  - video-planning-previsualization
+  - appearance-persistence-revisits
+
+technical_details:
+  world_states:
+    - id: scene-graph
+      scope: CineAct per-turn planned world graph, separate from rendered frames
+      representation: [symbolic_state]
+      ownership: [program]
+      interaction: [action]
+      persistence:
+        - scope: observation_view
+          boundary: entities outside the current camera view
+          offscreen_retained: true
+          evidence:
+            source: https://arxiv.org/pdf/2611.30613v2
+            location: Section 4.1, Scene graph; Section 4.2
+            checked: '2026-12-23'
+      note: >-
+        The symbolic engine checks preconditions and goal reachability and commits planned relation changes.
+        The paper lists post-clip graph resynchronization as future work. Generated tails refresh visual
+        memory and seed the next turn; the Interpreter also consumes the current frame, so effects through
+        later intent grounding are not ruled out. Continued offscreen evolution is not established.
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 4.1–4.2 and 7; Supplementary Algorithm 1
+        checked: '2026-12-23'
+  models:
+    - id: hy4
+      name: Hy4
+      roles: [planner, critic]
+      note: >-
+        Serves Architect, Interpreter, Planner, Inspector, task authoring and automated evaluation; role
+        labels here cover planning and checking.
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Section 6.1 and Supplementary Backbone Specifications
+        checked: '2026-12-23'
+    - id: qwen-image
+      name: Qwen-Image-2.1
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 4 and 6.1
+        checked: '2026-12-23'
+    - id: flux-klein
+      name: FLUX.2 [klein] 4B
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 4 and 6.1; Supplementary Backbone Specifications
+        checked: '2026-12-23'
+    - id: minimax-h3
+      name: MiniMax-H3
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 4 and 6.1
+        checked: '2026-12-23'
+    - id: ltx-25
+      name: LTX-2.5
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 4 and 6.1
+        checked: '2026-12-23'
+  memory:
+    - representation: >-
+        Per-space visual references plus static identity crops and descriptions
+      content: >-
+        Last actual video frame of each visited space and initial entity identity crops
+      retrieval: >-
+        Destination-space memory and crops for acted-on and offscreen entities; omit actors already visible
+      update: >-
+        Only the visited space memory is updated from actual video tail; target images do not update memory
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Section 4.1 and supplementary System Representations p. 11
+        checked: '2026-12-23'
+  video_generation:
+    configurations:
+      - id: fl2v
+        models: [minimax-h3, ltx-25]
+        duration_seconds: 10
+        real_time: false
+        streaming: false
+        context: >-
+          Current real frame and verified target end frame; fixed-camera shots and geometry-aware cut
+          instructions
+        evidence:
+          source: https://arxiv.org/pdf/2611.30613v2
+          location: Sections 4.4, 6.1 and 7
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/pdf/2611.30613v2
+      location: Sections 4.4 and 6.1
+      checked: '2026-12-23'
+  benchmarks:
+    - id: multi-step-execution
+      name: Multi-Step Interactive Execution
+      input: >-
+        40 authored multi-turn stories with tasks over one to four connected spaces
+      artifact: Rollouts following user action sequences
+      checks: >-
+        Action execution, world state, and spatial continuity; automated ten-item rubric and blind human
+        assessment of four core items
+      caveat: >-
+        Human results use a subset of 10 stories; verifies rendered outcomes rather than proving symbolic
+        transition correctness.
+      source: https://arxiv.org/pdf/2611.30613v2
+      note: >-
+        Part of the paper’s multi-space benchmark; ten stories for each space count.
+    - id: branching-admissibility
+      name: Branching Admissibility
+      input: >-
+        571 truth-verified player-phrased proposals at opening decisions in 40 stories
+      artifact: Admissible, inadmissible or unsure judgement before rendering
+      checks: >-
+        Acceptance of 237 valid routes and rejection of 334 infeasible counterfactual proposals; open
+        and forced modes
+      caveat: >-
+        Opening-decision gating alone does not establish successful rollout; paired execution separately
+        covers 13 multi-route stories.
+      source: https://arxiv.org/pdf/2611.30613v2
+  evaluations:
+    - suite: Multi-Step Interactive Execution
+      role: used
+      task: >-
+        40 task rollouts, four image/video backbone pairings and cumulative representation ablations
+      verification_scope: >-
+        Ten automated action/world/spatial criteria; blind human ratings for four criteria on 10 stories.
+        Qwen-Image-2.1 + MiniMax-H3 overall automated score 0.862 versus 0.748 baseline, and blind human
+        0.842 versus 0.611.
+      generalization: [long_horizon]
+      comparisons:
+        - label: Baseline (direct rollout)
+          kind: ablation
+        - label: +Layout
+          kind: ablation
+        - label: +Assets
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 5.1–6.2, Table 1, Figure 3 and Supplementary Tables S1–S3
+        checked: '2026-12-23'
+    - suite: Branching Admissibility and paired branching execution
+      role: used
+      task: >-
+        Open and forced proposal gating across 40 stories; blind paired execution over 13 stories
+      verification_scope: >-
+        Open-mode balanced accuracy 0.887 versus baseline 0.146, with unsure counted as failure. Both
+        routes successful and distinct in 12/13 stories versus 8/13 baseline.
+      generalization: [counterfactual_actions]
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 5.1–5.2 and 6.3, Tables 2–4; Supplementary Table S6
+        checked: '2026-12-23'
+    - suite: FL2V versus Ref2V
+      role: used
+      task: Interface comparison on the same 10 stories
+      verification_scope: >-
+        Across four settings and 10 stories, 51/196 Ref2V object-holding/support assessment items were
+        visually unclear versus 0/196 FL2V; visibly scorable scores were reported separately.
+      evidence:
+        source: https://arxiv.org/pdf/2611.30613v2
+        location: Section 6.4 and Supplementary Table S4
+        checked: '2026-12-23'
+  note: >-
+    No global training-free claim: paper describes frozen image/video renderers and no fine-tuning; roles
+    and training of language agents are not established in comparable detail.
+
+resources_checked: '2026-12-23'
+resources_note: >-
+  No project, implementation, dataset or weights URL for CineAct was identified in the paper; absence
+  of a link does not establish nonrelease.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2611.30613v2
+  reading_scope: >-
+    Full v2 paper and supplementary material, pp. 1–21; arXiv v1 and v2 metadata
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.30613v2
+      location: pp. 1–2 and arXiv submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.30613v2
+      location: Sections 3–6
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.30613v2
+      location: 'Full paper pp. 1–21: no project or implementation URL found'
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 4–7 and supplementary Algorithm 1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.30613v2
+        location: Section 6.1 and Supplementary Backbone Specifications p. 11
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.30613v2
+        location: Sections 4.1–4.4 and supplementary Algorithm 1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2611.30613v2
+        location: Section 7 and Section 6.1, frozen renderers and no fine-tuning
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.30613v2
+      location: Sections 5–6 and Supplementary Tables S1–S6
+      checked: '2026-12-23'
+added: '2026-12-08'

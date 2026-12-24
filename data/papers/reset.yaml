@@ -1,0 +1,293 @@
+id: reset
+title: >-
+  RESET: One Demonstration, One Verified World, Self-Improved Skills Across Embodiments
+short_title: RESET
+authors:
+  - Zheng Sun
+  - Zhuo Li
+  - Zhihao Li
+  - Hengyi Sim
+  - Ge Wang
+  - Ziyue Zhu
+  - Mingkai Jia
+  - Fei Chen
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-24'
+    updated: '2026-12-07'
+    arxiv: '2611.31894'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2611.31894
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-24'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RESET builds and checks a contact-rich simulator from one demonstration, then improves robot skill programs
+  through simulated practice and transfers them across embodiments.
+contributions:
+  - >-
+    Reconstructs a contact-rich scene and a human-confirmed, read-only terminal scorer from one RGB-D
+    robot demonstration per task.
+  - >-
+    Checks reconstruction by open-loop contact replay and silhouette agreement, then improves modular
+    control code using node-level failures and held-out adoption.
+  - >-
+    Shares the reconstructed world and criterion across robot embodiments and evaluates frozen programs
+    in simulation and on four real platforms.
+
+track:
+  primary: method
+tasks:
+  - world_construction
+  - scene_construction
+  - visual_reconstruction
+  - experience_generation
+  - verification
+domains: [embodied, physical]
+taxonomy:
+  - real-to-sim-identification
+  - physical-scene-simulation
+  - agent-environments-curricula
+  - model-reliability
+
+technical_details:
+  world_states:
+    - id: reconstructed-world
+      scope: >-
+        Task-specific MuJoCo scene used for demonstration replay and robot practice.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      note: >-
+        Objects move through contact in the simulator; physical mass and friction are nominal or randomized,
+        not identified by one demonstration.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.3–3.5 and 4.1
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [reconstructed-world]
+      engines: [MuJoCo]
+      contact: >-
+        Grasping and placement arise from contact; objects are not attached to the gripper during replay.
+      parameters: >-
+        Mass and friction receive nominal values and are randomized in practice; a single demonstration
+        does not identify them.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.2–3.4 and 4.1
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [reconstructed-world]
+      observations: [rgb, depth]
+      target: Task objects, table plane and robot scene for contact-rich simulation.
+      geometry: >-
+        Agent-created object meshes are scaled and registered to first-frame depth, with cavities and
+        articulated parts retained; the robot URDF is added.
+      parameter_estimation: >-
+        Camera pose is recovered by aligning robot kinematics and demonstration images; mass and friction
+        are not identified.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+  models:
+    - id: asset-agent-model
+      name: GPT-6 Astra
+      roles: [generator]
+      note: Used in Rebuild for object assets in Blender.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Section 4.1 Implementation
+        checked: '2026-12-24'
+    - id: segmentation-model
+      name: SAM3
+      note: >-
+        Pretrained promptable segmentation of task objects in the first demonstration frame.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.3 and 4.1 Implementation
+        checked: '2026-12-24'
+    - id: code-agent-model
+      name: Claude Opus 5.5
+      roles: [generator]
+      note: >-
+        Claude Code uses this model for Self-improve; no LLM calls are made during deployment of frozen
+        programs.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.5–3.6 and 4.1 Implementation
+        checked: '2026-12-24'
+  code_usage:
+    - id: frozen-scorer
+      role: verifier
+      stages: [evaluation]
+      note: >-
+        A human confirms the demonstration-derived terminal criterion once per task; the scorer is hidden
+        from the controller and read-only during practice.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-24'
+    - id: skill-program
+      role: target
+      stages: [training, inference]
+      origin: generated
+      model: code-agent-model
+      note: >-
+        The agent revises an object-centric task graph and skill functions from execution feedback; frozen
+        code is deployed to real robots.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.5–3.6 and Appendix C
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [code-agent-model]
+    execution_environment: >-
+      Task-specific resettable MuJoCo world with randomized layouts and a read-only scorer.
+    refinement: >-
+      Diagnostic node status, failure reasons and keyframes guide task graph or skill revisions; a revision
+      is adopted only if it improves held-out layouts.
+    evidence:
+      source: https://arxiv.org/html/2611.31894v3
+      location: Sections 3.5 and 4.1, Appendix C
+      checked: '2026-12-24'
+  evaluations:
+    - task: Eight tabletop manipulation tasks on source and target embodiments.
+      role: used
+      split: >-
+        Disjoint diagnostic DEV 0–19, adoption DEV 20–39, and sealed TEST 0–49 layouts per task.
+      verification_scope: >-
+        Per-task simulated success and real robot execution; simulated scores are evaluated against the
+        frozen criterion. Four real robots execute 280 trials, with Unitree G1 tested on four tasks.
+      comparisons:
+        - label: Open-loop Demo Replay
+        - label: Zero-shot Code (3-run mean)
+        - label: pi0.5 fine-tuned (per-task)
+        - label: Diffusion Policy (per-task)
+      note: >-
+        Authors report source-robot simulation success 97% over eight tasks; the four baselines average
+        8%, 27%, 31%, and 50%. Real trials succeeded 223/280, including 13/40 on G1.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Sections 4.1–4.2, 4.6, Tables 1 and 5, Appendix F
+        checked: '2026-12-24'
+    - task: Evaluate reconstruction defects and the Examine check.
+      role: used
+      verification_scope: >-
+        Injected geometry, camera, friction and mass defects; assess task success and compare replay and
+        silhouette checks across reconstructions.
+      note: >-
+        Examine flags 13 of 16 geometric defects that break skills, but misses three; it cannot identify
+        mass and friction. Randomization does not solve the three-times-heavy drawer.
+      evidence:
+        source: https://arxiv.org/html/2611.31894v3
+        location: Section 4.3, Tables 2–4
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://zainzh.github.io/RESET/
+    provenance: https://arxiv.org/abs/2611.31894
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.31894
+      location: Abstract and project page link
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/ZainZh/RESET
+    provenance: https://zainzh.github.io/RESET/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ZainZh/RESET
+      location: README, This repository, Installation and License
+      checked: '2026-12-24'
+
+    note: >-
+      Public repository includes reconstructed worlds, 32 frozen programs, episode runners, scorers and
+      test layouts; excludes the agent pipeline, raw demonstrations and real-robot stack. Code is MIT
+      licensed; third-party assets have separate licenses. SAM3 checkpoint is separately gated.
+  - id: project-2
+    kind: project
+    url: https://zainzh.github.io/reset-project-page/
+    provenance: https://arxiv.org/html/2611.31894v1
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2611.31894v1
+        location: Project link
+        checked: '2026-12-24'
+      - source: https://zainzh.github.io/reset-project-page/
+        location: HTML title and meta refresh target
+        checked: '2026-12-24'
+
+    note: >-
+      The v1 project address now displays RESET has moved and redirects to the current project page.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.31894v3
+  reading_scope: >-
+    Main text and appendices A–G; official project page and arXiv v1 and current metadata.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.31894
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31894v3
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://zainzh.github.io/RESET/
+      location: Header links and method
+      checked: '2026-12-24'
+    note: >-
+      Project page and linked repository README inspected; no code executed. The released package covers
+      simulation reproduction, not the full agent pipeline, raw demonstrations or real-robot stack.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3–5 and appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.3–3.5 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.3–3.6 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.31894v3
+        location: Sections 3.3–3.6 and Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.31894v3
+      location: Section 4 and Appendix F
+      checked: '2026-12-24'
+added: '2026-12-08'

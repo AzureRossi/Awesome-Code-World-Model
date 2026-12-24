@@ -1,0 +1,71 @@
+id: worldmax
+title: 'WorldMax: Agentic Long Video Generation from a Code World'
+short_title: WorldMax
+authors: [Renhua Ding, Jingwen Zhang, Xiao Yang, Kun He, Zhengwei Fang, Kang Zhao]
+
+publications:
+  - type: preprint
+    date: '2026-12-16'
+    updated: '2026-12-16'
+    arxiv: '2612.25832'
+published: '2026-12-16'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Maintains one executable 3D world across a long film, using proxy motion, appearance references and
+  text for complementary controls. Shot overlap in the shared scene determines which clips can be rendered
+  in parallel and which require a preceding frame reference.
+
+abstract: >-
+  Long-form video generation holds immense promise for automated filmmaking. However, existing pipelines
+  propagate cross-shot state primarily through generated visual frames, struggling to maintain coherent
+  3D world evolution across shots, and their parallel scheduling relies on shot dependencies heuristically
+  inferred from text. We present WorldMax, a multi-agent framework that automates long-form video generation
+  from script writing and world construction to shot planning and video synthesis with a persistent, executable
+  code world. Our systematic exploration shows that coarse proxy videos suffice to convey precise geometric
+  and kinematic constraints, while other information, such as detailed static appearance and semantic
+  actions, can be conveyed through reference images and text. Based on these findings, we design specialized
+  agent skills for this tri-channel division of labor. Furthermore, WorldMax deterministically derives
+  shot dependencies from shared visible foreground content in the 3D scene. Shots separated by low-overlap
+  cuts can be generated in parallel, while higher-overlap cuts require sequential generation with the
+  preceding shot's last frame serving as an appearance reference. Experiments on ViMax-Bench show that
+  WorldMax outperforms existing methods in long-horizon consistency, scheduling efficiency, and video
+  quality. The code will be released at https://github.com/jankinf/WorldMax
+
+track:
+  primary: method
+domains: [video]
+
+technical_details:
+  code_roles: [scene, proxy]
+  world_representation:
+    representations: [scene_program, state_program, proxy_video]
+    dynamics: [script]
+  refinement_signals: [execution]
+  interaction: [offline]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/jankinf/WorldMax
+    provenance: https://arxiv.org/abs/2612.25832
+resources_checked: '2026-12-19'
+resources_note: >-
+  The abstract announces a forthcoming code release; the author-linked repository now contains source
+  packages, documentation and tests. Execution and video reproduction were not independently attempted.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-19'
+  source: https://arxiv.org/abs/2612.25832
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.25832v1
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+    note: Primary track only.
+added: '2026-12-19'

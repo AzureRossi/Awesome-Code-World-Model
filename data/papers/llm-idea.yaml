@@ -1,0 +1,280 @@
+id: llm-idea
+title: >-
+  LLM-IDEA: Identifiability-Driven Experimental Agent for Autonomous Discovery of Mechanistic World Models
+short_title: LLM-IDEA
+authors: [Surya Shetty, Ulisses Braga-Neto]
+institutions: [Texas A&M University, Polara Labs Inc.]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-10-08'
+    arxiv: '2610.11253'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.11253
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-10-08'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent scientific proposer is paired with a deterministic identifiability and experiment-ranking
+  engine to diagnose plateaus in mechanistic model discovery; a synthetic two-body testbed and benchmark
+  audits expose protocol-limited ambiguity.
+abstract: >-
+  Large language model agents are being increasingly deployed as autonomous scientists, designing experiments
+  and inferring mechanistic world models with minimal human oversight. Yet identifiability is often overlooked:
+  when a plateau is reached, the agent needs to know whether it is not yet capable enough or the model
+  simply is not identifiable from the data, in which case no amount of further experimentation of the
+  same kind can help. We propose the Identifiability-Driven Experimental Agent (LLM-IDEA) for closed-loop
+  discovery with an identifiability engine that returns a three-way plateau verdict: capability limit,
+  resolvable within the design class, or certified exhausted. On ODEBench, 60 of the 62 systems with free
+  constants are identifiable at round 0; the RC circuit is certified exhausted for every experiment that
+  protocol can run, and a harvesting model is resolvable by one added initial condition. The identifiability
+  engine reproduces known verdicts on Lotka-Volterra, Van der Pol, Lorenz, and a pharmacokinetic model,
+  where it recommends the intravenous arm pharmacologists use, and it ranks the depth scorer of our own
+  benchmark last among four observation designs. On the DiscoverPhysics benchmark, it finds two public
+  worlds whose explanation rubric rewards a distinction no legal experiment can make, and every model
+  there with accurate trajectories failed the explanation grade (15 of 15, against 5 of 9 in identifiable
+  worlds, p = 0.012). On the Alien Universe, a two-body testbed we propose in which a force law switches
+  between a provably non-identifiable and an identifiable protocol, LLM-IDEA on the identifiable protocol
+  reaches discovery depth at least three on 8/8 seeds versus 1/8 without it. An autonomous discovery agent
+  can thus compute, rather than guess, whether a plateau calls for more search, a better experiment of
+  the same kind, or a different kind of experiment.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [system_identification, rule_induction, physical_parameter_identification]
+domains: [physical]
+taxonomy: [real-to-sim-identification, rule-induction, identifiability-coverage]
+
+technical_details:
+  world_states:
+    - id: alien-state
+      scope: >-
+        Authored Alien Universe two-body simulator, not the agent hypothesis or knowledge graph.
+      representation: [program_variables, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      note: >-
+        Hamiltonian radial and angular coordinates and momenta are numerically integrated; masses and
+        hidden charges parameterize the dynamics.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Sections 4.1 and 4.4
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [alien-state]
+      solvers: [implicit midpoint]
+      mechanism: >-
+        Fixed-step symplectic integration of an authored planar two-body Hamiltonian with gravity, hidden
+        charge force and charge-dependent tangential inertia.
+      parameters: >-
+        First regime uses step 0.005 for 1000 steps; radial force obtained by fourth-order finite difference.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Section 4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: alien-simulator
+      role: environment
+      stages: [evaluation]
+      origin: authored
+      world_state: alien-state
+      note: >-
+        Authored simulator generates trajectory bundles; the answer key remains hidden from agents.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Sections 4.1 and 4.4
+        checked: '2026-12-24'
+    - id: diagnostics
+      role: verifier
+      stages: [inference, evaluation]
+      origin: authored
+      note: >-
+        Deterministic sensitivity, symbolic and numerical checks diagnose proposed models and rank observation
+        designs.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Sections 3.2–3.7 and 5.4
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    tools:
+      - sensitivity diagnostic
+      - experimental-design ranker
+      - symbolic and numerical exhaustion checks
+    planning: >-
+      Council proposes hypotheses and candidate designs; the deterministic engine evaluates identifiability
+      and ranks designs.
+    refinement: >-
+      After a new experiment the diagnostic rechecks. The live demonstration used a separate two-parameter
+      amplitude model, a constructed plateau and a restricted two-move vocabulary.
+    evidence:
+      source: https://arxiv.org/html/2610.11253v1
+      location: Sections 3.1–3.7 and 5.4
+      checked: '2026-12-24'
+  benchmarks:
+    - taxonomy: [benchmark-physical-identification]
+      id: alien-universe
+      name: Alien Universe
+      input: >-
+        Time, position, velocity and mass observations from one two-body configuration or a family with
+        distinct hidden properties.
+      artifact: Symbolic hypotheses for the governing force law.
+      checks: >-
+        Deterministic consecutive depth ladder L1–L4; symbolic and numerical checks including held-out
+        initial conditions and cross-configuration gates.
+      caveat: >-
+        Synthetic authored physics; the family arm reveals a latent per-body property in its prompt, and
+        a single configuration cannot pass the family cross-configuration gate by construction. Different
+        feedback tools and gates further confound the original comparison. Individual charges and their
+        scale versus amplitude remain confounded even in the family.
+      source: https://arxiv.org/html/2610.11253v1
+  evaluations:
+    - suite: Alien Universe
+      task: >-
+        Recovery of force-law structure under single-configuration and multi-configuration observation
+        protocols
+      role: used
+      verification_scope: >-
+        Paired eight-seed comparison; treatment uses a family, property-disclosing prompt, residual feedback
+        and exponent-fitting battery while control uses one configuration without those tools. Arms also
+        use different L3 gates, and runs share distilled criteria.
+      note: >-
+        Authors report depth at least three in 8/8 treatment versus 1/8 control seeds. The comparison
+        combines protocol, prompt, tools and gate differences; significance is optimistic to an unknown
+        degree because seeds share memory.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Sections 4.3–4.5, 5.3 and 6
+        checked: '2026-12-24'
+    - suite: ODEBench
+      task: Diagnose identifiability under LLM-ACES round-zero protocol
+      role: used
+      verification_scope: >-
+        Deterministic sweep of 63 systems, 62 with free constants; local rank and candidate-design analysis.
+      note: >-
+        Authors report 60 identifiable at round zero, one RC circuit exhausted within the design class,
+        and one harvesting model resolvable by an added initial condition.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Section 5.8
+        checked: '2026-12-24'
+    - suite: DiscoverPhysics
+      task: Audit rubric identifiability and published outcomes
+      role: used
+      verification_scope: >-
+        Simulator-based audits of legal experiments and published leaderboard per-model means; two worlds
+        have indistinguishable alternatives under the stated interface.
+      note: >-
+        Authors report 15/15 accurate-trajectory model-world cells failed explanation grading in the two
+        equivalence worlds, versus 5/9 in identifiable worlds.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Section 5.10
+        checked: '2026-12-24'
+    - task: Live closed-loop design selection on a constructed amplitude model
+      role: used
+      verification_scope: >-
+        Five scored calls with a constrained two-move vocabulary; descriptive demonstration, not a powered
+        free-form design evaluation.
+      evidence:
+        source: https://arxiv.org/html/2610.11253v1
+        location: Section 5.4 and Section 6
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/Suraskey/llm-idea
+    provenance: https://arxiv.org/html/2610.11253v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Suraskey/llm-idea
+      location: 'README: What is here and What is not released'
+      checked: '2026-12-24'
+components:
+  - id: released-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/Suraskey/llm-idea
+        location: 'README: What is here and What is not released'
+        checked: '2026-12-24'
+    note: >-
+      Diagnostics and simulation code are public; live proposer, knowledge graph and orchestration are
+      excluded.
+    evidence:
+      source: https://github.com/Suraskey/llm-idea
+      location: 'README: What is here and What is not released'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Author-linked v1.0 repository includes diagnostics, simulator, scorers and records; the live proposer
+  and integer-sequence adapter are not released. No separate weights or training dataset release established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.11253v1
+  reading_scope: arXiv v1 main text and appendices A–C and official repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.11253v1
+      location: >-
+        Title, author list and abstract; arXiv abstract page submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.11253v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2610.11253v1
+      location: Section 8 and repository README
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.11253v1
+        location: Sections 3–6, Appendix A and repository README
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.11253v1
+        location: Sections 4.1 and 4.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.11253v1
+        location: Sections 3, 4 and 8; repository README
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.11253v1
+        location: Sections 3, 5, 6 and Appendix C; repository README
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.11253v1
+        location: Sections 3.1, 5 and 6; Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.11253v1
+      location: Sections 4–6 and Appendix A
+      checked: '2026-12-24'
+added: '2026-11-24'

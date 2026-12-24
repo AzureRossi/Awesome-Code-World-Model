@@ -1,0 +1,332 @@
+id: ref-renderer
+title: >-
+  Ref-Renderer: Beyond Geometric Proxies for Appearance-Aware Video Worlds
+short_title: Ref-Renderer
+authors:
+  - Anbang Wang
+  - Jiahao Lu
+  - Yongsen Mao
+  - Hongli Xu
+  - Weilong Yan
+  - Chunyu Zou
+  - Siyu Hong
+  - Zhiyuan Zhang
+  - Jingwei Huang
+  - Yuan Liu
+institutions: [The Hong Kong University of Science and Technology, Tencent]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-30'
+    arxiv: '2611.41277'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.41277
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-30'
+date_basis: arxiv_first_submission
+
+relations:
+  - kind: citation
+    label: Code World Model
+    reference:
+      arxiv: '2608.25927'
+    evidence:
+      source: https://arxiv.org/html/2611.41277v1
+      location: Section 1 and reference 7
+      checked: '2026-12-24'
+
+tldr: >-
+  A video renderer binds cached object appearance references to a time-varying geometry proxy at one anchor
+  frame per object, enabling appearance-controlled rendering of authored and real-video scenes without
+  a dense appearance canvas.
+abstract: >-
+  Code world models, where coding agents or 3D programs construct a scene and explore it along a camera
+  path, require specifying both how a world evolves across views and what each instance looks like. Existing
+  renderers guide layout and camera motion with geometric proxies (such as depth maps, 3D boxes, or coarse
+  meshes), assuming that the opening frame and text suffice to define appearance. This assumption breaks
+  once exploration uncovers regions outside the initial view: newly emerging objects are absent from the
+  opening frame, and neither coarse geometry nor text can specify exact visual identities, especially
+  across multiple same-category instances. We present Ref-Renderer, which unifies time-varying structural
+  proxies into a geometry flow and couples it with an independent bank of cached appearance assets. Because
+  the continuous geometry flow already governs cross-frame motion and occlusion, we avoid warping references
+  into a per-frame video canvas that ties encoding to one trajectory, scales tokens with duration, and
+  limits viewpoint adaptation. Instead, each asset claims its proxy via a single-frame anchor, mapping
+  continuous coordinates into the target box in the backbone's native 3D RoPE space via unmodified joint
+  self-attention. Decoupling appearance tokens from clip length enables modular asset editing and elastic
+  latent readout across inference-time token budgets. On 266 real clips, Ref-Renderer matches a dense
+  per-frame canvas in reference fidelity with 38× fewer appearance tokens, while achieving accurate camera
+  control from coarse geometry alone. Project Page: https://aawangas.github.io/ref-renderer/.
+
+track:
+  primary: method
+domains: [video]
+taxonomy: [proxy-conditioned-rendering]
+
+technical_details:
+  models:
+    - id: renderer-model
+      name: Ref-Renderer
+      roles: [renderer]
+      base_models: [MiniMax-H3]
+      architecture: >-
+        Video diffusion transformer using unmodified bidirectional joint self-attention and native 3D
+        RoPE.
+      paradigm: [flow_matching]
+      bidirectional_context: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.2–3.3 and Appendix A
+        checked: '2026-12-24'
+  memory:
+    - models: [renderer-model]
+      representation: Cached spatial VAE latents for individual reference assets.
+      content: >-
+        Object appearance references, independent of the camera path and clip duration.
+      retrieval: >-
+        Asset tokens are bound to the relevant instance via a single visible frame and projected box.
+      update: >-
+        Changing one object requires re-encoding only its asset; changing a camera path reuses the asset
+        bank while changing flow and anchors.
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-24'
+  proxies:
+    - id: scene-geometry-flow
+      representation: >-
+        Time-varying textureless depth-coded ellipse video encoding projected layout, depth ordering,
+        occlusion and frustum entry or exit; 3D ellipsoids for authored scenes and mask ellipses with
+        estimated depth for real videos.
+      rendering: rasterization
+      modalities: [video, geometry]
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.1 and 4.3
+        checked: '2026-12-24'
+  conditioning:
+    - target: renderer-model
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: scene-geometry-flow
+      injection: >-
+        Geometry flow is patchified and concatenated with opening-frame, asset and noisy video tokens
+        for joint self-attention.
+      purpose: Control projected scene geometry and camera motion.
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-24'
+    - target: renderer-model
+      signal: reference_image
+      stages: [training, inference]
+      injection: >-
+        VAE-encoded cached reference latents are mapped into their target box at one visible anchor frame
+        in native 3D RoPE coordinates and concatenated for joint attention.
+      purpose: >-
+        Assign instance-specific appearance while geometry governs temporal propagation.
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+  video_generation:
+    models: [renderer-model]
+    configurations:
+      - id: real-clip-configuration
+        models: [renderer-model]
+        resolution: 1344 x 768
+        context: >-
+          107-frame outputs, with 672 x 384 geometry flows and 1024 x 1024 asset canvases.
+        evidence:
+          source: https://arxiv.org/html/2611.41277v1
+          location: Section 5.1 and Appendix A
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.41277v1
+      location: Section 5.1
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: renderer-adaptation
+        models: [renderer-model]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: renderer-model
+            methods: [lora, partial]
+            note: >-
+              Rank-64 LoRA on attention query, key, value and output projections plus a linear video residual
+              head.
+            evidence:
+              source: https://arxiv.org/html/2611.41277v1
+              location: Appendix A, Matched training and token accounting
+              checked: '2026-12-24'
+        data:
+          - dataset: curated-training
+            evidence:
+              source: https://arxiv.org/html/2611.41277v1
+              location: Section 4 and Appendix A
+              checked: '2026-12-24'
+        note: >-
+          The paper reports 3,000 optimization steps on 42,482 clips, with AdamW and global batch size
+          24. Full and coarse captions are sampled 70% and 30%; these are caption choices, not dataset
+          source proportions. Inference-time latent downsampling needs no retraining.
+        evidence:
+          source: https://arxiv.org/html/2611.41277v1
+          location: Section 4.2 and Appendix A
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: curated-training
+      name: Ref-Renderer curated training clips
+      origin: new
+      purpose: [training]
+      modalities: [video, image, geometry, text]
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Section 4.1–4.3
+        checked: '2026-12-24'
+      scale_note: >-
+        42,482 clips and 166,052 references from 3,535 source videos, curated from RealEstate10K and Sekai.
+      note: >-
+        The paper describes data construction but does not establish a public release of this derived
+        corpus.
+    - taxonomy: [generation-rendering-evaluation-data]
+      id: heldout-clips
+      name: Ref-Renderer held-out real-video evaluation clips
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, image, geometry, text]
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Section 5.1
+        checked: '2026-12-24'
+      scale_note: >-
+        266 clips, including 151 from RealEstate10K and 115 from Sekai, from 127 source videos, with 358
+        reference entries entering after the opening frame.
+      note: >-
+        Source-video and clip disjoint from the training clips; release of this derived set is not established.
+  evaluations:
+    - task: Appearance fidelity and camera control on held-out real-video clips
+      role: used
+      models: [renderer-model]
+      datasets: [heldout-clips]
+      verification_scope: >-
+        Ref-DINO tracked and fixed instance similarity, tracked-mask coverage, camera rotation error and
+        normalized translation error, and VBench dimensions. Comparison inputs and output resolutions
+        differ by baseline; time is aligned by normalized phase.
+      note: >-
+        On 266 clips, the authors report 0.759 Ref-DINO-Tracked and 96.9% coverage; a separately trained
+        matched dense Canvas model scores 0.765 with 32,256 versus 852 average appearance tokens. These
+        are author-reported scores; the approximate 2x generation speedup lacks hardware detail in the
+        paper.
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Section 5.1–5.3, Tables 1–2 and Appendix B
+        checked: '2026-12-24'
+    - task: Reference swaps and rendering of authored 3D worlds
+      role: used
+      models: [renderer-model]
+      verification_scope: >-
+        Qualitative changes in appearance when swapping same-category object references at fixed opening
+        frame, geometry flow, prompt and seed, and qualitative authored-world renderings with occlusion
+        and viewpoint changes.
+      evidence:
+        source: https://arxiv.org/html/2611.41277v1
+        location: Section 5.4 and Appendix C
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://aawangas.github.io/ref-renderer/
+    provenance: https://arxiv.org/abs/2611.41277
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://aawangas.github.io/ref-renderer/
+      location: Project homepage and citation
+      checked: '2026-12-24'
+  - id: project-2
+    kind: code
+    url: https://github.com/Aawangas/ref-renderer
+    provenance: https://aawangas.github.io/ref-renderer/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Aawangas/ref-renderer
+      location: README, Code and Checkpoints
+      checked: '2026-12-24'
+    note: >-
+      The public repository says code and checkpoints are coming soon; its existence does not establish
+      release of implementation or weights.
+resources_checked: '2026-12-24'
+resources_note: >-
+  The author-linked repository contains a landing README and paper/assets directories; it states code
+  and checkpoints are coming soon. No separate model or dataset release was established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.41277v1
+  reading_scope: >-
+    Full HTML v1 including Sections 1–6, references, appendices A–D and figure/table captions; official
+    project page and linked repository landing page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2611.41277
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41277v1
+      location: Sections 1, 3 and 5.4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Aawangas/ref-renderer
+      location: README and repository root
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.2–3.3 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.1 and 4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41277v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41277v1
+        location: Section 4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41277v1
+        location: Sections 4.1 and 5.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41277v1
+      location: Sections 5.1–5.4 and Appendices B–D
+      checked: '2026-12-24'
+added: '2026-12-08'

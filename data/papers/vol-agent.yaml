@@ -1,0 +1,287 @@
+id: vol-agent
+title: >-
+  VOL-Agent: Programming Your Film via Video Orchestration Language Agentic System
+short_title: VOL-Agent
+authors:
+  - Hongji Yang
+  - Yucheng Zhou
+  - Lingting Zhu
+  - Shengju Qian
+  - Xinye Li
+  - Huan Zheng
+  - Dongyue Lu
+  - Wei Chow
+  - Xin Wang
+  - Cheng-zhong Xu
+  - Jianbing Shen
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-18'
+    updated: '2026-12-02'
+    arxiv: '2611.23950'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.23950
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A programmable filmmaking agent compiles shot dependencies, uses skill-driven generation and observed-shot
+  memory, and optionally builds executable Blender previs to guide multi-shot video synthesis.
+abstract: >-
+  Recent video foundation models generate high-quality and limited-length clips, but orchestrating them
+  into minute-level, story-coherent films remains an open problem. Existing video agents highly rely on
+  natural-language planning or predefined workflows, which make their production hard to program, customize,
+  and extend. Therefore, we introduce VOL-Agent, a programmable video agent built on a Video Orchestration
+  Language (VOL). With static compilation and verification, followed by runtime dynamic loading, VOL-Agent
+  decouples structural reliability from execution flexibility. Through the skill-driven executor, VOL-Agent
+  dynamically resolves tools and skills from an open-world repository and supports user-defined skills
+  in natural language. Moreover, VOL-Agent is capable of crafting new director skills from learned knowledge
+  and improves itself through feedback to accumulate filmmaking knowledge. To overcome the disconnect
+  between different segments, we apply a structural memory mechanism to record and recall world and entity
+  states, sustaining entity and scene consistency across different shots. Critic feedback supports local
+  revision, while reusable filmmaking knowledge and experiences can be retained for subsequent tasks.
+  Experiments on three benchmarks show that VOL-Agent generates minute-scale videos with strong overall
+  quality and limited cost.
+contributions:
+  - >-
+    VOL declares entities, scenes and shots, validates dependency structure, and defers tool and skill
+    selection to execution.
+  - >-
+    Persistent entity and scene references and observed-shot memory support cross-shot continuity; optional
+    Blender clay renderings provide spatial, motion and camera guidance.
+  - >-
+    The system crafts directing skills and refines outputs using critic feedback and reusable correction
+    experiences.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [scene_construction, controlled_rendering]
+domains: [video]
+taxonomy: [video-planning-previsualization, proxy-conditioned-rendering]
+
+technical_details:
+  models:
+    - id: planning-llm
+      name: GPT-6.1-Sol
+      roles: [planner]
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: Supplement §7.1 Setup
+        checked: '2026-12-24'
+    - id: vision-model
+      name: Gemini-3.7-flash
+      note: >-
+        VLM used in the comparison configuration; distinct from the independent evaluator.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: Supplement §7.1 Setup
+        checked: '2026-12-24'
+    - id: image-generator
+      name: GPT-Image-2
+      roles: [generator]
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: Supplement §7.1 Setup
+        checked: '2026-12-24'
+    - id: video-generator
+      name: MiniMax-H3
+      roles: [generator]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §4.1 and supplement §7.1
+        checked: '2026-12-24'
+  memory:
+    - content: >-
+        Entity and scene reference images; optional Blender clay scene and entity representations.
+      persistence: Entity and scene memory persist across the film.
+      retrieval: Shot placeholders resolve the relevant references during generation.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §3.3 and Figure 3
+        checked: '2026-12-24'
+    - content: >-
+        World and entity state observed from the generated shot plus representative keyframes.
+      update: >-
+        A VLM analyzes each generated segment; the final clay state can also be reused for the next continuous
+        shot.
+      read: Used as context when planning and prompting later shots.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §3.3, equations 6–8
+        checked: '2026-12-24'
+    - content: Reusable directing skills and successful correction experiences.
+      update: >-
+        Critic feedback and successful modifications are summarized and retained.
+      retrieval: Relevant experiences are recalled for analogous generation errors.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §3.4
+        checked: '2026-12-24'
+  proxies:
+    - id: blender-clay-proxy
+      source: engine
+      representation: >-
+        LLM-constructed Blender scene and clay-rendered video specifying entity placement, movement and
+        camera.
+      modalities: [video]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §1 and §3.3
+        checked: '2026-12-24'
+  conditioning:
+    - target: video-generator
+      signal: proxy_video
+      stages: [inference]
+      proxy: blender-clay-proxy
+      purpose: >-
+        Guide shot generation using the optional clay-rendered spatial layout, motion and camera reference.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §1, §3.3 and §4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: blender-scene-code
+      role: proxy
+      stages: [inference]
+      origin: generated
+      proxy: blender-clay-proxy
+      engines: [Blender]
+      note: >-
+        The agent constructs and renders executable Blender scenes as optional shot previsualization.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §1 and §3.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [planning-llm]
+    feedback: [visual, task]
+    planning: >-
+      Coding declares the object graph, Build validates and elaborates it, and Run selects workflow and
+      knowledge skills and tools.
+    tools: [Blender]
+    refinement: >-
+      A critic diagnoses generated-shot errors; rewritten prompts drive a local generation retry, while
+      useful corrections can update skills and experience memory.
+    evidence:
+      source: https://arxiv.org/html/2611.23950v2
+      location: §§3.1–3.4
+      checked: '2026-12-24'
+  evaluations:
+    - suite: VOL-Agent 20-script benchmark
+      role: used
+      task: Multi-scene long video generation
+      verification_scope: >-
+        Seven 0–5 video-quality dimensions evaluated by Gemini-3.8-Flash; agent baselines use two video
+        calls per shot, as does VOL-Agent with a critic revision.
+      note: >-
+        Authors report mean 3.745 without Blender and 4.149 with Blender, versus 3.482 for CineCrew; these
+        are author-reported VLM scores.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: §4.1, Table 1 and supplement §7
+        checked: '2026-12-24'
+    - suite: ViMax-Bench and MovieBench
+      role: used
+      task: Multi-scene long video generation
+      verification_scope: >-
+        The seven VLM-scored dimensions; MovieBench is sampled to 20 narratives.
+      note: With Blender, authors report means of 4.168 and 4.112 respectively.
+      evidence:
+        source: https://arxiv.org/html/2611.23950v2
+        location: Table 2, §4.1 and supplement §7.1
+        checked: '2026-12-24'
+
+resources:
+  - id: vol-agent-code-resource
+    kind: code
+    url: https://github.com/um-lab/vol-agent/
+    provenance: https://arxiv.org/html/2611.23950v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/um-lab/vol-agent/
+      location: Repository file listing and README, Introduction and Quick Start
+      checked: '2026-12-24'
+components:
+  - id: vol-agent-inference-code
+    kind: inference
+    resource: vol-agent-code-resource
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/um-lab/vol-agent/
+        location: 'Repository files and README: Quick Start'
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The author-linked public repository contains an implementation; its equivalence to all experiment code,
+  rights and benchmark release are not established by the README.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.23950v2
+  reading_scope: >-
+    Sections 1–11 including supplementary material and VOL example; arXiv abstract and author-linked repository
+    README also checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.23950
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.23950v2
+      location: §§1, 3–4 and supplement §11
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/um-lab/vol-agent/
+      location: File listing and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.23950v2
+        location: §§3–4 and supplement §§7–11
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23950v2
+        location: Supplement §7.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23950v2
+        location: §§1, 3.1, 3.3 and supplement §11
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23950v2
+        location: §§1 and 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23950v2
+        location: §§3.3 and 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.23950v2
+      location: §4 and supplement §§7–9
+      checked: '2026-12-24'
+added: '2026-11-24'

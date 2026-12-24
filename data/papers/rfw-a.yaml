@@ -1,0 +1,305 @@
+id: rfw-a
+title: >-
+  RFW-A: Agentic Procedural Generation of 400K Articulated Assets over 500 Categories
+short_title: RFW-A
+authors:
+  - Yuanbo Lyu
+  - Changjian Pan
+  - Saining Zhang
+  - Yi Yang
+  - Peishuo Li
+  - Zhiheng Li
+  - Jialu Liu
+  - Junhao Chen
+  - Jiawei Weng
+  - Yupeng Gao
+  - Weiqing Xiao
+  - Wenyi Li
+  - Jiarui Guo
+  - Rui Zhang
+  - Jingrun Du
+  - Weiyi Lin
+  - Zenan Meng
+  - Hu Wei
+  - Lin Qu
+  - Zongzheng Zhang
+  - Hao Zhao
+  - Chaojian Li
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-29'
+    updated: '2026-11-28'
+    arxiv: '2610.40333'
+    version: v3
+published: '2026-10-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Agents build and repair reusable category-level articulated asset programs, which are sampled and edited
+  procedurally; experiments test asset validity, articulation estimation, and sim-to-real manipulation.
+abstract: >-
+  High-quality articulated assets are essential for embodied perception, simulation, and manipulation,
+  yet constructing them at scale remains difficult. Manual annotation and procedural modeling require
+  substantial human effort. Recent agentic systems automate asset construction through program synthesis,
+  but repeat costly reasoning and refinement for every new asset. Our key observation is that assets within
+  a category can share construction logic despite variations in structure and appearance. Agentic synthesis
+  and procedural generation are therefore complementary: agents can construct reusable programs, while
+  procedural execution reuses the resulting logic across many samples. We therefore present RFW-A, which
+  combines the two in a new articulated-asset generation paradigm. Starting from existing articulated
+  programs, RFW-A organizes reusable components and their dependencies into category-level generators.
+  Agents test and refine these generators across sampled configurations and motion states. Once constructed
+  and validated, the generators produce diverse assets through procedural execution with no further model
+  calls or token charges. The estimated API cost of generator authoring averages $10.62, amortizing to
+  $0.05 per asset over 200 assets, versus $1.24 for the sampled per-asset agentic synthesis baseline.
+  Using RFW-A, we built RFW-A-400K, containing over 400K sim-ready articulated assets across more than
+  500 categories. Experiments show high structural and kinematic validity and stable execution across
+  physics simulators. Beyond asset validity, training with RFW-A-400K improves part-level articulation
+  estimation on seen and unseen categories, while policies trained in simulation with retrieved and program-edited
+  assets transfer zero-shot to real articulated objects.
+contributions:
+  - >-
+    Agentic construction, validation, and repair of reusable procedural generators for articulated assets.
+  - >-
+    RFW-A-400K contains 402,410 generated articulated assets in 531 categories with construction records
+    and material-property estimates.
+  - >-
+    Asset validity and simulator tests, downstream articulation estimation, and five sim-to-real manipulation
+    tasks.
+
+track:
+  primary: dataset
+  secondary: [method]
+tasks: [scene_construction, simulation_authoring, experience_generation]
+domains: [physical, embodied]
+taxonomy:
+  - scene-asset-programs
+  - physical-scene-simulation
+  - learning-executable-worlds
+
+technical_details:
+  models:
+    - id: particulate-rfwa
+      name: Particulate-B
+      note: >-
+        Articulation estimation model trained from random initialization in the PM plus RFW-A training
+        condition.
+      evidence:
+        source: https://arxiv.org/html/2610.40333v3
+        location: Section 5.1 and Appendix A.16
+        checked: '2026-12-24'
+  code_usage:
+    - id: rfwa-generator-code
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      note: >-
+        Agents implement a category blueprint using existing source component programs; seeded execution
+        assembles geometry, rigid links and joints and exports URDF.
+      evidence:
+        source: https://arxiv.org/html/2610.40333v3
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, physical]
+    planning: >-
+      Source, Architect, Code and Repair agents extract reusable code, construct a graph blueprint, implement
+      it and revise it using diagnostics.
+    refinement: >-
+      Checks cover blueprint choices, geometry, URDF, connectivity and articulation, including sampled
+      collision states; failures are retained as regression cases.
+    evidence:
+      source: https://arxiv.org/html/2610.40333v3
+      location: Sections 3.1–3.3 and Appendix A.1
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: particulate-rfwa-training
+        models: [particulate-rfwa]
+        data:
+          - dataset: rfwa-training-split
+            sampling_ratio: 0.9
+            ratio_basis: sampling_probability
+            note: >-
+              PM is sampled with probability 0.1; sampling within the chosen source is uniform with replacement.
+        note: >-
+          Trained from random initialization, three seeds, 180K updates; evaluated at 150K with batch
+          size 128. The other 0.1 source is PartNet-Mobility.
+        evidence:
+          source: https://arxiv.org/html/2610.40333v3
+          location: Section 5.1 and Appendix A.16
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-executable-corpora]
+      id: dataset-rfw-a-400k
+      name: RFW-A-400K
+      origin: new
+      access: unknown
+      coverage: unknown
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 402410
+          scope: Articulated assets across 531 categories
+          evidence:
+            source: https://arxiv.org/html/2610.40333v3
+            location: Section 4.1, Table 1
+            checked: '2026-12-24'
+      purpose: [training, evaluation]
+      annotations:
+        - Part hierarchies and joint parameters
+        - Seed and generator version
+        - Materials and estimated physical properties
+      evidence:
+        source: https://arxiv.org/html/2610.40333v3
+        location: Section 4 and Appendix A.9
+        checked: '2026-12-24'
+      note: >-
+        Paper describes a release; project resource button says SOON. Physical properties are model estimates
+        under reference conditions, not direct measurements.
+    - id: rfwa-training-split
+      name: RFW-A-400K articulation estimation training partition
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 264025
+          scope: Articulation estimation training assets
+          evidence:
+            source: https://arxiv.org/html/2610.40333v3
+            location: Appendix A.16, training configuration
+            checked: '2026-12-24'
+      parent: dataset-rfw-a-400k
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.40333v3
+        location: Appendix A.16, training and evaluation separation
+        checked: '2026-12-24'
+      note: >-
+        Excludes nine category-OOD categories; not asserted to be a separately downloadable release.
+  evaluations:
+    - task: Articulated asset structural and kinematic validity
+      role: used
+      datasets: [dataset-rfw-a-400k]
+      verification_scope: >-
+        Full 402,410 assets: resource resolution and 21-state per-joint kinematic checks; 200 selected
+        assets per source for geometry and four-simulator fixed-root rollout.
+      note: >-
+        Authors report 100% asset-level kinematic pass on the full set and 99.5% one-second stable rollout
+        on Core-200 across all four simulators.
+      evidence:
+        source: https://arxiv.org/html/2610.40333v3
+        location: Appendices A.2–A.8 and A.11–A.14, Table 6
+        checked: '2026-12-24'
+    - task: Single-mesh articulation estimation
+      role: used
+      models: [particulate-rfwa]
+      verification_scope: >-
+        255 in-domain objects and 774 objects in nine held-out categories; three training seeds and five
+        evaluation seeds.
+      note: >-
+        RFW-A augmentation improves all five part-level category-OOD metrics versus Articraft, but not
+        whole-object Chamfer distance; OOD comparison includes runs on different machines.
+      evidence:
+        source: https://arxiv.org/html/2610.40333v3
+        location: Section 5.1, Table 2 and Appendix A.16
+        checked: '2026-12-24'
+    - task: Zero-shot sim-to-real robotic manipulation
+      role: used
+      datasets: [dataset-rfw-a-400k]
+      verification_scope: >-
+        Five tasks, 500 simulation demonstrations per task, 10 real trials per task; compare one retrieved
+        asset with four or nine edits.
+      note: >-
+        Mean successes per ten trials were 6.2, 7.2 and 8.0, respectively, under matched policy and training
+        budgets.
+      evidence:
+        source: https://arxiv.org/html/2610.40333v3
+        location: Section 6, Tables 3–4
+        checked: '2026-12-24'
+
+resources:
+  - id: rfwa-project
+    kind: project
+    url: https://roboflywheel-com.github.io/RoboFlywheel-Articulation/
+    provenance: https://arxiv.org/abs/2610.40333
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://roboflywheel-com.github.io/RoboFlywheel-Articulation/
+      location: Project landing page and resource buttons
+      checked: '2026-12-24'
+  - id: project
+    kind: project
+    url: https://brain-labbb.github.io/RFW_A_web/
+    provenance: https://arxiv.org/abs/2610.40333v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://brain-labbb.github.io/RFW_A_web/
+      location: >-
+        Author project linked in arXiv v1, Code and Dataset buttons marked SOON
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Project HTML served successfully, but its Code and Dataset buttons are disabled and marked SOON; independent
+  full artifact access and licensing are unverified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.40333v3
+  reading_scope: >-
+    Full paper and appendices A–C, with project HTML and arXiv version history.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.40333
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40333v3
+      location: Sections 1, 3–6
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://roboflywheel-com.github.io/RoboFlywheel-Articulation/
+      location: Landing page resource buttons
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40333v3
+      location: Sections 5–6 and Appendices A.2–A.17
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.40333v3
+        location: Sections 3–6 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40333v3
+        location: Section 4 and Appendix A.16
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40333v3
+        location: Section 5.1 and Appendix A.16
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.40333v3
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+added: '2026-11-24'

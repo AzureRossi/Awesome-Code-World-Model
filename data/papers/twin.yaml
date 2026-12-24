@@ -1,0 +1,258 @@
+id: twin
+title: 'Twin: Playing an Unknown Game with a Test-Time Digital Twin'
+short_title: Twin
+authors:
+  - Alexy Skoutnev
+  - Kirill Acharya
+  - Gaston Longhitano
+  - Madeleine Udell
+  - Kevin Ellis
+  - Iddo Drori
+institutions:
+  - Stanford University
+  - Cornell University
+  - University of Southern California
+  - Yeshiva University
+
+publications:
+  - type: preprint
+    date: '2026-08-14'
+    updated: '2026-12-08'
+    arxiv: '2608.14490'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2608.14490
+      location: Submission history and comments
+      checked: '2026-12-24'
+published: '2026-08-14'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding agent infers and repairs executable game dynamics and goal hypotheses from interaction, then
+  plans in the replay-validated twin to play unfamiliar grid games.
+abstract: >-
+  We present a Test-time World-model Inference (Twin) system, in which a frontier coding agent writes
+  an executable world model for completing continual learning tasks, such as ARC-AGI-3 games. Traditional
+  approaches hand-engineer such models, one custom design per task. Each game hides its rules and goal,
+  and our system constructs them from simulation and interaction alone. Its inductive prior over grid
+  games is strong enough to recover the true transitions of the game and the goal on nearly all levels.
+  Replay validation happens in a twin world model. The harness enforces that an action is not made until
+  the program reproduces every previous observed game transition. Each mismatch between a world model
+  prediction and the actual action result becomes a counterexample that is used to repair the world model.
+  Twin clears 179 out of 183 levels (97.8%), and does so more efficiently than humans in 158 out of 179
+  levels (88.3%). The system infers the goal before any reward on 156 of the levels it clears (87.2%),
+  and in the remaining levels automatically discovers the goal by search. The benchmark scores completion
+  and action efficiency, between 0 and 100, against humans playing each game for the first time. Played
+  directly, the base model scores only 7.8%; an off-the-shelf harness increases it to 61.1%, whereas our
+  twin world model increases the same base model to 93.3%, clearing 23 out of 25 games. Building a usable
+  world model is simpler than anticipated, whereas the harder problem is inferring the right goal.
+contributions:
+  - >-
+    A coding agent writes a game-specific transition program and goal predicate, refines them using observed
+    counterexamples and searches the resulting twin for action sequences.
+  - >-
+    A harness requires historical transition replay before scored actions and stops execution at a prediction
+    mismatch; goal candidates are proposed and tested from sparse completion signals.
+  - >-
+    On 25 public ARC-AGI-3 games, the reported system cleared 23 games and 179 of 183 levels, scoring
+    93.3 versus 61.1 for its no-twin Codex ablation.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [rule_induction, planning, verification]
+domains: [games]
+taxonomy:
+  - rule-induction
+  - computational-environment-recovery
+  - model-reliability
+  - planning-adequacy
+  - planning-world-models
+
+technical_details:
+  models:
+    - id: coding-model
+      name: GPT-5.6 Sol
+      roles: [base_model, generator]
+      note: >-
+        Hosted base model used by the Codex coding agent in the reported Twin runs, at maximum reasoning
+        effort.
+      evidence:
+        source: https://arxiv.org/html/2608.14490v2
+        location: Experimental Results and Appendix I, Table 10
+        checked: '2026-12-24'
+  code_usage:
+    - id: inferred-game-transition
+      role: transition
+      stages: [inference, interaction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Per-game executable step function is repeatedly edited against the interaction log; its grid predictions
+        are used in simulated search and checked execution.
+      evidence:
+        source: https://arxiv.org/html/2608.14490v2
+        location: The Twin Method, problem statement and pipeline; Appendix K
+        checked: '2026-12-24'
+    - id: inferred-goal-predicate
+      role: hypothesis
+      stages: [inference, interaction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Agent-authored goal_reached predicate is proposed and revised as completion feedback becomes available.
+        The released harness enforces consistency against logged frames; during the reported runs the
+        UpdateGoal prompt asked the agent to apply that check.
+      evidence:
+        source: https://arxiv.org/html/2608.14490v2
+        location: The Twin Method, goal discovery; Appendix D, Figure 10
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-model]
+    strategy: [single_agent]
+    feedback: [execution, visual, task]
+    planning: >-
+      Breadth-first search in the twin, ordinarily depth 8 and 20,000 nodes; goal discovery uses depth
+      14 and 30,000 nodes.
+    refinement: >-
+      The harness replays all logged within-level transitions, ranks mismatches for repair and blocks
+      scored actions until replay passes. Checked execution halts on the first discrepancy; the agent
+      repairs the program with the new counterexample.
+    execution_environment: Python twin and file bridge to the ARC-AGI-3 game interface.
+    evidence:
+      source: https://arxiv.org/html/2608.14490v2
+      location: The Twin Method and Appendix I, Table 10
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      Test-time twin construction updates executable code, not model weights; this does not describe the
+      base model's prior training.
+    evidence:
+      source: https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3
+      location: README, The idea
+      checked: '2026-12-24'
+  evaluations:
+    - suite: ARC-AGI-3
+      split: 25 public games, 183 levels
+      role: used
+      models: [coding-model]
+      task: >-
+        Play unknown games using inferred transitions and goals under a scored action budget.
+      verification_scope: >-
+        One scored run per game; level completion and human-normalized action efficiency. Replay checks
+        cover the logged transitions, not all possible game states. Appendix A reports 70.1% exact-frame
+        matches on 20,790 unseen state-action pairs from visited states, with three games restricted to
+        replay-matching prefixes; Appendix B compares bounded search with the real engine on restored
+        states.
+      comparisons:
+        - label: Codex without the Twin harness
+          kind: ablation
+          note: >-
+            Same agent, base model, file bridge and sandbox; 61.1 score and 13 games cleared versus 93.3
+            and 23 for Twin.
+        - label: OPINE-World
+          note: Published 78.4 score and 20 game clears; different base model.
+        - label: EWM
+          note: Published 63.8 score and 14 game clears; different base model.
+      evidence:
+        source: https://arxiv.org/html/2608.14490v2
+        location: Experimental Results, Table 1; Appendices A, B and I
+        checked: '2026-12-24'
+  performance_note: >-
+    The authors report 2.60 billion processed tokens and 91.4 hours across 25 runs; action efficiency
+    does not imply compute efficiency. Hidden or timing-dependent state, unfamiliar domains and goal inference
+    limit the method.
+
+resources:
+  - id: project
+    kind: project
+    url: https://arc-agi-3-twin.vercel.app/
+    provenance: https://arxiv.org/abs/2608.14490
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arc-agi-3-twin.vercel.app/
+      location: Replay, method and results
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3
+    provenance: https://arxiv.org/abs/2608.14490
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3
+      location: Repository root and README
+      checked: '2026-12-24'
+components:
+  - id: twin-harness
+    kind: inference
+    resource: code
+    note: >-
+      Public harness source; the README says original run folders, transcripts, logs and learned twins
+      are not included. The released goal-consistency gate differs from the reported-run prompt as described
+      in Appendix D.
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3
+        location: Public repository root and README
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2608.14490v2
+  reading_scope: >-
+    Main paper and appendices A–K, with arXiv v1 metadata and official project and repository pages.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/abs/2608.14490
+      location: Metadata, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2608.14490v2
+      location: Introduction and The Twin Method
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3
+      location: Repository root and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2608.14490v2
+        location: The Twin Method, Experimental Results and Appendices A–K
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2608.14490v2
+        location: Experimental Results and Appendix I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2608.14490v2
+        location: The Twin Method and Appendix K
+        checked: '2026-12-24'
+      - source: https://github.com/Alexyskoutnev/TWIN-ARC-AGI-3
+        location: README, The idea
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2608.14490v2
+      location: Experimental Results and Appendices A–J
+      checked: '2026-12-24'
+added: '2026-12-18'

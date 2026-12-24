@@ -1,0 +1,278 @@
+id: lab2sim
+title: >-
+  Lab2Sim: Agentic Generation of Interactive Laboratory Equipment from Operation Videos
+short_title: Lab2Sim
+authors:
+  - Yuxin Lin
+  - Pei Ren
+  - Yirong Yang
+  - Xuxin Lv
+  - Xingchuang Liao
+  - Diyuan Hou
+  - Jiale He
+  - Zhengping Che
+  - Yongfei Zhang
+  - Wenjun Wu
+  - Zhaoxin Fan
+institutions: [Beihang University, Beijing Humanoid Robot Innovation Center]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-25'
+    arxiv: '2611.33705'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.33705
+      location: Submission history, v1
+      checked: '2026-12-24'
+published: '2026-11-25'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent system converts laboratory operation videos into editable Blender assets and articulated
+  simulation instances, refining them through visual and execution feedback.
+abstract: >-
+  Generating laboratory assets that faithfully reproduce the appearance, structure, and joint motions
+  of real equipment remains challenging. Existing asset generation methods struggle to directly generate
+  simulation assets for all equipment observed in operation videos and to faithfully reproduce the appearance,
+  joint motions, and internal cavities of the real equipment. To address the challenge, we present Lab2Sim,
+  an agentic framework that generates editable, simulation-ready laboratory equipment assets from egocentric
+  or multi-view operation videos. Lab2Sim comprises four specialized agents. The Evidence Agent combines
+  video observations with laboratory knowledge to specify equipment parts, materials, and functional requirements,
+  which guide the Asset Agent in constructing editable Blender assets. The independent Verifier checks
+  the generated geometry and appearance against the evidence and requirements, providing targeted feedback
+  for revision. The Simulation Integration Agent converts verified Blender assets into simulation instances
+  with physical properties and articulated mechanisms, using execution feedback to refine their behavior.
+  Experiments on human and robot laboratory scenes show that Lab2Sim achieves higher visual fidelity and
+  stronger interaction capability than coding-agent and real-to-sim baselines, including a Codex baseline
+  using the same underlying model. We further demonstrate valve-controlled drainage and use the generated
+  asset library to reproduce laboratory scenes and operations in RoboTwin, supporting reusable simulation
+  environments for robotic laboratory tasks.
+
+track:
+  primary: method
+tasks:
+  - scene_construction
+  - simulation_authoring
+  - environment_construction
+  - visual_reconstruction
+domains: [physical, embodied]
+taxonomy:
+  - scene-asset-programs
+  - physical-scene-simulation
+  - real-to-sim-identification
+
+technical_details:
+  world_states:
+    - id: sapien-equipment
+      scope: >-
+        Generated equipment instances in RoboTwin on SAPIEN during native operation and execution checks
+      representation: [geometry, physical_parameters, constraints]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      note: >-
+        Simulator steps articulated bodies and reads joint states; material meshes, colliders, joints
+        and physical properties are constructed before execution. This does not assert persistence outside
+        the tested scene.
+      evidence:
+        source: https://arxiv.org/html/2611.33705v1
+        location: Sections 3.1–3.2; Appendices A.6 and C
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [sapien-equipment]
+      engines: [SAPIEN, RoboTwin]
+      mechanism: >-
+        Articulated equipment is loaded, stepped, actuated, read back and reset in native scenes.
+      contact: >-
+        Static and kinematic concave shapes use triangle meshes; dynamic links use convex shapes or decompositions.
+      joint_constraints: >-
+        Revolute and prismatic joints, spring-return buttons, and screw constraints coupling rotation
+        with axial travel; disengaged closures become free bodies.
+      parameters: >-
+        Mass, center of mass and inertia are derived from watertight material partitions and profile densities;
+        drives use mass/inertia-derived initial gains.
+      evidence:
+        source: https://arxiv.org/html/2611.33705v1
+        location: Section 3.2; Appendix A.6
+        checked: '2026-12-24'
+  reconstruction:
+    - models: [astra]
+      world_states: [sapien-equipment]
+      observations: [video]
+      target: >-
+        Editable laboratory equipment geometry, materials, articulated mechanisms and simulation assets
+      geometry: >-
+        Frame references and domain-derived part requirements guide code-generated Blender geometry and
+        simulated joint structures.
+      parameter_estimation: >-
+        Material profiles combine manufacturer references and engineering defaults; mass is calculated
+        from generated geometry and catalog density, not measured ground truth.
+      evidence:
+        source: https://arxiv.org/html/2611.33705v1
+        location: Sections 3.1–3.2; Appendices A.2–A.6
+        checked: '2026-12-24'
+  models:
+    - id: astra
+      name: GPT-6-Astra
+      roles: [generator, critic]
+      note: >-
+        All four specialized modules use this model in separate sessions: Evidence low/medium, Asset xhigh,
+        Verifier high, Integration xhigh. The same named model is also used separately as evaluation judge;
+        training or parameter updates are not reported.
+      evidence:
+        source: https://arxiv.org/html/2611.33705v1
+        location: Sections 3.2, 4.1, 6; Appendix B
+        checked: '2026-12-24'
+  code_usage:
+    - id: asset-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      model: astra
+      engines: [Blender]
+      note: >-
+        Asset Agent writes modeling code and calls Blender MCP; source packages include code, Blender
+        files and exported meshes.
+      evidence:
+        source: https://arxiv.org/html/2611.33705v1
+        location: Section 3.2 and Appendix A.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [astra]
+    strategy: [multi_agent]
+    feedback: [visual, execution, physical]
+    planning: >-
+      Deterministic Coordinator routes per-asset tasks through evidence, construction, independent verification
+      and integration.
+    tools: [Blender MCP, geometry inspection tools]
+    execution_environment: Blender 5.2; RoboTwin on SAPIEN
+    refinement: >-
+      Verifier issues localized source edits, at most five repairs; integration uses simulator checks
+      and at most five adaptation attempts. An exhausted source may also be selected for diagnostic import;
+      pass of import check gates library inclusion.
+    evidence:
+      source: https://arxiv.org/html/2611.33705v1
+      location: Section 3.2; Appendices A.1–A.6 and B
+      checked: '2026-12-24'
+  datasets:
+    - id: ibm-lab-videos
+      name: Egocentric video clips of laboratory actions
+      origin: existing
+      version: 1.0.0
+      purpose: [evaluation]
+      modalities: [video]
+      resource: ibm-lab-videos-zenodo
+      evidence:
+        - source: https://arxiv.org/html/2611.33705v1
+          location: Section 4.1, Reference 14 and Appendix B
+          checked: '2026-12-24'
+        - source: https://zenodo.org/records/14235875
+          location: Version and Description
+          checked: '2026-12-24'
+      note: >-
+        Scene 1 uses 57 four-second clips from this public collection; the paper does not identify which
+        of its two named datasets or which split the clips belong to. Scene 2 is a separate 130-second
+        three-camera robot recording.
+  evaluations:
+    - task: Laboratory asset reconstruction and simulation functionality
+      role: used
+      datasets: [ibm-lab-videos]
+      verification_scope: >-
+        Two scenes, 29 reference equipment instances, 83 required parts, 48 part–action pairs; instance
+        IoU, rendered appearance, part presence and action completion, and Scene 1 valve-controlled liquid
+        drainage. GPT-6-Astra judges visual fidelity and action credits with common prompts; SAPIEN PhysX
+        executes Lab2Sim and several baselines; Real2Gym runs natively in MuJoCo.
+      note: >-
+        Authors report C=86.9 and 98.3 versus 66.4 and 76.8 for Codex + GPT-6-Astra; Scene 1 drainage
+        100 for both. Scene 2 has no applicable funnel drainage test. The liquid test uses GPU MLS-MPM
+        and delivered meshes, separately from the rigid action simulation.
+      evidence:
+        source: https://arxiv.org/html/2611.33705v1
+        location: Section 4.1–4.2, Table 1; Appendices B–E
+        checked: '2026-12-24'
+
+resources:
+  - id: ibm-lab-videos-zenodo
+    kind: data
+    url: https://zenodo.org/records/14235875
+    provenance: https://arxiv.org/html/2611.33705v1
+    role: upstream
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/html/2611.33705v1
+        location: Reference 14; Appendix B
+        checked: '2026-12-24'
+      - source: https://zenodo.org/records/14235875
+        location: Title, version, description and files
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The arXiv v1 text provides no direct Lab2Sim project, code, asset, model weights or supplementary video
+  URL; release and access of those artifacts are unresolved. The linked Zenodo record is an upstream video
+  collection, not a Lab2Sim release.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.33705v1
+  reading_scope: >-
+    Main text, references and appendices A–E of arXiv v1; author-linked upstream Zenodo data record.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.33705v1
+      location: Title page and arXiv submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.33705v1
+      location: Sections 3–4 and Appendices A–D
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2611.33705v1
+        location: Reference 14 and full text
+        checked: '2026-12-24'
+      - source: https://zenodo.org/records/14235875
+        location: Version and file listing
+        checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.33705v1
+        location: Sections 3–4; Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.33705v1
+        location: Section 4.1; Appendix B; reference 14
+        checked: '2026-12-24'
+      - source: https://zenodo.org/records/14235875
+        location: Description and Version
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.33705v1
+        location: Section 6 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.33705v1
+        location: Section 3.2 and Appendix A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.33705v1
+        location: Section 3.2; Appendices A.6 and C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.33705v1
+      location: Sections 4.1–4.2; Appendices B–E
+      checked: '2026-12-24'
+added: '2026-12-08'

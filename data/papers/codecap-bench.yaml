@@ -1,0 +1,280 @@
+id: codecap-bench
+title: 'CodeCap-Bench: Can Code Serve as a Good Video Caption?'
+short_title: CodeCap-Bench
+authors:
+  - Jiafu Tang
+  - Yifan Xu
+  - Eric Tang
+  - Junjie Zhao
+  - Shipeng Luo
+  - Te Sun
+  - Haoxuan Hu
+  - Yiyan Ji
+  - Xinlong Chen
+  - Zihao Wang
+  - Yang Shi
+  - Yuanxing Zhang
+  - Pengfei Wan
+  - Jiaheng Liu
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-10-27'
+    arxiv: '2610.37341'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.37341
+      location: Submission history and title
+      checked: '2026-12-23'
+published: '2026-10-27'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Benchmarks generation of executable code captions from structured 2D videos, using rendered-video similarity,
+  object alignment and annotated static/dynamic fidelity to evaluate reconstruction.
+abstract: >-
+  Video captioning aims to preserve visual information through compact descriptions, predominantly using
+  natural language. However, precisely expressing fine-grained spatial structures and temporal dynamics
+  in natural language often leads to lengthy and potentially ambiguous descriptions. In this work, we
+  explore Code as Video Caption, a paradigm where executable programs serve as a complementary representation
+  of visual content through graphical primitives, layout rules, and functions of time. To examine whether
+  code captions effectively preserve video information, we compare them with natural language captions
+  on downstream question answering and video reconstruction tasks. Our results show that code captions
+  achieve superior reasoning accuracy and reconstruction fidelity. Despite these advantages, realizing
+  the potential of code captioning depends on whether current multimodal large language models (MLLMs)
+  can generate faithful code captions. To systematically assess this capability, we introduce CodeCap-Bench,
+  which comprises 323 videos spanning five categories of structured 2D content, along with fine-grained
+  annotations and a multi-level evaluation framework. Extensive experiments reveal that while leading
+  proprietary MLLMs demonstrate promising code captioning capabilities, they still struggle to faithfully
+  capture complex temporal dynamics, with open-source models lagging substantially behind.
+contributions:
+  - >-
+    Introduces 323 structured 2D videos with object-level spatiotemporal and static/dynamic focal-point
+    annotations.
+  - >-
+    Evaluates generated code captions via rendered-video fidelity and compares their use in question answering
+    and reconstruction with natural-language caption pipelines.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+domains: [video]
+taxonomy:
+  - inverse-graphics
+  - node: executable-reasoning
+    reason: >-
+      In the separate 100-video experiment, a question-answering model consumes videos rendered from executable
+      reconstructions as evidence. The model receives the rendered observations.
+
+technical_details:
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Executable program reproducing appearance, layout and temporal dynamics of structured 2D videos.
+      methods: [program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2610.37341v1
+        location: Sections 3.1 and 4.1; Appendix A
+        checked: '2026-12-23'
+  code_usage:
+    - id: generated-caption
+      role: scene
+      stages: [evaluation]
+      origin: generated
+      note: >-
+        Single-file browser animation; visual elements, layout and temporal behavior are generated in
+        code; no reference frames or external visual assets are reused.
+      evidence:
+        source: https://arxiv.org/html/2610.37341v1
+        location: Sections 3.1, 4.1 and Appendix A
+        checked: '2026-12-23'
+  agentic_construction:
+    feedback: [visual]
+    tools: [Pi Agent, Codex, Claude Code]
+    execution_environment: >-
+      Isolated container; a single-file webpage is rendered in a browser at 24 fps via seek(seconds).
+    refinement: >-
+      In agentic setting, inspect frames, generate and iteratively refine code using rendering feedback;
+      non-agentic setting generates once without tool calls.
+    evidence:
+      source: https://arxiv.org/html/2610.37341v1
+      location: Section 4.1, Figure 9 and Appendix A
+      checked: '2026-12-23'
+  datasets:
+    - id: codecap-data
+      name: CodeCap-Bench dataset
+      origin: new
+      scale:
+        - unit: videos
+          qualifier: exact
+          value: 323
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2610.37341v1
+            location: Sections 3.3–3.4
+            checked: '2026-12-23'
+      purpose: [evaluation]
+      modalities: [video]
+      annotations:
+        - Static and dynamic focal-point descriptions and timestamps
+        - Key-object visible intervals and per-frame bounding boxes
+      resource: dataset
+      evidence:
+        source: https://arxiv.org/html/2610.37341v1
+        location: Sections 3.3–3.4
+        checked: '2026-12-23'
+      note: >-
+        The project-linked dataset viewer exposes 323 video rows; the file listing includes focal_points.jsonl
+        and object_spatiotemporal.jsonl. Completeness and alignment of annotations, license and full download
+        were not independently established.
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-codecap-bench
+      name: CodeCap-Bench
+      input: >-
+        Structured 2D reference video; agentic systems can inspect frames, while non-agentic systems receive
+        uniformly sampled frames.
+      artifact: >-
+        Executable single-file animation rendered as a video without reuse of reference frames or external
+        visual assets.
+      checks: >-
+        Video production success, V-JEPA feature cosine similarity, object-level spatiotemporal IoU, and
+        judge-scored static and dynamic focal-point retention.
+      caveat: >-
+        Fidelity metrics depend on learned feature models, segmentation/localization and an MLLM judge;
+        visual reconstruction does not establish interactive functionality or physical truth.
+      source: https://arxiv.org/html/2610.37341v1
+      stages: [rendering]
+      reference_basis: >-
+        Human-reviewed focal points, visible intervals and object bounding boxes on 323 reference videos.
+  evaluations:
+    - task: >-
+        Generate code captions for 323 structured 2D reference videos using agentic and non-agentic MLLM
+        configurations.
+      role: used
+      datasets: [codecap-data]
+      stages: [rendering]
+      verification_scope: >-
+        Rendered video production and global similarity, object spatiotemporal alignment and static/dynamic
+        focal-point fidelity.
+      note: >-
+        Across configurations, dynamic retention was below static retention. Agentic use improved production
+        success for paired models but did not consistently improve fidelity.
+      evidence:
+        source: https://arxiv.org/html/2610.37341v1
+        location: Sections 3.2 and 4.1–4.2; Table 1
+        checked: '2026-12-23'
+    - task: >-
+        Question answering from code-rendered video versus natural-language caption on 100 external videos.
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Gemini-3.8-flash answers annotated questions, using rendered video or caption text; original videos
+        serve as reference.
+      note: >-
+        Code-rendered video scored higher for each of three caption generators under the reported setup.
+      evidence:
+        source: https://arxiv.org/html/2610.37341v1
+        location: Section 4.3.6 and Table 2
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://codecap-bench.github.io/
+    provenance: https://arxiv.org/html/2610.37341v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2610.37341v1
+      location: Title and author block, project page link
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/FrankYang-17/Coda/tree/main/CodeCap-Bench
+    provenance: https://github.com/FrankYang-17/Coda/blob/main/CodeCap-Bench/README.md
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/FrankYang-17/Coda/blob/main/CodeCap-Bench/README.md
+      location: CodeCap-Bench README, generation and evaluation setup
+      checked: '2026-12-24'
+  - id: code-project
+    kind: code
+    url: https://github.com/kevin236-max/CodeCap-Bench
+    provenance: https://codecap-bench.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://codecap-bench.github.io/
+      location: Code link
+      checked: '2026-12-23'
+  - id: dataset
+    kind: data
+    url: https://huggingface.co/datasets/kevintank/CodeCap-Dataset
+    provenance: https://codecap-bench.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://codecap-bench.github.io/
+      location: Dataset link
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.37341v1
+  reading_scope: >-
+    HTML v1 sections 1–5 and appendix A–D text and captions, including all three Appendix C prompts; official
+    project, repository README, and dataset landing page and file listing inspected. Cached PDF incomplete;
+    figure images not independently inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.37341
+      location: Title, author list, abstract and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37341v1
+      location: Sections 3 and 4
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://codecap-bench.github.io/
+      location: Project links, linked repository README and dataset page
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.37341v1
+        location: >-
+          Sections 3–4 and appendix A–D text and captions, including Appendix C prompts
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.37341v1
+        location: >-
+          Sections 3.3–3.4; project-linked dataset viewer and file listing also inspected
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.37341v1
+        location: Sections 3.1, 4.1 and Appendix A
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37341v1
+      location: Sections 3.2 and 4, Tables 1–3
+      checked: '2026-12-23'
+added: '2026-11-24'

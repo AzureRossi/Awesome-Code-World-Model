@@ -1,0 +1,373 @@
+id: cap-generative
+title: Code-As-Policy Towards Agentic Generative Intelligence
+short_title: CAP
+authors:
+  - Chengzu Li
+  - Shasha Li
+  - Seokhwan Kim
+  - Hejie Cui
+  - Ziyu Guo
+  - Ivan Vulić
+  - Igor Shelvinskyi
+  - Anna Korhonen
+  - Sercan O Arik
+institutions: [Google, University of Cambridge, The Chinese University of Hong Kong]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-04'
+    arxiv: '2612.06940'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.06940
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-04'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  CAP generates and verifies executable 2D or 3D scene drafts to guide image generation and editing; an
+  inverse variant extracts programmatic robot-motion drafts from videos to fine-tune a video generator.
+abstract: >-
+  Visual generative models produce realistic images but often struggle with precise spatial and quantitative
+  reasoning. Executable code offers complementary structural control but remains less suited to rendering
+  photorealistic details. We investigate the potential and limitations of the code-as-policy paradigm
+  for visual generation, instantiating a training-free framework (CAP) that uses coding MLLMs to compile
+  state and its transitions into executable code and renders visual drafts to guide visual generators.
+  Across four generation and editing benchmarks, CAP improves macro-average strict accuracy by 7.1 percentage
+  points over text planning with a single visual-generator call, while matching iterative pixel reflection
+  with fewer generation calls. We further systematically examine the bottlenecks of current models across
+  the pipeline: coding MLLMs struggle with visual-to-code spatial grounding, visual critics misjudge abstract
+  drafts, and iterative refiners fail to predict the effects of code modifications, often stalling in
+  ineffective loops. These findings reveal a gap between the precision of executable representations and
+  current models’ ability to exploit them. Finally, to overcome this bottleneck, we extend CAP to a training
+  framework for video generation, enabling caption-free training through programmatic trajectories distilled
+  from raw robotic videos.
+
+track:
+  primary: method
+  secondary: [analysis]
+domains: [video, embodied]
+taxonomy:
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
+  - video-planning-previsualization
+  - inverse-graphics
+
+technical_details:
+  world_states:
+    - id: edit-scene
+      scope: >-
+        2D two-stage image editing scene built and transformed by generated Python, not persistent runtime
+        video state.
+      representation: [program_variables, geometry]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 2.3; Appendix A.2 and F.2–F.3
+        checked: '2026-12-23'
+  reconstruction:
+    - models: [coding-mllm]
+      world_states: [edit-scene]
+      observations: [image]
+      target: >-
+        Editable schematic scene dictionary with entities, geometry and style reconstructed from reference
+        image; source texture and fine details are not reconstructed.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 2.3; Appendix A.2 and F.2
+        checked: '2026-12-23'
+  models:
+    - id: coding-mllm
+      name: Gemini 3.7 Flash
+      roles: [planner, critic]
+      note: >-
+        Primary image pipeline coder, router and visual verifier; also writes time-parameterized programs
+        for inverse video draft extraction.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Sections 3.1, 5; Appendix A.4
+        checked: '2026-12-23'
+    - id: image-generator
+      name: Gemini 3.1 Flash-Image
+      roles: [generator]
+      frozen: true
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Sections 2.1, 3.1
+        checked: '2026-12-23'
+    - id: wan-vace
+      name: Wan2.1-VACE-14B
+      roles: [generator]
+      generates: [video]
+      architecture: 14B DiT backbone and 3B VACE conditioning branch
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4 and Table 18
+        checked: '2026-12-23'
+  proxies:
+    - id: image-draft
+      source: program
+      representation: >-
+        2D target draft or paired before-and-after scene sketches for image generation/editing; 3D route
+        uses a Three.js render.
+      modalities: [image]
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Sections 2.2–2.4; Appendix A.1–A.2
+        checked: '2026-12-23'
+    - id: motion-draft
+      source: program
+      representation: >-
+        Time-parameterized Python-rendered end-effector path, gripper state markers and object trajectories.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4
+        checked: '2026-12-23'
+  conditioning:
+    - target: image-generator
+      signal: rgb
+      stages: [inference]
+      proxy: image-draft
+      purpose: >-
+        Guide generation by target draft, or image editing by initial/target sketch panel alongside reference
+        image.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 2.4; Appendix A.1
+        checked: '2026-12-23'
+    - target: wan-vace
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: motion-draft
+      injection: >-
+        Draft keyframes sampled at 4 FPS enter the VACE reactive stream; the first real frame enters the
+        inactive stream at time zero.
+      purpose: Motion and task guidance.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4; Table 18
+        checked: '2026-12-23'
+    - target: wan-vace
+      signal: reference_image
+      stages: [training, inference]
+      injection: >-
+        Real first frame at t=0 in the inactive VACE stream, zero-padded thereafter.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4
+        checked: '2026-12-23'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [inference]
+      origin: generated
+      model: coding-mllm
+      world_state: edit-scene
+      languages: [Python]
+      note: >-
+        Python scene dictionaries and rendering for the 2D scene state. A separate 3D route uses self-contained
+        Three.js HTML and is not bound to this 2D state.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 2.3; Appendix A.1–A.2
+        checked: '2026-12-23'
+    - id: edit-code
+      role: transition
+      stages: [inference]
+      origin: generated
+      model: coding-mllm
+      world_state: edit-scene
+      languages: [Python]
+      note: >-
+        Editing transform operates on the reconstructed scene; unchanged renderer is reused.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 2.3; Appendix A.2
+        checked: '2026-12-23'
+    - id: trajectory-code
+      role: proxy
+      stages: [training]
+      origin: generated
+      model: coding-mllm
+      proxy: motion-draft
+      languages: [Python]
+      note: >-
+        Time-parameterized motion program distilled from a static-camera robot video; verified and rendered
+        to form training input.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [coding-mllm]
+    feedback: [execution, visual]
+    tools: [Python, Matplotlib, PIL, Three.js]
+    execution_environment: >-
+      Isolated Python sandbox or headless Three.js; static validation enforces the editing contract.
+    refinement: >-
+      Execution failures or visual critic findings are returned for repair; default editing budgets allow
+      up to 10 reconstruction and 3 control attempts.
+    evidence:
+      source: https://arxiv.org/pdf/2612.06940v1
+      location: Sections 2.3, 3.1; Appendix A.1–A.2
+      checked: '2026-12-23'
+  training:
+    status: trained
+    note: >-
+      Image CAP is training-free; separate video extension fine-tunes Wan2.1-VACE-14B.
+    stages:
+      - id: video-finetuning
+        models: [wan-vace]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: wan-vace
+            methods: [full]
+            evidence:
+              source: https://arxiv.org/pdf/2612.06940v1
+              location: Appendix D.7, Table 18
+              checked: '2026-12-23'
+        data:
+          - dataset: draft-pairs
+            evidence:
+              source: https://arxiv.org/pdf/2612.06940v1
+              location: Section 5; Appendix A.4
+              checked: '2026-12-23'
+        evidence:
+          source: https://arxiv.org/pdf/2612.06940v1
+          location: Section 5; Appendix A.4; Table 18
+          checked: '2026-12-23'
+        note: >-
+          Uses a single motion-guidance prompt with 3,000 verified pairs; caption-free means no per-clip
+          text annotations. The VACE-branch-only tuning in Table 18 is a separate ablation.
+    evidence:
+      source: https://arxiv.org/pdf/2612.06940v1
+      location: Sections 2.1 and 5; Appendix A.4
+      checked: '2026-12-23'
+  datasets:
+    - id: rovidx
+      name: RoVid-X
+      origin: existing
+      purpose: [training, evaluation]
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4
+        checked: '2026-12-23'
+      note: >-
+        Static-camera manipulation clips used for draft extraction; 100 held-out episodes are evaluated.
+    - id: draft-pairs
+      name: Verified RoVid-X draft–video pairs
+      origin: new
+      purpose: [training]
+      modalities: [video, trajectory]
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4
+        checked: '2026-12-23'
+      note: >-
+        3,000 pairs produced by inverse CAP and heuristic/visual verification; no text annotations. Public
+        release is not established.
+  evaluations:
+    - suite: Four image generation and editing benchmarks
+      role: used
+      models: [coding-mllm, image-generator]
+      verification_scope: >-
+        R2I-Bench, IGenBench, UniREditBench and RISEBench: compare single-call and multi-call routes,
+        with Gemini 3.7 Flash judge and benchmark-specific metrics. IGenBench adds visual questions.
+      note: >-
+        Authors report single-pass macro strict accuracy 69.76% versus 62.64% for Text-Plan; benchmark
+        strict metrics differ.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 3.1–3.3, Table 1; Appendix B
+        checked: '2026-12-23'
+    - suite: RoVid-X and R-Bench embodied video evaluation
+      role: used
+      models: [wan-vace]
+      datasets: [rovidx]
+      verification_scope: >-
+        100 held-out RoVid-X clips and 100 R-Bench episodes (50 Visual Reasoning, 50 Long-Horizon Planning):
+        ReVidgen VLM ratings; reference-based trajectory metrics, including motion correlation, on RoVid-X.
+        R-Bench lacks reference videos. Additional validation and ablation sets in Table 18 are separate.
+      note: >-
+        Draft fine-tune vs equal-video no-draft fine-tune: normalized scores 0.618 vs 0.305 on RoVid-X
+        and 0.247 vs 0.097 on R-Bench.
+      evidence:
+        source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5, Table 8; Appendices A.4, B and D.7
+        checked: '2026-12-23'
+
+resources_checked: '2026-12-23'
+resources_note: >-
+  No project, repository, dataset or trained-weights release link identified in the paper or arXiv abstract
+  page; release and availability remain unverified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/pdf/2612.06940v1
+  reading_scope: >-
+    Complete v1 paper pages 1–44, including appendices A–F, references, tables, prompts and figure captions.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.06940v1
+      location: Title page; arXiv submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.06940v1
+      location: Sections 2–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2612.06940v1
+      location: Title page, references and appendices A–F; no specific artifact links
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Sections 2–5; Appendix A
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Sections 3.1 and 5; Appendix A.4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 2.4; Appendix A.1, A.4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 5; Appendix A.4 and Table 18
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Sections 2.2–2.3; Appendix A.1–A.2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Section 2.3; Appendix A.2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.06940v1
+        location: Sections 2.3–2.4 and 5; Appendix A.4
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2612.06940v1
+      location: Section 3, Table 1; Section 5, Table 8; Appendix B
+      checked: '2026-12-23'
+added: '2026-12-08'

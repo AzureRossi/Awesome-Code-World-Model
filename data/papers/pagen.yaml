@@ -1,0 +1,318 @@
+id: pagen
+title: >-
+  PAGen: Policy-Aware Agentic 3D Scene Generation for Embodied Navigation
+short_title: PAGen
+authors:
+  - Jinpeng Xue
+  - Yanqi Bao
+  - Jing Huo
+  - Zhengqing Chen
+  - Kai Chen
+  - Jieqi Shi
+  - Yang Gao
+institutions: [Nanjing University, Horizon Robotics]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-07'
+    arxiv: '2612.10313'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.10313
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-24'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PAGen generates navigation scenes using task and difficulty constraints, diagnoses paired policy rollouts,
+  and edits scenes locally to train navigation policies over successive rounds.
+abstract: >-
+  Training embodied navigation policies requires diverse simulation environments, making agentic 3D scene
+  generation a scalable source of training data. Existing methods primarily prioritize visual realism
+  and physical plausibility, often overlooking scene navigability and training utility, resulting in scenes-data
+  whose difficulty may be poorly matched to the current policy model and costly to regenerate. We propose
+  PAGen, a policy-in-the-loop agentic 3D scene generation framework that leverages policy execution feedback
+  to assess generated scenes-data and provide guidance to edit data following the navigation policy capabilities.
+  Specifically, we introduce Task-Difficulty-Aware Scene Planning, which estimates the initial scene difficulty
+  based on the policy model and translates the task description and estimated difficulty into a structured
+  scene representation to guide scene generation. Then, Execution-Grounded Diagnosis is designed for comparing
+  policy rollouts under standard and oracle-assisted settings, combining task outcomes, behavioral traces,
+  and spatial evidence to identify informative scenes and derive editing requests. Based on these requests,
+  Constrained Scene Editing implements constraint-compliant local modifications to generated scenes, enabling
+  efficient iterative refinement without full-scene regeneration. Experiments on HM3D V1, HM3D V2, and
+  HSSD demonstrate that PAGen improves downstream navigation policy performance over existing 3D scene
+  generation methods while increasing data efficiency and reducing generation costs. Project page: https://doublebeta25.github.io/PAGen/.
+contributions:
+  - >-
+    Constructs task-conditioned indoor scenes and adapts their difficulty using paired standard and oracle-assisted
+    navigation rollouts.
+  - >-
+    Uses constrained local scene edits and validity checks to preserve task requirements and reachability.
+  - >-
+    Alternates scene refinement with policy optimization, and evaluates the resulting policies on separate
+    navigation scenes.
+
+track:
+  primary: method
+tasks: [scene_construction, environment_construction, experience_generation]
+domains: [embodied]
+taxonomy: [agent-environment-construction, agent-environments-curricula]
+
+technical_details:
+  models:
+    - id: longnav
+      name: LongNav-R1
+      roles: [policy]
+      note: >-
+        Initialized from the released RL checkpoint; policy is fixed during scene refinement and LoRA-adapted
+        during subsequent training.
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Sections 3.2, 3.4, 4.1 and Appendix A
+        checked: '2026-12-24'
+    - id: compassnav
+      name: CompassNav-7B
+      roles: [policy]
+      note: >-
+        An independent policy-specific scene construction and fine-tuning experiment.
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Appendix C, CompassNav adaptation
+        checked: '2026-12-24'
+    - id: omninav
+      name: OmniNav-relay
+      roles: [policy]
+      note: >-
+        An independent policy-specific scene construction and fine-tuning experiment using its ActionFormer
+        navigation branch.
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Appendix C, OmniNav adaptation
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [execution, trajectory, task, physical]
+    planning: >-
+      An LLM turns navigation requirements and a shared policy-selected difficulty into a scene graph
+      and proposes bounded edits from execution evidence.
+    tools:
+      - Drake collision geometry queries
+      - Navigation mesh path and target visibility checks
+    execution_environment: >-
+      Paired navigation rollouts use matching task instances, initial states, goals and seeds, with or
+      without scene-derived semantic location hints.
+    refinement: >-
+      Validate local edits for state consistency, collision and task reachability, then re-evaluate; retain
+      standard-failure and assisted-success scenes, increase difficulty for both-success and decrease
+      it for both-failure.
+    evidence:
+      source: https://arxiv.org/html/2612.10313v1
+      location: Sections 3.1–3.4
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: longnav-policy-adaptation
+        models: [longnav]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: longnav
+            methods: [lora]
+            note: >-
+              Language-model LoRA is optimized while the pretrained backbone including visual encoder
+              is frozen.
+        data:
+          - dataset: pagen-longnav-scenes
+            note: 192 generated-scene trajectories in the main round.
+          - dataset: hm3d-train
+            note: 64 HM3D replay trajectories in the main round.
+        note: >-
+          HAPO; 256 trajectories and 128 optimizer updates per reported round. No auxiliary hints or teacher
+          actions during training. Scene diagnosis holds this policy fixed; successive rounds update it.
+        evidence:
+          source: https://arxiv.org/html/2612.10313v1
+          location: Sections 3.4 and 4.1; Appendix A
+          checked: '2026-12-24'
+      - id: compassnav-policy-adaptation
+        models: [compassnav]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: compassnav
+            methods: [lora]
+            note: >-
+              Language-model attention and feed-forward adapters trained; original model parameters frozen.
+        data:
+          - dataset: pagen-compassnav-scenes
+            note: Uses a separate CompassNav-specific scene collection.
+        note: GRPO, 128 optimizer updates; policy fixed during scene construction.
+        evidence:
+          source: https://arxiv.org/html/2612.10313v1
+          location: Appendix C, CompassNav adaptation
+          checked: '2026-12-24'
+      - id: omninav-policy-adaptation
+        models: [omninav]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: omninav
+            methods: [lora]
+            note: >-
+              Language-model attention adapters trained; remaining parameters frozen.
+        data:
+          - dataset: pagen-omninav-scenes
+            note: Uses demonstrations in a separate OmniNav-specific scene collection.
+        note: >-
+          Supervised waypoint, heading and arrival prediction; 1,000 optimizer updates. Policy fixed during
+          scene construction.
+        evidence:
+          source: https://arxiv.org/html/2612.10313v1
+          location: Appendix C, OmniNav adaptation
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.10313v1
+      location: Section 4.1 and Appendices A and C
+      checked: '2026-12-24'
+  datasets:
+    - id: pagen-longnav-scenes
+      name: PAGen LongNav-R1 training scenes
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Sections 3.4 and 4.1
+        checked: '2026-12-24'
+      note: The main LongNav-R1 round uses 24 generated scenes.
+    - id: pagen-compassnav-scenes
+      name: PAGen CompassNav-specific training scenes
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Appendix C, scene construction and comparison setup
+        checked: '2026-12-24'
+      note: Constructed using CompassNav policy execution feedback.
+    - id: pagen-omninav-scenes
+      name: PAGen OmniNav-specific training scenes
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Appendix C, scene construction and OmniNav adaptation
+        checked: '2026-12-24'
+      note: >-
+        Constructed using OmniNav policy execution feedback; demonstrations collected in these scenes
+        provide training samples.
+    - id: hm3d-train
+      name: HM3D original training scenes used for replay
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Section 4.1
+        checked: '2026-12-24'
+      note: >-
+        Eight original training scenes are used for replay in each main comparison; 64 of 256 trajectories
+        in the reported round come from HM3D.
+  evaluations:
+    - task: Object-goal navigation after training on generated scenes
+      role: used
+      models: [longnav]
+      verification_scope: >-
+        540 fixed episodes, 180 each from HM3D V1, HM3D V2 and HSSD; one training round per scene source,
+        shared starting checkpoint and budget. Success requires stop within 1 m geodesic distance of target;
+        report success rate and average final distance.
+      note: >-
+        Authors report 79.63% overall success and 1.930 m average distance versus 76.85% and 2.026 m for
+        SceneSmith. The full evaluation sets yield 80.30% versus 78.22% success, weighted by episode count.
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Section 4.1, Table 1; Appendix B, Table 6
+        checked: '2026-12-24'
+    - task: Scene generation task usability and local editing cost
+      role: used
+      verification_scope: >-
+        Thirty generation cases count a scene valid only when navigation, semantic, spatial and difficulty
+        requirements hold; one token-consumption comparison measures language-model tokens, not end-to-end
+        computation.
+      note: >-
+        Authors report 30/30 usable scenes versus 20/30 for SceneSmith, and 15.65M tokens versus 146.08M
+        for regeneration from scratch in the evaluated setting.
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Sections 4.1 and 4.3, Tables 1 and 4
+        checked: '2026-12-24'
+    - task: Policy generalization across scene sources
+      role: used
+      models: [compassnav, omninav]
+      verification_scope: >-
+        One policy-specific scene-construction and training round followed by the same 540 held-out evaluation
+        episodes; no auxiliary information at evaluation.
+      evidence:
+        source: https://arxiv.org/html/2612.10313v1
+        location: Appendix C, Tables 7–8
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://doublebeta25.github.io/PAGen/
+    provenance: https://arxiv.org/html/2612.10313v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://doublebeta25.github.io/PAGen/
+      location: Header and project overview
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The linked project page says code is coming soon; no code, weights or data release was established from
+  the inspected sources.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.10313v1
+  reading_scope: Full HTML main text, references and appendices A–E; project page.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.10313
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10313v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://doublebeta25.github.io/PAGen/
+      location: Header and project overview
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.10313v1
+        location: Sections 3–4 and Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10313v1
+        location: Section 4.1 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10313v1
+        location: Section 4.1 and Appendices A and C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10313v1
+      location: Section 4 and Appendices B–D
+      checked: '2026-12-24'
+added: '2026-12-08'

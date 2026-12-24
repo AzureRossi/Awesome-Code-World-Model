@@ -1,0 +1,350 @@
+id: dominoplanner
+title: >-
+  DominoPlanner: Making Physical Dynamics Programmable in Video Generation
+short_title: DominoPlanner
+authors:
+  - Jinfa Huang
+  - Yusheng Xie
+  - Yipeng Gao
+  - Junzhe Sun
+  - Tianyi Xiong
+  - Chenxi Liu
+  - Tan Wang
+  - Quanzeng You
+  - Mubarak Shah
+  - Ali Thabet
+  - Jiebo Luo
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-12-01'
+    arxiv: '2612.02403'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.02403
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-01'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A learned planner routes physical simulation and scene programs through a checking harness to condition
+  frozen video generators; it is trained on paired outcomes and selective solver and video rewards and
+  evaluated on a new causal-chain benchmark.
+abstract: >-
+  Physically grounded video generation aims to synthesize visually realistic videos that faithfully obey
+  physical laws. While existing approaches offer effective control over appearance and coarse motion,
+  they struggle to model complex physical interactions and their underlying causal dependencies. To address
+  this deficiency, we propose DominoPlanner, a framework that learns to compose code tools into physically
+  grounded, executable plans, explicitly computing interactions and coordinating dependent events prior
+  to video synthesis. To turn these symbolic plans into reliable generator inputs, we introduce PhyHarness
+  to execute each plan and verify it against event specifications. It then routes the resulting numerical,
+  structural, and appearance controls into frozen video generators across diverse conditioning modes.
+  Training a planner to produce the verifiable plans requires supervision over tool execution. Therefore,
+  we curate DominoPlanner-100K, a dataset of verified code tool trajectories and routing decisions. With
+  it, we employ supervised finetuning to bootstrap tool composition and reinforcement learning to further
+  refine decisions via solver feedback and selective video rollouts. Extensive experiments on PhyGenBench,
+  VideoPhy-2, and the VBench-2.0 physics suite demonstrate consistent improvements across diverse general
+  video generation backbones. To further evaluate cascading causal interactions beyond single events,
+  we propose DominoChainBench, a benchmark of multistage event chains on which our method achieves substantial
+  gains in causal consistency. In essence, physical reasoning becomes a policy over executable controls,
+  shifting causal dynamics from implicit pixel prediction to verifiable code execution.
+contributions:
+  - >-
+    PhyHarness executes and verifies planner-selected code paths, repairs programs without changing route
+    or specification, and falls back to caption-only generation when verification fails.
+  - >-
+    PairSFT and LazyRL train a planner using paired video outcomes, fast solver checks and selectively
+    rendered video rewards.
+  - >-
+    DominoChainBench tests normal and counterfactual multistage causal event chains.
+
+track:
+  primary: method
+  secondary: [dataset, benchmark]
+domains: [physical, video]
+taxonomy: [video-planning-previsualization, proxy-conditioned-rendering]
+
+technical_details:
+  models:
+    - id: planner
+      name: DominoPlanner planner
+      base_models: [Qwen3-VL-8B-Instruct]
+      roles: [planner]
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Section 5.1; Appendix B.2–B.3, Tables 8–9
+        checked: '2026-12-24'
+    - id: ltx
+      name: LTX-2.5
+      roles: [generator]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Section 5.1; Appendix D.1, Table 11
+        checked: '2026-12-24'
+    - id: wan-small
+      name: Wan2.1-VACE-1.3B
+      roles: [generator]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Section 5.1; Appendix D.1, Table 11
+        checked: '2026-12-24'
+    - id: wan-large
+      name: Wan2.1-VACE-14B
+      roles: [generator]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Section 5.1; Appendix D.1, Table 11
+        checked: '2026-12-24'
+  code_usage:
+    - id: planned-programs
+      role: solver
+      stages: [inference]
+      origin: generated
+      engines: [MuJoCo, Genesis, Blender]
+      note: >-
+        Fixed coder implements selected subtasks; routes can also use scene or keyframe tools. Physics
+        programs and scene programs are distinct selectable routes.
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Sections 3.1–3.2; Appendix A
+        checked: '2026-12-24'
+    - id: verification
+      role: verifier
+      stages: [inference]
+      note: >-
+        PhyHarness checks code, rendered output and physical specification, allowing bounded coder revisions;
+        checks address the computed evidence, not a guarantee that video follows it.
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Section 3.2; Appendix A, Algorithm 1 and Table 6
+        checked: '2026-12-24'
+  frameworks: [PhyHarness]
+  training:
+    status: trained
+    stages:
+      - id: pairsft
+        models: [planner]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: planner
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2612.02403v1
+              location: Appendix B.2 and Table 8
+              checked: '2026-12-24'
+        data:
+          - dataset: supervised-records
+            evidence:
+              source: https://arxiv.org/html/2612.02403v1
+              location: Appendix B.2 and Table 8
+              checked: '2026-12-24'
+        data_disclosure: partial
+        note: >-
+          Masked loss on planner decision and action tokens; tool responses are context. Family default
+          paths come from measured paired outcomes, with recorded and synthetic tool-use examples also
+          included.
+        evidence:
+          source: https://arxiv.org/html/2612.02403v1
+          location: Appendix B.2 and Table 8
+          checked: '2026-12-24'
+      - id: lazyrl
+        models: [planner]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: planner
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2612.02403v1
+              location: Appendix B.3 and Table 9
+              checked: '2026-12-24'
+        data:
+          - dataset: rl-prompts
+            evidence:
+              source: https://arxiv.org/html/2612.02403v1
+              location: Appendix B.3 and Table 9
+              checked: '2026-12-24'
+        data_disclosure: partial
+        note: >-
+          Initialized from PairSFT; eight plans per prompt checked eagerly, with the greedy and one sampled
+          plan rendered; delayed video preference pairs supplement eager pairs. Coder and generator remain
+          frozen.
+        evidence:
+          source: https://arxiv.org/html/2612.02403v1
+          location: Appendix B.3 and Table 9
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.02403v1
+      location: Sections 3.3–3.4; Appendix B.1–B.3
+      checked: '2026-12-24'
+  datasets:
+    - id: dominoplanner-100k
+      name: DominoPlanner-100K
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Appendix B.1, Table 7
+        checked: '2026-12-24'
+      note: >-
+        91,994 supervised records and 11,005 RL prompts; requests from VideoPhy-2 training split and filtered
+        synthesized prompts. These are different uses, not separately established released subsets.
+    - id: supervised-records
+      name: DominoPlanner-100K supervised records
+      origin: new
+      parent: dominoplanner-100k
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Appendix B.1, Table 7; Appendix B.2–B.3
+        checked: '2026-12-24'
+      note: >-
+        91,994 supervised records: 84,891 single-turn decisions, 6,560 multitool decisions and 543 executed
+        multitool trajectories. Includes recorded tool-use examples and synthetic tasks with verified
+        tool outputs.
+    - id: rl-prompts
+      name: DominoPlanner-100K RL prompts
+      origin: new
+      parent: dominoplanner-100k
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Appendix B.1, Table 7; Appendix B.2–B.3
+        checked: '2026-12-24'
+      note: 11,005 RL prompts with verifiable physical quantities.
+  benchmarks:
+    - id: dominochainbench
+      name: DominoChainBench
+      input: >-
+        84 task prompts and event graphs including 42 normal/counterfactual pairs
+      artifact: Generated videos
+      checks: >-
+        Two visual-language judges answer timestamped visual measurement questions; deterministic causal
+        unit rules derive causal chain score, depth, strict success and separate realism.
+      caveat: >-
+        Agreement-based visual judgments can be unscoreable; unscoreable units remain in the score denominator.
+      source: https://arxiv.org/html/2612.02403v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 84
+          evidence:
+            source: https://arxiv.org/html/2612.02403v1
+            location: Section 4.1 and Appendix C
+            checked: '2026-12-24'
+  evaluations:
+    - protocol:
+        benchmark: dominochainbench
+        paper: dominoplanner
+      role: used
+      models: [ltx, wan-small, wan-large]
+      verification_scope: >-
+        Physical causal links and counterfactual stopping, with realism scored separately; 84 tasks.
+      note: >-
+        Authors report LTX-2.5 causal chain score 0.09 direct versus 0.33 with planner across 84 tasks.
+        Separately, among 119 reference causal units verified by both judges across 55 tasks, 62% and
+        50% remain verified in generated video over two seeds; this is a selected-unit analysis, not the
+        full benchmark. Harness ablation reference CCS uses 74 code decisions over three draws.
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Sections 4, 5.2–5.3, Table 1; Appendices C and D.2, Table 17
+        checked: '2026-12-24'
+    - suite: PhyGenBench, VideoPhy-2, VBench-2.0 Physics
+      role: used
+      models: [ltx, wan-small, wan-large]
+      verification_scope: >-
+        Physical video outcomes under each benchmark protocol, paired with corresponding direct generators.
+      evidence:
+        source: https://arxiv.org/html/2612.02403v1
+        location: Section 5.1–5.2, Table 1; Appendix D.1
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://infaaa.github.io/DominoPlanner/
+    provenance: https://arxiv.org/abs/2612.02403
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2612.02403
+      location: Project page link
+      checked: '2026-12-24'
+  - id: project-2
+    kind: code
+    url: https://github.com/inFaaa/DominoPlanner
+    provenance: https://infaaa.github.io/DominoPlanner/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/inFaaa/DominoPlanner
+      location: Release and Coming soon
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Linked repository contains benchmark tasks, judge and scoring scripts; planner training and PhyHarness
+  code are marked coming soon. Training dataset and planner weights release not established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.02403v1
+  reading_scope: >-
+    arXiv v1, main text, appendices A–E and tables; official project and linked benchmark repository
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.02403v1
+      location: Title and abstract; submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.02403v1
+      location: Sections 1, 3–5
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.02403v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.02403v1
+        location: Sections 3 and 5.1; Appendix D.1, Table 11
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.02403v1
+        location: Sections 3.3–3.4; Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.02403v1
+        location: Appendix B.1, Table 7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.02403v1
+        location: Sections 3.1–3.2; Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.02403v1
+      location: Sections 4–5; Appendices C–D
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/inFaaa/DominoPlanner
+      location: Release and Coming soon
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+added: '2026-12-08'

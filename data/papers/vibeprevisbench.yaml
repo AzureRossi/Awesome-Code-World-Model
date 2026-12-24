@@ -1,0 +1,303 @@
+id: vibeprevisbench
+title: >-
+  VibePrevisBench: Evaluating Agentic Coding for 4D Scene Generation in Blender
+short_title: VibePrevisBench
+authors:
+  - Yuzhe Chen
+  - Muxi Diao
+  - Lele Yang
+  - Wenbin Xu
+  - Xuyang Liu
+  - Qile Su
+  - Changyi Liu
+  - Jiankang Chen
+  - Kaiyu Jiang
+  - Haoyu Zhang
+  - Hongyi Fu
+  - Jianxiong Wang
+  - Tianke Zhang
+  - Haonan Fan
+  - Yingxin Li
+  - Bingyi Li
+  - Xu Wang
+  - Xuanyu Zheng
+  - Bin Wen
+  - Tingting Gao
+  - Jiale Cao
+institutions:
+  - KlingAI Research
+  - Zhongguancun Academy
+  - The Hong Kong Polytechnic University
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-11'
+    updated: '2026-11-18'
+    arxiv: '2611.15789'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.15789
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-24'
+published: '2026-11-11'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 242-task benchmark tests coding agents building executable Blender previs scenes from scripts or visual
+  references, using replay-based scene checks and a visual judge of rendered proxies.
+abstract: >-
+  Controllable real-world video generation models can condition on a rendered graybox proxy video, which
+  fixes layout, motion and camera. Coding agents can build such videos by generating a 4D scene in Blender,
+  yet no benchmark checks both these rendered proxy videos and the complex, multi-shot scenes behind them.
+  We introduce VibePrevisBench, a benchmark for 4D scene generation: an agent turns a brief into an executable
+  4D scene and renders its proxy video. Its 242 tasks span four input kinds, including scripts, photos,
+  continuations, and reference videos. Each delivery is scored along two evaluation dimensions. Rule-based
+  Scene Check re-runs the code and compares the exported 4D scene with hidden ground truth facts in nine
+  dimensions. VLM-based Screen Check asks a VLM judge whether facts that pass the rules are recognizable
+  in the proxy video. We analyze the evaluation results and trajectories of 11 frontier coding agents
+  and identify three key observations. First, multimodal understanding separates the agents, especially
+  in understanding space and camera motion. Second, all agents seem to already master basic camera work
+  and staging, and fail at challenging requests. Third, agents inspect their own renders but fail to correct
+  their errors. Agents thus need better visual understanding of space and camera, explicit checks for
+  challenging requests, and item-by-item verification of renders against the brief.
+contributions:
+  - >-
+    Introduces 242 script, photo, continuation and reference-video tasks for agent-authored Blender previsualization.
+  - >-
+    Combines deterministic checks of replayed scene state with a VLM check of the visible proxy render.
+  - >-
+    Evaluates 11 agents and analyzes visual understanding, staging failures, and the limits of render
+    inspection.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+domains: [video]
+taxonomy:
+  - node: video-planning-previsualization
+    reason: >-
+      The agent authors executable scenes that render graybox previs, including layout, motion and camera.
+  - node: executable-verification
+    reason: >-
+      The benchmark re-executes submitted programs to assess coding agents' scene construction.
+
+technical_details:
+  code_usage:
+    - id: agent-scene-code
+      role: scene
+      origin: generated
+      stages: [evaluation]
+      languages: [Python]
+      engines: [Blender 5.2]
+      note: >-
+        Evaluated agents write and run code to deliver an animated scene and rendered proxy; this describes
+        their task rather than a new model introduced by the paper.
+      evidence:
+        source: https://arxiv.org/html/2611.15789v2
+        location: Sections 3.1–3.2 and 4.1
+        checked: '2026-12-24'
+    - id: replay-scorer
+      role: verifier
+      origin: authored
+      stages: [evaluation]
+      note: >-
+        The evaluation reruns the delivered program in a fresh sandbox and checks exported scene facts.
+      evidence:
+        source: https://arxiv.org/html/2611.15789v2
+        location: Section 3.2; Appendix B.2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    tools: [Blender 5.2, Codex CLI, Claude Code]
+    execution_environment: >-
+      Per-task sandbox: eight CPU cores, no GPU, four-hour budget, no network, external assets or scorer
+      access. GPT agents use Codex CLI; other evaluated agents use Claude Code.
+    refinement: >-
+      Agents run Blender code, render previews, inspect images and revise; these observations are part
+      of the evaluated agent workflow.
+    evidence:
+      source: https://arxiv.org/html/2611.15789v2
+      location: Section 4.1; Section 4.3
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [datasets-generation, datasets-understanding]
+      id: previs-tasks
+      name: VibePrevisBench task collection
+      origin: new
+      access: public
+      coverage: partial
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 242
+          purpose: evaluation
+          scope: 94 scripts, 39 photos, 23 continuations and 86 reference videos.
+          evidence:
+            source: https://arxiv.org/html/2611.15789v2
+            location: Section 3.4 and Figure 5
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      modalities: [text, image, video]
+      annotations: ['Task briefs, hidden ground-truth facts, rubrics and source manifests']
+      license: >-
+        CC BY-NC-SA 4.0 for the dataset card's stated dataset license; third-party input media have separate
+        rights.
+      exclusions:
+        - >-
+          Third-party input images and videos are not bundled; some scan photos require an authorized
+          local copy.
+      resource: dataset-card
+      evidence:
+        - source: https://huggingface.co/datasets/Kling-Keye/vibeprevisbench
+          location: Dataset card and test split
+          checked: '2026-12-24'
+        - source: https://github.com/vibeprevisbench/vibeprevisbench
+          location: 'README: Dataset'
+          checked: '2026-12-24'
+  benchmarks:
+    - taxonomy:
+        - benchmarks-generation
+        - node: benchmark-inverse-graphics
+          reason: >-
+            Photo and reference-video tasks require an editable scene reconstructed from observations;
+            script tasks instead specify construction from text.
+      id: benchmark-vibeprevisbench
+      name: VibePrevisBench
+      input: >-
+        A text script, photos and text, an opening frame and continuation description, or reference video
+        and text.
+      artifact: >-
+        Standalone Blender scene-building code, saved .blend scene, and graybox proxy render.
+      checks: >-
+        Three delivery gates precede replay in a fresh sandbox. Rule-based Scene Check compares exported
+        framewise scene facts in nine dimensions, and VLM-based Screen Check judges recognition, action,
+        visibility and story for facts passing rules; photo tasks use recognition alone.
+      caveat: >-
+        Released photo briefs add an eight-second orbit relative to the paper protocol; media ground truth
+        is estimated or scan-derived and unverifiable facts are excluded; the judge can show model-family
+        bias and physical-validity checks can miss floating people. The experiments test offline scene
+        authoring and renders, not interactive control.
+      source: https://arxiv.org/html/2611.15789v2
+      reference_basis: >-
+        Script scene specifications, scan boxes and camera poses, and estimated and human-reviewed video
+        reconstructions.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 242
+          scope: Four input kinds across seven scene domains.
+          evidence:
+            source: https://arxiv.org/html/2611.15789v2
+            location: Section 3.4; Appendix A
+            checked: '2026-12-24'
+  evaluations:
+    - suite: VibePrevisBench
+      role: used
+      datasets: [previs-tasks]
+      task: >-
+        Compare 11 coding agents generating executable 4D previs scenes and proxy videos.
+      verification_scope: >-
+        All 242 tasks run once per agent; replayed scene accuracy and screen legibility are scored, with
+        failure gates counted as zero. Evaluator robustness includes injected defects, three judges and
+        242 human pairwise comparisons.
+      note: >-
+        GPT-6 Astra scores 70.0 scene, 85.4 screen and 77.7 overall under the main setup; five adjacent
+        ranking pairs have paired bootstrap intervals containing zero. Two example generated videos illustrate,
+        but do not quantify, propagation of proxy errors.
+      evidence:
+        source: https://arxiv.org/html/2611.15789v2
+        location: Section 4.1–4.2 and Table 2; Appendices B.4 and C.5
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://vibeprevisbench.github.io/
+    provenance: https://arxiv.org/abs/2611.15789
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.15789
+      location: 'Comments: Project page'
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/vibeprevisbench/vibeprevisbench
+    provenance: https://vibeprevisbench.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/vibeprevisbench/vibeprevisbench
+      location: 'README: News and Evaluate your agent'
+      checked: '2026-12-24'
+  - id: dataset-card
+    kind: data
+    url: https://huggingface.co/datasets/Kling-Keye/vibeprevisbench
+    provenance: https://vibeprevisbench.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/vibeprevisbench/vibeprevisbench
+      location: 'README: Dataset'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The dataset card supplies task material; third-party input images and videos are not redistributed and
+  must be acquired from their original sources.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.15789
+  reading_scope: >-
+    Version 2, main text and appendices A–C; arXiv v1 metadata, project, official repository and dataset
+    card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2611.15789
+      location: Authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.15789v2
+      location: Sections 1 and 3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/vibeprevisbench/vibeprevisbench
+      location: 'README: News and Dataset'
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.15789v2
+        location: Sections 3–4 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://github.com/vibeprevisbench/vibeprevisbench
+        location: 'README: Dataset'
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.15789v2
+        location: Sections 3.2 and 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.15789v2
+      location: Sections 3–4 and Appendices A–C
+      checked: '2026-12-24'
+added: '2026-11-24'

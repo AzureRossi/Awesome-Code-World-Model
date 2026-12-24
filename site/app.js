@@ -1,654 +1,1447 @@
-/* Query grammar shared by the command UI and regression tests. */
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.CWM_QUERY = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  'use strict';
-  const aliases = {generate:'generation', understand:'understanding', related:'adjacent'};
-  const trackValue = value => ({generation:'generate', understanding:'understand', adjacent:'related'}[value] || value);
-  const tokenize = text => [...text.matchAll(/(?:[^\s"']+|"[^"\n]*"|'[^'\n]*')+/g)].map(match => ({raw:match[0], start:match.index, end:match.index + match[0].length}));
-  const unquote = value => value.replace(/^(["'])(.*)\1$/, '$2');
+import { createSearchUI } from './search-ui.js';
+import { renderNews } from './news.js';
+import * as query from './query.js';
+import * as queryExports from './export-formats.js';
+import { createViews } from './views.js';
+import { $, esc, formatDate, monthName, openDialog } from './dom.js';
+import { createFieldControls } from './field-controls.js';
+import { create as createEditor } from '../frontend/query-editor.js';
+import { renderTaxonomy } from './taxonomy.js';
+import { createTrending } from './trending.js';
+import { bindColumns, readColumnWidths } from './columns.js';
 
-  // 目录按论文收录，同一论文的不同 arXiv 版本共用一个编号。
-  function arxivId(text) {
-    const url = text.match(/^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf|html)\/([^/?#]+)\/?(?:[?#].*)?$/i);
-    const value = url ? url[1].replace(/\.pdf$/i, '') : text.replace(/^arxiv:/i, '');
-    return value.match(/^(\d{4}\.\d{4,5})(?:v[1-9]\d*)?$/i)?.[1];
+import { bindFilters } from './filters.js';
+import { bindExports } from './export-menu.js';
+
+function scrollToResult(el) {
+  const table = el.closest('.research-table-scroll');
+  if (table) {
+    table.scrollTop +=
+      el.getBoundingClientRect().top - table.querySelector('thead th').getBoundingClientRect().bottom;
   }
-
-  function fields(taxonomy, papers) {
-    return {
-      track: [{value:'generate', label:taxonomy.tracks.find(t => t.id === 'generation').name}, {value:'understand', label:taxonomy.tracks.find(t => t.id === 'understanding').name}, {value:'related', label:taxonomy.tracks.find(t => t.id === 'adjacent').name}],
-      cat: taxonomy.categories.map(c => ({value:c.id, label:c.name})),
-      scope: Object.entries(taxonomy.scopes).map(([value,label]) => ({value,label})),
-      dim: taxonomy.dimensions.flatMap(d => Object.entries(d.values).map(([v,label]) => ({value:`${d.id}=${v}`, label:`${d.name} / ${label}`}))),
-      collection: [...taxonomy.collection_sections, ...taxonomy.collections].map(c => ({value:c.id, label:c.name})),
-      month: [...new Set(papers.filter(p => p.published).map(p => p.published.slice(0,7)))].sort().reverse().map(value => ({value,label:value})).concat({value:'unknown',label:'Date unconfirmed'}),
-      code: [{value:'yes',label:'Code resource available'}, {value:'no',label:'No code resource found'}],
-      classic: [{value:'yes',label:'Representative works'}, {value:'no',label:'Other works'}],
-      resource: [{value:'available',label:'Any public resource'}, {value:'not_found',label:'No public resources found'}],
-      sort: [{value:'newest',label:'Newest first'}, {value:'oldest',label:'Oldest first'}, {value:'title',label:'Title A-Z'}]
+  const top = (table || el).getBoundingClientRect().top;
+  window.scrollTo({
+    top: window.scrollY + top - $('.command-toolbar').offsetHeight - 8,
+    behavior: 'instant',
+  });
+}
+// Timeline links and headings use the same groups, including in table view.
+function bindTimeline() {
+  const yearExpansion = new Map();
+  let distributionRows = [],
+    groupJump;
+  function render(entries, sort) {
+    const labels = { title: 'Title', stars: 'Stars', upvotes: 'Upvotes', topic: 'Topic order' };
+    $('#distribution-label').textContent = labels[sort.replace(/-asc$/, '')] || 'Published';
+    groupJump = null;
+    distributionRows = entries.map((entry) => ({ ...entry, el: document.getElementById(entry.id) }));
+    const dated = ['newest', 'oldest'].includes(sort);
+    const isMonth = (e) => dated && /^\d{4}-\d{2}$/.test(e.key);
+    const max = Math.max(1, ...entries.filter((e) => !dated || isMonth(e)).map((e) => e.count));
+    const month = (e) => {
+      const name = isMonth(e) ? monthName(e.key) : e.key === 'Date TBC' ? 'TBC' : e.key;
+      return `<a href="#${esc(e.id)}" data-month-link="${esc(e.key)}"><span class="tl-label">${esc(name)}</span><span class="tl-bar"><i style="width:${Math.min(100, (e.count / max) * 100)}%"></i></span><span class="tl-count">${e.count}</span></a>`;
     };
-  }
-
-  function parse(text, taxonomy, papers) {
-    const allowed = fields(taxonomy, papers);
-    const state = {q:'', arxiv:'all', track:'all', category:'all', scope:'all', collection:'all', month:'all', code:'all', classic:'all', tag:'all', sort:'newest'};
-    taxonomy.dimensions.forEach(d => { state[d.id] = 'all'; });
-    const errors = [], tokens = [], free = [];
-    for (const token of tokenize(text)) {
-      const id = arxivId(unquote(token.raw));
-      if (id) {
-        state.arxiv = id;
-        tokens.push({...token, field:'arxiv', value:id});
-        continue;
+    if (!dated) {
+      $('#month-nav').innerHTML = entries.map(month).join('');
+    } else {
+      const years = new Map();
+      for (const e of entries) {
+        const y = isMonth(e) ? e.key.slice(0, 4) : e.key;
+        if (!years.has(y)) years.set(y, []);
+        years.get(y).push(e);
       }
-      const match = token.raw.match(/^([a-z_]+):(.*)$/i);
-      if (!match) { free.push(unquote(token.raw)); continue; }
-      let key = match[1].toLowerCase(), value = unquote(match[2]).toLowerCase();
-      if (key === 'category') key = 'cat';
-      if (key === 'dim') {
-        const parts = value.match(/^([a-z_]+)[=:](.+)$/);
-        if (parts && taxonomy.dimensions.some(d => d.id === parts[1])) { key = parts[1]; value = parts[2]; }
+      const firstYear = [...years.keys()].find((y) => /^\d{4}$/.test(y));
+      $('#month-nav').innerHTML = [...years]
+        .map(([year, list]) => {
+          if (!/^\d{4}$/.test(year)) return list.map(month).join('');
+          const total = list.reduce((n, e) => n + e.count, 0);
+          const byMonth = new Map(list.map((e) => [Number(e.key.slice(5)), e]));
+          const peak = Math.sqrt(Math.max(...list.map((e) => e.count)) / max);
+          const bars = Array.from({ length: 12 }, (_, i) => {
+            const entry = byMonth.get(i + 1);
+            if (!entry) return '<span aria-hidden="true"></span>';
+            const label = `${formatDate(entry.key + '-01', 'monthYear')} · ${entry.count}`;
+            return `<a href="#${esc(entry.id)}" data-month-bar="${esc(entry.key)}" aria-label="${esc(label)}" style="--ratio:${Math.sqrt(entry.count / max)}"></a>`;
+          });
+          const open = yearExpansion.get(year) ?? year === firstYear;
+          return `<div class="tl-year${open ? ' open' : ''}" data-year="${year}">
+          <button type="button" class="tl-year-head" data-year-toggle aria-controls="months-${year}" aria-expanded="${open}"><span class="tl-label">${year}</span><span class="tl-count">${total}</span></button>
+          <div class="tl-histogram" style="--peak:${peak}">${bars.join('')}</div>
+          <div class="tl-months" id="months-${year}">${list.map(month).join('')}</div></div>`;
+        })
+        .join('');
+    }
+  }
+  function updateDistribution(reveal = true) {
+    if ($('.timeline').hidden || !distributionRows.length || !matchMedia('(min-width:1100px)').matches)
+      return;
+    const table = $('.research-table-scroll');
+    const threshold = table
+      ? table.querySelector('thead th').getBoundingClientRect().bottom + 2
+      : $('.command-toolbar').getBoundingClientRect().bottom + 12;
+    const atEnd = table
+      ? table.scrollTop > 0 && table.scrollTop + table.clientHeight >= table.scrollHeight - 1
+      : window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    // Near the end several links can land at the same scroll limit.
+    if (groupJump && (groupJump.y !== window.scrollY || groupJump.top !== table?.scrollTop)) groupJump = null;
+    const active =
+      groupJump?.entry ||
+      (atEnd
+        ? distributionRows.at(-1)
+        : distributionRows.findLast((entry) => entry.el.getBoundingClientRect().top <= threshold) ||
+          distributionRows[0]);
+    const key = CSS.escape(active.key);
+    const row = $(`#month-nav [data-month-link="${key}"]`);
+    const bar = $(`#month-nav [data-month-bar="${key}"]`);
+    const current = row?.getClientRects().length ? row : bar;
+    if (!current || current.hasAttribute('aria-current')) return;
+    $('#month-nav [aria-current]')?.removeAttribute('aria-current');
+    $('#month-nav .is-current')?.classList.remove('is-current');
+    current.setAttribute('aria-current', 'location');
+    bar?.classList.add('is-current');
+    if (!reveal) return;
+    const container = $('.timeline .timeline-sticky');
+    const offset = current.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    if (offset < 0 || offset + current.offsetHeight > container.clientHeight)
+      container.scrollTop += offset - container.clientHeight / 2;
+  }
+  function jumpToGroup(id) {
+    const entry = distributionRows.find((item) => item.el.id === id);
+    if (!entry) return;
+    scrollToResult(entry.el);
+    groupJump = { entry, y: window.scrollY, top: $('.research-table-scroll')?.scrollTop };
+    updateDistribution();
+  }
+  $('#month-nav').addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-year-toggle]');
+    const link = event.target.closest('a');
+    if (!toggle && !link) return;
+    const group = event.target.closest('.tl-year');
+    if (toggle || link.hasAttribute('data-month-bar')) {
+      const open = !toggle || !group.classList.contains('open');
+      group.classList.toggle('open', open);
+      group.querySelector('[data-year-toggle]').setAttribute('aria-expanded', String(open));
+      yearExpansion.set(group.dataset.year, open);
+    }
+    if (toggle) {
+      updateDistribution(false);
+      return;
+    }
+    event.preventDefault();
+    jumpToGroup(link.getAttribute('href').slice(1));
+  });
+  return { render, update: updateDistribution, jump: jumpToGroup };
+}
+
+function bindPaperReader(content) {
+  const body = content.querySelector('.reader-body');
+  const input = content.querySelector('input[type=search]');
+  const nav = content.querySelector('.detail-nav');
+  const select = content.querySelector('select');
+  const status = body.querySelector('.reader-status');
+  const pages = [...body.querySelectorAll('[data-page]')];
+  for (const table of body.querySelectorAll('.record-table table')) {
+    const headers = [...table.tHead.rows[0].cells].map((cell) => cell.textContent);
+    for (const cell of table.querySelectorAll('td')) cell.dataset.label = headers[cell.cellIndex];
+  }
+  const opened = new Set();
+  let previousPosition = null;
+  const controls = pages.map((page, index) => {
+    const title = page.dataset.page;
+    const count = page.querySelectorAll('.reading-entry, .record-table tbody tr, .detail-benchmarks > .fact-group').length;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = title;
+    button.setAttribute('aria-label', title);
+    if (count) {
+      const total = document.createElement('span');
+      total.textContent = count;
+      button.append(total);
+    }
+    nav.append(button);
+    const option = new Option(title + (count ? ' (' + count + ')' : ''), index);
+    select.add(option);
+    button.onclick = () => choose(page);
+    return { page, button, option };
+  });
+  function syncContents() {
+    const visible = controls.filter(({ page }) => !page.hidden);
+    const threshold = body.getBoundingClientRect().top + 56;
+    const atEnd = body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
+    const current = atEnd ? visible.at(-1) :
+      visible.findLast(({ page }) => page.getBoundingClientRect().top <= threshold) || visible[0];
+    for (const item of controls) {
+      if (item === current) {
+        item.button.setAttribute('aria-current', 'location');
+        item.option.selected = true;
+      } else item.button.removeAttribute('aria-current');
+    }
+    select.disabled = !current;
+    if (!current) select.selectedIndex = -1;
+    if (current && nav.offsetHeight) {
+      const link = current.button.getBoundingClientRect();
+      const rail = nav.parentElement;
+      const bounds = rail.getBoundingClientRect();
+      if (link.bottom > bounds.bottom) rail.scrollTop += link.bottom - bounds.bottom;
+      if (link.top < bounds.top) rail.scrollTop -= bounds.top - link.top;
+    }
+  }
+  function choose(page) {
+    const top = body.scrollTop + page.getBoundingClientRect().top - body.getBoundingClientRect().top - 18;
+    body.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    body.focus({ preventScroll: true });
+  }
+  body.onscroll = syncContents;
+  function render() {
+    const term = input.value.trim().toLowerCase();
+    if (term && previousPosition === null) previousPosition = body.scrollTop;
+    for (const mark of body.querySelectorAll('mark')) {
+      const parent = mark.parentNode;
+      mark.replaceWith(mark.textContent);
+      parent.normalize();
+    }
+    for (const details of opened) details.open = false;
+    opened.clear();
+    let matches = 0;
+    for (const { page, button, option } of controls) {
+      const hit = term && page.textContent.toLowerCase().includes(term);
+      page.hidden = button.hidden = option.hidden = !!term && !hit;
+      if (hit) {
+        matches++;
+        const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        for (const node of nodes) {
+          let text = node;
+          let at;
+          while ((at = text.data.toLowerCase().indexOf(term)) >= 0) {
+            const match = text.splitText(at);
+            text = match.splitText(term.length);
+            const mark = document.createElement('mark');
+            match.replaceWith(mark);
+            mark.append(match);
+            for (let el = mark.parentElement; el !== page; el = el.parentElement) {
+              if (el.matches('details:not([open])')) {
+                opened.add(el);
+                el.open = true;
+              }
+            }
+          }
+        }
       }
-      const dimension = taxonomy.dimensions.find(d => d.id === key);
-      let valid = false, field = key;
-      if (dimension) valid = Object.hasOwn(dimension.values, value);
-      else if (key === 'track') { value = aliases[value] || value; valid = taxonomy.tracks.some(t => t.id === value); }
-      else if (key === 'cat') { field = 'category'; valid = allowed.cat.some(c => c.value === value); }
-      else if (key === 'resource') { field = 'tag'; valid = allowed.resource.some(c => c.value === value); }
-      else if (allowed[key] && key !== 'dim') valid = allowed[key].some(c => c.value === value);
-      if (!valid) errors.push(`Unknown filter: ${token.raw}. Use the suggestions or Query syntax.`);
-      else { state[field] = value; tokens.push({...token, field, value}); }
     }
-    state.q = free.join(' ');
-    return {state, errors, tokens, terms:free};
+    const tech = body.querySelector('#paper-technical');
+    if (tech) tech.hidden = !tech.querySelector('[data-page]:not([hidden])');
+    status.textContent = !term ? '' : matches ? matches + (matches === 1 ? ' matching section' : ' matching sections') : 'No matches in this paper.';
+    body.scrollTop = term ? 0 : previousPosition || 0;
+    if (!term) previousPosition = null;
+    body.querySelector('mark')?.scrollIntoView({ block: 'nearest' });
+    syncContents();
   }
-
-  function set(text, key, value, taxonomy, papers) {
-    const field = key === 'cat' ? 'category' : key === 'resource' ? 'tag' : key;
-    const parsed = parse(text, taxonomy, papers);
-    const removed = new Set(parsed.tokens.filter(t => t.field === field).map(t => t.start));
-    let result = tokenize(text).filter(token => {
-      if (removed.has(token.start)) return false;
-      const rawKey = token.raw.split(':')[0].toLowerCase();
-      return !(rawKey === key || (key === 'cat' && rawKey === 'category') ||
-        (rawKey === 'dim' && token.raw.slice(4).startsWith(`${key}=`)));
-    }).map(token => token.raw).join(' ');
-    if (value && value !== 'all' && !(key === 'sort' && value === 'newest')) {
-      const dimension = taxonomy.dimensions.some(d => d.id === key);
-      const command = dimension ? `dim:${key}=${value}` : `${key}:${key === 'track' ? trackValue(value) : value}`;
-      result += `${result ? ' ' : ''}${command}`;
+  select.onchange = () => choose(controls[select.selectedIndex].page);
+  input.oninput = render;
+  input.onkeydown = (event) => {
+    if (event.key === 'Escape' && input.value) {
+      event.preventDefault();
+      input.value = '';
+      render();
     }
-    return result;
-  }
+  };
+  render();
+}
 
-  function complete(text, caret, taxonomy, papers) {
-    const start = text.lastIndexOf(' ', Math.max(0,caret - 1)) + 1;
-    let end = text.indexOf(' ', caret);
-    if (end < 0) end = text.length;
-    const fragment = text.slice(start,caret).toLowerCase();
-    const options = fields(taxonomy,papers);
-    const match = fragment.match(/^([a-z_]+):(.*)$/);
-    let items = [];
-    if (match) {
-      const key = match[1] === 'category' ? 'cat' : match[1];
-      const direct = taxonomy.dimensions.find(d => d.id === key);
-      const list = direct ? Object.entries(direct.values).map(([value,label]) => ({value,label})) : options[key];
-      if (list) items = list.filter(item => item.value.startsWith(match[2]) || item.label.toLowerCase().includes(match[2])).map(item => ({text:`${key}:${item.value}`, label:item.label}));
-    } else if (fragment && /^[a-z_]+$/.test(fragment)) {
-      items = Object.keys(options).filter(key => key.startsWith(fragment)).map(key => ({text:`${key}:`, label:`Filter by ${key}`}));
-    }
-    return {start,end,items};
-  }
+function start(catalog, metrics) {
+  const {
+    repository,
+    news = [],
+    papers,
+    vocabularies,
+    taxonomy: topicTree = {},
+    taxonomy_html: taxonomyHtml = { tabs: {}, nodes: {} },
+    curated_at,
+    module_coverage,
+  } = catalog;
+  const byId = new Map(papers.map((p) => [p.id, p]));
+  const nodes = query.nodeEntries(topicTree);
+  const tabs = (topicTree.tabs || []).filter((tab) => tab.nodes.length);
+  const parse = (text) => query.parse(text, vocabularies, papers);
+  const identities = query.identity.index(papers);
+  const topicsById = new Map(nodes.map((node) => [node.id, node]));
 
-  function fromParams(params, taxonomy, papers) {
-    let query = params.get('q') || '';
-    for (const key of ['arxiv','track','category','cat','scope','collection','month','code','classic','sort',...taxonomy.dimensions.map(d => d.id)]) {
-      if (params.has(key)) query = set(query, key === 'category' ? 'cat' : key, params.get(key), taxonomy, papers);
-    }
-    const tag = params.get('tag');
-    if (tag === 'classic') query = set(query,'classic','yes',taxonomy,papers);
-    if (tag === 'code' || tag === 'no-code') query = set(query,'code',tag === 'code' ? 'yes' : 'no',taxonomy,papers);
-    if (tag === 'available' || tag === 'not_found') query = set(query,'resource',tag,taxonomy,papers);
-    return query;
-  }
-  return {parse, set, complete, fields, fromParams, tokenize};
-});
+  const searchUI = createSearchUI(vocabularies.fields);
+  const { columnWidths, compareWidths } = readColumnWidths();
+  const library = {
+    searchUI,
+    byId,
+    nodes,
+    tabs,
+    taxonomyHtml,
+    papers,
+    vocabularies,
+    topicTree,
+    topicsById,
+    parse,
+    curated_at,
+    module_coverage,
+  };
+  const controls = createFieldControls(library);
+  const { bindFieldHelp, facetCaption, facetDefinitions, facetFieldLabel, filterDefinitions } = controls;
+  const siteUrl =
+    location.protocol === 'file:' ? document.body.dataset.siteUrl : new URL('./', location.href).href;
 
-/* 数据来自统一目录；所有动态文本在插入 HTML 前转义。 */
-(() => {
-  'use strict';
-  if (typeof document === 'undefined') return;
-  const {papers, taxonomy, curated_at} = window.CWM_CATALOG;
-  const $ = s => document.querySelector(s);
-  const commandHome = document.body.classList.contains('command-home');
-  const query = window.CWM_QUERY;
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const byId = new Map(papers.map(p => [p.id, p]));
-  const cat = id => taxonomy.categories.find(c => c.id === id);
-  const dim = id => taxonomy.dimensions.find(d => d.id === id);
-  const collection = id => taxonomy.collections.find(c=>c.id===id) || taxonomy.collection_sections.find(c=>c.id===id);
-  const inCollection = (p,id) => id==='all' || p.collections.includes(id) || p.collections.some(c=>collection(c).section===id);
-  const labels = (p, id) => p.dimensions[id].map(v => dim(id).values[v]);
   const selected = new Set();
-  const defaults = {q:'', arxiv:'all', track:'all', category:'all', collection:'all', scope:'all', month:'all', tag:'all', code:'all', classic:'all', sort:'newest', view:'list', path:'all'};
-  taxonomy.dimensions.forEach(d => { defaults[d.id] = 'all'; });
-  let state = {...defaults};
-  let toastTimer;
-  let commandText = '', queryErrors = [], queryTerms = [], homeMonthTargets = [], homeScrollRows = [], monthFrame = 0, commandTimer;
+  const displayKey = 'cwm-display';
+  let displayParameterError = '';
+  let display;
+  let state;
+  let applied;
+  let draft = { text: '', errors: [] };
+  let toastTimer, commandTimer, queryEditor, closeQueryHelp;
+  let renderer;
 
   function loadState() {
     const params = new URLSearchParams(location.search);
-    if (commandHome) {
-      commandText = query.fromParams(params, taxonomy, papers);
-      const parsed = query.parse(commandText, taxonomy, papers);
-      state = {...defaults, ...parsed.state};
-      queryErrors = parsed.errors;
-      queryTerms = parsed.terms;
-      if (['list','categories','benchmarks','matrix','timeline'].includes(params.get('view'))) state.view = params.get('view');
-      if (taxonomy.reading_paths.some(p => p.id === params.get('path'))) state.path = params.get('path');
-      if (location.hash === '#benchmark-entry') state.view = 'benchmarks';
-      return;
+    displayParameterError = '';
+    display = searchUI.defaultDisplay();
+    try {
+      const saved = JSON.parse(localStorage.getItem(displayKey));
+      if (saved) display = searchUI.validateDisplay(saved);
+    } catch {
+      displayParameterError = 'Stored display preferences could not be loaded.';
     }
-    state = {...defaults};
-    for (const key of Object.keys(defaults)) if (params.has(key)) state[key] = params.get(key);
-    const options = {track:['all',...taxonomy.tracks.map(t=>t.id)],category:['all',...taxonomy.categories.map(c=>c.id)],collection:['all',...taxonomy.collections.map(c=>c.id),...taxonomy.collection_sections.map(c=>c.id)],scope:['all',...Object.keys(taxonomy.scopes)],month:['all','unknown',...new Set(papers.filter(p=>p.published).map(p=>p.published.slice(0,7)))],tag:['all','classic','available','not_found'],code:['all','yes','no'],classic:['all','yes','no'],sort:['newest','oldest','title'],view:['list','categories','benchmarks','matrix','timeline'],path:['all',...taxonomy.reading_paths.map(p=>p.id)]};
-    taxonomy.dimensions.forEach(d => {options[d.id]=['all',...Object.keys(d.values)];});
-    for (const [key, values] of Object.entries(options)) if (!values.includes(state[key])) state[key]=defaults[key];
-  }
-  function writeState() {
-    const params = new URLSearchParams();
-    for (const [key, val] of Object.entries(state)) if (val !== defaults[key]) params.set(key, val);
-    history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);
-  }
-  function update(patch, reset=false) {
-    if (commandHome) {
-      commandText = $('#search').value;
-      if (reset) { commandText = ''; state = {...defaults,view:state.view}; }
-      for (const [key,value] of Object.entries(patch)) {
-        if (key === 'view' || key === 'path') state[key] = value;
-        else commandText = query.set(commandText, key === 'category' ? 'cat' : key === 'tag' ? 'resource' : key, value, taxonomy, papers);
+    for (const [param, kind] of Object.entries(searchUI.displayParams)) {
+      if (!params.has(param)) continue;
+      try {
+        display = searchUI.validateDisplay({
+          ...display,
+          [kind]: params.get(param) ? params.get(param).split(',') : [],
+        });
+      } catch {
+        displayParameterError = 'Unsupported display fields in this URL.';
       }
-      commitCommand(commandText);
-      return;
     }
-    state = {...(reset?defaults:state),...patch};
-    writeState(); syncControls(); render();
+    readView(params);
+    const taxonomy = params.get('mode') === 'taxonomy' || params.has('tab');
+    let requested;
+    try {
+      requested = searchUI.fromParams(params, vocabularies, papers);
+    } catch (error) {
+      requested = params.get('q') || [...params.entries()].map(([k, v]) => k + ':' + v).join(' ');
+      displayParameterError = error.message;
+    }
+    const activeNode = taxonomy ? params.get('node') || '' : '';
+    state = {
+      view: params.get('layout') === 'table' ? 'table' : 'list',
+      mode: taxonomy ? 'taxonomy' : 'paper-index',
+      tab: tabs.some((tab) => tab.id === params.get('tab')) ? params.get('tab') : tabs[0]?.id || '',
+      focusNode: activeNode,
+    };
+    if (state.focusNode) {
+      const moved = topicsById.get(state.focusNode);
+      if (moved) state.tab = moved.tab;
+      else state.focusNode = '';
+    }
+    state.sort = query.sortOptions.some((o) => o.value === params.get('sort')) ? params.get('sort') : 'topic';
+    if (!acceptQuery(requested, false)) applyResults(applied?.text || '', applied?.parsed || parse(''));
   }
-  function syncControls() {
-    if (commandHome) return syncCommandControls();
-    $('#search').value=state.q;
-    ['sort','scope','month',...taxonomy.dimensions.map(d=>d.id)].forEach(id=>{const el=$('#'+id);if(el)el.value=state[id];});
-    if(taxonomy.dimensions.some(d=>state[d.id]!=='all')) $('#dimension-filters').closest('details').open=true;
-    document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.view)));
-    document.querySelectorAll('[data-tag]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tag===state.tag)));
-    document.querySelectorAll('[data-category]').forEach(b=>{const active=b.dataset.category===state.category && state.track==='all';b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    document.querySelectorAll('.track-filter').forEach(b=>{const active=b.dataset.track===state.track;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    document.querySelectorAll('[data-collection]').forEach(b=>{const active=b.dataset.collection===state.collection;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    const unrestricted=state.category==='all'&&state.track==='all';
-    const otherFilters=Object.entries(state).some(([key,value])=>!['category','track','sort','view'].includes(key)&&value!==defaults[key]);
-    $('#category-status').textContent=(unrestricted?'Research direction: All.':'Research direction filtered.')+(otherFilters?' Other filters also apply.':'');
+  function saveDisplay() {
+    try {
+      localStorage.setItem(displayKey, JSON.stringify(display));
+    } catch {}
   }
-  function filtered() {
-    if (commandHome && queryErrors.length) return [];
-    const terms = commandHome ? queryTerms.map(t=>t.toLocaleLowerCase()) : state.q.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    const path = taxonomy.reading_paths.find(p=>p.id===state.path);
-    const result = papers.filter(p=>{
-      if (state.arxiv !== 'all' && p.arxiv !== state.arxiv) return false;
-      const haystack = [p.title,p.short_title,...p.authors,p.summary,p.abstract,...p.collections.map(c=>collection(c).name),...p.benchmarks.flatMap(b=>[b.name,b.input,b.artifact,b.checks]),...p.cross_categories.map(c=>cat(c).name),cat(p.category).name,...taxonomy.dimensions.flatMap(d=>labels(p,d.id))].join(' ').toLocaleLowerCase();
-      return terms.every(t=>haystack.includes(t)) &&
-        (state.track==='all'||p.track===state.track) &&
-        (state.category==='all'||p.category===state.category||p.cross_categories.includes(state.category)) &&
-        inCollection(p,state.collection) &&
-        (state.view!=='benchmarks'||p.benchmarks.length>0) &&
-        (state.scope==='all'||p.scope===state.scope) &&
-        (state.code==='all'||p.resources.some(r=>r.kind==='code')===(state.code==='yes')) &&
-        (state.classic==='all'||p.classic===(state.classic==='yes')) &&
-        (state.tag==='all'||(state.tag==='classic'?p.classic:p.resource_status.status===state.tag)) &&
-        (state.month==='all'||(p.published?p.published.slice(0,7):'unknown')===state.month) &&
-        (!path||path.papers.includes(p.id)) &&
-        taxonomy.dimensions.every(d=>state[d.id]==='all'||p.dimensions[d.id].includes(state[d.id]));
-    });
-    result.sort((a,b)=>{
-      if(path) return path.papers.indexOf(a.id)-path.papers.indexOf(b.id);
-      if(state.sort==='title') return a.title.localeCompare(b.title);
-      if(!a.published && !b.published) return a.title.localeCompare(b.title);
-      if(!a.published)return 1;if(!b.published)return -1;
-      return (state.sort==='oldest'?1:-1)*a.published.localeCompare(b.published)||a.title.localeCompare(b.title);
-    });
-    return result;
+  function remember() {
+    history.replaceState(
+      { ...history.state, selected: [...selected], scroll: window.scrollY },
+      '',
+      location.href,
+    );
   }
-  function date(p) { return p.published || 'Date unconfirmed'; }
-  function trackName(p) { return p.track==='generation'?'GENERATION':p.track==='understanding'?'UNDERSTANDING':'RELATED'; }
-  function badge(p) {return `<span class="track-label ${esc(p.track)}">${trackName(p)}</span>`;}
-  function icon(kind) {return `<svg class="status-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="${{available:'m5 12 4 4L19 6',not_found:'m6 6 12 12M6 18 18 6',classic:'m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z'}[kind]}"/></svg>`;}
-  function resourceBadge(p) {return `<span class="resource-badge ${p.resource_status.status}" title="${esc(p.resource_status.basis)}">${icon(p.resource_status.status)} ${p.resource_status.status==='available'?'Public resources':'Resources not found'}</span>${p.classic?`<span class="classic-badge" title="${esc(p.classic_note)}">${icon('classic')} Representative</span>`:''}`;}
-  function resourceLabel(r) {return {paper:'Paper',code:'Code',project:'Project',data:'Data',weights:'Weights'}[r.kind]||r.kind;}
-  function links(p, all=false, cardLinks=false) {
-    const ordered=cardLinks?[...p.resources].sort((a,b)=>(a.kind==='paper'?0:a.kind==='code'?1:2)-(b.kind==='paper'?0:b.kind==='code'?1:2)):p.resources;
-    const list = all?ordered:ordered.slice(0,cardLinks?3:2);
-    return list.map(r=>`<a href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(resourceLabel(r))} for ${esc(p.short_title)} (opens in a new tab)">${esc(resourceLabel(r))} <span aria-hidden="true">↗</span></a>`).join('');
+  function changeView(patch) {
+    commitDraft();
+    Object.assign(state, patch);
+    if (patch.sort) applyResults(applied.text, applied.parsed);
+    navigate({ scroll: !patch.view });
   }
-  function compareButton(p) {return `<button class="compare-toggle" data-compare="${esc(p.id)}" aria-pressed="${selected.has(p.id)}" aria-label="${selected.has(p.id)?'Remove':'Add'} ${esc(p.short_title)} ${selected.has(p.id)?'from':'to'} comparison">${selected.has(p.id)?'✓ Selected':'+ Compare'}</button>`;}
-  function card(p) {
-    if (commandHome) return worldCard(p);
-    return `<article class="paper-card${p.classic?' is-classic':''}" data-paper="${esc(p.id)}" data-track="${esc(p.track)}"><div class="paper-meta"><time${p.published?` datetime="${esc(p.published)}"`:''}>${esc(date(p))}</time>${badge(p)}<span>${esc(cat(p.category).name)}</span>${resourceBadge(p)}</div><h3><button data-detail="${esc(p.id)}">${esc(p.title)}</button></h3><p class="paper-summary">${esc(p.summary)}</p>${p.benchmarks.length?`<p class="benchmark-label">BENCHMARK · ${p.benchmarks.map(b=>esc(b.name)).join(' · ')}</p>`:''}<div class="paper-footer"><div class="paper-tags">${[...labels(p,'code_role').slice(0,2),...labels(p,'interaction').slice(0,1)].map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><div class="paper-actions">${links(p,false,true)}${compareButton(p)}</div></div></article>`;
+  function editQuery(edit) {
+    commitDraft();
+    if (draft.errors.length) return toast('Correct the query before changing filters, or clear it.');
+    const text = edit(applied.parsed);
+    if (text !== undefined) commitCommand(text);
   }
-  function categoryList(items) {
-    return taxonomy.categories.map(c=>{
-      const group=items.filter(p=>p.category===c.id||p.cross_categories.includes(c.id));
-      if(!commandHome)group.sort((a,b)=>Number(b.classic)-Number(a.classic)||(b.published||'').localeCompare(a.published||'')||b.id.localeCompare(a.id));
-      if(!group.length)return '';
-      return `<section class="category-block"><h3>${esc(c.name)}</h3><p class="muted">${esc(c.question)}</p>${group.map(p=>`<p class="category-entry${p.classic?' is-classic':''}" data-category-paper="${esc(p.id)}"><span class="entry-month">[${p.published?p.published.slice(0,7):'Date TBC'}]</span> ${icon(p.resource_status.status)}${p.classic?icon('classic'):''}${p.classic?`<span class="entry-note">(${esc(p.classic_note)})</span> `:''}<button data-detail="${esc(p.id)}">${esc(p.title)}</button> <span class="entry-links">${links(p)}</span></p>`).join('')}</section>`;
-    }).join('');
+  function currentSort(parsed = applied.parsed) {
+    const members = query.membership(parsed.state, topicTree);
+    return query.effectiveSort(state.sort, members);
   }
-  function matrix(items) {
-    const columns=['code_role','dynamics','interaction','delivery','evaluation'];
-    return `<div class="table-scroll" tabindex="0" aria-label="Paper mechanism matrix"><table><thead><tr><th>Research record</th>${columns.map(k=>`<th>${esc(dim(k).name)}</th>`).join('')}</tr></thead><tbody>${items.map(p=>`<tr><td><button class="matrix-title" data-detail="${esc(p.id)}">${esc(p.short_title)}</button><br><span class="muted">${esc(date(p))}</span><br>${compareButton(p)}</td>${columns.map(k=>`<td>${labels(p,k).map(v=>`<span class="tag">${esc(v)}</span>`).join(' ')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  function queryOptions(parsed = applied.parsed) {
+    return { topicTree, sort: currentSort(parsed), papers };
   }
-  function benchmarkAtlas(items) {
-    return `<p class="atlas-intro">Compare the task and evidence of success. Each row is a named suite within a research record. <a href="benchmarks.html">Reading guide ↗</a></p><div class="table-scroll" tabindex="0" aria-label="Benchmark protocol comparison"><table class="benchmark-table"><thead><tr><th>Benchmark / paper</th><th>Input → artifact</th><th>Evaluation evidence</th><th>Boundary / version</th></tr></thead><tbody>${items.flatMap(p=>p.benchmarks.map(b=>`<tr data-benchmark="${esc(p.id)}"><td><button class="matrix-title" data-detail="${esc(p.id)}">${esc(b.name)}</button><p class="muted">${esc(date(p))}</p>${compareButton(p)}</td><td><p>${esc(b.input)}</p><p class="artifact-arrow">↓ ${esc(b.artifact)}</p></td><td>${esc(b.checks)}</td><td>${esc(b.caveat)}<p><a href="${esc(b.source)}" target="_blank" rel="noopener noreferrer">Protocol ↗</a></p></td></tr>`)).join('')}</tbody></table></div>`;
+  function applyResults(text, parsed) {
+    const result = query.select(papers, parsed, queryOptions(parsed));
+    const ast = query.withoutTrack(parsed.ast);
+    const pool =
+      ast === parsed.ast ? result.papers : query.matchingPapers(papers, { ...parsed, ast }, { topicTree });
+    renderSegments(pool, parsed.state.track);
+    applied = { text, parsed, result, ids: new Set(result.papers.map((paper) => paper.id)) };
   }
   function render() {
-    const items=filtered();
-    if (commandHome) return renderCommandResults(items);
-    $('#result-count').innerHTML=`<b>${items.length}</b> of ${papers.length} research records`;
-    const path=taxonomy.reading_paths.find(p=>p.id===state.path);
-    $('#result-context').hidden=!path;
-    $('#result-context').innerHTML=path?`<div><p class="eyebrow">READING PATH</p><h2>${esc(path.title)}</h2><p>${esc(path.description)}</p></div><a href="readme.html#reading-guide">All reading paths <span aria-hidden="true">↗</span></a>`:'';
-    const active = Object.entries(state).filter(([k,v])=>v!==defaults[k]&&!['sort','view'].includes(k));
-    $('#filter-label').textContent=active.length?`Filters · ${active.length}`:'Filters';
-    $('#active-filters').innerHTML=active.map(([k,v])=>{
-      let title=v;
-      if(k==='category')title=cat(v).name;
-      if(k==='collection')title=collection(v).name;
-      if(k==='track')title=taxonomy.tracks.find(t=>t.id===v).name;
-      if(k==='scope')title=taxonomy.scopes[v];
-      if(k==='tag')title={classic:'Representative',available:'Public resources',not_found:'Resources not found'}[v];
-      if(k==='path')title=taxonomy.reading_paths.find(p=>p.id===v).title;
-      if(dim(k))title=dim(k).values[v];
-      return `<button class="active-chip" data-remove="${esc(k)}" aria-label="Remove ${esc(k)} filter: ${esc(title)}">${esc(title)} ×</button>`;
-    }).join('');
-    if(!items.length) $('#paper-list').innerHTML='<div class="empty-state"><span class="eyebrow">NO MATCHES</span><h3>Try a different research question.</h3><p>Search a shorter title, or remove a mechanism filter.</p><button data-reset class="button primary">Reset filters</button></div>';
-    else if(state.view==='matrix') $('#paper-list').innerHTML=matrix(items);
-    else if(state.view==='categories') $('#paper-list').innerHTML=categoryList(items);
-    else if(state.view==='benchmarks') $('#paper-list').innerHTML=benchmarkAtlas(items);
-    else if(state.view==='timeline') {
-      const groups=new Map();
-      items.forEach(p=>{const key=p.published?p.published.slice(0,7):'Publication date unconfirmed';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);});
-      $('#paper-list').innerHTML=[...groups].map(([month,list])=>`<h3 class="timeline-heading">${esc(month)} <span class="muted">${list.length} records</span></h3>${list.map(card).join('')}`).join('');
-    } else $('#paper-list').innerHTML=items.map(card).join('');
-    $('#compare-tray').hidden=selected.size===0;
-    $('#compare-count').textContent=`${selected.size} / 4 selected`;
-    $('#compare-open').disabled=selected.size<2;
+    renderer = createViews({
+      explanation: controls.explanation,
+      ...library,
+      identities,
+      state: applied.parsed.state,
+      queryTerms: applied.parsed.terms,
+      view: state.view,
+      sort: currentSort(),
+      display,
+      selected,
+      columnWidths,
+    });
+    const taxonomyMode = state.mode === 'taxonomy';
+    $('#taxonomy-sidebar').hidden = !taxonomyMode;
+    $('#taxonomy-content').hidden = !taxonomyMode;
+    $('.command-toolbar').hidden = taxonomyMode;
+    $('.command-results').hidden = taxonomyMode;
+    $('.timeline').hidden = taxonomyMode;
+    $('#index-heading').hidden = taxonomyMode;
+    if (!taxonomyMode) {
+      if (!$('#news').childElementCount) renderNews(news, byId, renderer);
+      trending.refresh();
+    }
+    $('#news').hidden = taxonomyMode || !$('#news').childElementCount;
+    $('#highlights').hidden = taxonomyMode || !$('#highlights').childElementCount;
+    document.body.dataset.mode = state.mode;
+    document.querySelectorAll('.view-tabs a[data-mode-link]').forEach((anchor) => {
+      if (state.mode === anchor.dataset.modeLink) anchor.setAttribute('aria-current', 'page');
+      else anchor.removeAttribute('aria-current');
+    });
+    if (taxonomyMode) {
+      $('#taxonomy-content').classList.remove('defer-cards');
+      renderTaxonomy(library, renderer);
+      scheduleTagFit();
+      syncTaxonomyToc();
+    } else renderCommandResults(applied.result.papers);
+    syncCompareTray();
+    scheduleScrollSync();
   }
-  function bibtex(p) {
-    const tex=s=>String(s).replace(/[\\{}%&#_$]/g,c=>({'\\':'\\textbackslash{}','{':'\\{','}':'\\}','%':'\\%','&':'\\&','#':'\\#','_':'\\_','$':'\\$'}[c]));
-    const r=p.resources.find(r=>r.kind==='paper')||p.resources[0];
-    return `@misc{${p.id.replace(/-/g,'')},\n  title = {${tex(p.title)}},\n${p.authors.length?`  author = {${p.authors.map(tex).join(' and ')}},\n`:''}${p.published?`  year = {${p.published.slice(0,4)}},\n`:''}${p.arxiv?`  eprint = {${p.arxiv}},\n  archivePrefix = {arXiv},\n`:''}  url = {${tex(r.url)}}\n}`;
-  }
-  function detail(id) {
-    const p=byId.get(id);if(!p)return;
-    $('#detail-content').innerHTML=`<div class="paper-meta">${badge(p)}<span>${esc(date(p))} · ${esc(p.type)}</span></div><h2 id="dialog-title">${esc(p.title)}</h2><p class="authors">${esc(p.authors.join(', ')||'See the official project for attribution.')}</p><div class="link-group">${links(p,true)}</div><h3>Why this work belongs here</h3><p class="detail-summary">${esc(p.summary)}</p><p class="muted">Primary: ${esc(cat(p.category).name)}${p.cross_categories.length?' · Also relevant to: '+p.cross_categories.map(c=>esc(cat(c).name)).join(', '):''}</p>${p.performance_note?`<p class="detail-note">${esc(p.performance_note)}</p>`:''}<dl class="dimensions-grid">${taxonomy.dimensions.map(d=>`<div><dt>${esc(d.name)}</dt><dd>${esc(labels(p,d.id).join(' · '))}</dd></div>`).join('')}</dl>${p.abstract?`<details><summary>Read the source abstract</summary><p class="abstract">${esc(p.abstract)}</p></details>`:''}<h3>Citation <button class="text-link" id="copy-citation">Copy BibTeX ↗</button></h3><pre class="bibtex" id="citation-text">${esc(bibtex(p))}</pre><p class="provenance">Source checked ${esc(p.verification.checked)} · ${p.verification.basis==='primary_abstract'?'arXiv metadata + abstract reviewed':'Official project reviewed'}. Classification is an editorial reading, not an independent reproduction. ${p.published?'Date = first arXiv submission.':'Publication date is unconfirmed; repository creation is not used as a publication date.'}<br><a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source: ${esc(p.verification.source)}</a><br>Resource links are distinguished by type. A linked project or repository does not certify a runnable or open-source release.</p>`;
-    $('#copy-citation').onclick=()=>copy(bibtex(p));
-    const anchor=$('#detail-content .dimensions-grid');
-    if(p.collections.length)anchor.insertAdjacentHTML('beforebegin',`<p class="muted">Indexes: ${p.collections.map(c=>esc(collection(c).name)).join(' · ')}</p>`);
-    if(p.benchmarks.length)anchor.insertAdjacentHTML('beforebegin',`<section class="detail-benchmarks"><h3>Benchmark protocol</h3>${p.benchmarks.map(b=>`<h4>${esc(b.name)}</h4><dl><dt>Input</dt><dd>${esc(b.input)}</dd><dt>Submitted artifact</dt><dd>${esc(b.artifact)}</dd><dt>Evaluation evidence</dt><dd>${esc(b.checks)}</dd><dt>Boundary / version</dt><dd>${esc(b.caveat)}</dd></dl><a href="${esc(b.source)}" target="_blank" rel="noopener noreferrer">Protocol source ↗</a>`).join('')}</section>`);
-    const basis={primary_abstract:'arXiv metadata + abstract reviewed',official_project:'Official project + available metadata reviewed',full_text:'Relevant full-text sections + metadata reviewed'};
-    const provenance=$('#detail-content .provenance');
-    provenance.innerHTML=`Source checked ${esc(p.verification.checked)} · ${esc(basis[p.verification.basis])}. Classification is an editorial reading, not an independent reproduction. ${p.published?'Date = first arXiv submission.':'Publication date is unconfirmed at day precision; repository creation is not used as a publication date.'}<br><a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source: ${esc(p.verification.source)}</a><br>Resource links are distinguished by type. A linked project or repository does not certify a runnable or open-source release.`;
-    $('#detail-dialog').showModal();
-  }
-  async function copy(text) {
+  async function copy(text, message = 'BibTeX copied.') {
     let fallback;
     try {
-      if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
-      else {fallback=document.createElement('textarea');fallback.value=text;(document.querySelector('dialog[open]')||document.body).append(fallback);fallback.select();if(!document.execCommand('copy'))throw new Error('copy');}
-      toast('BibTeX copied.');
-    } catch {toast('Select and copy the citation below.');}
-    finally {fallback?.remove();}
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+      else {
+        fallback = document.createElement('textarea');
+        fallback.value = text;
+        (document.querySelector('dialog[open]') || document.body).append(fallback);
+        fallback.select();
+        if (!document.execCommand('copy')) throw new Error('copy');
+      }
+      toast(message);
+    } catch {
+      toast('Copy unavailable. Select and copy the text manually.');
+    } finally {
+      fallback?.remove();
+    }
   }
   function toast(message) {
     clearTimeout(toastTimer);
-    if(commandHome)(document.querySelector('dialog[open]')||document.body).append($('#toast'));
-    $('#toast').textContent=message;$('#toast').hidden=false;
-    toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3000);
+    (document.querySelector('dialog[open]') || document.body).append($('#toast'));
+    $('#toast').textContent = message;
+    $('#toast').hidden = false;
+    toastTimer = setTimeout(() => {
+      $('#toast').hidden = true;
+    }, 3000);
+  }
+  const bibtex = queryExports.bibtex;
+  let historyClosingDetail = false;
+  function detail(id, fromHistory = false) {
+    const paper = byId.get(id);
+    if (!paper) return;
+    const content = $('#detail-content');
+    content.innerHTML = renderer.paperDetail(paper);
+    const dialog = $('#detail-dialog');
+    bindPaperReader(content);
+    $('#copy-citation').onclick = () => copy(bibtex(paper));
+    const url = new URL(location.href);
+    if (url.searchParams.get('paper') !== id) {
+      if (!fromHistory) remember();
+      url.searchParams.set('paper', id);
+      history[fromHistory ? 'replaceState' : 'pushState'](
+        { ...history.state, ...(!fromHistory ? { detailEntry: true } : {}) },
+        '',
+        url,
+      );
+    }
+    if (!dialog.open) openDialog(dialog);
+    dialog.scrollTop = 0;
+    content.querySelector('.reader-body').onscroll();
   }
   function compare() {
-    const items=[...selected].map(id=>byId.get(id));
-    const rows=[['Research direction',p=>taxonomy.tracks.find(t=>t.id===p.track).name],['Primary question',p=>cat(p.category).question],...taxonomy.dimensions.map(d=>[d.name,p=>labels(p,d.id).join(' · ')]),...['name','input','artifact','checks','caveat'].map(k=>[{name:'Benchmark',input:'Benchmark input',artifact:'Submitted artifact',checks:'Evaluation evidence',caveat:'Evaluation boundary'}[k],p=>p.benchmarks.map(b=>b[k]).join(' · ')||'No named benchmark protocol indexed.']),['Reported runtime context',p=>p.performance_note||'No runtime comparison recorded.'],['Editorial insight',p=>p.summary]];
-    $('#compare-content').innerHTML=`<p class="muted">Evaluation targets describe what the source measures. They are not pass/fail certifications. Timing claims require matching hardware, resolution and latency definitions.</p><div class="table-scroll" tabindex="0"><table><thead><tr><th>Dimension</th>${items.map(p=>`<th>${esc(p.short_title)}</th>`).join('')}</tr></thead><tbody>${rows.map(([name,fn])=>`<tr><th>${esc(name)}</th>${items.map(p=>`<td>${esc(fn(p))}</td>`).join('')}</tr>`).join('')}<tr><th>Source</th>${items.map(p=>`<td><div class="link-group">${links(p)}</div></td>`).join('')}</tr></tbody></table></div>`;
-    $('#compare-dialog').showModal();
-  }
-  function highlighted(value) {
-    const text = String(value || '');
-    const terms = queryTerms.filter(Boolean).sort((a,b)=>b.length-a.length);
-    if (!terms.length) return esc(text);
-    const pattern = terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
-    return text.split(new RegExp(`(${pattern})`,'gi')).map((part,i)=>i%2?`<mark>${esc(part)}</mark>`:esc(part)).join('');
-  }
-  function worldActionIcon(kind) {
-    const paths={detail:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/>',compare:'<path d="M3 5h7v14H3zM14 5h7v14h-7z"/>',cite:'<path d="M9 4H5v16h4m6-16h4v16h-4M10 9l-3 3 3 3m4-6 3 3-3 3"/>'};
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${paths[kind]}</svg>`;
-  }
-  function worldCard(p) {
-    const primary = p.resources.find(r=>r.kind==='paper') || p.resources[0];
-    const resources = ['paper','project','code'].flatMap(kind=>p.resources.filter(r=>r.kind===kind));
-    const hasCode=p.resources.some(r=>r.kind==='code');
-    const signature = (key,value,label=value) => `<button data-signature="${esc(key)}" data-value="${esc(value)}" aria-pressed="${state[key]===value}" aria-label="Filter ${esc(dim(key).name)}: ${esc(dim(key).values[value])}">${esc(label)}</button>`;
-    return `<article class="paper-card${p.classic?' is-classic':''}" data-paper="${esc(p.id)}" data-track="${esc(p.track)}" data-month="${p.published?p.published.slice(0,7):'unknown'}">
-      <div class="record-topline"><div class="record-flags">${p.classic?`<span class="classic-badge" title="${esc(p.classic_note)}">★ Representative</span>`:''}<span class="code-status ${hasCode?'has-code':'no-code'}" data-code-status="${hasCode?'available':'not_found'}" title="${hasCode?'Public code link indexed; license has not been verified.':'No public code link recorded. Other resources may be available.'}">${hasCode?'Code available':'No code link'}</span></div><time${p.published?` datetime="${esc(p.published)}"`:''}>${esc(p.published||'Date TBC')}</time></div>
-      <div class="world-heading"><div class="world-heading-line"><h3><a href="${esc(primary.url)}" target="_blank" rel="noopener noreferrer">${highlighted(p.title)}</a></h3></div></div>
-      <p class="paper-summary">${highlighted(p.summary)}</p>
-      <div class="world-signature" role="group" aria-label="Filter by paper tags"><button data-command="category" data-value="${esc(p.category)}" aria-pressed="${state.category===p.category}">${esc(cat(p.category).name)}</button>${p.dimensions.representation.slice(0,1).map(v=>signature('representation',v,dim('representation').values[v])).join('')}</div>
-      <div class="world-card-bottom"><div class="world-resources">${resources.map(r=>`<a href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(resourceLabel(r))} for ${esc(p.short_title)} (opens in a new tab)">${esc(resourceLabel(r))}<span aria-hidden="true">↗</span></a>`).join('')}</div><div class="world-actions"><button data-detail="${esc(p.id)}" title="Paper details" aria-label="Details for ${esc(p.short_title)}">${worldActionIcon('detail')}</button><button class="compare-toggle" data-compare="${esc(p.id)}" aria-pressed="${selected.has(p.id)}" title="Compare paper" aria-label="${selected.has(p.id)?'Remove':'Add'} ${esc(p.short_title)} ${selected.has(p.id)?'from':'to'} comparison">${worldActionIcon('compare')}</button><button data-cite="${esc(p.id)}" title="Copy BibTeX" aria-label="Copy BibTeX for ${esc(p.short_title)}">${worldActionIcon('cite')}</button></div></div></article>`;
+    const items = [...selected].map((id) => byId.get(id));
+    if (items.length < 2) {
+      if ($('#compare-dialog').open) $('#compare-dialog').close();
+      return;
+    }
+    const previous = $('#compare-dialog').open && $('.cmp-scroll');
+    const left = previous && previous.scrollLeft;
+    const top = previous && previous.scrollTop;
+    $('#compare-content').innerHTML = renderer.comparison(
+      items,
+      display.compareFields,
+      $('#compare-differences').checked,
+      compareWidths,
+      collapsedCompare,
+      $('#compare-hide-empty').checked,
+    );
+    const groups = [...document.querySelectorAll('#compare-content [data-compare-collapse]')];
+    const toggle = $('#compare-groups');
+    toggle.hidden = !groups.length;
+    toggle.textContent = groups.some((group) => group.getAttribute('aria-expanded') === 'true') ? 'Collapse all' : 'Expand all';
+    if (previous) $('.cmp-scroll').scrollTo(left, top);
+    $('#compare-auto-widths').hidden = !['_label', ...selected].some((key) => compareWidths[key]);
+    if (!$('#compare-dialog').open) openDialog($('#compare-dialog'));
+    replaceView();
   }
 
   function syncCommandControls() {
-    if ($('#search').value !== commandText) $('#search').value = commandText;
-    $('#search-clear').hidden = !commandText;
-    const active = Object.entries(state).filter(([key,value])=>value!==defaults[key]&&!['q','view','path','sort'].includes(key));
-    $('#filter-count').textContent = String(active.length);
-    $('#filter-count').hidden = !active.length;
-    $('#filter-open').classList.toggle('has-filters',active.length>0);
-    document.querySelectorAll('[data-command]').forEach(button=>{
-      const key=button.dataset.command;
-      const value=key==='track'?({generate:'generation',understand:'understanding',related:'adjacent'}[button.dataset.value]||button.dataset.value):button.dataset.value;
-      button.setAttribute('aria-pressed',String(state[key]===value));
-    });
-    const topicTrack=state.track!=='all'?state.track:(taxonomy.categories.find(c=>c.id===state.category)?.track||'all');
-    $('#direction-topics').hidden=topicTrack==='all';
-    document.querySelectorAll('[data-topic-track]').forEach(button=>{button.hidden=button.dataset.topicTrack!==topicTrack;});
-    document.querySelectorAll('[data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===state.view)));
-    document.querySelectorAll('[data-facet]').forEach(select=>{
-      const key=select.dataset.facet;
-      select.value=state[key==='cat'?'category':key==='resource'?'tag':key];
-    });
+    $('#search-clear').hidden = !queryEditor.text();
+    const active = applied.parsed.tokens;
+    $('#filter-count').textContent = String(active.length + draft.errors.length);
+    $('#filter-count').hidden = !active.length && !draft.errors.length;
+    $('#filter-open').classList.toggle('has-filters', active.length > 0);
+    document
+      .querySelectorAll('[data-view]')
+      .forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === state.view)));
+    const table = state.view === 'table';
+    const customize = $('#customize-open');
+    const label = table ? 'Customize columns' : 'Customize tags';
+    customize.querySelector('.toolbar-label').textContent = label;
+    customize.setAttribute('aria-label', label);
+    customize.title = label;
+    $('#column-status').hidden = !table;
+    $('#column-count').textContent = countLabel(display.fields.length + 1, 'columns');
+    $('#reset-columns').hidden = display.fields.join(',') === searchUI.tableDefaults.join(',') && !Object.keys(columnWidths).length;
+    document.body.dataset.layout = state.view;
+    const sort = $('#result-sort');
+    sort.querySelector('[value="topic"]').hidden = !query.membership(applied.parsed.state, topicTree);
+    sort.value = currentSort();
   }
-  function commitCommand(text, push=true) {
+  // Everything that shapes the view lives in the URL; defaults are omitted.
+  function viewParams(params) {
+    const value = state.mode === 'taxonomy' ? '' : trending.trendParam();
+    if (value) params.set('trend', value);
+    else params.delete('trend');
+    const comparing = selected.size > 1 && $('#compare-dialog')?.open;
+    if (comparing) params.set('compare', [...selected].join(','));
+    else params.delete('compare');
+    const previous = new URLSearchParams(location.search);
+    const defaults = searchUI.defaultDisplay();
+    for (const [param, kind] of Object.entries(searchUI.displayParams)) {
+      if (state.mode === 'taxonomy' && kind !== 'compareFields') continue;
+      const value = display[kind].join(',');
+      if (previous.has(param) || value !== defaults[kind].join(',')) params.set(param, value);
+      else params.delete(param);
+    }
+    for (const key of ['select', 'widths', 'cwidths', 'density', 'mode']) params.delete(key);
+    return params;
+  }
+  function replaceView() {
+    const url = new URL(location.href);
+    viewParams(url.searchParams);
+    history.replaceState(history.state, '', url);
+  }
+  function readView(params) {
+    trending.applyTrendParam(params.get('trend') || '');
+    const compare = params.get('compare');
+    let ids = (compare && compare !== '1' ? compare : params.get('select') || '').split(',');
+    if (!params.has('select') && !params.has('compare')) {
+      try {
+        ids = JSON.parse(sessionStorage.getItem('cwm-selection') || '[]');
+      } catch {}
+    }
+    selected.clear();
+    if (Array.isArray(ids)) for (const id of ids) if (byId.has(id)) selected.add(id);
+  }
+  function commitDraft() {
+    if (queryEditor.composing() || queryEditor.text() === draft.text) return;
+    commitCommand(queryEditor.text());
+  }
+  function acceptQuery(text, recordHistory = true) {
     clearTimeout(commandTimer);
-    commandText = text;
-    const parsed = query.parse(text,taxonomy,papers);
-    const {view,path} = state;
-    state = {...defaults,...parsed.state,view,path};
-    queryErrors=parsed.errors; queryTerms=parsed.terms;
-    const params=new URLSearchParams();
-    if(text.trim())params.set('q',text.trim());
-    if(view!=='list')params.set('view',view);
-    if(path!=='all')params.set('path',path);
-    const next=location.pathname+(params.size?'?'+params:'');
-    if(next!==location.pathname+location.search+location.hash)history[push?'pushState':'replaceState'](null,'',next);
-    syncControls(); render();
-    const top=$('.command-header').offsetHeight;
-    if(window.scrollY>top)window.scrollTo(0,top);
+    queryEditor.setText(text, recordHistory);
+    const parsed = parse(text);
+    draft = { text, errors: parsed.errors };
+    try {
+      if (!draft.errors.length) applyResults(text, parsed);
+      queryEditor.diagnostics(parsed.diagnostics || []);
+    } catch (error) {
+      draft.errors = [error.message];
+      queryEditor.diagnostics([{ start: 0, end: text.length, message: error.message }]);
+    }
+    return !draft.errors.length;
+  }
+  function queryStatus(notice = '') {
+    const status = $('#query-status');
+    status.classList.toggle('has-errors', Boolean(draft.errors.length));
+    status.textContent = draft.errors.length
+      ? draft.errors.join(' ') + ' Showing last valid results.'
+      : displayParameterError || notice;
+  }
+  function commitCommand(text, options) {
+    if (!acceptQuery(text)) {
+      syncCommandControls();
+      queryStatus();
+      return;
+    }
+    displayParameterError = '';
+    navigate(options);
+  }
+  function navigate({ push = true, scroll = true, returning = false } = {}) {
+    const params = new URLSearchParams();
+    // Only shareable, non-default state goes into the URL; a tab implies the Taxonomy view.
+    if (state.mode === 'taxonomy') {
+      params.set('tab', state.tab);
+      if (state.focusNode) params.set('node', state.focusNode);
+    } else {
+      if (applied.text.trim()) params.set('q', applied.text.trim());
+      if (
+        state.sort !== 'topic' &&
+        (state.sort !== 'newest' || query.membership(applied.parsed.state, topicTree))
+      )
+        params.set('sort', state.sort);
+      if (state.view === 'table') params.set('layout', 'table');
+    }
+    viewParams(params);
+    const next = location.pathname + (params.size ? '?' + params : '');
+    if (next !== location.pathname + location.search + location.hash) {
+      const previousDepth = history.state?.returnDepth || 0;
+      remember();
+      const returnDepth = returning
+        ? 1
+        : state.mode === 'paper-index' && previousDepth
+          ? previousDepth + (push ? 1 : 0)
+          : 0;
+      history[push ? 'pushState' : 'replaceState']({ selected: [...selected], returnDepth }, '', next);
+    }
+    syncCommandControls();
+    render();
+    // After a change, bring the start of the results back into view only when the reader
+    // had scrolled past it; never jump up to the page header.
+    if (state.mode === 'taxonomy') {
+      if (scroll) scrollToTopic();
+      return true;
+    }
+    const anchor = $('#index-heading');
+    if (scroll && window.scrollY) {
+      const top = anchor.getBoundingClientRect().top + window.scrollY;
+      if (window.scrollY > top) window.scrollTo(0, top);
+    }
+    return true;
+  }
+  // Measure only the three candidate tags and the expansion button per card.
+  // Batch DOM writes and reads so the whole list fits in one layout pass.
+  let tagFitFrame = 0;
+  function scheduleTagFit() {
+    if (!tagFitFrame)
+      tagFitFrame = requestAnimationFrame(() => {
+        tagFitFrame = 0;
+        fitCardTags();
+      });
+  }
+  // Preserve measured heights for timeline jumps while skipping offscreen cards
+  // during modal focus changes. Remeasure after wrapping or font changes.
+  function deferCards(container, selector) {
+    const cards = [...container.querySelectorAll(selector)];
+    if (cards.length < 30) return;
+    // contain-intrinsic-height reserves the content box, excluding padding and borders.
+    const heights = cards.map((card) => {
+      const style = getComputedStyle(card);
+      const edges = [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth];
+      return card.getBoundingClientRect().height - edges.reduce((sum, edge) => sum + parseFloat(edge), 0);
+    });
+    cards.forEach((card, i) => {
+      card.style.containIntrinsicHeight = `auto ${heights[i]}px`;
+    });
+    container.classList.add('defer-cards');
+  }
+  function fitCardTags() {
+    const container = $('#paper-list');
+    if (state.mode === 'taxonomy') {
+      const topics = $('#taxonomy-content');
+      topics.classList.remove('defer-cards');
+      deferCards(topics, '.member-card');
+      return;
+    }
+    container.classList.remove('defer-cards');
+    const groups = [...document.querySelectorAll('#paper-list .card-tags:not([data-expanded=true])')].map(
+      (group) => ({
+        group,
+        tags: [...group.querySelectorAll('.card-tag')],
+        more: group.querySelector('.tag-more'),
+      }),
+    );
+    for (const { tags, more } of groups) {
+      tags.forEach((tag, i) => {
+        if (tag.hidden !== i >= 3) tag.hidden = i >= 3;
+      });
+      const hidden = tags.length <= 3,
+        label = '+' + Math.max(1, tags.length - 3);
+      if (more.hidden !== hidden) more.hidden = hidden;
+      if (more.textContent !== label) more.textContent = label;
+    }
+    // The normal layout already fits most cards. Measure individual chips only on overflow.
+    const overflowing = groups.filter(({ group }) => group.scrollWidth > group.clientWidth);
+    for (const { tags, more } of overflowing) {
+      more.hidden = false;
+      more.textContent = '+' + tags.length;
+    }
+    const sizes = overflowing.map(({ group, tags, more }) => ({
+      width: group.clientWidth,
+      widths: tags.slice(0, 3).map((tag) => tag.getBoundingClientRect().width),
+      reserve: more.getBoundingClientRect().width,
+      gap: parseFloat(getComputedStyle(group).columnGap) || 0,
+    }));
+    overflowing.forEach(({ tags, more }, i) => {
+      const { width, widths, reserve, gap } = sizes[i];
+      let visible = Math.min(tags.length, 3);
+      const total = (n) => widths.slice(0, n).reduce((sum, w) => sum + w, 0) + Math.max(0, n - 1) * gap;
+      if (tags.length > 3 || total(visible) > width)
+        while (visible > 0 && total(visible) + reserve + gap > width) visible--;
+      tags.forEach((tag, i) => (tag.hidden = i >= visible));
+      more.hidden = visible === tags.length;
+      more.textContent = '+' + (tags.length - visible);
+    });
+    deferCards(container, '.paper-card');
+  }
+  let tableScrollObserver;
+  function connectTableScroll(previousLeft) {
+    tableScrollObserver?.disconnect();
+    const scroller = $('.research-table-scroll'),
+      rail = $('.research-table-xscroll');
+    if (!scroller || !rail) return;
+    function syncRail() {
+      rail.value = scroller.scrollLeft;
+      rail.setAttribute(
+        'aria-valuetext',
+        Math.round((scroller.scrollLeft / Math.max(1, Number(rail.max))) * 100) + '% across table',
+      );
+    }
+    function updateRail() {
+      const width = scroller.clientWidth,
+        max = scroller.scrollWidth - width;
+      rail.hidden = max <= 1;
+      if (rail.hidden) return;
+      rail.max = max;
+      rail.style.width = width + 'px';
+      rail.style.setProperty(
+        '--scroll-thumb-width',
+        Math.max(24, (width * width) / scroller.scrollWidth) + 'px',
+      );
+      syncRail();
+    }
+    rail.addEventListener('input', () => {
+      scroller.scrollLeft = Number(rail.value);
+    });
+    scroller.addEventListener('scroll', syncRail);
+    scroller.addEventListener('scroll', scheduleScrollSync);
+    tableScrollObserver = new ResizeObserver(updateRail);
+    tableScrollObserver.observe(scroller);
+    tableScrollObserver.observe(scroller.querySelector('table'));
+    scroller.scrollLeft = previousLeft;
+    updateRail();
+  }
+  function revealTableColumn(field) {
+    const scroller = $('.research-table-scroll'),
+      header = scroller?.querySelector(`th[data-field="${CSS.escape(field)}"]`);
+    if (!header) return;
+    const rect = header.getBoundingClientRect(),
+      left = scroller.querySelector('thead th').getBoundingClientRect().right;
+    const right = scroller.getBoundingClientRect().left + scroller.clientWidth;
+    if (rect.left < left || rect.right > right) {
+      const shift = rect.width > right - left || rect.left < left ? rect.left - left : rect.right - right;
+      scroller.scrollLeft += shift;
+      const rail = $('.research-table-xscroll');
+      if (rail && !rail.hidden) rail.value = scroller.scrollLeft;
+    }
+  }
+  function countLabel(count, plural) {
+    return count.toLocaleString() + ' ' + (count === 1 ? plural.slice(0, -1) : plural);
   }
   function renderCommandResults(items) {
-    $('#result-count').textContent=`${items.length} papers`;
-    $('#query-status').textContent=queryErrors.join(' ');
-    $('#filter-done').textContent=`Show ${items.length} results`;
-    const active=Object.entries(state).filter(([key,value])=>value!==defaults[key]&&!['q','view'].includes(key));
-    $('#active-filters').innerHTML=active.map(([key,value])=>{
-      let label=value;
-      if(key==='category')label=cat(value)?.name||value;
-      else if(key==='track')label=taxonomy.tracks.find(t=>t.id===value).name;
-      else if(key==='collection')label=collection(value).name;
-      else if(key==='scope')label=taxonomy.scopes[value];
-      else if(dim(key))label=`${key}:${value}`;
-      else if(key==='path')label=taxonomy.reading_paths.find(p=>p.id===value).title;
-      else label=`${key}:${value}`;
-      return `<button data-home-remove="${esc(key)}" aria-label="Remove ${esc(key)} filter: ${esc(label)}">${esc(label)} <span aria-hidden="true">&times;</span></button>`;
-    }).join('')+(commandText||state.path!=='all'?'<button data-reset class="reset-query">Clear query</button>':'');
-    const path=taxonomy.reading_paths.find(p=>p.id===state.path);
-    $('#result-context').hidden=!path;
-    $('#result-context').innerHTML=path?`<div><h2>${esc(path.title)}</h2><p>${esc(path.description)}</p></div><a href="readme.html#reading-guide">All reading paths ↗</a>`:'';
-    if(!items.length)$('#paper-list').innerHTML=`<div class="empty-state"><span class="eyebrow">NO MATCHING WORLDS</span><h3>${queryErrors.length?'Finish or correct the command.':'Try another way into the world.'}</h3><p>Use fewer words, remove a filter, or try <code>track:generate</code>.</p><button data-reset class="button primary">Clear query</button></div>`;
-    else if(state.view==='matrix')$('#paper-list').innerHTML=matrix(items);
-    else if(state.view==='categories')$('#paper-list').innerHTML=categoryList(items);
-    else if(state.view==='benchmarks')$('#paper-list').innerHTML=benchmarkAtlas(items);
-    else if(state.view==='timeline') {
-      const groups=new Map();
-      [...items].sort((a,b)=>state.sort==='oldest'?(a.published||'9999').localeCompare(b.published||'9999'):(b.published||'').localeCompare(a.published||'')).forEach(p=>{const m=p.published?.slice(0,7)||'unknown';if(!groups.has(m))groups.set(m,[]);groups.get(m).push(p);});
-      $('#paper-list').innerHTML=[...groups].map(([month,list])=>`<section><h3 class="timeline-heading">${esc(month==='unknown'?'Date unconfirmed':month)} <span class="muted">${list.length} papers</span></h3>${list.map(card).join('')}</section>`).join('');
-    } else $('#paper-list').innerHTML=items.map(card).join('');
-    $('#compare-tray').hidden=selected.size===0;
-    $('#compare-count').textContent=`${selected.size} / 4 selected`;
-    $('#compare-open').disabled=selected.size<2;
-    renderCommitLog(items);
-  }
-  function renderCommitLog(items) {
-    const months=new Map();
-    items.forEach(p=>{const month=p.published?.slice(0,7)||'unknown';if(!months.has(month))months.set(month,[]);months.get(month).push(p.id);});
-    const ordered=[...months].sort(([a],[b])=>a==='unknown'?1:b==='unknown'?-1:state.sort==='oldest'?a.localeCompare(b):b.localeCompare(a));
-    homeMonthTargets=[];
-    $('#month-nav').innerHTML=ordered.map(([month,ids])=>{
-      let target=null;
-      // All five renderers already expose detail IDs; annotate their first match.
-      for(const id of ids) {
-        target=$(`#paper-list [data-paper="${id}"]`)||$(`#paper-list [data-category-paper="${id}"]`)||$(`#paper-list [data-detail="${id}"]`)?.closest('tr');
-        if(target)break;
-      }
-      if(!target)return '';
-      target.id=`commit-${month}`;
-      homeMonthTargets.push({month,target});
-      return `<a href="#commit-${month}" data-month-link="${month}"><span>${month==='unknown'?'DATE TBC':month}</span><span>${ids.length.toString().padStart(2,'0')}</span></a>`;
-    }).join('');
-    $('#month-total').textContent=String(months.size).padStart(2,'0');
-    homeMonthTargets.sort((a,b)=>a.target.getBoundingClientRect().top-b.target.getBoundingClientRect().top);
-    const rows=[...document.querySelectorAll('#paper-list [data-paper], #paper-list [data-category-paper], #paper-list tr')];
-    homeScrollRows=rows.flatMap(target=>{
-      const id=target.dataset.paper||target.dataset.categoryPaper||target.querySelector('[data-detail]')?.dataset.detail;
-      const p=byId.get(id);return p?[{month:p.published?.slice(0,7)||'unknown',target}]:[];
-    });
-    updateCommitLog();
-  }
-  function updateCommitLog() {
-    monthFrame=0;
-    if(!homeMonthTargets.length||!matchMedia('(min-width:1100px)').matches)return;
-    const threshold=$('.command-toolbar').getBoundingClientRect().bottom+50;
-    const rows=homeScrollRows.length?homeScrollRows:homeMonthTargets;
-    let active=rows[0];
-    for(const entry of rows)if(entry.target.getBoundingClientRect().top<=threshold)active=entry;
-    if(window.scrollY+innerHeight>=document.documentElement.scrollHeight-2)active=rows.at(-1);
-    $('#month-nav').querySelectorAll('a').forEach(link=>{
-      if(link.dataset.monthLink===active.month)link.setAttribute('aria-current','location');
-      else link.removeAttribute('aria-current');
-    });
-    const current=$('#month-nav [aria-current]'), container=$('.commit-sticky');
-    if(current&&(current.offsetTop<container.scrollTop||current.offsetTop+current.offsetHeight>container.scrollTop+container.clientHeight))container.scrollTop=current.offsetTop-container.clientHeight/2;
-  }
-  function initCommandHome() {
-    $('#catalog-count').textContent=String(papers.length);
-    $('#checked-date').textContent=`Updated ${curated_at}`;
-    if(window.CWM_CATALOG.repository) {
-      for(const link of document.querySelectorAll('#github-link, #github-home-link, #github-star-link, #github-end-link'))link.href=`https://github.com/${window.CWM_CATALOG.repository}`;
-    }
-    // Keep the curated track/category hierarchy; expose other facets in Filters.
-    const groups=[
-      {id:'resources',label:'Classic works and public code',tags:[
-        {key:'classic',value:'yes',label:'Representative',emoji:'\u2b50',description:'Representative works'},
-        {key:'code',value:'yes',label:'Public code',emoji:'\ud83d\udcbb',description:'Public code link available; license has not been verified'}
-      ]},
-      {id:'tracks',label:'Direction',tags:[
-        {key:'track',value:'all',label:'All',description:'All research directions'},
-        {key:'track',value:'generate',label:'Generation',description:taxonomy.tracks.find(t=>t.id==='generation').question,className:'generate-chip'},
-        {key:'track',value:'understand',label:'Understanding',description:taxonomy.tracks.find(t=>t.id==='understanding').question,className:'understand-chip'},
-        {key:'track',value:'related',label:'Related',description:taxonomy.tracks.find(t=>t.id==='adjacent').question}
-      ]}
-    ];
-    $('#browse-tags').innerHTML=groups.map(group=>`<div class="tag-group" data-tag-group="${esc(group.id)}" role="group" aria-labelledby="tag-group-${esc(group.id)}"><h3 id="tag-group-${esc(group.id)}"${group.id==='resources'?' class="sr-only"':''}>${esc(group.label)}</h3><div class="tag-group-options">${group.tags.map(t=>`<button type="button" class="${esc(t.className||'')}" data-command="${esc(t.key)}" data-value="${esc(t.value)}" aria-pressed="false" title="${esc(t.description)}">${t.emoji?`<span class="filter-emoji" aria-hidden="true">${esc(t.emoji)}</span>`:''}${esc(t.label)}</button>`).join('')}</div></div>`).join('');
-    $('#direction-topics').innerHTML='<span class="topic-label">Topics</span>'+taxonomy.categories.map(c=>`<button type="button" data-command="category" data-value="${esc(c.id)}" data-topic-track="${esc(c.track)}" aria-pressed="false" title="${esc(c.question)}" hidden>${esc(c.name)}</button>`).join('');
-    const fields=query.fields(taxonomy,papers);
-    const names={track:'Research track',cat:'Category',scope:'Collection scope',collection:'Research index',month:'Published month',code:'Code resources',classic:'Classic works',resource:'Public resources',sort:'Sort results'};
-    const select=(key,label,options)=>`<label>${esc(label)}<select data-facet="${esc(key)}" id="${esc(key)}"><option value="${key==='sort'?'newest':'all'}">${key==='sort'?'Newest first':'Any / all'}</option>${options.filter(o=>key!=='sort'||o.value!=='newest').map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></label>`;
-    $('#home-facets').innerHTML=Object.keys(names).map(key=>select(key,names[key],fields[key])).join('')+'<h3>COMPARE MECHANISMS / DIMENSIONS</h3>'+taxonomy.dimensions.map(d=>select(d.id,d.name,Object.entries(d.values).map(([value,label])=>({value,label})))).join('');
-    const descriptions={arxiv:'Exact paper ID, e.g. 2612.06486. Paste an arXiv abstract, PDF or HTML link to match any version.',track:'generate | understand | related',cat:'Category IDs from the taxonomy',scope:'core | foundation | adjacent',dim:'dimension=value, e.g. feedback=training. Each dimension can also be a key.',collection:'Benchmark and infrastructure index IDs',month:'YYYY-MM | unknown',code:'yes | no (requires an actual code resource)',classic:'yes | no',resource:'available | not_found (includes projects, data and weights)',sort:'newest | oldest | title'};
-    $('#syntax-reference').innerHTML=Object.entries(descriptions).map(([key,label])=>`<dt>${key}:</dt><dd>${esc(label)}</dd>`).join('');
-    let suggestions={items:[]}, suggestionIndex=0, composing=false;
-    const input=$('#search'), popup=$('#completions');
-    function hideSuggestions() {popup.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');}
-    function showSuggestions() {
-      suggestions=query.complete(input.value,input.selectionStart??input.value.length,taxonomy,papers);
-      suggestionIndex=0;
-      if(!suggestions.items.length)return hideSuggestions();
-      popup.innerHTML=suggestions.items.map((item,i)=>`<div id="suggestion-${i}" role="option" aria-selected="${i===0}" data-suggestion="${i}"><code>${esc(item.text)}</code><span>${esc(item.label)}</span></div>`).join('');
-      popup.hidden=false;input.setAttribute('aria-expanded','true');input.setAttribute('aria-activedescendant','suggestion-0');
-    }
-    function acceptSuggestion(index) {
-      const item=suggestions.items[index];if(!item)return;
-      const next=input.value.slice(0,suggestions.start)+item.text+(item.text.endsWith(':')?'':' ')+input.value.slice(suggestions.end).trimStart();
-      const cursor=suggestions.start+item.text.length+(item.text.endsWith(':')?0:1);
-      commitCommand(next);input.focus();input.setSelectionRange(cursor,cursor);
-      if(item.text.endsWith(':'))showSuggestions();else hideSuggestions();
-    }
-    input.addEventListener('input',()=>{
-      clearTimeout(commandTimer);
-      if(composing)return;
-      showSuggestions(); commandTimer=setTimeout(()=>commitCommand(input.value),150);
-    });
-    input.addEventListener('compositionstart',()=>{composing=true;clearTimeout(commandTimer);hideSuggestions();});
-    input.addEventListener('compositionend',()=>{composing=false;showSuggestions();commandTimer=setTimeout(()=>commitCommand(input.value),150);});
-    input.addEventListener('click',showSuggestions);
-    input.addEventListener('focus',showSuggestions);
-    input.addEventListener('blur',()=>{
-      hideSuggestions();
-      // Keep unchanged results in place so blur does not swallow a card click.
-      if(!composing&&input.value!==commandText)commitCommand(input.value);
-    });
-    input.addEventListener('keydown',event=>{
-      if(event.isComposing)return;
-      if(!popup.hidden&&['ArrowDown','ArrowUp'].includes(event.key)) {
-        event.preventDefault();suggestionIndex=(suggestionIndex+(event.key==='ArrowDown'?1:-1)+suggestions.items.length)%suggestions.items.length;
-        popup.querySelectorAll('[role="option"]').forEach((option,i)=>option.setAttribute('aria-selected',String(i===suggestionIndex)));
-        input.setAttribute('aria-activedescendant',`suggestion-${suggestionIndex}`);$(`#suggestion-${suggestionIndex}`).scrollIntoView({block:'nearest'});
-      } else if(!popup.hidden&&['Enter','Tab'].includes(event.key)) {event.preventDefault();acceptSuggestion(suggestionIndex);}
-      else if(event.key==='Enter') {event.preventDefault();commitCommand(input.value);hideSuggestions();}
-    });
-    popup.addEventListener('pointerdown',event=>{
-      const option=event.target.closest('[data-suggestion]');if(!option)return;
-      event.preventDefault();acceptSuggestion(Number(option.dataset.suggestion));
-    });
-    $('#search-clear').onclick=()=>{update({},true);input.focus();hideSuggestions();};
-    $('#filter-open').onclick=()=>{commitCommand(input.value);hideSuggestions();$('#filter-dialog').showModal();};
-    $('#filter-done').onclick=()=>$('#filter-dialog').close();
-    $('#syntax-open').onclick=()=>$('#syntax-dialog').showModal();
-    $('#detail-dialog').addEventListener('close',()=>{
-      const url=new URL(location.href);
-      if(url.searchParams.has('paper')){url.searchParams.delete('paper');history.replaceState(history.state,'',url);}
-    });
-    $('#quick-category').addEventListener('change',event=>update({category:event.target.value,track:'all'}));
-    $('#home-facets').addEventListener('change',event=>{if(event.target.matches('[data-facet]'))update({[event.target.dataset.facet]:event.target.value});});
-    $('#result-sort').addEventListener('change',event=>update({sort:event.target.value}));
-    $('#compare-open').onclick=compare;
-    $('#compare-clear').onclick=()=>{selected.clear();render();};
-    document.addEventListener('click',event=>{
-      const b=event.target.closest('button');if(!b)return;
-      if(b.hasAttribute('data-command')) {
-        const field=b.dataset.command;const active=b.getAttribute('aria-pressed')==='true';
-        update({...(field==='track'?{category:'all'}:{}),[field]:active?'all':b.dataset.value});hideSuggestions();
-      }
-      if(b.hasAttribute('data-signature')){update({[b.dataset.signature]:b.dataset.value});input.focus({preventScroll:true});hideSuggestions();}
-      if(b.hasAttribute('data-view'))update({view:b.dataset.view});
-      if(b.hasAttribute('data-home-remove'))update({[b.dataset.homeRemove]:defaults[b.dataset.homeRemove]});
-      if(b.hasAttribute('data-reset'))update({},true);
-      if(b.hasAttribute('data-detail'))detail(b.dataset.detail);
-      if(b.hasAttribute('data-cite'))copy(bibtex(byId.get(b.dataset.cite)));
-      if(b.hasAttribute('data-compare')) {
-        const id=b.dataset.compare;
-        if(selected.has(id))selected.delete(id);else if(selected.size<4)selected.add(id);else toast('Compare up to four records at a time.');
-        // Keep the focused action in the DOM while updating selection and tray.
-        document.querySelectorAll(`[data-compare="${id}"]`).forEach(button=>{
-          button.setAttribute('aria-pressed',String(selected.has(id)));
-          button.setAttribute('aria-label',`${selected.has(id)?'Remove':'Add'} ${byId.get(id).short_title} ${selected.has(id)?'from':'to'} comparison`);
-          button.innerHTML=button.closest('.world-actions')?worldActionIcon('compare'):(selected.has(id)?'Selected':'+ Compare');
+    $('#results-agent').textContent = `Copy list (${items.length})`;
+    $('#result-count').classList.toggle('sr-only', !applied.text.trim());
+    $('#result-count').textContent = countLabel(items.length, 'papers');
+    const sort = currentSort();
+    queryStatus(query.sortNotice(papers, items, sort));
+    document.body.dataset.density = display.density;
+    $('#filter-done').textContent = 'Show ' + countLabel(items.length, 'papers');
+    $('#active-filters').innerHTML = applied.parsed.tokens
+      .map((token, index) => {
+        const { choices, remainder } = query.facetDraft(token.ast, facetDefinitions);
+        if (remainder || !choices.size || (choices.size === 1 && choices.has('track.primary'))) return '';
+        const labels = [...choices].map(([path, choice]) => {
+          const field = facetDefinitions.get(path);
+          const values = [...choice.values].map((value) => facetCaption(field, value));
+          if (choice.min !== undefined || choice.max !== undefined)
+            values.push([choice.min ?? 'Any', choice.max ?? 'Any'].join(' – '));
+          return facetFieldLabel(field) + ' · ' + values.join(' / ');
         });
-        $('#compare-tray').hidden=selected.size===0;$('#compare-count').textContent=`${selected.size} / 4 selected`;$('#compare-open').disabled=selected.size<2;
+        const label = labels.join(' · ');
+        return `<button data-home-remove="${index}" title="${esc(token.raw)}" aria-label="Remove ${esc(label)}">${esc(label)} <span aria-hidden="true">&times;</span></button>`;
+      })
+      .join('');
+    const node = nodes.find(
+      (n) => n.id === applied.parsed.state.node || n.id === applied.parsed.state.node_direct,
+    );
+    $('#result-context').hidden = !node;
+    $('#result-context').innerHTML = node
+      ? `<div><h2>${esc(node.title)}</h2><p>${applied.parsed.state.node_direct !== 'all' ? 'Direct members' : 'Includes descendants'}</p></div><button data-return-node="${esc(node.id)}">Taxonomy ↗</button>`
+      : '';
+    const previousLeft = $('.research-table-scroll')?.scrollLeft || 0;
+    const { html, groups } = renderer.results(items, sort);
+    $('#paper-list').classList.remove('defer-cards');
+    $('#paper-list').innerHTML = html;
+    connectTableScroll(previousLeft);
+    scheduleTagFit();
+    timeline.render(groups, sort);
+  }
+  // Type counts keep the other active conditions, like status counts in a task queue.
+  // Primary tracks partition the catalog, so the counts add up to All.
+  function renderSegments(pool, current = 'all') {
+    const ids = Object.keys(vocabularies.vocabularies?.track?.values || {});
+    const trackCounts = new Map();
+    for (const paper of pool) {
+      const track = paper.track?.primary || 'missing';
+      trackCounts.set(track, (trackCounts.get(track) || 0) + 1);
+    }
+    const count = (id) => trackCounts.get(id) || 0;
+    const kinds = [
+      ['all', 'All', pool.length],
+      ...ids.map((id) => [id, vocabularies.vocabularies.track.values[id], count(id)]),
+      ['missing', 'Unclassified', count('missing')],
+    ];
+    $('#type-segments').innerHTML = kinds
+      .filter(([id, , n]) => n || id === current)
+      .map(
+        ([id, label, n]) =>
+          `<button type="button" data-segment="${id}" aria-pressed="${current === id}"${id !== 'all' && id !== 'missing' ? ` data-track="${id}"` : ''}><strong>${n}</strong> ${esc(label)}</button>`,
+      )
+      .join('');
+  }
+
+  const collapsedCompare = new Set();
+  function changeSelection(id) {
+    if (!id) selected.clear();
+    else if (!selected.delete(id)) selected.add(id);
+    const selector = id
+      ? '.compare-toggle[data-compare="' + CSS.escape(id) + '"]'
+      : '.compare-toggle[aria-pressed=true]';
+    document
+      .querySelectorAll(selector)
+      .forEach((button) => button.setAttribute('aria-pressed', String(selected.has(id))));
+    syncCompareTray();
+    remember();
+    if ($('#compare-dialog').open) compare();
+    else if (new URLSearchParams(location.search).has('select')) replaceView();
+  }
+  function syncCompareTray() {
+    try {
+      sessionStorage.setItem('cwm-selection', JSON.stringify([...selected]));
+    } catch {}
+    $('#compare-tray').hidden = selected.size === 0;
+    $('#compare-chips').innerHTML =
+      [...selected]
+        .map((id) => {
+          const p = byId.get(id);
+          const outside = state.mode !== 'taxonomy' && !applied.ids.has(id);
+          return `<span class="compare-chip${outside ? ' outside' : ''}" title="${esc(query.identity.preferredTitle(p))}${outside ? ' · not in current results' : ''}">${esc(p.short_title)}<button type="button" data-compare="${esc(id)}" aria-label="Remove ${esc(p.short_title)} from comparison">×</button></span>`;
+        })
+        .join('') + `<span class="compare-count">${selected.size}</span>`;
+    $('#compare-open').disabled = selected.size < 2;
+  }
+
+  const resultRows = () => $('#paper-list').querySelectorAll('[data-paper]');
+  let distributionFrame = 0;
+  function scheduleScrollSync() {
+    if (!distributionFrame)
+      distributionFrame = requestAnimationFrame(() => {
+        distributionFrame = 0;
+        if (state.mode === 'taxonomy') updateTaxonomyToc();
+        else timeline.update();
+      });
+  }
+  function syncTaxonomyToc() {
+    const tree = $('#taxonomy-tree');
+    for (const button of tree.querySelectorAll('[data-taxonomy-tab]')) {
+      const active = button.dataset.taxonomyTab === state.tab;
+      button.setAttribute('aria-current', active ? 'page' : 'false');
+      button.nextElementSibling.hidden = !active;
+    }
+    for (const button of tree.querySelectorAll('[data-taxonomy-node]')) {
+      button.setAttribute(
+        'aria-current',
+        button.dataset.taxonomyNode === state.focusNode ? 'location' : 'false',
+      );
+    }
+    $('#taxonomy-mobile').value = state.focusNode || 'tab:' + state.tab;
+    const current =
+      tree.querySelector('[aria-current=location]') || tree.querySelector('[aria-current=page]');
+    const box = tree.parentElement;
+    if (current && box.clientHeight) {
+      const delta = current.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      if (delta < 0 || delta + current.offsetHeight > box.clientHeight) box.scrollTop += delta - 24;
+    }
+  }
+  let pendingTopic;
+  function scrollToTopic() {
+    const id = state.focusNode ? 'node-' + state.focusNode : 'chapter-' + state.tab;
+    const target = document.getElementById(id);
+    if (!target) return;
+    // Text reflow above a deep link can move it by several lines on first load.
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (document.fonts.status === 'loading') {
+      pendingTopic = target;
+      document.fonts.ready.then(() => {
+        if (pendingTopic !== target) return;
+        pendingTopic = null;
+        if (target.isConnected && state.mode === 'taxonomy')
+          target.scrollIntoView({ block: 'start', behavior: 'instant' });
+        scheduleScrollSync();
+      });
+    }
+  }
+  function setReadingPosition(tab, node, push) {
+    if (tab === state.tab && node === state.focusNode) return;
+    const url = new URL(location.href);
+    url.searchParams.set('tab', tab);
+    if (node) url.searchParams.set('node', node);
+    else url.searchParams.delete('node');
+    if (push) {
+      remember();
+      history.pushState({ selected: [...selected] }, '', url);
+    } else history.replaceState(history.state, '', url);
+    state.tab = tab;
+    state.focusNode = node;
+    syncTaxonomyToc();
+  }
+  function goToTopic(tab, node = '') {
+    if (state.mode !== 'taxonomy') {
+      changeView({ mode: 'taxonomy', tab, focusNode: node });
+      return;
+    }
+    setReadingPosition(tab, node, true);
+    scrollToTopic();
+  }
+  function updateTaxonomyToc() {
+    if (state.mode !== 'taxonomy' || !tabs.length || pendingTopic || $('#detail-dialog').open) return;
+    const headings = $('#taxonomy-content').querySelectorAll('.taxonomy-title,.taxonomy-node');
+    let current = headings[0];
+    for (const heading of headings) {
+      if (heading.getBoundingClientRect().top > 110) break;
+      current = heading;
+    }
+    if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
+      const chosen = state.focusNode && document.getElementById('node-' + state.focusNode);
+      current = chosen && chosen.getBoundingClientRect().top >= 0 ? chosen : headings[headings.length - 1];
+    }
+    setReadingPosition(current.closest('[data-chapter]').dataset.chapter, current.dataset.node || '', false);
+  }
+  function switchView(view) {
+    if (view === state.view) return;
+    // Both layouts use the same record order.
+    const edge = ($('.research-table thead th') || $('.command-toolbar')).getBoundingClientRect().bottom;
+    const index =
+      $('#paper-list').getBoundingClientRect().top <= edge + 12
+        ? Array.from(resultRows()).findIndex((row) => row.getBoundingClientRect().bottom > edge + 10)
+        : -1;
+    changeView({ view });
+    if (index >= 0) {
+      const row = resultRows()[index];
+      if (row) scrollToResult(row);
+    }
+  }
+  function initializeControls() {
+    if (repository) {
+      for (const link of document.querySelectorAll('#github-link, #github-home-link'))
+        link.href = 'https://github.com/' + repository;
+    }
+    $('#result-sort').onchange = (event) => changeView({ sort: event.target.value });
+    $('#result-sort').innerHTML = query.sortOptions
+      .map(
+        (s) =>
+          `<option value="${esc(s.value)}"${s.value === 'topic' ? ' hidden' : ''}>${esc(s.label)}</option>`,
+      )
+      .join('');
+  }
+
+  let exampleCache;
+  function paperExamples() {
+    return (exampleCache ??= searchUI.queryExamples
+      .map((example) => {
+        const parsed = parse(example.query);
+        const count = parsed.errors.length
+          ? 0
+          : query.select(papers, parsed, { topicTree, papers }).papers.length;
+        return { ...example, count };
+      })
+      .filter((example) => example.count));
+  }
+  function bindSearch() {
+    const help = $('#query-help'),
+      trigger = $('#syntax-open'),
+      row = $('.command-query-row');
+    closeQueryHelp = (focus = false) => {
+      if (help.hidden) return false;
+      help.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (focus) trigger.focus();
+      return true;
+    };
+    function hideSuggestions() {
+      queryEditor.hideSuggestions();
+      closeQueryHelp();
+    }
+    function schedule() {
+      clearTimeout(commandTimer);
+      $('#search-clear').hidden = !queryEditor.text();
+      closeQueryHelp();
+      commandTimer = setTimeout(commitDraft, 150);
+    }
+    queryEditor = createEditor($('#query-editor'), {
+      expression: query.expression,
+      vocabularies,
+      definitions: filterDefinitions,
+      isStructured: query.structured,
+      onChange: schedule,
+      onCommit: commitDraft,
+      onComplete: () => closeQueryHelp(),
+      onComposition: (active) => {
+        if (active) clearTimeout(commandTimer);
+        else schedule();
+      },
+      onEscape: () => {
+        if (!closeQueryHelp(true)) {
+          commitCommand('');
+          queryEditor.focus();
+        }
+      },
+    });
+    function positionHelp() {
+      if (help.hidden) return;
+      const rect = row.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom - 16,
+        above = rect.top - 16;
+      const flip = below < 320 && above > below;
+      help.classList.toggle('above', flip);
+      help.style.maxHeight = Math.max(80, Math.min(480, flip ? above : below)) + 'px';
+    }
+    trigger.onclick = () => {
+      if (closeQueryHelp()) return;
+      queryEditor.hideSuggestions();
+      const renderExample = (example) =>
+        `<button type="button" data-query-example="${esc(example.query)}"><strong>${esc(example.title)}<span>${example.count ?? ''}</span></strong><code>${esc(example.query || 'All results')}</code></button>`;
+      const examples = paperExamples();
+      const section = (title, rows) => rows.length ? `<h3>${title}</h3>${rows.map(renderExample).join('')}` : '';
+      const advanced = (example) => example.query.includes(' for ');
+      $('#query-examples').innerHTML =
+        section('Common filters', examples.filter((ex) => !advanced(ex))) +
+        section('Advanced expressions', examples.filter(advanced));
+      let saved = null;
+      try {
+        saved = searchUI.validateSearchPreset(
+          JSON.parse(localStorage.getItem('cwm-search-preset')),
+          vocabularies,
+          papers,
+        );
+      } catch {}
+      $('#query-saved').hidden = !saved;
+      $('#query-saved').innerHTML = saved ? renderExample({ title: 'Saved query', query: saved.query }) : '';
+      help.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      positionHelp();
+      ($('#query-examples button') || $('#query-browse')).focus({ preventScroll: true });
+    };
+    help.onclick = (event) => {
+      const button = event.target.closest('[data-query-example]');
+      if (!button) return;
+      closeQueryHelp();
+      commitCommand(button.dataset.queryExample, { scroll: false });
+      queryEditor.focus();
+    };
+    $('#query-browse').onclick = () => {
+      closeQueryHelp();
+      $('#filter-open').click();
+    };
+    document.addEventListener('pointerdown', (event) => {
+      if (!row.contains(event.target)) closeQueryHelp();
+    });
+    row.addEventListener('focusout', (event) => {
+      if (!help.hidden && !row.contains(event.relatedTarget)) closeQueryHelp();
+    });
+    $('#query-editor').addEventListener('focusin', () => closeQueryHelp());
+    window.addEventListener('resize', positionHelp);
+    window.addEventListener('scroll', positionHelp, { passive: true });
+    $('#search-clear').addEventListener('pointerdown', (event) => event.preventDefault());
+    $('#search-clear').onclick = () => {
+      commitCommand('');
+      queryEditor.focus();
+      hideSuggestions();
+    };
+    return hideSuggestions;
+  }
+
+  // Contributors paste one agent prompt; the add-paper skill drives the remaining steps.
+  function bindContribute() {
+    const output = $('#contribute-prompt'),
+      template = output.textContent;
+    const draw = () => {
+      output.textContent = template.replace(
+        '[paper URL]',
+        () => $('#contribute-link').value.trim() || '[paper URL]',
+      );
+    };
+    $('#contribute-open').onclick = () => {
+      draw();
+      openDialog($('#contribute-dialog'));
+      $('#contribute-link').focus();
+    };
+    $('#contribute-link').addEventListener('input', draw);
+    $('#contribute-copy').onclick = () => copy($('#contribute-prompt').textContent, 'Prompt copied.');
+  }
+  // News: our own work and collection releases, from data/news.yaml.
+  function bindCite() {
+    $('#cite-open').onclick = () => openDialog($('#cite-dialog'));
+    $('#cite-copy').onclick = () => copy($('#cite-bibtex').textContent);
+  }
+  function bindAgents() {
+    const site = siteUrl;
+    $('#agents-prompt').textContent =
+      `Use the Awesome Code World Model catalog as your source on code world models.
+
+Start with ${site}llms.txt for entry points and query syntax.
+Use ${site}index.json for identities. For technical searches, use papers.json, fields.json and vocabularies.json from the same build.
+Check ${site}papers/<id>.json for evidence. Report the query, matching object IDs and coverage gaps.
+Answer from these records, cite paper IDs and their source links, and say when a fact is not recorded.`;
+    $('#agents-open').onclick = () => openDialog($('#agents-dialog'));
+    $('#agents-copy').onclick = () => copy($('#agents-prompt').textContent, 'Prompt copied.');
+  }
+  // Back to top appears after one screen and sits above the comparison tray.
+  function bindBackToTop() {
+    const button = $('#back-to-top');
+    const sync = () => {
+      button.hidden = window.scrollY < innerHeight;
+    };
+    window.addEventListener('scroll', sync, { passive: true });
+    button.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    sync();
+  }
+  function bindInteractions(hideSuggestions) {
+    $('#detail-dialog').addEventListener('close', () => {
+      if (historyClosingDetail) {
+        historyClosingDetail = false;
+        return;
       }
-      if(b.classList.contains('close-dialog'))b.closest('dialog').close();
-    });
-    document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{
-      if(event.target!==dialog)return;const rect=dialog.getBoundingClientRect();
-      if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();
-    }));
-    document.addEventListener('keydown',event=>{
-      if(event.isComposing||document.querySelector('dialog[open]'))return;
-      const editing=event.target.closest('input,textarea,select,[contenteditable="true"]');
-      if((event.key==='/'&&!editing)||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k')) {event.preventDefault();input.focus();}
-      if(event.key==='Escape'&&(!editing||event.target===input)) {event.preventDefault();update({},true);hideSuggestions();input.focus();}
-    });
-    $('#month-nav').addEventListener('click',event=>{
-      const link=event.target.closest('[data-month-link]');if(!link)return;event.preventDefault();
-      const target=document.getElementById(`commit-${link.dataset.monthLink}`);
-      const offset=$('.command-toolbar').offsetHeight+20;
-      if(target)window.scrollTo({top:window.scrollY+target.getBoundingClientRect().top-offset,behavior:'instant'});
-      updateCommitLog();
-    });
-    window.addEventListener('scroll',()=>{if(!monthFrame)monthFrame=requestAnimationFrame(updateCommitLog);},{passive:true});
-    new ResizeObserver(()=>{document.body.style.setProperty('--toolbar-height',`${$('.command-toolbar').offsetHeight}px`);updateCommitLog();}).observe($('.command-toolbar'));
-    window.addEventListener('popstate',()=>{clearTimeout(commandTimer);hideSuggestions();loadState();syncControls();render();});
-    loadState();syncControls();render();
-    const paperId=new URLSearchParams(location.search).get('paper');if(paperId)detail(paperId);
-  }
-  function init() {
-    if (commandHome) return initCommandHome();
-    const mobileLayout=window.matchMedia('(max-width:800px)');
-    $('.library-options').open=!mobileLayout.matches;
-    // Keep one set of resource controls, adjacent to results on desktop and inside Filters on mobile.
-    function placeResourceFilters() {
-      $(mobileLayout.matches?'#mobile-resource-filters':'#desktop-resource-filters').append($('.library-badges'));
-    }
-    placeResourceFilters();
-    function revealBenchmarkEntry() {
-      if(location.hash!=='#benchmark-entry')return;
-      $('.library-options').open=true;
-      requestAnimationFrame(()=>$('#benchmark-entry').scrollIntoView({behavior:'instant',block:'start'}));
-    }
-    mobileLayout.addEventListener('change',()=>{
-      $('.library-options').open=!mobileLayout.matches;
-      placeResourceFilters();
-      revealBenchmarkEntry();
-    });
-    window.addEventListener('hashchange',revealBenchmarkEntry);
-    $('#checked-date').textContent=`Updated ${curated_at}`;
-    $('#research-total').textContent=papers.length;
-    $('#collection-filters').innerHTML=taxonomy.collection_sections.map(s=>`<section class="category-group" aria-labelledby="collection-heading-${esc(s.id)}"><h4 class="category-track" id="collection-heading-${esc(s.id)}">${esc(s.name)}</h4><button class="category-button category-parent" data-collection="${esc(s.id)}" aria-pressed="false"><span>All ${s.id==='benchmarks'?'benchmarks':s.id==='datasets'?'datasets':'infrastructure'}</span><span>${papers.filter(p=>inCollection(p,s.id)).length}</span></button>${taxonomy.collections.filter(c=>c.section===s.id).map(c=>`<button class="category-button category-child" data-collection="${esc(c.id)}" aria-pressed="false"><span>${esc(c.name)}</span><span>${papers.filter(p=>inCollection(p,c.id)).length}</span></button>`).join('')}</section>`).join('');
-    $('#categories').innerHTML=taxonomy.tracks.map(t=>`<section class="category-group" aria-labelledby="track-heading-${esc(t.id)}"><h4 class="category-track" id="track-heading-${esc(t.id)}">${esc(t.subtitle)}</h4><button class="category-button category-parent track-filter" data-track="${esc(t.id)}" aria-pressed="false"><span>All ${esc(t.id==='adjacent'?t.name.toLowerCase():t.name)}</span><span>${papers.filter(p=>p.track===t.id).length}</span></button>${taxonomy.categories.filter(c=>c.track===t.id).map(c=>`<button class="category-button category-child" data-category="${esc(c.id)}" aria-pressed="false"><span>${esc(c.name)}</span><span>${papers.filter(p=>p.category===c.id||p.cross_categories.includes(c.id)).length}</span></button>`).join('')}</section>`).join('');
-    const months=[...new Set(papers.filter(p=>p.published).map(p=>p.published.slice(0,7)))].sort().reverse();
-    $('#month').innerHTML='<option value="all">All dates</option>'+months.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')+'<option value="unknown">Date unconfirmed</option>';
-    $('#dimension-filters').innerHTML=taxonomy.dimensions.map(d=>`<label class="facet-label">${esc(d.name)}<select id="${esc(d.id)}"><option value="all">Any ${esc(d.name.toLowerCase())}</option>${Object.entries(d.values).filter(([value])=>papers.some(p=>p.dimensions[d.id].includes(value))).map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>`).join('');
-    $('#search').addEventListener('input',e=>update({q:e.target.value}));
-    ['sort','scope','month',...taxonomy.dimensions.map(d=>d.id)].forEach(id=>$('#'+id).addEventListener('change',e=>update({[id]:e.target.value})));
-    $('#clear').onclick=()=>update({},true);
-    $('#compare-open').onclick=compare;
-    $('#compare-clear').onclick=()=>{selected.clear();render();};
-    document.addEventListener('click',e=>{
-      const b=e.target.closest('button');if(!b)return;
-      if(b.hasAttribute('data-category'))update({category:b.dataset.category,track:'all',path:'all'});
-      if(b.hasAttribute('data-collection')){const c=collection(b.dataset.collection);update({collection:b.dataset.collection,view:c.id==='benchmarks'||c.section==='benchmarks'?'benchmarks':'list'},true);$('#library').scrollIntoView();}
-      if(b.hasAttribute('data-track'))update({track:b.dataset.track,category:'all',path:'all'});
-      if(b.hasAttribute('data-view'))update({view:b.dataset.view});
-      if(b.hasAttribute('data-tag')){update({tag:b.dataset.tag});$('#library').scrollIntoView();}
-      if(b.hasAttribute('data-detail'))detail(b.dataset.detail);
-      if(b.hasAttribute('data-remove'))update({[b.dataset.remove]:defaults[b.dataset.remove]});
-      if(b.hasAttribute('data-reset'))update({},true);
-      if(b.hasAttribute('data-compare')){const id=b.dataset.compare;if(selected.has(id))selected.delete(id);else if(selected.size<4)selected.add(id);else toast('Compare up to four records at a time.');render();}
-      if(b.classList.contains('close-dialog'))b.closest('dialog').close();
-    });
-    document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}}));
-    $('#detail-dialog').addEventListener('close',()=>{
-      const url=new URL(location.href);
-      if(!url.searchParams.has('paper'))return;
+      const url = new URL(location.href);
+      if (!url.searchParams.has('paper')) return;
+      if (history.state?.detailEntry) {
+        history.back();
+        return;
+      }
       url.searchParams.delete('paper');
-      history.replaceState(history.state,'',url.href);
+      history.replaceState(history.state, '', url);
     });
-    document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('#search').focus();}});
-    window.addEventListener('popstate',()=>{loadState();syncControls();render();});
-    loadState();syncControls();render();
-    revealBenchmarkEntry();
-    // 首页的近期论文使用稳定 ID 打开详情，不改变原有筛选参数。
-    const paperId=new URLSearchParams(location.search).get('paper');
-    if(paperId)detail(paperId);
+    $('#taxonomy-mobile').onchange = (event) => {
+      const value = event.target.value;
+      if (value.startsWith('tab:')) goToTopic(value.slice(4));
+      else {
+        const n = topicsById.get(value);
+        goToTopic(n?.tab || state.tab, value);
+      }
+    };
+    $('#compare-open').onclick = compare;
+    $('#compare-groups').onclick = () => {
+      const groups = [...document.querySelectorAll('#compare-content [data-compare-collapse]')];
+      const collapse = groups.some((group) => group.getAttribute('aria-expanded') === 'true');
+      for (const button of groups) {
+        const key = button.dataset.compareCollapse;
+        if (collapse) collapsedCompare.add(key);
+        else collapsedCompare.delete(key);
+      }
+      compare();
+      $('.cmp-scroll').scrollTop = 0;
+    };
+    $('#compare-clear').onclick = () => changeSelection();
+    $('#compare-differences').onchange = compare;
+    $('#compare-hide-empty').onchange = compare;
+    const agentText = (items) =>
+      queryExports.agentContext(items, { vocabularies, topicTree, siteUrl, curatedAt: curated_at });
+    const copyComparison = () => {
+      const items = [...selected].map((id) => byId.get(id));
+      copy(agentText(items), `Comparison copied.`);
+    };
+    $('#compare-agent').onclick = copyComparison;
+    $('#compare-agent-dialog').onclick = copyComparison;
+    $('#results-agent').onclick = () => {
+      const items = applied.result.papers;
+      copy(
+        queryExports.agentList(items, {
+          vocabularies,
+          siteUrl,
+          curatedAt: curated_at,
+          query: applied.text.trim(),
+        }),
+        'List copied.',
+      );
+    };
+    $('#compare-dialog').addEventListener('close', replaceView);
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('button, a[data-detail], a[data-goto-node]');
+      if (!button) return;
+      if (button.matches('a')) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+      }
+      if (button.hasAttribute('data-tag-query')) {
+        editQuery(({ ast }) => {
+          const clause = button.dataset.tagQuery;
+          if (query.topClauses(ast).some((node) => query.expression.print(node) === clause)) return;
+          return ast ? '(' + query.expression.print(ast) + ') and (' + clause + ')' : clause;
+        });
+        queryEditor.focus();
+        hideSuggestions();
+      } else if (button.hasAttribute('data-expand-tags')) {
+        const group = button.closest('.card-tags'),
+          open = group.dataset.expanded !== 'true';
+        group.dataset.expanded = String(open);
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute(
+          'aria-label',
+          open ? 'Show fewer tags' : 'Show all ' + group.querySelectorAll('.card-tag').length + ' tags',
+        );
+        if (open) {
+          group.querySelectorAll('.card-tag').forEach((tag) => (tag.hidden = false));
+          button.textContent = '−';
+        } else fitCardTags();
+      } else if (button.hasAttribute('data-sort')) {
+        const field = button.closest('th').dataset.field;
+        changeView({ sort: button.dataset.sort });
+        document.querySelector(`th[data-field="${CSS.escape(field)}"] .column-sort`)?.focus({ preventScroll: true });
+      } else if (button.hasAttribute('data-view')) switchView(button.dataset.view);
+      else if (button.hasAttribute('data-node-members')) {
+        Object.assign(state, { mode: 'paper-index', view: 'list', sort: 'topic' });
+        commitCommand(JSON.stringify(button.dataset.nodeMembers) + ' in taxonomy_nodes', {
+          scroll: false,
+          returning: true,
+        });
+        $('#index-heading').scrollIntoView();
+      } else if (button.hasAttribute('data-taxonomy-tab')) goToTopic(button.dataset.taxonomyTab);
+      else if (button.hasAttribute('data-taxonomy-node')) {
+        event.preventDefault();
+        goToTopic(state.tab, button.dataset.taxonomyNode);
+      } else if (button.hasAttribute('data-segment'))
+        editQuery(({ ast }) => {
+          const rest = query.withoutTrack(ast);
+          const track = button.dataset.segment;
+          const clause = track === 'all' ? '' : query.clause('track', track, vocabularies.fields);
+          return [rest && query.expression.print(rest), clause]
+            .filter(Boolean)
+            .map((part) => '(' + part + ')')
+            .join(' and ');
+        });
+      else if (button.hasAttribute('data-return-node')) {
+        const depth = history.state?.returnDepth;
+        if (Number.isInteger(depth) && depth > 0) history.go(-depth);
+        else {
+          const n = topicsById.get(button.dataset.returnNode);
+          if (n) changeView({ mode: 'taxonomy', tab: n.tab, focusNode: n.id });
+        }
+      } else if (button.hasAttribute('data-home-remove')) {
+        editQuery(({ ast, tokens }) => {
+          const token = tokens[Number(button.dataset.homeRemove)];
+          if (token)
+            return query
+              .topClauses(ast)
+              .filter((node) => node !== token.ast)
+              .map((node) => '(' + query.expression.print(node) + ')')
+              .join(' and ');
+        });
+      } else if (button.hasAttribute('data-compare-collapse')) {
+        const key = button.dataset.compareCollapse;
+        if (collapsedCompare.has(key)) collapsedCompare.delete(key);
+        else collapsedCompare.add(key);
+        compare();
+        document.querySelector(`[data-compare-collapse="${CSS.escape(key)}"]`)?.focus();
+      } else if (button.classList.contains('track-more'))
+        button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+      else if (button.hasAttribute('data-reset')) commitCommand('');
+      else if (button.hasAttribute('data-detail')) detail(button.dataset.detail);
+      else if (button.hasAttribute('data-goto-node'))
+        goToTopic(button.dataset.gotoTab, button.dataset.gotoNode);
+      else if (button.hasAttribute('data-cite')) copy(bibtex(byId.get(button.dataset.cite)));
+      else if (button.hasAttribute('data-agent-copy'))
+        copy(agentText([byId.get(button.dataset.agentCopy)]), 'Markdown copied.');
+      else if (button.hasAttribute('data-compare')) changeSelection(button.dataset.compare);
+      else if (button.classList.contains('close-dialog')) button.closest('dialog').close();
+    });
+    document.querySelectorAll('dialog').forEach((dialog) =>
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        )
+          dialog.close();
+      }),
+    );
+    document.addEventListener('keydown', (event) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        queryEditor.composing() ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      if (event.key === 'Escape' && closeQueryHelp(true)) {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === 'Escape' && trending.close()) {
+        event.preventDefault();
+        $('[data-trend-open]')?.focus();
+        return;
+      }
+      const editing = event.target.closest('input,textarea,select,[contenteditable="true"]');
+      if (
+        (event.key === '/' && !editing) ||
+        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')
+      ) {
+        event.preventDefault();
+        if (state.mode === 'taxonomy') changeView({ mode: 'paper-index' });
+        queryEditor.focus();
+      }
+      if (event.key === 'Escape' && !editing) {
+        event.preventDefault();
+        commitCommand('');
+        hideSuggestions();
+        queryEditor.focus();
+      }
+    });
+    document.querySelectorAll('[data-mode-link]').forEach((anchor) =>
+      anchor.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        changeView({ mode: anchor.dataset.modeLink, focusNode: '' });
+      }),
+    );
+    window.addEventListener('scroll', scheduleScrollSync, { passive: true });
+    const widths = new WeakMap();
+    const cardResize = new ResizeObserver((entries) => {
+      for (const { target, contentRect } of entries) {
+        if (contentRect.width && contentRect.width !== widths.get(target)) {
+          widths.set(target, contentRect.width);
+          scheduleTagFit();
+        }
+      }
+    });
+    cardResize.observe($('#paper-list'));
+    cardResize.observe($('#taxonomy-content'));
+    window.addEventListener('resize', scheduleScrollSync);
+    document.fonts.ready.then(scheduleTagFit);
+    new ResizeObserver(() => {
+      document.body.style.setProperty('--toolbar-height', `${$('.command-toolbar').offsetHeight}px`);
+      scheduleScrollSync();
+    }).observe($('.command-toolbar'));
+    window.addEventListener('popstate', () => {
+      clearTimeout(commandTimer);
+      hideSuggestions();
+      loadState();
+      syncCommandControls();
+      render();
+      const paper = new URLSearchParams(location.search).get('paper');
+      if (paper && byId.has(paper)) detail(paper, true);
+      else if ($('#detail-dialog').open) {
+        historyClosingDetail = true;
+        $('#detail-dialog').close();
+      }
+      if (location.hash.startsWith('#commit-')) timeline.jump(location.hash.slice(1));
+      else if (state.mode === 'taxonomy' && history.state?.scroll == null) scrollToTopic();
+      else window.scrollTo({ top: history.state?.scroll || 0, behavior: 'instant' });
+    });
   }
+
+  function init() {
+    // Read open-dialog flags before the first render rewrites the URL.
+    const initial = new URLSearchParams(location.search);
+    const node = location.hash.match(/^#node-([a-z0-9-]+)$/);
+    const work = location.hash.match(/^#paper-([a-z0-9-]+)$/);
+    if (node) {
+      const entry = topicsById.get(node[1]);
+      if (entry) {
+        initial.set('tab', entry.tab);
+        initial.set('node', entry.id);
+      }
+    }
+    if (work && byId.has(work[1])) initial.set('paper', work[1]);
+    if (node || work) history.replaceState(history.state, '', location.pathname + '?' + initial);
+    initializeControls();
+    const hideSuggestions = bindSearch();
+    bindFieldHelp($('#filter-dialog'));
+    bindFieldHelp($('#customize-dialog'));
+    for (const id of ['#results', '#detail-dialog', '#compare-dialog']) bindFieldHelp($(id));
+    bindFilters(library, controls, {
+      hideSuggestions,
+      queryOptions,
+      countLabel,
+      commitDraft,
+      commitCommand,
+      queryEditor,
+      currentQuery: () => ({ text: applied.text, errors: draft.errors }),
+    });
+    bindExports(library, {
+      copy,
+      currentView: () => ({ display, state, ...applied, sort: currentSort() }),
+    });
+    bindColumns(library, controls, {
+      columnWidths,
+      compareWidths,
+      getView: () => state.view,
+      getDisplay: () => display,
+      compare,
+      selected,
+      selection: () => applied.result,
+      views: () => renderer,
+      countLabel,
+      applyDisplay(kind, next, added) {
+        display = { ...display, [kind]: next };
+        saveDisplay();
+        if (kind === 'compareFields') {
+          collapsedCompare.clear();
+          compare();
+        } else {
+          navigate({ push: false, scroll: false });
+          if (added) revealTableColumn(added);
+        }
+      },
+    });
+    bindContribute();
+    $('#feed-copy').onclick = () => copy(new URL('feed.xml', siteUrl).href, 'RSS feed URL copied.');
+    bindAgents();
+    bindCite();
+    bindBackToTop();
+    bindInteractions(hideSuggestions);
+    loadState();
+    // Rewrite older or verbose URLs to their canonical form without adding history.
+    navigate({ push: false, scroll: false });
+    if (location.hash.startsWith('#commit-'))
+      requestAnimationFrame(() => timeline.jump(location.hash.slice(1)));
+    if (state.mode === 'taxonomy' && (state.focusNode || initial.has('tab'))) scrollToTopic();
+    if (initial.get('compare')) compare();
+    else if (initial.get('paper')) detail(initial.get('paper'), true);
+  }
+  const timeline = bindTimeline();
+  const trending = createTrending(library, metrics, () => renderer, replaceView);
   init();
-})();
+}
+start(window.CWM_CATALOG, window.CWM_METRICS);

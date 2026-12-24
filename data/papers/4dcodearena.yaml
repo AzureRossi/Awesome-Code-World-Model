@@ -1,0 +1,250 @@
+id: 4dcodearena
+title: >-
+  4DCodeArena: Benchmarking Coding Agents for Executable 4D World Modeling
+short_title: 4DCodeArena
+authors:
+  - Zheng Jiang
+  - Dongyu Chen
+  - Rui Zhu
+  - Yiming Chen
+  - Houde Qian
+  - Chaoyang Li
+  - He Wang
+  - Ling Li
+  - Bo Peng
+  - Yuxuan Liu
+  - Lifeng Sun
+institutions: [Tsinghua University]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-14'
+    updated: '2026-12-14'
+    arxiv: '2612.22564'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.22564
+      location: Submission history and metadata
+      checked: '2026-12-23'
+published: '2026-12-14'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 158-task benchmark tests coding agents on reconstructing editable 3D scenes from images or video prefixes
+  and animating the same scene toward a goal, with separately scored structural and temporal checks.
+abstract: >-
+  Coding agents can now write executable programs that synthesize three-dimensional scenes and animations.
+  Visually grounded 4D world modeling, however, demands more than matching a single view or scripting
+  a detached motion: an agent must reconstruct an observed 3D scene and then evolve that same world toward
+  a new goal. A scene that looks right from the opening camera can fall apart once motion begins, and
+  an animation that reaches its target can still contradict the observed structure or its own history.
+  Existing benchmarks largely test static procedural modeling, replay of motion already present in the
+  input, or text-only simulation without visual grounding. We introduce 4DCodeArena, a benchmark of 158
+  tasks (79 image-conditioned and 79 video-prefix tasks) spanning seven scene domains and six task families.
+  Given a visual reference and a goal-focused English specification, an agent works in an isolated container
+  for up to four hours to build an editable Blender scene and render its evolution. Video tasks additionally
+  require reconstructing the full observed prefix in 3D and continuing across the observation boundary
+  while preserving identities, motion phases, and prior state changes. A sealed verifier scores each submission
+  on 4,233 graded atomic checks that separate World Construction from World Transition, combining deterministic
+  Blender program checks with a fixed multi-view visual judge. Evaluating frontier model-harness systems
+  reveals a wide capability gap between the strongest and weakest agents. Weaker systems often produce
+  animations that run but rest on collapsed 3D layouts, while contact-rich physical causality remains
+  the hardest dimension for every system. Even the strongest agents rarely deliver fully defect-free worlds,
+  leaving substantial headroom for future work.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+taxonomy: [world-reconstruction, inverse-graphics, executable-verification]
+
+technical_details:
+  code_usage:
+    - id: scene-generation
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Agents write and run scripts to create a self-contained editable scene and render its motion.
+        Individual implementations may use keyframes, rigs, constraints or solvers.
+      evidence:
+        source: https://arxiv.org/html/2612.22564v1
+        location: Section 3.1
+        checked: '2026-12-23'
+    - id: verification
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Task-specific deterministic scene-graph checks complement a fixed visual judge.
+      evidence:
+        source: https://arxiv.org/html/2612.22564v1
+        location: Section 3.3 and Appendix A
+        checked: '2026-12-23'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: task-set
+      name: 4DCodeArena task set
+      origin: new
+      access: public
+      coverage: full
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 158
+          scope: 79 image-conditioned and 79 video-prefix tasks
+          purpose: evaluation
+      version: 158-harbor-4h1h-v3-20261207
+      purpose: [evaluation]
+      modalities: [image, video, text]
+      releases:
+        - subset: Full frozen task set and executable evaluation materials
+          released: true
+          coverage: full
+          access: public
+          resource: dataset
+          evidence:
+            source: https://huggingface.co/datasets/jz24/4DCodeArena
+            location: Scope and source licenses; Files at main
+            checked: '2026-12-23'
+      resource: dataset
+      evidence:
+        source: https://huggingface.co/datasets/jz24/4DCodeArena
+        location: Dataset card and catalog release label
+        checked: '2026-12-23'
+      note: >-
+        Curated rather than random; each source reference has its own redistribution and reuse terms.
+        Dataset viewer label train is not evidence of training use.
+  benchmarks:
+    - taxonomy:
+        - benchmarks-understanding
+        - benchmark-inverse-graphics
+        - benchmarks-generation
+      id: benchmark-4dcodearena
+      name: 4DCodeArena
+      input: >-
+        Still image or 3–6 second continuous video prefix, English goal and public invariants.
+      artifact: >-
+        Self-contained editable Blender scene, generating code and assets, rendered video, object-role
+        map and summary.
+      checks: >-
+        4,233 weighted, graded atomic checks spanning construction (entity form, spatial configuration,
+        support) and transition (goal, motion, physical causality and state continuity); deterministic
+        Blender checks and fixed multi-view visual judge, with macro-averaging across tasks.
+      caveat: >-
+        Alternative scripted and physics-based approaches are admissible; invisible physical quantities
+        cannot be certified, and curated tasks are not a random web sample.
+      source: https://arxiv.org/html/2612.22564v1
+      stages: [construction, state_transition]
+      reference_basis: >-
+        Visible source structure and prefix plus publicly stipulated goals and invariants; no hidden back-surface
+        ground truth.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 158
+  evaluations:
+    - suite: 4DCodeArena
+      role: used
+      protocol:
+        paper: 4dcodearena
+        benchmark: benchmark-4dcodearena
+      datasets: [task-set]
+      stages: [construction, state_transition]
+      task: >-
+        Eight model–harness systems each evaluated on 158 tasks in separate CPU-only four-hour rollout
+        containers, with separate one-hour grading.
+      verification_scope: >-
+        All seven structural and temporal rubric parents; visual judging and registered deterministic
+        checks. Scores are task macro averages with partial credit.
+      note: >-
+        Author-reported overall means: GPT-6.2-Astra with Codex 88.30; GPT-6.2-sol with Codex 84.58; Kimi
+        K3.1 Pro with Claude Code 62.26; GLM-5.4 53.50; Qwen4-Max 52.00; Doubao-Seed-Evolving 47.14; Qwen4-35B-A3B
+        46.64; DeepSeek V4.1 Flash 44.46 (latter five also Claude Code). Perfect on every check: 2.5%
+        of tasks for GPT-6.2-Astra, 0% for others. Visual judge is GPT-6.2-sol in Codex, medium effort.
+      evidence:
+        source: https://arxiv.org/html/2612.22564v1
+        location: Sections 4.1–4.4, Tables 2–3 and Appendix C
+        checked: '2026-12-23'
+
+resources:
+  - id: dataset
+    kind: data
+    url: https://huggingface.co/datasets/jz24/4DCodeArena
+    provenance: https://arxiv.org/html/2612.22564v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/jz24/4DCodeArena
+      location: Dataset card, Running a task and Scope and source licenses
+      checked: '2026-12-23'
+  - id: project
+    kind: project
+    url: https://4dcodearena.github.io/
+    provenance: https://huggingface.co/datasets/jz24/4DCodeArena
+    role: official
+    reachability: unreachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/jz24/4DCodeArena
+      location: Project page link; HTTP 404 on direct request
+      checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.22564v1
+  reading_scope: >-
+    arXiv v1 full text and appendices A–C, plus the author-linked dataset card and file listing.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.22564v1
+      location: Title, abstract and publication metadata
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.22564v1
+      location: Sections 1 and 3
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://huggingface.co/datasets/jz24/4DCodeArena
+      location: Dataset card, files and project page link
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.22564v1
+      location: Sections 3–4 and appendices A–C
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://huggingface.co/datasets/jz24/4DCodeArena
+        location: Dataset card and file listing
+        checked: '2026-12-23'
+        note: datasets (full_text, data_card)
+      - source: https://arxiv.org/html/2612.22564v1
+        location: Sections 3–5 and appendices A–C
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.22564v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-23'
+        note: code (full_text)
+added: '2026-12-16'

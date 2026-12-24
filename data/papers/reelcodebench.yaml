@@ -1,0 +1,227 @@
+id: reelcodebench
+title: 'ReelCodeBench: Can Frontier LLMs Edit What They Rebuild?'
+short_title: ReelCodeBench
+authors:
+  - Hohin Kwan
+  - Hongyu Li
+  - Hao Yu
+  - Chi Hsu Tsai
+  - Pei Yang
+  - Houyuan Chen
+  - Si Liu
+  - Anyi Rao
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-26'
+    arxiv: '2611.36565'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.36565
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 420-video benchmark tests reconstructing motion graphics as executable programs and editing those
+  programs, using reference-based visual rubrics for fidelity, requested changes, and preservation.
+abstract: >-
+  Large language models increasingly create visual content by writing code, and motion-graphics videos
+  are a natural target: many are already produced as programs in HTML, SVG, Canvas, or Three.js. Code
+  makes a video editable, yet no benchmark tests whether a model can recreate a video from pixels alone
+  and then edit its own program on request. We introduce ReelCodeBench, a benchmark for code-based video
+  reconstruction and editing. Given only a reference video, a model writes a program that reproduces it,
+  and then edits that program following a natural-language instruction. ReelCodeBench contains 420 videos,
+  ranging from few-second motion clips to three-minute explainer animations across six content types and
+  six visual forms, each paired with an editing task, for 844 edit requirements organized into a Where/When/How
+  taxonomy of spatial, temporal, and appearance edits. Since edited videos have no ground truth, we score
+  each task with a rubric answered by a vision-language model from rendered frames: completion questions
+  for each change inside its time window, keep items for content that must stay unchanged, and an overall
+  quality rating. This separates missed edits, wrong edits, and collateral damage. Evaluating sixteen
+  code-generating models and two diffusion video generation models, we find that reconstruction errors
+  carry into editing, that motion and timing are the main bottleneck in both stages, and that even the
+  best editor keeps only about 60% of what it should.
+contributions:
+  - >-
+    Introduces video-to-code reconstruction followed by editing the model's own program, with spatial,
+    temporal and appearance edit requirements.
+  - >-
+    Curates 420 videos with 420 editing instructions and 844 individual requirements.
+  - >-
+    Uses rubric and holistic reconstruction scoring and separates edit completion, preservation and visual
+    quality.
+
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks: [visual_reconstruction, observation_rendering, verification]
+domains: [video]
+taxonomy: [programmatic-video-editing]
+
+technical_details:
+  reconstruction:
+    - observations: [video]
+      target: >-
+        An executable animation program that renders a visual reconstruction of the reference video.
+      methods: [program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2611.36565v1
+        location: Section 2.1 and Appendix C
+        checked: '2026-12-24'
+  code_usage:
+    - id: reconstructed-animation
+      role: hypothesis
+      stages: [evaluation]
+      origin: generated
+      note: >-
+        A model writes an executable video reconstruction and then edits its own program to satisfy a
+        natural-language request.
+      evidence:
+        source: https://arxiv.org/html/2611.36565v1
+        location: Section 2.1 and Appendix F
+        checked: '2026-12-24'
+  datasets:
+    - id: motion-graphics-data
+      name: ReelCodeBench
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, image, text]
+      resource: official-data
+      evidence:
+        - source: https://arxiv.org/html/2611.36565v1
+          location: Sections 2.2–2.4 and Appendix B
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/marcuskwan/ReelCodeBench
+          location: 'Dataset card: Files'
+          checked: '2026-12-24'
+      note: >-
+        420 motion-graphics clips and 420 edit tasks with 844 requirements; reference code exists for
+        some sources but is withheld from the models.
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-reelcodebench
+      name: ReelCodeBench
+      input: >-
+        Reference motion-graphics video frames; the editing stage also supplies the model's reconstruction
+        and a natural-language edit instruction.
+      artifact: >-
+        Executable self-contained animation program, then its edited program and rendered videos.
+      checks: >-
+        Reconstruction uses weighted binary checks over text, layout, style, motion and timing plus holistic
+        ratings; editing checks completion in each change window, preservation relative to the original,
+        and quality. Two VLM judges are averaged and failures score zero.
+      caveat: >-
+        Visual checks use sampled frames and VLM judges; edited target videos are unavailable. The protocol
+        does not test physical scene identification or interactive world dynamics.
+      source: https://arxiv.org/html/2611.36565v1
+  evaluations:
+    - suite: ReelCodeBench
+      role: used
+      datasets: [motion-graphics-data]
+      task: >-
+        Video reconstruction and self-editing; two video diffusion systems also edit reference pixels
+        directly.
+      verification_scope: >-
+        16 code models evaluated on the 420-task suite; reconstruction and edit quality are assessed with
+        two VLM judges, with frame similarity as supplementary reconstruction metrics.
+      note: >-
+        In the paper's evaluated set GPT-6 Astra scores 70.7 reconstruction, 61.2 editing, and 60.8 keep
+        rate. Later leaderboard entries are outside these v1 results.
+      evidence:
+        source: https://arxiv.org/html/2611.36565v1
+        location: Sections 3–4, Tables 1–2 and Appendix C
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://mrakas.github.io/reelcode/
+    provenance: https://arxiv.org/abs/2611.36565
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.36565
+      location: 'Comments: Project page'
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/mrakas/reelcode
+    provenance: https://mrakas.github.io/reelcode/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/mrakas/reelcode
+      location: README, Overview and Release TODO
+      checked: '2026-12-24'
+  - id: official-data
+    kind: data
+    url: https://huggingface.co/datasets/marcuskwan/ReelCodeBench
+    provenance: https://mrakas.github.io/reelcode/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/marcuskwan/ReelCodeBench
+      location: 'Dataset card: Files'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The official repository releases objective metrics but marks renderer, solver, judges and scoring code
+  as forthcoming; the public dataset card describes reference videos, sampled frames, tasks and prompts.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.36565v1
+  reading_scope: >-
+    Full v1 HTML text, appendices A–G, and author project, repository and dataset card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.36565
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36565v1
+      location: Sections 1–3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/mrakas/reelcode
+      location: README, Release TODO
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.36565v1
+        location: Sections 2–4 and Appendices B–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36565v1
+        location: Section 2.1 and Appendix F
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/marcuskwan/ReelCodeBench
+        location: 'Dataset card: Files and data fields'
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36565v1
+      location: Sections 3–4 and Appendices C–G
+      checked: '2026-12-24'
+added: '2026-12-08'

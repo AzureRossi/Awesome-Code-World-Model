@@ -1,0 +1,233 @@
+id: trinity
+title: >-
+  The Trinity: Capability-Driven Recursive Self-Improvement for Multimodal Agents
+short_title: The Trinity
+authors:
+  - Weidong Tang
+  - Ruiheng Wang
+  - Jingxuan Zhang
+  - Hexin Wang
+  - Haoyuan Chen
+  - Zhengfeiyang Zhang
+  - Yixing Ma
+  - Zichen Jiang
+  - Ziyu Guo
+  - Haodong Li
+  - Zhengbo Jiao
+  - Zhiqing Cui
+  - Xinxiang Yin
+  - Shuo Liang
+  - Zhenglin Wan
+  - Hongzhan Lin
+  - Wangbo Zhao
+  - Kaipeng Zhang
+  - Pengfei Zhou
+  - Odin Zhang
+  - Yang You
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-10-26'
+    updated: '2026-12-17'
+    arxiv: '2610.36077'
+    doi: 10.48550/arXiv.2610.36077
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2610.36077
+      location: Submission history and citation
+      checked: '2026-12-24'
+published: '2026-10-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A capability tree organizes agent-generated, verified interactive training worlds and reusable harness
+  updates to transfer agent capabilities across tasks.
+abstract: >-
+  Extending recursive self-improvement (RSI) to long-horizon multimodal agents poses two challenges. Building
+  diverse, verifiable environments is costly, and manual Harness iteration cannot keep pace with task
+  complexity. Automating per-task refinement alone does not ensure cumulative improvement. Task-specific
+  refinement can overfit and limit transfer, while a shared Harness faces interference across tasks. How
+  can agents organize experience to retain, inherit, and refine validated gains across iterations? We
+  propose coupling adaptive worlds with Harness updates through agent-environment co-evolution and organizing
+  feedback around shared capability requirements to support transfer. We introduce The Trinity, an RSI
+  framework coupling world generation with Harness evolution through Creator, Explorer, and Evolver. From
+  verified trajectories, Evolver reorganizes tasks into a hierarchical capability tree based on shared
+  requirements. Through Capability-Driven Real2Sim2Real, Creator abstracts node-level requirements into
+  simplified, verifiable simulated worlds for capability learning, while original-task evaluation measures
+  transfer. Along this tree, Explorer selectively inherits and refines reusable modules, forming a specialized
+  Harness tree that accumulates validated improvements within a fixed topology. A Capability-Aware Harness
+  Router selects compatible module configurations using public task information and verified experience.
+  We further introduce Trinity Studio, an open-source platform for customizing capability nodes, tree
+  structures, and verifiable environments. With per-instance Oracle selection, our Harnesses improve on
+  the Base Harness by an average of 34 points across 28 training benchmarks and 26 points across 18 unseen
+  benchmarks, including two real-world embodied tasks. With self-routing, mean scores reach 71.27 and
+  60.96, respectively.
+contributions:
+  - >-
+    Creator, Explorer, and Evolver co-evolve verified synthetic worlds and reusable harness modules organized
+    by shared capability requirements.
+  - >-
+    A capability-aware router chooses harnesses using public task context and verified experience; Trinity
+    Studio supports customizable trees and executable levels.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [environment_construction, experience_generation]
+taxonomy: [agent-environment-construction, agent-environments-curricula]
+
+technical_details:
+  models:
+    - id: claude-opus-backbone
+      name: Claude Opus 5
+      roles: [base_model]
+      frozen: true
+      note: >-
+        All base, evolved and reference harnesses use this frozen backbone; Creator, Evolver and taxonomy
+        agents also use it. Harness evolution changes modules, not backbone weights.
+      evidence:
+        source: https://arxiv.org/html/2610.36077v3
+        location: Sections 2, 4.1 and LLM Usage Statement
+        checked: '2026-12-24'
+  code_usage:
+    - id: creator-level-code
+      role: environment
+      stages: [construction, training, interaction]
+      origin: generated
+      note: >-
+        Creator implements and revises executable node levels; verifiers check bindings, execution, transitions,
+        rendering and completion, and Explorer interacts with verified worlds.
+      evidence:
+        source: https://arxiv.org/html/2610.36077v3
+        location: Sections 3.2–3.4 and Appendices E.2, F
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, trajectory, task]
+    models: [claude-opus-backbone]
+    planning: >-
+      Evolver derives node-level requirements from training task specifications and verified trajectories;
+      Creator implements simplified levels and adjusts difficulty against a frozen Explorer.
+    refinement: >-
+      Host checks execution, transitions, rendering and completion. Worlds and verifiers remain fixed
+      during local training; failed audits trigger revisions. Explorer harness modules evolve using verified
+      trajectory feedback.
+    evidence:
+      source: https://arxiv.org/html/2610.36077v3
+      location: Sections 3.2–3.4, Appendix E.2
+      checked: '2026-12-24'
+  evaluations:
+    - task: Transfer of evolved agent harnesses to original tasks
+      role: used
+      models: [claude-opus-backbone]
+      split: >-
+        28 training and 18 unseen benchmarks, including two embodied tasks each in simulation and on real
+        robots
+      verification_scope: >-
+        Compare the base and evolved harnesses and routing strategies; evaluate original benchmark tasks
+        after training on verified capability worlds, with five preparation trials per benchmark–harness
+        pair.
+      note: >-
+        Authors report per-instance oracle gains of 34 and 26 points over base on training and unseen
+        sets; self-routing scores 71.27 and 60.96. Oracle selection is retrospective. Base has no learned
+        modules or skills, whereas evolved harnesses also use separately prepared evaluation-time skills;
+        the comparison does not isolate module gains.
+      evidence:
+        source: https://arxiv.org/html/2610.36077v3
+        location: Abstract, Sections 4.1–4.6, Tables 5–6 and Appendix D
+        checked: '2026-12-24'
+
+resources:
+  - id: trinity-code-resource
+    kind: code
+    url: https://github.com/InfRec-Cardinal/The-Trinity
+    provenance: https://arxiv.org/html/2610.36077v3
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/InfRec-Cardinal/The-Trinity
+      location: Repository title, README, Code Structure and Release Scope
+      checked: '2026-12-24'
+  - id: trinity-project-resource
+    kind: project
+    url: https://trinity-rsi.github.io/
+    provenance: https://arxiv.org/html/2610.36077v3
+    role: official
+    evidence:
+      source: https://arxiv.org/html/2610.36077v3
+      location: Title page project link
+      checked: '2026-12-24'
+components:
+  - id: trinity-environment-code
+    kind: environment
+    resource: trinity-code-resource
+    release:
+      released: true
+      coverage: partial
+      access: public
+      released_on: '2026-11-24'
+      evidence:
+        source: https://github.com/InfRec-Cardinal/The-Trinity
+        location: Updates; Code Structure and Release Scope; License
+        checked: '2026-12-24'
+    note: >-
+      v2 includes 44 built-in curriculum instances and 34 benchmark integrations; benchmark dependencies
+      and external resources are separate.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Official project page returned no readable text; repository documents a public v2 release with 34 benchmark
+  integrations and 44 curriculum instances, subject to external dependencies and third-party terms. No
+  separate weights or dataset release established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.36077v3
+  reading_scope: >-
+    Version 3 main text and appendices A–F; PDF text extraction and arXiv HTML, with visual figures not
+    independently inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.36077
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.36077v3
+      location: Sections 3–4 and Appendix E.2
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/InfRec-Cardinal/The-Trinity
+      location: README release scope and license
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.36077v3
+      location: Sections 4.1–4.6 and Appendix D
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.36077v3
+        location: Sections 2–4, Appendices C–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.36077v3
+        location: Section 4.1 and LLM Usage Statement
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.36077v3
+        location: Sections 3.2–3.4 and Appendix E.2
+        checked: '2026-12-24'
+added: '2026-11-24'

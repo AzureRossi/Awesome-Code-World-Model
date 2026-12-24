@@ -1,0 +1,379 @@
+id: simpwm
+title: Simulator-as-Proxy World Model for Robot Manipulation
+short_title: SimPWM
+authors:
+  - Tingting Liao
+  - Mingjia Huo
+  - Hao Li
+  - Zhengzhong Liu
+  - Eric P. Xing
+  - Guangyi Liu
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-24'
+    updated: '2026-12-04'
+    arxiv: '2611.32786'
+    version: v2
+published: '2026-11-24'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A rule-based point simulator supplies explicit action-conditioned robot and object state to video renderers;
+  perturbations show that following the robot does not guarantee following the simulated objects.
+abstract: >-
+  Video world models for robots are increasingly conditioned on a simulated or rendered proxy of the scene,
+  on the assumption that the video will show what the proxy shows. Testing this assumption requires a
+  proxy whose state is explicit and can be perturbed. We present SimPWM (Simulator-as-Proxy World Model):
+  given a calibrated camera, it represents, from the first frame alone, the robot by its 3D model and
+  the objects the gripper may touch as 3D points; a rule-based simulator with no trained parameters moves
+  them under the actions, and a video model renders the result. SimPWM returns the realistic video together
+  with the simulated state. We then freeze the simulated objects while the arm moves as recorded and check
+  whether the video still shows the object lifted. On DROID episodes from unseen setups, the answer differs
+  for the arm and for the objects. With each of three base video models, the arm follows the proxy (robot
+  IoU 0.75-0.78, against at most 0.69 for end-to-end models); rendering the robot alone already gives
+  this. What the simulated objects add is the object state: against a robot-only proxy, they cut missed
+  pick-ups from 54% to 38%, and the video follows them only with some base models: on rigid objects, freezing
+  them lowers the lift rate of MiniMax-H3, fine-tuned on episodes whose simulation agrees with the real
+  video, from 42% to 10%, but that of LTX-2.3, trained on the same episodes, only from 57% to 49%, as
+  if it inferred the grasp from the arm motion; more than half of the remaining lifts of MiniMax-H3 are
+  of cloth and rope, which the simulator carries rigidly. With any base model, the simulated state records
+  what the simulation did; under perturbed actions, a video that disagrees with it reveals that the video
+  ignores the simulated state.
+contributions:
+  - >-
+    Produces an explicit simulated robot and object state alongside a proxy-conditioned video and tests
+    whether the latter follows interventions on the former.
+  - >-
+    Uses action-conditioned depth correction and rule-based grasp, carry and release for image-aligned
+    point objects.
+  - >-
+    Compares proxy variants, base video models and object-freezing interventions on DROID episodes, with
+    further robot experiments.
+
+track:
+  primary: method
+  secondary: [analysis]
+domains: [embodied, physical, video]
+taxonomy: [proxy-conditioned-rendering, world-reconstruction, model-reliability]
+
+technical_details:
+  world_states:
+    - id: simulated-scene
+      scope: >-
+        First-frame scene and commanded robot trajectory; each object is a 3D point set, robot is a posed
+        mesh, and background and support are represented separately. DROID camera calibration also uses
+        robot masks from recorded frames, including five inside the test window.
+      representation: [geometry, program_variables]
+      ownership: [simulator]
+      dynamics: [script]
+      note: >-
+        Rule-based grasp selection, rigid carry, release and gravity onto a scene height map; not a general
+        contact or deformable physics solver. The renderer can disagree with the state.
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Sections 3, 3.1 and 3.2; Figure 5
+        checked: '2026-12-24'
+  models:
+    - id: h3-consistent
+      name: SimPWM-H3-C
+      roles: [renderer]
+      base_models: [MiniMax-H3]
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3 and Table F1
+        checked: '2026-12-24'
+    - id: ltx-consistent
+      name: SimPWM-LTX-2.3-C
+      roles: [renderer]
+      base_models: [LTX-2.3]
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3 and Table F1
+        checked: '2026-12-24'
+    - id: h3-full
+      name: SimPWM-H3
+      roles: [renderer]
+      base_models: [MiniMax-H3]
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3 and Table F1
+        checked: '2026-12-24'
+    - id: ltx-full
+      name: SimPWM-LTX-2.3
+      roles: [renderer]
+      base_models: [LTX-2.3]
+      note: >-
+        DROID variant; robot-specific WorldArena and GR1 adaptations are separate experiments.
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3, Table F1 and Appendix J
+        checked: '2026-12-24'
+    - id: cosmos-full
+      name: SimPWM-Cosmos-Transfer
+      roles: [renderer]
+      base_models: [Cosmos-Transfer 2.5]
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3 and Table F1
+        checked: '2026-12-24'
+  proxies:
+    - id: scene-rgb-proxy
+      source: program
+      representation: >-
+        RGB reference video rendered from the posed robot mesh, simulated object point splats and first-frame
+        background; disocclusions marked magenta.
+      modalities: [video, rgb]
+      world_states: [simulated-scene]
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3, proxy rendering
+        checked: '2026-12-24'
+  conditioning:
+    - target: h3-consistent
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: scene-rgb-proxy
+      note: >-
+        The real first frame is also provided as reference image and first target latent frame, and the
+        task as text.
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Sections 3.3 and H.4, MiniMax-H3 fine-tuning
+        checked: '2026-12-24'
+    - target: ltx-consistent
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: scene-rgb-proxy
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Only video renderer adaptations are represented here; the rule-based simulator has no trained parameters.
+    stages:
+      - id: h3-c-adaptation
+        models: [h3-consistent]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: h3-consistent
+            methods: [lora]
+        data:
+          - dataset: droid-consistent
+        note: Rank-32 LoRA, 250 steps at batch size 32.
+        evidence:
+          source: https://arxiv.org/html/2611.32786v2
+          location: Sections 3.3 and H.4; Table F1
+          checked: '2026-12-24'
+      - id: ltx-c-adaptation
+        models: [ltx-consistent]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: ltx-consistent
+            methods: [lora]
+        data:
+          - dataset: droid-consistent
+        note: IC-LoRA, 1,000 steps at batch size 16.
+        evidence:
+          source: https://arxiv.org/html/2611.32786v2
+          location: Sections 3.3 and H.4; Table F1
+          checked: '2026-12-24'
+      - id: h3-full-adaptation
+        models: [h3-full]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: h3-full
+            methods: [lora]
+        data:
+          - dataset: droid-training
+        evidence:
+          source: https://arxiv.org/html/2611.32786v2
+          location: Section 3.3 and Table F1
+          checked: '2026-12-24'
+      - id: ltx-full-adaptation
+        models: [ltx-full]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: ltx-full
+            methods: [lora]
+        data:
+          - dataset: droid-training
+        evidence:
+          source: https://arxiv.org/html/2611.32786v2
+          location: Section 3.3 and Table F1
+          checked: '2026-12-24'
+      - id: cosmos-full-adaptation
+        models: [cosmos-full]
+        kind: finetuning
+        data:
+          - dataset: droid-training
+        note: >-
+          A control branch is trained on the 3,000-episode set; the source does not establish all base-model
+          updates here.
+        evidence:
+          source: https://arxiv.org/html/2611.32786v2
+          location: Section 3.3 and Table F1
+          checked: '2026-12-24'
+  datasets:
+    - id: droid-source
+      name: DROID
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: droid-training
+      name: DROID training episodes used by SimPWM
+      parent: droid-source
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Section 4.1
+        checked: '2026-12-24'
+      note: 3,000 episodes from 839 setups; first 97 steps per episode.
+    - id: droid-consistent
+      name: DROID consistent training episodes used by SimPWM
+      parent: droid-training
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Sections 3.3 and H.4, MiniMax-H3 fine-tuning
+        checked: '2026-12-24'
+      note: >-
+        845 episodes selected for proxy agreement with the real video; see Appendix H.4 for criteria.
+  evaluations:
+    - task: Robot manipulation proxy and video fidelity on unseen DROID setups
+      role: used
+      models: [h3-consistent, ltx-consistent, h3-full, ltx-full, cosmos-full]
+      verification_scope: >-
+        293 episodes from 121 held-out setups; evaluates robot and object agreement, video quality and
+        grasp outcomes. In 133 real pick-ups it intervenes on gripper closure and freezes objects.
+      note: >-
+        Some test frames were used for camera calibration. Ctrl-World training included at least 234 test
+        episodes. Full-data models use an earlier simulator version. Six perturbation episodes were examined
+        during development. Frozen-object behavior differs materially across base models.
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Sections 4.1 to 4.5; Tables 2 to 5; Appendices F and H.4
+        checked: '2026-12-24'
+    - suite: WorldArena 1.0
+      task: Bimanual robot video prediction
+      role: used
+      verification_scope: >-
+        Full pipeline on the 1,000 challenge episodes; authors compare to leaderboard results and retrain
+        LTX-2.3 on all 2,500 Clean-50 demonstrations, including the benchmark paper's 500 test demonstrations.
+        Its separate challenge set contains 1,000 episodes; baseline leaderboard values were not rerun.
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Appendix J.1 and Table J1
+        checked: '2026-12-24'
+    - task: GR1 humanoid video prediction
+      role: used
+      verification_scope: >-
+        Robot-only proxy with no simulated objects, on 100 test windows from sessions also represented
+        in training; only sim-to-real is tested.
+      evidence:
+        source: https://arxiv.org/html/2611.32786v2
+        location: Appendix J.2 and Table J2
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://tingtingliao.github.io/SimPWM/
+    provenance: https://arxiv.org/abs/2611.32786
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2611.32786
+      location: Comments, project page link
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/TingtingLiao/SimPWM
+    provenance: https://arxiv.org/abs/2611.32786
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/TingtingLiao/SimPWM
+      location: README, installation and license
+      checked: '2026-12-24'
+  - id: h3-weights-link
+    kind: weights
+    url: https://huggingface.co/Luffuly/SimPWM-H3-C
+    provenance: https://tingtingliao.github.io/SimPWM/
+    role: official
+    reachability: unknown
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/TingtingLiao/SimPWM
+      location: README, Quick Start and inference instructions
+      checked: '2026-12-24'
+    note: >-
+      The author-linked model page could not be accessed; availability and license are unverified.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.32786v2
+  reading_scope: >-
+    Full paper and appendices, supplemented by official project and code README; PDF and HTML appendix
+    section letters differ.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.32786
+      location: Submission history and abstract
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32786v2
+      location: Sections 1, 3 and 4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/TingtingLiao/SimPWM
+      location: README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.32786v2
+        location: Sections 3 and 4 and Appendices F to J
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32786v2
+        location: Sections 3.1 to 3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3 and Table F1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32786v2
+        location: Section 3.3 and Appendix H.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.32786v2
+        location: Section 4.1 and Appendix H.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.32786v2
+      location: Sections 4.1 to 4.5 and Appendix J
+      checked: '2026-12-24'
+added: '2026-12-08'

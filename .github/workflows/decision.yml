@@ -1,0 +1,31 @@
+name: Check approval
+on:
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  issues: read
+  statuses: read
+jobs:
+  approval:
+    if: github.event.pull_request.base.ref == 'main' && github.event.review.state != 'commented'
+    runs-on: ubuntu-latest
+    steps:
+      - id: target
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: cwm internal approval --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER"

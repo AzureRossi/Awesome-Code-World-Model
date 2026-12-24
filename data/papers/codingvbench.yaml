@@ -1,0 +1,209 @@
+id: codingvbench
+title: >-
+  CodingVBench: Rethinking Video Quality Evaluation Beyond Generative Models
+short_title: CodingVBench
+authors:
+  - Yuxia Zhu
+  - Junhan Zhu
+  - Shiying Zhang
+  - Xinglong Xu
+  - Linzhuang Sun
+  - Hao Liang
+  - Caijun Jia
+  - Qifeng Cai
+  - Jincen Luo
+  - Alden Cai
+  - Asher Qin
+  - Wentao Zhang
+  - Cheng Tan
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-27'
+    updated: '2026-12-01'
+    arxiv: '2611.36927'
+    version: v2
+published: '2026-11-27'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Tests video evaluators on human-labeled code-rendered and pixel-generated clips and scene-program edits
+  that isolate missing behaviors or preserve task completion.
+abstract: >-
+  Video generation benchmarks such as VBench assess visual quality and prompt adherence using metrics
+  validated against human judgments on pixel-generated clips. Coding agents now answer the same prompts
+  through executable scene programs. Yet action scores can reverse visible completion: a code-rendered
+  baby wakes and stretches but scores zero, while a pixel-generated baby stays asleep but scores one.
+  Recognition-based semantic scores can accept familiar content without verifying the requested event.
+  We introduce CodingVBench, a benchmark for testing video evaluators across both production routes. It
+  contains 360 matched code-rendered and MiniMax-H3 videos labeled by three annotators for task completion
+  and visual preference, and 60 controlled pairs in which an edit to a verified scene program either removes
+  a required behavior or only shifts the hue. Native modules often give an edited video the same score
+  as its original, accept videos that lack the requested event, and rank aesthetics against human preference.
+  Two eight-frame VLM judges outperform them in agreement with human completion, reaching 92.7% and 93.9%
+  against 71.6%, and the primary judge ranks every behavioral violation below its original. Cross-route
+  comparison therefore needs task completion, visual quality, and scoring coverage reported separately,
+  and we will release the videos, labels, controlled pairs, and evaluation code.
+contributions:
+  - >-
+    Introduces a cross-route evaluator diagnosis using matched human judgments and controlled scene-program
+    edits.
+  - >-
+    Compares native video metrics and two multi-frame vision-language judges, separating completion, visual
+    preference, delivery, and scoring coverage.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+domains: [video]
+taxonomy: [executable-verification]
+
+technical_details:
+  code_usage:
+    - id: scene-programs
+      role: scene
+      stages: [evaluation]
+      origin: generated
+      languages: [HTML, JavaScript]
+      note: >-
+        Coding models produce programs rendered into videos; verified originals are edited for controlled
+        intervention pairs.
+      evidence:
+        source: https://arxiv.org/html/2611.36927v2
+        location: Sections 4.3 and 5.1; Appendix H.2 and Table 12
+        checked: '2026-12-24'
+  datasets:
+    - id: codingvbench-data
+      name: CodingVBench
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, code, text]
+      annotations:
+        - >-
+          Completion and visual preference labels, code style, controlled-pair task status and edit descriptions
+      evidence:
+        source: https://arxiv.org/html/2611.36927v2
+        location: Sections 4 and 4.1; Appendices B and H
+        checked: '2026-12-24'
+      scale_note: >-
+        360 matched clips for 120 prompts, 30 skipped-color clips, and 60 controlled pairs (not necessarily
+        120 unique videos).
+      note: >-
+        The planned release is distinct from the gallery. One matched clip has unresolved completion;
+        one skipped-color clip has an author-provided rather than majority label.
+  benchmarks:
+    - id: benchmark-codingvbench
+      name: CodingVBench
+      input: >-
+        Fixed videos and prompts, human annotations and verified controlled scene-program edit pairs.
+      artifact: >-
+        Evaluator scores and completion decisions or pairwise aesthetic rankings.
+      checks: >-
+        Compare decisions with majority completion labels, visual rankings with preference, and responses
+        to behavior-violating and hue-preserving pairs; report delivery and scoring coverage.
+      caveat: >-
+        Matched labels cover two coding models and one pixel generator; all controlled originals are from
+        GPT-6 Astra. Hue tests one appearance perturbation and judges can miss failures.
+      source: https://arxiv.org/html/2611.36927v2
+      reference_basis: Human labels and visually verified program interventions.
+  evaluations:
+    - suite: CodingVBench evaluator diagnosis
+      role: used
+      datasets: [codingvbench-data]
+      task: >-
+        Evaluate native semantic and aesthetic metrics and frozen multi-frame vision-language judges.
+      verification_scope: >-
+        359 resolved completion labels; visual preferences and 50 behavioral violation pairs plus 10 hue-preserving
+        pairs. Score coverage and missing delivery tracked separately.
+      note: >-
+        Reported overall completion agreement is 71.6% for native modules, 92.7% for GPT-6.1 Sol and 93.9%
+        for Claude Sonnet 5.5; distributions are highly imbalanced, and Sol accepts 12 of 32 failed pixel
+        clips.
+      evidence:
+        source: https://arxiv.org/html/2611.36927v2
+        location: Sections 5.1–5.7 and Appendices B, C, E
+        checked: '2026-12-24'
+
+resources:
+  - id: project-2
+    kind: code
+    url: https://github.com/OpenRaiser/CodingVBench
+    provenance: https://arxiv.org/html/2611.36927v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/OpenRaiser/CodingVBench
+      location: Repository listing and README release section
+      checked: '2026-12-24'
+  - id: project
+    kind: project
+    url: https://openraiser.github.io/CodingVBench/
+    provenance: https://arxiv.org/html/2611.36927v2
+    role: official
+    reachability: unreachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.36927v2
+      location: 'Title page: website link; direct connection failed'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Repository README says evaluation code, labels, controlled pairs and scene programs are coming soon;
+  gallery is claimed live, but the project site did not connect during this check.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.36927v2
+  reading_scope: >-
+    Version 2 main text and appendices A–J; v1 abstract and submission history; official repository README.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36927v2
+      location: >-
+        Title page and abstract; submission history at https://arxiv.org/abs/2611.36927
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36927v2
+      location: Sections 3–5 and Appendix H
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.36927v2
+        location: Sections 4–5 and Appendices B, E, H and I
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36927v2
+        location: Sections 4 and 4.1; Appendices B and H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.36927v2
+        location: Sections 4.3 and 5.1; Appendix H.2 and Table 12
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.36927v2
+      location: Sections 4–5 and Appendices B, C and E
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://arxiv.org/html/2611.36927v2
+        location: Title page; Appendix H
+        checked: '2026-12-24'
+      - source: https://github.com/OpenRaiser/CodingVBench
+        location: README, Release section and repository file listing
+        checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+added: '2026-12-08'

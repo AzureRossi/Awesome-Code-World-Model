@@ -1,0 +1,89 @@
+id: h3-streaming-vae
+title: >-
+  H3 Streaming VAE Decoder: Training-Free Streaming without Future Latents
+short_title: H3 Streaming VAE Decoder
+authors:
+  - Bohong Chen
+  - Yajing Chen
+  - Yihua Du
+  - Junchao Huang
+  - Guian Fang
+  - Shengju Qian
+
+publications:
+  - type: report
+    date: '2026-10-15'
+    updated: '2026-10-16'
+    resource: project
+    evidence:
+      - source: >-
+          https://api.github.com/repos/SolarX-Team/H3-Streaming-VAE-Decoder/deployments/7093899590/statuses
+        location: >-
+          First successful GitHub Pages deployment on 15 October 2026, 13:29 UTC.
+        checked: '2026-12-24'
+      - source: >-
+          https://github.com/SolarX-Team/H3-Streaming-VAE-Decoder/commits/github-pages/index.html
+        location: >-
+          Initial page publication and 16 October author list and citation revision.
+        checked: '2026-12-24'
+published: '2026-10-15'
+date_basis: official_release
+
+tldr: >-
+  A training-free causal decoding adaptation emits frames without future latents, using cache reuse and
+  brightness correction. The repository also supports NVIDIA’s distilled StreamRender-H3 decoder. This
+  is a decoder component, with no world state or action dynamics of its own.
+
+abstract: ''
+
+track:
+  primary: method
+domains: [video]
+
+technical_details:
+  acceleration:
+    - supported: null
+      note: >-
+        Source establishes delivery mode; acceleration is not established by streaming alone.
+
+
+  video_generation:
+    configurations:
+      - delivery: [streaming]
+  performance_note: >-
+    The blog reports decoder quality and latency after latent arrival, not action-to-display latency.  Original
+    H3 weights and NVIDIA’s student checkpoint remain separate resources.
+
+  code_roles: [none]
+  world_representation:
+    representations: [video_latents]
+    dynamics: [none]
+  refinement_signals: [none]
+  interaction: [none]
+  evaluation_targets: [visual, latency]
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/SolarX-Team/H3-Streaming-VAE-Decoder
+    provenance: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+  - id: project
+    kind: project
+    url: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+    provenance: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+resources_checked: '2026-10-21'
+
+verification:
+  basis: official_project
+  checked: '2026-10-21'
+  source: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://solarx-team.github.io/H3-Streaming-VAE-Decoder/
+      location: Method, SolarWM generalization, conclusion and limitations
+      checked: '2026-12-24'
+    note: Primary track only. Inclusion or scope pending editorial decision.
+added: '2026-10-21'

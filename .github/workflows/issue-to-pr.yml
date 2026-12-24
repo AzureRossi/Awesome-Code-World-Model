@@ -1,0 +1,85 @@
+name: Prepare paper draft
+on:
+  issues:
+    types: [labeled]
+permissions: {}
+concurrency:
+  group: paper-draft-${{ github.event.label.name == 'to-pr' && github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event.label.name == 'to-pr' && contains(github.event.issue.labels.*.name, 'paper')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      draft_available: ${{ steps.generate.outputs.draft_available }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+        with:
+          profile: agent
+      - name: Verify labeler and preserve any existing draft branch
+        id: check_issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          cwm internal issue check --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA"
+      - name: Prepare draft
+        id: generate
+        if: steps.check_issue.outputs.create == 'true'
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: cwm internal issue generate --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        if: steps.generate.outputs.draft_available == 'true'
+        with:
+          name: paper-draft-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cwm-issue-draft/*
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: generate
+    if: needs.generate.outputs.draft_available == 'true' && needs.generate.outputs.artifact_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.generate.outputs.artifact_id }}
+          path: ${{ runner.temp }}/cwm-issue-draft
+          merge-multiple: true
+      - name: Recheck maintainer permission, live base and draft branch
+        id: check_issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          cwm internal issue check --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA"
+      - id: submit
+        name: Validate and submit the proposed record
+        if: steps.check_issue.outputs.create == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cwm internal issue submit --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH" --repository "$GITHUB_REPOSITORY"

@@ -1,0 +1,266 @@
+id: game-creation-agents
+title: 'Game-Creation-Agents: Autonomous Game Production'
+short_title: Game-Creation-Agents
+authors:
+  - Xiangxin Zhou
+  - Jiaqi Tang
+  - Ke Ma
+  - Wenhao Yang
+  - Jiarui Yao
+  - Boye Niu
+  - Haiyang Guo
+  - Yifei Zhao
+  - Huanjin Yao
+  - Pu Jian
+  - Ruihuang Li
+  - Haitao Wu
+  - Yushi Huang
+  - Xiangyan Liu
+  - Yan Sun
+  - Kaixin Li
+  - Tianyu Pang
+institutions: [Tencent]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-12'
+    updated: '2026-11-06'
+    arxiv: '2610.16776'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.16776
+      location: Submission history and author list
+      checked: '2026-12-24'
+published: '2026-10-12'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent pipeline turns game briefs into Phaser browser games, checks build-linked runtime evidence,
+  and routes failures back to artifact owners; the authors compare generated games in separate automated
+  and human studies.
+abstract: >-
+  Game-Creation-Agents (GCA) turns a natural-language request into a runnable Phaser 4 browser game. The
+  pipeline first builds a multimodal game design document that couples mechanics and scene contracts to
+  grounded visual references. It then projects that document into a runtime scaffold, machine-readable
+  contracts, and deterministic tests. Eight specialized agents next carry out production: scenes are implemented
+  serially, assets are produced in parallel, and one reduced manifest joins the two branches into a single
+  build. Build-linked real-UI checks and a code-blind critic then verify that build and decide whether
+  the game may ship. Each blocker returns to the agent that owns the affected artifact for a bounded repair,
+  and the game is released once all the gates pass. We evaluate finished games separately, through their
+  rendered interfaces alone, over prompt-matched tasks run under a common protocol. GCA achieves stronger
+  requirement satisfaction, core mechanics, content depth, and functional visuals than a comparable open
+  pipeline. In a side-by-side human study, raters also score GCA's games higher on every dimension and
+  prefer them overall.
+contributions:
+  - >-
+    Produces design contracts, game code, assets and tests using specialized agents with an MCP control
+    plane and bounded repair.
+  - >-
+    Reports prompt-matched automated and human comparisons of 20 game pairs; internal ship gates are separate
+    from external scoring.
+
+track:
+  primary: system
+tasks: [environment_construction, state_execution]
+domains: [games]
+taxonomy: [game-authoring-playability]
+
+technical_details:
+  world_states:
+    - id: generated-game-runtime
+      scope: >-
+        Generated interactive games, illustrated by the Gold Miner and Minesweeper examples, rather than
+        a single fixed world implementation.
+      representation: [execution_state]
+      interaction: [action]
+      note: >-
+        User actions trigger game rules and state changes; the external suite reads runtime state for
+        assertions without mutating it.
+      evidence:
+        source: https://arxiv.org/html/2610.16776v2
+        location: §3 Verification; §5.2 Evidence; §5.4 Gold Miner
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-code
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      engines: [Phaser 4]
+      note: >-
+        Scaffold creates runtime structure and agents implement scenes, gameplay and feature tests for
+        browser games.
+      evidence:
+        source: https://arxiv.org/html/2610.16776v2
+        location: §3 Scaffold, Scene Implementation and Verification
+        checked: '2026-12-24'
+    - id: test-code
+      role: verifier
+      stages: [construction, evaluation]
+      origin: generated
+      note: >-
+        Scaffold creates deterministic test contracts; Playwright executes real UI interactions against
+        sealed builds.
+      evidence:
+        source: https://arxiv.org/html/2610.16776v2
+        location: §3 Scaffold and Verification; §5.2 Evidence
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, task]
+    planning: >-
+      Design produces a multimodal game design document with mechanics, controls, scene contracts and
+      visual grounding; conditional level design precedes scaffold.
+    tools: [Model Context Protocol, Playwright]
+    execution_environment: >-
+      Phaser 4 browser game, run through a leased workspace with a typed MCP control plane.
+    refinement: >-
+      Scene implementations are serial; asset batches parallel; after integration, verification and critic
+      findings route to owning agents for bounded repairs and a newly sealed build.
+    evidence:
+      source: https://arxiv.org/html/2610.16776v2
+      location: §3 and §4; appendices A, B and D
+      checked: '2026-12-24'
+  evaluations:
+    - task: Prompt-matched generated browser games
+      role: used
+      stages: [system]
+      verification_scope: >-
+        20 matched game briefs, one game per system, each scored three times (120 runs); Playwright sends
+        real UI actions, reads code/DOM/runtime state only for targeting and assertions. Core mechanics
+        and content use deterministic checks; visuals use GPT-5.6 with screenshots and sampled frames.
+      comparisons:
+        - label: OpenGame
+          note: >-
+            Authors report one prompt-matched generated game per task under a common protocol.
+          evidence:
+            source: https://arxiv.org/html/2610.16776v2
+            location: §5.1–5.2, Tables 4–6
+            checked: '2026-12-24'
+      note: >-
+        GCA mean requirement satisfaction 0.786 vs 0.656; OpenGame higher art/presentation mean 0.827
+        vs 0.797. Repeated scores are not independent regenerated games; 31 of 600 visual items lack exact
+        frame citations.
+      evidence:
+        source: https://arxiv.org/html/2610.16776v2
+        location: §5.1–5.2, Tables 4–6 and audit caveats
+        checked: '2026-12-24'
+    - task: Blind side-by-side human comparison of paired games
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Ten participants each play and rate all 20 prompt-matched pairs; randomized system identity and
+        counterbalanced order, five anchored dimensions and categorical preference.
+      comparisons:
+        - label: OpenGame
+          evidence:
+            source: https://arxiv.org/html/2610.16776v2
+            location: §5.3, Table 7 and Appendix E
+            checked: '2026-12-24'
+      note: >-
+        GCA preferred in 86 of 200 choices, OpenGame 55, 59 no preference; GCA rated higher in mean on
+        all five dimensions.
+      evidence:
+        source: https://arxiv.org/html/2610.16776v2
+        location: §5.3, Table 7 and Appendix E
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/Tencent/Game-Creation-Agents
+    provenance: https://arxiv.org/html/2610.16776v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Tencent/Game-Creation-Agents
+      location: Repository README, introduction and quick start
+      checked: '2026-12-24'
+components:
+  - id: pipeline-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      released_on: '2026-10-14'
+      evidence:
+        source: https://github.com/Tencent/Game-Creation-Agents
+        location: 'README: News, Quick Start and License'
+        checked: '2026-12-24'
+    note: >-
+      Public repository includes source, agent definitions, skills, scripts and configuration; extent
+      of the exact experimental artifacts is not established.
+    evidence:
+      source: https://github.com/Tencent/Game-Creation-Agents
+      location: 'README: News, Quick Start and License'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The repository says it ships no model weights and requires external provider credentials. Its README
+  describes current code, not necessarily the paper experiment revision.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.16776v2
+  reading_scope: >-
+    arXiv v2 full text and appendices A–E; arXiv metadata and official repository README separately checked.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.16776
+      location: Author list and submission history
+      checked: '2026-12-24'
+    note: >-
+      Version and first-public date checked on arXiv; no other publication established.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.16776v2
+      location: §1, §3 and §5
+      checked: '2026-12-24'
+    note: >-
+      Playable browser game construction and observed action responses support inclusion.
+  resources:
+    evidence:
+      source: https://github.com/Tencent/Game-Creation-Agents
+      location: README and repository tree
+      checked: '2026-12-24'
+    note: >-
+      Public code repository and stated access prerequisites; exact experimental artifact completeness
+      unchecked.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Construction, executable behavior and two reported evaluation protocols. Generated Phaser environments
+      and tests. Runtime interaction evidence; specific state carriers or ownership across all game variants
+      not established.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.16776v2
+        location: §3–5, Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.16776v2
+        location: §3 Scaffold, Scene Implementation and Verification; §5.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.16776v2
+        location: §3 Verification; §5.2 and §5.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.16776v2
+      location: §5.1–5.4, Tables 4–7 and Appendix E
+      checked: '2026-12-24'
+    note: Automated and human paired comparisons with stated caveats.
+added: '2026-11-24'

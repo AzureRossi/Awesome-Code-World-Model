@@ -1,0 +1,241 @@
+id: scenecraft
+title: 'SceneCraft: An LLM Agent for Synthesizing 3D Scene as Blender Code'
+short_title: SceneCraft
+authors:
+  - Ziniu Hu
+  - Ahmet Iscen
+  - Aashi Jain
+  - Thomas Kipf
+  - Yisong Yue
+  - David A. Ross
+  - Cordelia Schmid
+  - Alireza Fathi
+institutions: [California Institute of Technology, Google Research, Google DeepMind]
+
+publications:
+  - type: preprint
+    year: 2024
+    date: '2024-03-02'
+    arxiv: '2403.01248'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2403.01248
+      location: Submission history
+      checked: '2026-12-24'
+published: '2024-03-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An LLM agent converts text into Blender scene scripts using relational layout constraints, visual critique
+  and a reusable, non-parametrically updated skill library; rendered scenes also condition a separately
+  fine-tuned video model.
+abstract: >-
+  This paper introduces SceneCraft, a Large Language Model (LLM) Agent converting text descriptions into
+  Blender-executable Python scripts which render complex scenes with up to a hundred 3D assets. This process
+  requires complex spatial planning and arrangement. We tackle these challenges through a combination
+  of advanced abstraction, strategic planning, and library learning. SceneCraft first models a scene graph
+  as a blueprint, detailing the spatial relationships among assets in the scene. SceneCraft then writes
+  Python scripts based on this graph, translating relationships into numerical constraints for asset layout.
+  Next, SceneCraft leverages the perceptual strengths of vision-language foundation models like GPT-V
+  to analyze rendered images and iteratively refine the scene. On top of this process, SceneCraft features
+  a library learning mechanism that compiles common script functions into a reusable library, facilitating
+  continuous self-improvement without expensive LLM parameter tuning. Our evaluation demonstrates that
+  SceneCraft surpasses existing LLM-based agents in rendering complex scenes, as shown by its adherence
+  to constraints and favorable human assessments. We also showcase the broader application potential of
+  SceneCraft by reconstructing detailed 3D scenes from the Sintel movie and guiding a video generative
+  model with generated scenes as intermediary control signal.
+contributions:
+  - >-
+    Generate scene graphs and executable Blender scripts from text and iteratively revise spatial constraints
+    using rendered-image critique.
+  - >-
+    Aggregate constraint-function revisions into a reusable spatial skill library without tuning the LLM
+    parameters.
+  - >-
+    Evaluate on synthetic scene queries and use generated Sintel scene images to condition a separately
+    fine-tuned video generator.
+
+track:
+  primary: method
+tasks: [scene_construction, controlled_rendering]
+domains: [general, video]
+taxonomy: [scene-asset-programs, proxy-conditioned-rendering]
+
+technical_details:
+  models:
+    - id: gpt4v-agent
+      name: GPT-4V
+      roles: [planner, generator, critic]
+      note: >-
+        The paper describes a multimodal LLM as the basis of SceneCraft and calls its planner, coder and
+        vision reviewer; exact per-call model versions are not specified.
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Sections 2–2.3 and Figure 3
+        checked: '2026-12-24'
+    - id: videopoet-model
+      name: VideoPoet
+      roles: [generator]
+      architecture: Autoregressive Transformer
+      paradigm: [autoregressive]
+      autoregressive: true
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Section 3.2
+        checked: '2026-12-24'
+  proxies:
+    - id: generated-scene-image
+      source: program
+      representation: >-
+        An image rendered from the generated Blender scene, used as the video generation condition in
+        the Sintel test.
+      modalities: [image]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Section 3.2 and Table 3
+        checked: '2026-12-24'
+  conditioning:
+    - target: videopoet-model
+      signal: reference_image
+      stages: [inference]
+      proxy: generated-scene-image
+      injection: >-
+        The image is converted to image tokens and prefixed after the text prompt.
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Section 3.2
+        checked: '2026-12-24'
+    - target: videopoet-model
+      signal: reference_image
+      stages: [training]
+      injection: >-
+        A ground-truth scene image is converted to image tokens and prefixed after the text prompt.
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Section 3.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-script
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        The generated script loads assets and encodes relation constraints used to optimize layouts and
+        render the scene.
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Sections 2.2–2.4 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [visual]
+    planning: >-
+      The agent decomposes the query into sub-scenes, retrieves assets and constructs a bipartite asset–relation
+      graph before generating constraint code.
+    tools: [Blender, CLIP-based asset retriever]
+    execution_environment: Blender executes generated Python scene scripts and renders images.
+    refinement: >-
+      A vision-language reviewer critiques the render against the description and revises graph edges,
+      constraint functions and arguments; an outer loop merges recurring function improvements across
+      queries into a reusable spatial skill library.
+    evidence:
+      source: https://arxiv.org/html/2403.01248v1
+      location: Sections 2.1–2.4, Figure 3 and Algorithm 1
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      The SceneCraft agent learns a code library without LLM parameter tuning; the separate video model
+      is fine-tuned on the first half of Sintel.
+    stages:
+      - id: videopoet-sintel-finetuning
+        models: [videopoet-model]
+        kind: finetuning
+        note: >-
+          Uses the first half of the Sintel movie scenes and ground-truth scene images. Exact parameter
+          update scope is not specified.
+        evidence:
+          source: https://arxiv.org/html/2403.01248v1
+          location: Section 3.2
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2403.01248v1
+      location: Sections 2.4 and 3.2
+      checked: '2026-12-24'
+  evaluations:
+    - task: Text-to-scene synthesis on synthetic spatial queries
+      role: used
+      split: 20 held-out queries after 20 queries used for library learning
+      verification_scope: >-
+        CLIP text-image similarity and separate human-authored per-query constraint scores; human comparison
+        of ten randomly selected scene pairs with 22 responses.
+      note: >-
+        Table 1 reports CLIP similarity 69.8 versus 24.7 and constraint score 88.9 versus 5.6 for SceneCraft
+        and the authors' modified BlenderGPT, respectively.
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Section 3.1, Tables 1–2 and Appendix D
+        checked: '2026-12-24'
+    - task: Sintel scene layout and scene-guided video generation
+      role: used
+      split: Second half of the movie; ground-truth assets supplied for each scene
+      verification_scope: >-
+        Layout matrix similarity and scene CLIP similarity; video FVD and CLIP-based relative matching.
+      note: >-
+        Table 3 reports SceneCraft FVD 317 versus 574 for the adapted BlenderGPT condition. It reports
+        relative matching 46.2 versus 69.1, despite the narrative's broad improvement claim.
+      evidence:
+        source: https://arxiv.org/html/2403.01248v1
+        location: Section 3.2 and Table 3
+        checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2403.01248v1
+  reading_scope: >-
+    Version 1 sections 1–5, figures, tables and appendices A–E; PDF text and arXiv HTML.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2403.01248
+      location: Title, authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2403.01248v1
+      location: Sections 2–3
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2403.01248v1
+        location: Sections 2–3 and appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2403.01248v1
+        location: Sections 2 and 3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2403.01248v1
+        location: Sections 2.2–2.4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2403.01248v1
+        location: Section 3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2403.01248v1
+        location: Sections 2.4 and 3.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2403.01248v1
+      location: Sections 3.1–3.2 and Tables 1–3
+      checked: '2026-12-24'
+added: '2026-10-21'

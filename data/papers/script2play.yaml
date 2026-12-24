@@ -1,0 +1,378 @@
+id: script2play
+title: >-
+  From Game Generation to Game Playing: Fully Automated Ability Training for Vision-Language-Action Models
+short_title: Script2Play
+authors: [Changran Liu, Qi Wu, Wenchao Ma, Sharon X. Huang, Haomiao Jiang]
+institutions: [Roblox, The Pennsylvania State University]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-08'
+    updated: '2026-11-19'
+    arxiv: '2611.11136'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.11136
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-08'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding agent builds auditable game environments and privileged scripted teachers; verified keyboard-and-mouse
+  demonstrations train a visual game policy that transfers across game engines.
+abstract: >-
+  Training vision-language-action (VLA) models to follow gameplay instructions across diverse games is
+  limited by the cost of collecting demonstrations. We introduce a framework that automatically generates
+  game environments and expert demonstrations. An LLM-powered agent uses game-building tools to construct
+  executable environments and tasks targeting specified skills. Programmatic experts then use privileged
+  simulator state to generate aligned instructions, rendered observations, and keyboard and mouse actions.
+  We train our game policy, Script2Play, by post-training a 4B vision-language model with behavior cloning
+  on 150.3 hours of synthetic gameplay in Minecraft and Roblox, without human gameplay demonstrations
+  or reinforcement learning. Evaluation on multiple public game benchmarks demonstrates that Script2Play
+  follows gameplay instructions effectively and generalizes across game engines, highlighting the effectiveness
+  of targeted synthetic supervision.
+contributions:
+  - >-
+    A coding agent creates skill-targeted playable games, teachers, and task verifiers subject to automated
+    validation.
+  - >-
+    Privileged scripted teachers produce verified visual demonstrations for behavior cloning of a keyboard-and-mouse
+    policy.
+  - >-
+    The authors evaluate a single trained checkpoint on Minecraft and zero-shot UE5 and ViZDoom game benchmarks.
+
+track:
+  primary: method
+tasks:
+  - environment_construction
+  - experience_generation
+  - supervision
+  - executable_verification
+domains: [games]
+taxonomy:
+  - game-authoring-playability
+  - agent-environments-curricula
+  - program-derived-supervision
+
+technical_details:
+  world_states:
+    - id: roblox-game-state
+      scope: Generated Roblox games using custom fixed-step client-side simulation.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [closed_loop]
+      note: >-
+        The game code advances a 60 Hz fixed-step simulation, publishes state to the Python teacher and
+        executes keyboard/mouse input; it does not use Roblox physics.
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3.1–3.2, Appendix B and Table S3
+        checked: '2026-12-24'
+  models:
+    - id: policy-4b
+      name: Script2Play 4B
+      roles: [student, policy]
+      base_models: [Qwen3.5-4B-Base]
+      autoregressive: true
+      note: >-
+        Inputs are an instruction and current frame; predicts a 200 ms keyboard-and-mouse action chunk.
+      evidence:
+        - source: https://arxiv.org/html/2611.11136v2
+          location: Sections 3.1 and 4.1
+          checked: '2026-12-24'
+        - source: https://huggingface.co/GameIntelligenceLab/Script2Play-4B
+          location: Model card
+          checked: '2026-12-24'
+    - id: policy-7b
+      name: Script2Play 7B Minecraft-only variant
+      roles: [student, policy]
+      base_models: [Qwen2.5-VL-7B]
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Section 4.3, Table 4 and Appendix C
+        checked: '2026-12-24'
+    - id: coding-model
+      name: Claude Opus 5.5
+      roles: [generator]
+      note: >-
+        Used in Cursor Agent to create the Roblox games; the statement is scoped to those games.
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Appendix B, Coding agent
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-game-code
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: roblox-game-state
+      languages: [Luau]
+      engines: [Roblox]
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Section 3.2 and Appendix B
+        checked: '2026-12-24'
+    - id: task-verifiers
+      role: verifier
+      stages: [construction, training]
+      origin: generated
+      note: >-
+        Task verifiers check completion and prohibited events; only verified successful trajectories enter
+        the gameplay corpus.
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3.1–3.2 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-model]
+    strategy: [single_agent]
+    feedback: [execution, visual, task]
+    tools: [Cursor Agent, Rojo, Luau analyzer, Python tests, image viewer]
+    execution_environment: Roblox games and Python offline mirrors.
+    refinement: >-
+      Five audit gates assess compilation, teacher solvability, nontriviality, engine parity and visual
+      integrity; recoverable failures can trigger up to three repairs. Researchers supplied specifications
+      and asset packs, spot-checked each new game and video, and the agent implemented fixes.
+    evidence:
+      source: https://arxiv.org/html/2611.11136v2
+      location: Section 3.2 and Appendices A–B
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: main-posttraining
+        models: [policy-4b]
+        kind: post_training
+        methods: [imitation_learning]
+        parameter_updates_by_model:
+          - model: policy-4b
+            methods: [partial]
+            note: Vision encoder and projector frozen; policy trained for 8,000 steps.
+            evidence:
+              source: https://arxiv.org/html/2611.11136v2
+              location: Section 4.1
+              checked: '2026-12-24'
+        data:
+          - dataset: verified-gameplay
+            sampling_ratio: 0.85
+            ratio_basis: samples
+          - dataset: generic-web-examples
+            sampling_ratio: 0.15
+            ratio_basis: samples
+        note: >-
+          Behavior cloning; 5x weight for held-key changes. Generic examples contain no gameplay. No gameplay
+          demonstrations by humans, RL or DAgger in this post-training.
+        evidence:
+          source: https://arxiv.org/html/2611.11136v2
+          location: Sections 3.1 and 4.1, Appendix C
+          checked: '2026-12-24'
+      - id: minecraft-7b-posttraining
+        models: [policy-7b]
+        kind: post_training
+        methods: [imitation_learning]
+        data:
+          - dataset: minecraft-demonstrations
+          - dataset: generic-web-examples
+        note: >-
+          Independent 7B variant uses Minecraft gameplay only; the authors also describe 15% non-gameplay
+          web examples in batches.
+        evidence:
+          source: https://arxiv.org/html/2611.11136v2
+          location: Section 4.3, Table 4 and Appendix C
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [datasets-applications]
+      id: verified-gameplay
+      name: Verified scripted gameplay demonstrations
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3.1 and 4.1, Figure 3
+        checked: '2026-12-24'
+      scale_note: >-
+        150.3 hours: 26.9 hours Minecraft, including 31,494 episodes, and 123.4 hours from 41 generated
+        Roblox games.
+      note: >-
+        Verified instruction, rendered observation and keyboard/mouse action trajectories; no release
+        of this training corpus was established.
+    - id: minecraft-demonstrations
+      name: Minecraft verified scripted demonstrations
+      origin: new
+      parent: verified-gameplay
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Section 4.1 and Appendix C
+        checked: '2026-12-24'
+      scale_note: 26.9 hours and 31,494 verified episodes.
+    - id: generic-web-examples
+      name: Generic visual question answering, OCR and text examples
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Section 3.1 and Appendix C
+        checked: '2026-12-24'
+      note: >-
+        Non-gameplay examples form 15% of each batch; exact source identities were not specified in inspected
+        paper.
+  evaluations:
+    - suite: OpenHA
+      role: used
+      models: [policy-4b]
+      verification_scope: >-
+        Minecraft instruction-following success across embodied, GUI and combat tasks; three trials per
+        task in an engine present in training.
+      note: >-
+        Authors report 69.6% average success, versus 64.5% for the strongest compared trained policy;
+        commercial VLMs score higher.
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Section 4.1–4.2 and Table 1
+        checked: '2026-12-24'
+    - suite: OmniGameArena
+      role: used
+      models: [policy-4b]
+      verification_scope: >-
+        Five 3D solo games in UE5, zero-shot relative to post-training, five episodes each under the time-paused
+        protocol.
+      note: >-
+        Authors report a mean normalized score of 0.640; comparisons do not match training compute or
+        data.
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Section 4.1–4.2 and Table 2
+        checked: '2026-12-24'
+    - suite: ViZDoom
+      role: used
+      models: [policy-4b]
+      verification_scope: Zero-shot four-map combat transfer, 50 episodes per map.
+      note: >-
+        Authors report mean reward 12.92, below zero-shot Game-TARS MoE-mini at 14.54.
+      evidence:
+        source: https://arxiv.org/html/2611.11136v2
+        location: Section 4.2 and Table 3
+        checked: '2026-12-24'
+
+resources:
+  - id: project-page
+    kind: project
+    url: https://assettool-labs.github.io/script2play/
+    provenance: https://arxiv.org/html/2611.11136v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.11136v2
+      location: Title and author block
+      checked: '2026-12-24'
+  - id: inference-repository
+    kind: code
+    url: https://github.com/AssetTool-Labs/script2play-inference
+    provenance: https://assettool-labs.github.io/script2play/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AssetTool-Labs/script2play-inference
+      location: 'README: Script2Play inference and Layout'
+      checked: '2026-12-24'
+    note: >-
+      Public inference client and benchmark setup; not established as the training and game-generation
+      code.
+  - id: model-card
+    kind: weights
+    url: https://huggingface.co/GameIntelligenceLab/Script2Play-4B
+    provenance: https://assettool-labs.github.io/script2play/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://huggingface.co/GameIntelligenceLab/Script2Play-4B
+        location: Model card
+        checked: '2026-12-24'
+      - source: https://huggingface.co/GameIntelligenceLab/Script2Play-4B/tree/main
+        location: Files list
+        checked: '2026-12-24'
+      - source: https://github.com/AssetTool-Labs/script2play-inference
+        location: README, Quick start
+        checked: '2026-12-24'
+    note: >-
+      Model card and two safetensors shard entries publicly visible; repository README says weights are
+      private for now. Binary download entitlement not independently established.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.11136v2
+  reading_scope: >-
+    Version 2 main paper and appendices A–E; version 1 abstract and submission history; official project,
+    inference repository README and model card.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    note: >-
+      Version history and identity checked on arXiv; no independent publication venue established.
+    evidence:
+      source: https://arxiv.org/abs/2611.11136
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    note: >-
+      Game construction, scripted supervision, and downstream policy learning.
+    evidence:
+      source: https://arxiv.org/html/2611.11136v2
+      location: Sections 1 and 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://assettool-labs.github.io/script2play/
+      location: Paper, Code and Model links
+      checked: '2026-12-24'
+    note: >-
+      Project page, inference repository README and model card; no download entitlement test.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Selected state, generated code, models, dataset, training and evaluation facts; coverage is not
+      exhaustive. Generated Roblox fixed-step game implementation; no generalization to Minecraft internals.
+      Main 4B and separate 7B branch; matched human-control experiments and ablations described in source
+      report.
+    status: partial
+    scope: [full_text, official_resources, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3–4 and Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11136v2
+        location: Section 3.1 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3.1–3.2 and Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3.1 and 4.1–4.3 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3.1 and 4.1 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.11136v2
+        location: Sections 3.1 and 4.1–4.4 and Appendices C–E
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.11136v2
+      location: Sections 4.1–4.4, Tables 1–5 and Appendices D–E
+      checked: '2026-12-24'
+added: '2026-11-24'

@@ -1,0 +1,295 @@
+id: code2worlds
+title: 'Code2Worlds: Empowering Coding LLMs for 4D World Generation'
+short_title: Code2Worlds
+authors: [Yi Zhang, Yunshuang Wang, Zeyu Zhang, Hao Tang]
+institutions: [Peking University]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-02-12'
+    updated: '2026-02-12'
+    arxiv: '2602.11757'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2602.11757
+      location: Submission history
+      checked: '2026-12-23'
+  - type: conference
+    venue: ICML
+    year: 2026
+    openreview: MKsxhiUk9M
+    source: https://proceedings.mlr.press/v306/zhang26gk.html
+    evidence:
+      source: https://proceedings.mlr.press/v306/zhang26gk.html
+      location: >-
+        Title, authors, PMLR 306:159178–159205 citation and Related Material OpenReview forum link
+      checked: '2026-12-23'
+published: '2026-02-12'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent language-to-simulation pipeline combines retrieved procedural object generation, hierarchical
+  scene planning, and visual critique to iteratively script and render dynamic Blender scenes.
+abstract: >-
+  Achieving spatial intelligence requires moving beyond visual plausibility to build world simulators
+  grounded in physical laws. While coding LLMs have advanced static 3D scene generation, extending this
+  paradigm to 4D dynamics remains a critical frontier. This task presents two fundamental challenges:
+  multi-scale context entanglement, where monolithic generation fails to balance local object structures
+  with global environmental layouts; and a semantic-physical execution gap, where open-loop code generation
+  leads to physical hallucinations lacking dynamic fidelity. We introduce Code2Worlds, a framework that
+  formulates 4D generation as language-to-simulation code generation. First, we propose a dual-stream
+  architecture that disentangles retrieval-augmented object generation from hierarchical environmental
+  orchestration. Second, to ensure dynamic fidelity, we establish a physics-aware closed-loop mechanism
+  in which a PostProcess Agent scripts dynamics, coupled with a VLM-Motion Critic that performs self-reflection
+  to iteratively refine simulation code. Evaluations on the Code4D benchmark show Code2Worlds outperforms
+  baselines with a 41% SGS gain and 49% higher Richness, while uniquely generating physics-aware dynamics
+  absent in prior static methods. Code: https://github.com/AIGeeksGroup/Code2Worlds. Website: https://aigeeksgroup.github.io/Code2Worlds.
+contributions:
+  - >-
+    Retrieval-augmented object creation and hierarchical environment orchestration from natural language.
+  - >-
+    A postprocessing agent scripts dynamics and a visual motion critic guides iterative refinement.
+  - >-
+    Code4D evaluates generated object, scene, and temporal-dynamics quality.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks:
+  - world_construction
+  - scene_construction
+  - simulation_authoring
+  - observation_rendering
+taxonomy: [physical-scene-simulation, scene-asset-programs]
+
+technical_details:
+  simulation:
+    - engines: [Blender]
+      mechanism: >-
+        Generated postprocessing scripts actuate the scene; examples include wind, deformation, particle
+        effects and collision constraints.
+      contact: >-
+        Particle–terrain interactions are explicitly discussed; not every effect is established for every
+        output.
+      evidence:
+        source: https://arxiv.org/html/2602.11757v1
+        location: Section 3.4 and Appendix D
+        checked: '2026-12-23'
+  models:
+    - id: gemini3
+      name: Gemini 3
+      roles: [planner, generator, critic]
+      note: >-
+        Core reasoning engine across construction and both visual critics in the paper; exact variant
+        not specified.
+      evidence:
+        source: https://arxiv.org/html/2602.11757v1
+        location: Appendix C
+        checked: '2026-12-23'
+  code_usage:
+    - id: object-and-scene-scripts
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Infinigen, Blender]
+      note: >-
+        Retrieval-augmented procedural object scripts and environment realization instantiate scene geometry.
+      evidence:
+        source: https://arxiv.org/html/2602.11757v1
+        location: Sections 3.2–3.3 and Appendix C
+        checked: '2026-12-23'
+    - id: dynamic-script
+      role: transition
+      stages: [construction, inference]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        PostProcess Agent generates Blender script to animate unified scenes; implementation varies by
+        example.
+      evidence:
+        source: https://arxiv.org/html/2602.11757v1
+        location: Section 3.4 and Appendix C
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [gemini3]
+    strategy: [multi_agent]
+    feedback: [visual]
+    planning: >-
+      Object selection and parameter retrieval run alongside hierarchical environmental planning and parameter
+      resolution.
+    tools: [Infinigen, Blender]
+    execution_environment: Blender 4.3 bpy and Cycles
+    refinement: >-
+      Object image critic revises procedural object parameters; motion critic reviews rendered video and
+      guides postprocessing revisions. These are construction-time loops.
+    evidence:
+      source: https://arxiv.org/html/2602.11757v1
+      location: Sections 3.2–3.4 and Appendix C
+      checked: '2026-12-23'
+  datasets:
+    - id: code4d
+      name: Code4D
+      origin: new
+      access: public
+      coverage: unknown
+      purpose: [evaluation]
+      license: MIT (dataset card metadata)
+      resource: code4d-data
+      evidence:
+        - source: https://arxiv.org/html/2602.11757v1
+          location: Section 4.1 and Appendix D
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/AIGeeksGroup/Code4D
+          location: Dataset card and Files
+          checked: '2026-12-23'
+      note: >-
+        Official card describes text prompts and Blender scenes; file list contains a prompt text file
+        and ten scene files. Exact correspondence, evaluation coverage and scripts remain unverified.
+  benchmarks:
+    - taxonomy: [benchmarks-generation]
+      id: benchmark-code4d
+      name: Code4D
+      input: >-
+        Natural-language instructions describing objects, scenes, and dynamics.
+      artifact: Generated 3D objects and dynamic scenes or rendered video.
+      checks: >-
+        CLIP alignment, GPT-4o scores for object attributes, scene richness and visual-physical plausibility,
+        VBench temporal measures, and manually inspected physics failure rate.
+      caveat: >-
+        Metrics include perceptual and visual judgments; they do not independently establish physical
+        law compliance. Paper does not disclose complete evaluation size or released scripts.
+      source: https://arxiv.org/html/2602.11757v1
+  evaluations:
+    - suite: Code4D
+      role: used
+      datasets: [code4d]
+      verification_scope: >-
+        Object and static-scene alignment and richness; rendered temporal coherence and manually inspected
+        physical violations.
+      note: >-
+        Paper Table 2 reports SGS 61.4 and richness 62.3 for the method, and 10% physics failure; critic
+        removal is reported at 60% failure in Table 4. These are author-reported, not independent reproduction.
+      evidence:
+        source: https://arxiv.org/html/2602.11757v1
+        location: Sections 4.1–4.3, Tables 2–4 and Appendix D
+        checked: '2026-12-23'
+  note: >-
+    The paper describes offline generated rollouts, not a runtime action-driven agent environment.
+
+resources:
+  - id: project
+    kind: project
+    url: https://aigeeksgroup.github.io/Code2Worlds/
+    provenance: https://arxiv.org/abs/2602.11757
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://aigeeksgroup.github.io/Code2Worlds/
+      location: Project title and Method
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/AIGeeksGroup/Code2Worlds
+    provenance: https://arxiv.org/abs/2602.11757
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2Worlds
+      location: Official repository, file listing and Quick Start
+      checked: '2026-12-23'
+  - id: code4d-data
+    kind: data
+    url: https://huggingface.co/datasets/AIGeeksGroup/Code4D
+    provenance: https://github.com/AIGeeksGroup/Code2Worlds
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/AIGeeksGroup/Code4D
+      location: Dataset card, viewer and Files
+      checked: '2026-12-23'
+components:
+  - id: pipeline-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/AIGeeksGroup/Code2Worlds
+        location: Root file listing and Quick Start
+        checked: '2026-12-23'
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2Worlds
+      location: Root file listing and Quick Start
+      checked: '2026-12-23'
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2602.11757v1
+  reading_scope: >-
+    arXiv v1 main text and appendices A–G; official repository, project and Code4D data card and file
+    listing
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2602.11757
+      location: Metadata and version history
+      checked: '2026-12-23'
+    note: First arXiv submission and author list.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2602.11757v1
+      location: Sections 1, 3–4 and Appendix D
+      checked: '2026-12-23'
+    note: Executable procedural scene and dynamics generation; Code4D benchmark.
+  resources:
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2Worlds
+      location: Root listing and Quick Start
+      checked: '2026-12-23'
+    note: Official project, code and directly linked dataset inspected.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Partial extraction of pipeline, dynamics, evaluation and Code4D; no claim of exhaustive coverage.
+      Gemini 3 role bindings only. Construction-time scripts, critique and execution tools. Official Code4D
+      card and visible files; full benchmark and mapping not independently verified.
+    status: partial
+    scope: [full_text, data_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2602.11757v1
+        location: Sections 3–4 and Appendices A–G
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2602.11757v1
+        location: Appendix C
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2602.11757v1
+        location: Sections 3.2–3.4 and Appendix C
+        checked: '2026-12-23'
+      - source: https://huggingface.co/datasets/AIGeeksGroup/Code4D
+        location: Dataset card and Files
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2602.11757v1
+      location: Section 4 and Appendix D
+      checked: '2026-12-23'
+    note: Metrics, protocol and selected author-reported results.
+added: '2026-10-21'

@@ -1,0 +1,380 @@
+id: gamewm
+title: >-
+  GameWM: Toward Next-Generation Video Games with Interaction-Centric World Models
+short_title: GameWM
+authors:
+  - Bing He
+  - Runze Wang
+  - Fei Zha
+  - Zhongyuan Wu
+  - Ke Xu
+  - Tao Zhuang
+  - Yuxuan Xie
+  - Zhongyuan Liu
+institutions: ['Lightspeed Studios, Tencent']
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-14'
+    updated: '2026-11-19'
+    arxiv: '2611.19247'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.19247
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-14'
+date_basis: arxiv_first_submission
+relations:
+  - kind: citation
+    label: Code World Model
+    reference:
+      arxiv: '2608.25927'
+    evidence:
+      source: https://arxiv.org/html/2611.19247v2
+      location: 'Sections 1 and 3 and Appendix A: engine/VM split and DUV format'
+      checked: '2026-12-24'
+  - kind: dependency
+    label: SolarWM
+    reference:
+      arxiv: '2609.02886'
+    evidence:
+      source: >-
+        https://raw.githubusercontent.com/hebing-sjtu/GameWM/main/GameWM-VM/README.md
+      location: VM overview and SolarWM implementation lineage; paper Section 6.3
+      checked: '2026-12-24'
+  - kind: dependency
+    label: SolarRenderer — SolarRenderer-Data clips
+    reference:
+      arxiv: '2610.28630'
+    evidence:
+      source: https://arxiv.org/html/2611.19247v2
+      location: 'Section 5.1 and Appendix A: source of CARLA and Magpie clips'
+      checked: '2026-12-24'
+  - kind: dependency
+    label: ABot-World-0 — named data source
+    reference:
+      arxiv: '2607.19191'
+    evidence:
+      source: https://arxiv.org/html/2611.19247v2
+      location: >-
+        Section 5.1 and Appendix A: ABot-World data source and stylization subset
+      checked: '2026-12-24'
+
+tldr: >-
+  A proposed engine–video model contract preserves game rules and state in an engine while proxy-conditioned
+  models generate interaction appearance; experiments evaluate generated clips on recorded proxies rather
+  than an end-to-end playable system.
+abstract: >-
+  For more than half a century, video games have pursued better graphics, more natural interaction, and
+  more engaging gameplay. Generative video models (VMs) now bear on all three. Neural networks already
+  draw most of the pixels in shipped games, and recent world models let a lightweight game engine keep
+  the world state while a VM turns the engine's coarse proxy video into final frames. These systems, however,
+  treat the VM as a renderer that only restyles motion the engine has already authored, which leaves most
+  of its generative capacity unused and limits the diversity a game can offer. We present GameWM, a design
+  for next-generation games built on a clear division of labor. The GameWM-engine keeps what must be exact:
+  rules, state, camera, and the layout of the world, which also spares the video model from having to
+  remember it. The GameWM-VM generates what is expensive to author by hand: the look of the world and
+  the detail of the player's interactions. One game mechanic can then be realized in many visually and
+  physically distinct ways, while its outcome stays exactly as the engine computed it. To realize this
+  division of labor, we build GameWM as a complete system: a data engine centered on interactions rather
+  than exploration, an interface through which authored character sheets, scene art, and skill descriptions
+  enter the model, and a model family from 5B to 33B parameters with a real-time causal variant for play.
+  Together they give every player a fresh version of the same game: each player's own character, world,
+  and skills turn the same engine mechanics into a new experience, while every event keeps the timing
+  and outcome the GameWM-engine computed.
+
+track:
+  primary: system
+  secondary: [method]
+tasks: [observation_rendering, controlled_rendering]
+domains: [games, video]
+
+technical_details:
+  world_states:
+    - id: engine-state
+      scope: >-
+        Proposed engine contract, not an independently verified interactive experiment
+      representation: [explicit_state]
+      ownership: [simulator]
+      interaction: [action]
+      writeback: none
+      note: >-
+        The engine is specified to retain rules, scores, health, collisions, quests, camera and positions,
+        compute outcomes from player input, and provide proxy frames and event logs. Paper experiments
+        use held-out recorded proxies rather than establish a live interactive VM loop.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 4.2–4.3 and 7.1
+        checked: '2026-12-24'
+  models:
+    - id: h3
+      name: GameWM-H3-33B
+      roles: [generator, teacher]
+      base_models: [MiniMax-H3]
+      note: >-
+        Family includes a bidirectional adaptation and a causal DMD student; H3 bidirectional adaptation
+        uses rank-128 LoRA, with frozen BD teacher during distillation.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6.2–6.3 and 7.1; Tables 2–3
+        checked: '2026-12-24'
+    - id: wan14
+      name: GameWM-Wan2.2-14B
+      roles: [generator]
+      base_models: [Wan2.2-I2V-A14B high-noise expert]
+      note: Rank-128 LoRA adaptation and four-step causal student.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6.2–6.3; Table 2
+        checked: '2026-12-24'
+    - id: wan5
+      name: GameWM-Wan2.2-5B
+      roles: [generator]
+      base_models: [Wan2.2-TI2V-5B]
+      note: >-
+        Full fine-tuning and four-step causal student; intended player tier, not independently benchmarked
+        as real-time in this report.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6.1–6.3; Table 2 and Section 7.3
+        checked: '2026-12-24'
+  proxies:
+    - id: recorded-proxy
+      representation: >-
+        DUV, depth, semantic video or low-poly synthesized re-render from recorded clip
+      note: >-
+        The experimental proxies are derived from held-out recordings and stand in for a GameWM-engine
+        output; event times from engine logs or read off proxies.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 5.1, 7 and Appendix B
+        checked: '2026-12-24'
+  conditioning:
+    - target: h3
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: recorded-proxy
+      note: >-
+        First frame, optional character sheet and time-windowed text also condition model; see paper section
+        6.2 for distinct backbone pathways.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6.2–6.3 and 7.1
+        checked: '2026-12-24'
+    - target: wan14
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: recorded-proxy
+      note: >-
+        First frame, optional character sheet and time-windowed text also condition model; see paper section
+        6.2 for distinct backbone pathways.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6.2–6.3 and 7.1
+        checked: '2026-12-24'
+    - target: wan5
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: recorded-proxy
+      note: >-
+        First frame, optional character sheet and time-windowed text also condition model; see paper section
+        6.2 for distinct backbone pathways.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6.2–6.3 and 7.1
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: bidirectional
+        models: [h3, wan14, wan5]
+        kind: finetuning
+        data:
+          - dataset: interaction-corpus
+        data_disclosure: partial
+        parameter_updates_by_model:
+          - model: h3
+            methods: [lora]
+          - model: wan14
+            methods: [lora]
+          - model: wan5
+            methods: [full]
+        note: >-
+          BD flow matching; H3 BD-Sheet continues BD with sheet. Corpus snapshot is a pool, not a complete
+          checkpoint-specific mixture.
+        evidence:
+          source: https://arxiv.org/html/2611.19247v2
+          location: Sections 6.2–6.3, 7.1 and Table 2
+          checked: '2026-12-24'
+      - id: causal-init
+        models: [h3, wan14, wan5]
+        kind: adaptation
+        note: >-
+          Teacher-forced AnyFlow initializes each causal branch; detailed optimizer parameter scope is
+          not established for every branch.
+        evidence:
+          source: https://arxiv.org/html/2611.19247v2
+          location: Section 6.3 and Section 7.1 Table 3
+          checked: '2026-12-24'
+      - id: dmd
+        models: [h3, wan14, wan5]
+        kind: adaptation
+        methods: [distillation]
+        note: >-
+          Four-step causal students trained by distribution matching on own rollouts with self-gradient
+          forcing; H3 has frozen BD teacher and separately trained critic. Model IDs refer to backbone
+          families, not distinct teacher and student objects. H3 Sheet and non-Sheet students each use
+          the corresponding BD and AR branch, not a single shared checkpoint (Table 3).
+        evidence:
+          source: https://arxiv.org/html/2611.19247v2
+          location: Sections 6.3 and 7.1; Table 3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.19247v2
+      location: Sections 6–7 and Tables 2–3
+      checked: '2026-12-24'
+  datasets:
+    - id: interaction-corpus
+      name: GameWM interaction-centric corpus
+      origin: new
+      purpose: [training, evaluation]
+      evidence:
+        - source: https://arxiv.org/html/2611.19247v2
+          location: Section 5; Appendix A Table 6; Appendix B
+          checked: '2026-12-24'
+        - source: https://github.com/hebing-sjtu/GameWM
+          location: Weights section
+          checked: '2026-12-24'
+      note: >-
+        Snapshot stylization pool contains 1,460 GTA V, 2,765 ABot-World, 1,000 CARLA and 1,030 Magpie
+        clips; counts are source clips, not training pairs or complete sampling mixture. Data not released
+        per repository. GTA V uses engine buffers and event logs; ABot-World uses monocular depth and
+        semantic estimates; CARLA and Magpie clips are from SolarRenderer-Data. Caption verification counts
+        failed claims but does not exclude those clips (Appendix A).
+  evaluations:
+    - task: Held-out proxy-conditioned video generation and interaction timing
+      role: used
+      models: [h3, wan14, wan5]
+      datasets: [interaction-corpus]
+      split: >-
+        By source recording, stratified by target type, proxy modality and action
+      verification_scope: >-
+        Visual frame-by-frame proxy and event timing comparison; identity similarity and H3 latency; no
+        external model ranking.
+      note: >-
+        Proxy-conditioned held-out clips do not demonstrate a live end-to-end game; H3 DMD first chunk
+        3.1 s on 8 GPUs, 13–18 generated frames/s below 24 fps playback, whole-clip VAE decode. 14B and
+        5B failures reported on a shooting example. Cross-backbone figure selects the three of eight seeds
+        closest to the proxy.
+      evidence:
+        source: https://arxiv.org/html/2611.19247v2
+        location: Section 7 and Appendix B; Tables 4–5
+        checked: '2026-12-24'
+  performance_note: >-
+    H3 causal latency is measured on a 124-frame 1280×704 shooting clip after warm-up; figures are not
+    a measured real-time 5B result.
+
+resources:
+  - id: project
+    kind: project
+    url: https://game-world-model.github.io/
+    provenance: https://arxiv.org/html/2611.19247v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://game-world-model.github.io/
+      location: Official project page; arXiv v2 header links this page
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/hebing-sjtu/GameWM
+    provenance: https://arxiv.org/html/2611.19247v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/hebing-sjtu/GameWM
+      location: Official repository README; arXiv v2 header links this repository
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/binghe-sjtu/GameWM
+    provenance: https://game-world-model.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/binghe-sjtu/GameWM
+      location: Contents and download; released BD and BD-Sheet variants only
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Author repository reports training data unavailable and causal AR/DMD checkpoints not released; model
+  card reports bidirectional weights with backbone-specific terms. Access to weight files was not tested.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.19247v2
+  reading_scope: >-
+    HTML v2 main text and appendices A–D including captions; figures not independently inspected; arXiv
+    v1 metadata and official resources.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.19247
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.19247v2
+      location: Sections 4–7 and Appendix B
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/hebing-sjtu/GameWM
+      location: Repository README and model card
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.19247v2
+      location: Section 7; Appendix B and C
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.19247v2
+        location: Sections 4–7; Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6–7 and Tables 2–3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.19247v2
+        location: Section 5 and Appendix A Table 6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.19247v2
+        location: Sections 4.2–4.3; Section 7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.19247v2
+        location: Sections 6.2–6.3 and 7.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.19247v2
+        location: Sections 5 and 7; Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.19247v2
+        location: Sections 5–7 and Tables 2–3
+        checked: '2026-12-24'
+added: '2026-11-24'

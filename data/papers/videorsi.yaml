@@ -1,0 +1,301 @@
+id: videorsi
+title: 'VideoRSI: Verifiable Self-Improvement for Code-to-Video Generation'
+short_title: VideoRSI
+authors:
+  - Cheng Chen
+  - Yi Tan
+  - Tianrun Chen
+  - Qi Guo
+  - Xinyao Liao
+  - Deyi Ji
+  - Qi Zhu
+  - Lanyun Zhu
+  - Keyu Wen
+  - Zhenshan Tan
+  - Guosheng Lin
+  - Fayao Liu
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-11-27'
+    arxiv: '2611.38151'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.38151
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-27'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  VideoRSI improves a code-to-video director using executable scene-state checks to filter self-generated
+  training trajectories and gate subsequent harness revisions.
+abstract: >-
+  Executable environments let coding agents improve themselves; the key is reliable program verification.
+  In code-to-video generation, an LLM director writes a 3D scene program that a video model renders realistically.
+  Coupling geometry, physics, motion and camera, this complex visual task is hard to verify. To make it
+  verifiable for self-improvement, we ask what to verify and how. We observe that the generator treats
+  the proxy as a hard 4D constraint and the prompt as a soft appearance prior: program-level 4D errors
+  pass irreversibly into the video, yet stay invisible to VLM judges on 2D frames. We therefore verify
+  at the program level: VideoRSI executes each program and maintains a unified 4D state of objects and
+  camera, on which all spatiotemporal constraints are checked. As a non-compensatory filter, the verifier
+  drives self-improvement at two levels: rejection-sampling fine-tuning on verified self-generated trajectories
+  updates the weights, and verifier-gated harness evolution refines the workflow. The resulting Qwen3.8-27B
+  director yields much better videos with equally rich scenes, approaching frontier closed-source models
+  (GPT-6.1). Project page: https://steller-chen.github.io/VideoRSI/
+contributions:
+  - >-
+    Runs generated Three.js scenes to check geometric plausibility, camera control, motion readability
+    and spatial grounding on a shared object-and-camera timeline.
+  - >-
+    Uses per-dimension gates and task-fidelity selection for rejection-sampling fine-tuning, then gates
+    harness evolution on matched development tasks.
+  - >-
+    Reports final-video evaluation against base and other directors, and controlled verification tests
+    on 40 perturbed programs.
+
+track:
+  primary: method
+tasks: [scene_construction, controlled_rendering, supervision]
+domains: [video]
+taxonomy:
+  - video-planning-previsualization
+  - proxy-conditioned-rendering
+  - program-derived-supervision
+
+technical_details:
+  models:
+    - id: director-model
+      name: VideoRSI director
+      base_models: [Qwen3.8-27B]
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Sections 3.1, 3.3 and 4.1
+        checked: '2026-12-24'
+    - id: video-renderer
+      name: MiniMax-H3
+      roles: [renderer]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+    - id: reference-editor
+      name: Qwen-Image-Edit-2511
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+  proxies:
+    - id: scene-proxy-video
+      source: program
+      representation: Rendered video of the generated Three.js scene program.
+      modalities: [video]
+      engine: Three.js
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Section 3.1
+        checked: '2026-12-24'
+  conditioning:
+    - target: video-renderer
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      proxy: scene-proxy-video
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Section 3.1
+        checked: '2026-12-24'
+    - target: video-renderer
+      signal: reference_image
+      role: input
+      stages: [inference]
+      source_model: reference-editor
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+    - target: video-renderer
+      signal: text
+      role: input
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Section 3.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: director-model
+      proxy: scene-proxy-video
+      engines: [Three.js]
+      evidence:
+        source: https://arxiv.org/html/2611.38151v1
+        location: Section 3.1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [director-model]
+    execution_environment: Headless browser executes generated Three.js scene programs.
+    refinement: >-
+      Execution checks return object-, time- and location-specific diagnostics; verified trajectory selection
+      trains the director, and later matched-task comparisons gate harness edits.
+    evidence:
+      source: https://arxiv.org/pdf/2611.38151
+      location: Sections 3.2–3.3 and Appendix B
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: verified-rs-sft
+        models: [director-model]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: director-model
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2611.38151v1
+              location: Sections 3.3 and 4.1
+              checked: '2026-12-24'
+        note: >-
+          804 self-generated trajectories sampled on the training split; verifier filters candidates before
+          task-fidelity top-K selection. LoRA rank 64; windows at most 16K tokens. Subsequent harness
+          evolution fixes the updated weights and changes workflow rather than model parameters.
+        evidence:
+          source: https://arxiv.org/pdf/2611.38151
+          location: Sections 3.3 and 4.1; Appendix B.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2611.38151
+      location: Sections 3.3 and 4.1; Appendix B.3
+      checked: '2026-12-24'
+  evaluations:
+    - task: Final-video controllability and quality on 82 prompts
+      role: used
+      models: [director-model, video-renderer]
+      stages: [rendering]
+      verification_scope: >-
+        60 tasks from two unseen categories plus all 22 CodeVideoBench tasks; camera instruction accuracy,
+        scene specification fidelity, blinded visible interaction errors, VBench and human preference.
+      note: >-
+        Authors report CIA 52.6%, VIER 17.3%, and SSF 73.2% for VideoRSI versus 36.8%, 26.8%, and 57.6%
+        for base; these are reported results, not independent replication.
+      evidence:
+        source: https://arxiv.org/pdf/2611.38151
+        location: Section 4.2, Table 1 and Appendix A
+        checked: '2026-12-24'
+    - task: Controlled verification of geometric and camera perturbations
+      role: used
+      stages: [construction]
+      verification_scope: >-
+        Four perturbation types, ten programs each; executable checks compared with keyframe VLM judging
+        for geometry and camera-error detection.
+      note: >-
+        Executable checks detected 28/30 geometry and 10/10 camera perturbations; 38/40 perturbed-original
+        pairs ranked correctly under this binary detection setup.
+      evidence:
+        source: https://arxiv.org/pdf/2611.38151
+        location: Appendix C, Tables S2 and S3
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://steller-chen.github.io/VideoRSI/
+    provenance: https://arxiv.org/abs/2611.38151
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://steller-chen.github.io/VideoRSI/
+      location: Project page and paper link
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Steller-Chen/VideoRSI-code
+    provenance: https://steller-chen.github.io/VideoRSI/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Steller-Chen/VideoRSI-code
+      location: README and repository files
+      checked: '2026-12-24'
+  - id: director-weights-page
+    kind: weights
+    url: https://www.modelscope.cn/models/cheng021/VideoRSI-Director-27B
+    provenance: https://github.com/Steller-Chen/VideoRSI-code
+    role: official
+    reachability: unknown
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Steller-Chen/VideoRSI-code
+      location: 'README: News and Model weights'
+      checked: '2026-12-24'
+    note: >-
+      Author repository announces director weights on ModelScope; the artifact page returned no readable
+      contents.
+resources_checked: '2026-12-24'
+resources_note: >-
+  ModelScope page returned no readable contents; actual download access and license were not verified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.38151
+  reading_scope: >-
+    Version 1 full paper, references and supplementary sections A–D; official project and code repository.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.38151
+      location: Authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.38151
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/Steller-Chen/VideoRSI-code
+      location: README and repository files
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.38151
+        location: Sections 3–4 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.38151
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38151v1
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38151v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.38151
+        location: Sections 3.3 and 4.1; Appendix B.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.38151
+      location: Section 4; Appendices A and C
+      checked: '2026-12-24'
+added: '2026-12-08'

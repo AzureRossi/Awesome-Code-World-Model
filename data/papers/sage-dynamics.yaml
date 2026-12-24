@@ -1,0 +1,225 @@
+id: sage-dynamics
+title: >-
+  Discovering hierarchical governing equations for community-structured complex network dynamics with
+  LLM agents
+short_title: SAGE
+authors:
+  - Jinlei Zhang
+  - Zixuan Zhang
+  - Hao Qiu
+  - Feng Chen
+  - Jiateng Yin
+  - Xiaoyong Yan
+  - Xiaolei Ma
+  - Hao Sun
+  - Jianxi Gao
+  - Lixing Yang
+  - Ziyou Gao
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-11-02'
+    arxiv: '2611.02816'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.02816
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-11-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  SAGE combines LLM-guided library refinement and numerical sparse regression to infer community-shared
+  and node-specific network dynamics, with validation on synthetic and real-world networks.
+abstract: >-
+  Governing equations provide an interpretable description of the mechanisms underlying complex network
+  dynamics, yet their discovery from observational data remains challenging when shared community-level
+  dynamics coexist with individual-level variations and the relevant functional structures may be absent
+  from the initial candidate library or not explicitly specified in advance. Here we formulate this task
+  as a hierarchical law-discovery problem and introduce SAGE, a large language model-guided self-reflective
+  agent framework for discovering community-shared governing laws and individual-specific dynamical variations.
+  SAGE organizes equation discovery into an iterative Library-Discovery-Review process that first identifies
+  shared community-level structures and then resolves node-specific residual dynamics, while adaptively
+  refining the candidate space to introduce missing dynamical terms when needed. This hierarchical and
+  interpretable formulation enables SAGE to distinguish shared community-level dynamics from individual-level
+  variations and to reveal the mechanisms underlying complex network dynamics. Across two synthetic networks
+  and four real-world networks spanning mobile communication, brain electrophysiology, power grids and
+  urban rail transit, SAGE recovers compact and interpretable governing equations, reproduces observed
+  system dynamics and outperforms representative equation-discovery baselines. The framework remains robust
+  under incomplete observations and can transfer community-level governing laws to nodes with entirely
+  missing observations. These results establish a hierarchical and adaptive approach for disentangling
+  shared and individual dynamical mechanisms in community-structured complex networks.
+contributions:
+  - >-
+    Separates community-shared governing terms from node-specific residual dynamics using sparse equation
+    discovery.
+  - >-
+    Uses derivative fit, coefficient stability and state prediction to review candidates and guide adaptive
+    function-library repair.
+  - >-
+    Evaluates equation recovery, state prediction, missing observations and transfer to unobserved nodes
+    on synthetic and real networks.
+
+track:
+  primary: method
+tasks: [system_identification, rule_induction]
+taxonomy: [real-to-sim-identification, rule-induction]
+
+technical_details:
+  reconstruction:
+    - target: >-
+        Community-shared and node-specific governing equations of network dynamics from node trajectories
+        and network structure
+      parameter_estimation: >-
+        Sparse numerical regressions fit candidate coefficients, followed by numerical refitting of selected
+        terms.
+      optimization: >-
+        Validation error and term count define a Pareto front; LLM-guided selection and review steer library
+        repair.
+      evidence:
+        source: https://arxiv.org/pdf/2611.02816
+        location: >-
+          Results: Overview of SAGE, pp. 5–7; Methods: Discovery and Review Agents, pp. 20–22
+        checked: '2026-12-24'
+  models:
+    - id: sage-llm
+      name: gpt-5.6-sol
+      note: >-
+        Reported API model used for the agent calls; candidate equations and coefficients are generated
+        numerically.
+      evidence:
+        source: https://arxiv.org/pdf/2611.02816
+        location: 'Document S1 §1.6, LLM configuration; Methods: Discovery Agent'
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sage-llm]
+    strategy: [multi_agent]
+    feedback: [trajectory]
+    planning: >-
+      Library, Discovery and Review Agents iteratively construct a candidate library, select fitted equations,
+      and review them.
+    refinement: >-
+      Derivative fit, bootstrap coefficient stability and state prediction trigger ACCEPT, REPAIR or REJECT;
+      repair guides candidate-family updates. The test set remains isolated until acceptance.
+    evidence:
+      source: https://arxiv.org/pdf/2611.02816
+      location: >-
+        Methods: Library, Discovery and Review Agents, pp. 19–22; Document S1 §1.6
+      checked: '2026-12-24'
+  evaluations:
+    - task: Recover hierarchical equations and predict network states
+      role: used
+      verification_scope: >-
+        Two synthetic networks with known equations and four real-world networks; derivative fit, term
+        and coefficient recovery where ground truth exists, state prediction, missing observations and
+        transfer to unobserved nodes. Real-world equation validity is supported by fit and interpretation,
+        not direct ground-truth mechanism verification.
+      comparisons:
+        - label: SINDy
+        - label: PDE-FIND
+        - label: Two-Phase
+        - label: LLC
+        - label: ND2
+        - label: BILLIE
+      evidence:
+        source: https://arxiv.org/pdf/2611.02816
+        location: Results pp. 7–16, Figures 3–8 and Document S1 §§2–4
+        checked: '2026-12-24'
+  performance_note: >-
+    Authors report SAGE state reconstruction WMAPE of 0.60% on the single-dynamics synthetic network and
+    9.0% on the urban rail network, versus best comparison values of 0.68% and 15.8%. This is a specific
+    comparison, not a general guarantee.
+
+resources:
+  - id: sage-code
+    kind: code
+    url: https://huggingface.co/tczzx6/LLM-SAGE/tree/main
+    provenance: https://arxiv.org/pdf/2611.02816
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/pdf/2611.02816
+        location: Resource availability, p. 23
+        checked: '2026-12-24'
+      - source: https://huggingface.co/tczzx6/LLM-SAGE
+        location: Overview and Deviations from the paper
+        checked: '2026-12-24'
+    note: >-
+      The release card describes one self-contained synthetic multi-dynamics workflow and documents deviations
+      from the paper.
+  - id: sage-data-link
+    kind: data
+    url: https://huggingface.co/datasets/tczzx6/SAGEdata/tree/main
+    provenance: https://arxiv.org/pdf/2611.02816
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      - source: https://arxiv.org/pdf/2611.02816
+        location: Resource availability, p. 23
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/tczzx6/SAGEdata/tree/main
+        location: Public directory listing
+        checked: '2026-12-24'
+    note: >-
+      Public directory listing is reachable and shows data and scripts directories; file downloads, completeness
+      and license have not been verified.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Paper-linked code and data directory listings were accessible. The code card says it contains no bundled
+  datasets and is limited to one workflow; data downloads and completeness were not checked.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.02816
+  reading_scope: >-
+    Version 1 manuscript, methods, results and selected Document S1 supplementary sections and figure
+    captions in extracted text; some outputs truncated and figures not visually inspected. Official implementation
+    and data directory pages inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.02816
+      location: Abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.02816
+      location: Results and Methods, pp. 5–22
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://arxiv.org/pdf/2611.02816
+        location: Resource availability, p. 23
+        checked: '2026-12-24'
+      - source: https://huggingface.co/tczzx6/LLM-SAGE
+        location: Overview and deviations
+        checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.02816
+        location: Results, Methods and Document S1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.02816
+        location: Document S1 §1.6
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.02816
+      location: Results pp. 7–16 and Document S1 §§2–4
+      checked: '2026-12-24'
+added: '2026-11-24'

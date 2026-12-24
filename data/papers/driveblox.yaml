@@ -1,0 +1,530 @@
+id: driveblox
+title: >-
+  DriveBlox: Driving Video Generation from Code-Defined Blocks World with Instance-Level Memory
+short_title: DriveBlox
+authors:
+  - Min-Seop Kwak
+  - Hyelin Nam
+  - Yunhao Luo
+  - Praveen Abbaraju
+  - Subrata Kumar Kundu
+  - Seungryong Kim
+  - Jeong Joon Park
+institutions: [University of Michigan, 'Astemo Americas, Inc.', KAIST]
+
+publications:
+  - type: preprint
+    date: '2026-12-02'
+    arxiv: '2612.04169'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.04169
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An editable Python blocks world conditions a driving video model, while instance-indexed KV memory helps
+  preserve returning objects across generated chunks.
+abstract: >-
+  Video generative models promise driving simulators that can render arbitrary traffic scenarios, but
+  this requires both precise control over the scene and consistency across long rollouts. Existing driving
+  generators condition only on traffic participants and road layout, leaving the static world, and with
+  it the ego motion, underspecified, while frame-level memories grow quickly and cannot tell which cached
+  tokens belong to which instance. We present DriveBlox, a driving video diffusion model conditioned on
+  a code-defined blocks world, a controllable abstraction of the world defined in code that a closed-loop
+  coding agent builds from a single image or video. This representation densely specifies both instance
+  motion and the ego trajectory, and enables instance-level KV caching: each instance's tokens are cached
+  from its most complete observations and re-embedded where its block projects when it reappears, attending
+  to far fewer tokens than frame-level caching. DriveBlox achieves the most accurate instance placement
+  and ego-motion control among driving generators with competitive visual quality, faithfully places vehicles
+  performing unseen maneuvers such as spin-outs, and substantially improves the identity consistency of
+  returning vehicles. Project page: https://minseop-kwak.github.io/DriveBlox/.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [scene_construction, visual_reconstruction, controlled_rendering]
+domains: [video, embodied]
+taxonomy: [code-guided-visual-generation, world-reconstruction]
+
+technical_details:
+  world_states:
+    - id: blocks-world
+      scope: >-
+        Editable reconstructed scene program and its prescribed trajectories, used to produce renderings
+        for generation.
+      representation: [executable_program, geometry]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [editable, offline]
+      note: >-
+        Python tables and build function encode camera, road, buildings and objects with identities and
+        tracked or planned per-frame trajectories; no physical dynamics or live policy interaction is
+        established.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.1; Appendix A.1, B.2
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [blocks-world]
+      observations: [image, video]
+      target: >-
+        Editable block-level driving scene with camera, static layout and dynamic tracks
+      parameter_estimation: >-
+        Off-the-shelf perception proposals, agent-authored geometry and visual revision; video tracks
+        or planned image trajectories.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.1; Appendix A.1–A.7
+        checked: '2026-12-24'
+  models:
+    - id: driveblox-model
+      name: DriveBlox
+      roles: [renderer]
+      backbones: [Cosmos-Predict2.5-2B]
+      paradigm: [flow_matching]
+      autoregressive: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Sections 3.2–3.3; Appendix C.1–C.3
+        checked: '2026-12-24'
+    - id: cosmos-backbone
+      name: Cosmos-Predict2.5-2B backbone
+      roles: [renderer]
+      note: >-
+        Base DiT, VAE and text path in DriveBlox; control branch is recorded separately.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Sections 3.2 and 4.1; Appendix C.1–C.3
+        checked: '2026-12-24'
+    - id: sceneclaw
+      name: SceneClaw coding agent
+      roles: [generator]
+      note: >-
+        Agent uses an LLM to construct and revise Python scene programs; landmark and video examples use
+        different Claude models and harnesses.
+      evidence:
+        - source: https://arxiv.org/html/2612.04169v1
+          location: Appendix A
+          checked: '2026-12-24'
+        - source: https://github.com/minseop-kwak/DriveBlox
+          location: 'README: What if every object; Step 4'
+          checked: '2026-12-24'
+    - id: control-branch
+      name: DriveBlox control branch
+      roles: [encoder]
+      architecture: Seven copied transformer blocks attached to Cosmos base blocks 4–10.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Appendix C.2
+        checked: '2026-12-24'
+    - id: wan-memory
+      name: Wan2.1-VACE with instance memory
+      roles: [renderer]
+      backbones: [Wan2.1-VACE]
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.4; Appendix E.1
+        checked: '2026-12-24'
+  memory:
+    - models: [driveblox-model]
+      representation: Per-instance bank of keys, values and box-local 3D coordinates
+      content: >-
+        Up to four observations per instance selected by visible surface completeness; maximum 128 instances,
+        least recently seen then lowest scored evicted.
+      retrieval: >-
+        Retrieve entries by block identity, warp positions by current box pose and camera, and use instance-masked
+        attention.
+      persistence: >-
+        Across chunks, subject to bank capacity and eviction; not authoritative scene state.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.3; Appendix C.3
+        checked: '2026-12-24'
+  proxies:
+    - id: canvas
+      source: program
+      world_states: [blocks-world]
+      representation: >-
+        Z-buffered view-space rendering of class- and instance-colored 3D blocks and road lines.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.1; Appendix B.1–B.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: driveblox-model
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      proxy: canvas
+      injection_methods: [control_branch]
+      injection: >-
+        Frozen VAE encodes the rendered canvas; seven control block residuals are added to backbone layers
+        4–10.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.2; Appendix C.2
+        checked: '2026-12-24'
+    - target: driveblox-model
+      signal: reference_image
+      role: input
+      stages: [training, inference]
+      required: false
+      note: >-
+        Real initial frame is used in half of training clips and may be absent at inference; later chunks
+        use the prior final frame.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.2; Appendix C.1
+        checked: '2026-12-24'
+  video_generation:
+    models: [driveblox-model]
+    configurations:
+      - id: drive-chunk
+        models: [driveblox-model]
+        chunk_frames: 93
+        resolution: 1056x704
+        context: >-
+          Consecutive chunks overlap by one frame; preceding final frame conditions the next.
+        evidence:
+          source: https://arxiv.org/html/2612.04169v1
+          location: Appendix C.1
+          checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: sceneclaw
+      world_state: blocks-world
+      languages: [Python]
+      note: >-
+        Agent writes and revises an editable scene program; curated training and evaluation scenes use
+        a separate fixed pipeline.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.1; Appendix A.1, B.1–B.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sceneclaw]
+    strategy: [single_agent]
+    feedback: [visual, physical]
+    execution_environment: >-
+      Persistent Python kernel with shared perception tools and scene program.
+    refinement: >-
+      Render and audit scene, regions and instances; triage, edit and reassess until a severity cutoff.
+    tools: [Depth Anything 3, SAM 3, WildDet3D, Mask2Former, RTMPose]
+    evidence:
+      source: https://arxiv.org/html/2612.04169v1
+      location: Section 3.1; Appendix A.3–A.6
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: control-initial
+        models: [cosmos-backbone, control-branch]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: cosmos-backbone
+            methods: [frozen]
+          - model: control-branch
+            methods: [full]
+        data:
+          - dataset: waymo
+          - dataset: argoverse
+        note: >-
+          First control training stage, then nuPlan is added; DiT, VAE and text path frozen.
+        evidence:
+          source: https://arxiv.org/html/2612.04169v1
+          location: Appendix C.1–C.2
+          checked: '2026-12-24'
+      - id: control-expanded
+        models: [cosmos-backbone, control-branch]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: cosmos-backbone
+            methods: [frozen]
+          - model: control-branch
+            methods: [full]
+        data:
+          - dataset: waymo
+          - dataset: argoverse
+          - dataset: nuplan
+        evidence:
+          source: https://arxiv.org/html/2612.04169v1
+          location: Appendix C.1
+          checked: '2026-12-24'
+      - id: control-final
+        models: [cosmos-backbone, control-branch]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: cosmos-backbone
+            methods: [frozen]
+          - model: control-branch
+            methods: [full]
+        data:
+          - dataset: waymo
+          - dataset: argoverse
+          - dataset: nuplan
+            sampling_ratio: 0.1
+            ratio_basis: samples
+          - dataset: nuscenes
+            sampling_ratio: 0.35
+            ratio_basis: samples
+          - dataset: human-composites
+            sampling_ratio: 0.15
+            ratio_basis: samples
+        note: >-
+          Waymo and Argoverse jointly 40% of sampled mix; final warm restart after preceding stages.
+        evidence:
+          source: https://arxiv.org/html/2612.04169v1
+          location: Appendix C.1
+          checked: '2026-12-24'
+      - id: memory-finetune
+        models: [cosmos-backbone, control-branch]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: cosmos-backbone
+            methods: [partial]
+            note: QKV/output attention, MLP and adaLN parameters of all 28 base blocks.
+          - model: control-branch
+            methods: [frozen]
+        data:
+          - dataset: waymo
+          - dataset: argoverse
+        note: >-
+          Waymo and Argoverse reappearance clips; two phases of key dropout and weighted loss, with checkpoint
+          selected 1,250 iterations into phase two; inference applies neither.
+        evidence:
+          source: https://arxiv.org/html/2612.04169v1
+          location: Appendix C.3 Training
+          checked: '2026-12-24'
+      - id: long-clip
+        models: [cosmos-backbone, control-branch]
+        kind: finetuning
+        note: >-
+          For zero-shot Lyft comparisons, the selected control checkpoint is fine-tuned on 61-frame clips;
+          ordering relative to KV fine-tuning is not specified.
+        evidence:
+          source: https://arxiv.org/html/2612.04169v1
+          location: Appendix C.1 Longer-clip fine-tuning
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.04169v1
+      location: Section 4.1; Appendix C.1–C.3
+      checked: '2026-12-24'
+  datasets:
+    - id: waymo
+      name: Waymo Open
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.1; Appendix C.1; Appendix B.3
+        checked: '2026-12-24'
+      note: 996 scenes in stated breakdown.
+    - id: argoverse
+      name: Argoverse 2
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.1; Appendix C.1; Appendix B.3
+        checked: '2026-12-24'
+      note: 729 scenes in stated breakdown.
+    - id: nuplan
+      name: nuPlan
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.1; Appendix C.1; Appendix B.3
+        checked: '2026-12-24'
+      note: >-
+        Approximately 3,000 curated training scenes from Las Vegas, Boston and Pittsburgh; held-out Las
+        Vegas clips for reappearance.
+    - id: nuscenes
+      name: nuScenes
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.1; Appendix C.1; Appendix B.3
+        checked: '2026-12-24'
+      note: 700 training scenes; validation held out.
+    - id: human-composites
+      name: Human3.6M composites
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.1; Appendix C.1; Appendix B.3
+        checked: '2026-12-24'
+      note: >-
+        3,311 author-created composites from Human3.6M subjects S1, S5, S7 and S8 on frozen nuScenes training
+        frames. Public release not established.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: counterfactual
+      name: Counterfactual driving benchmark
+      input: >-
+        20 modified nuScenes validation clips, map, camera, ego motion and injected vehicle boxes
+      artifact: Generated front-view video
+      checks: >-
+        Detector-based detection, projected 2D IoU, ground-plane center and front/back symmetric heading
+        error on common frame span.
+      caveat: >-
+        No model receives an initial frame; injected maneuvers use CARLA and synthetic skids.
+      source: https://arxiv.org/html/2612.04169v1
+    - taxonomy: [benchmark-rendering]
+      id: reappearance
+      name: Vehicle re-appearance benchmark
+      input: >-
+        29 held-out nuPlan clips containing 30 vehicles leaving view and returning after 2–15.1 seconds
+      artifact: Generated front-view video
+      checks: >-
+        Vehicle re-identification and PSNR, SSIM and LPIPS on target crops after return.
+      caveat: >-
+        Small sample; identity metrics depend on detector and re-identification model; most viewpoint
+        changes below 30 degrees.
+      source: https://arxiv.org/html/2612.04169v1
+  evaluations:
+    - task: Normal driving video generation
+      role: used
+      models: [driveblox-model]
+      verification_scope: >-
+        111 clear-day nuScenes validation scenes; 15-second front views scored for FID/FVD, detector-based
+        placement/tracking and estimated ego trajectory. Baselines differ in initial-frame access.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Sections 4.1–4.2; Appendix D.1–D.2
+        checked: '2026-12-24'
+    - task: Counterfactual vehicle motion following
+      role: used
+      models: [driveblox-model]
+      verification_scope: >-
+        20 modified nuScenes clips; 98.1% recall at IoU 0.5, mIoU 0.791; no real initial frames.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.3; Appendix D.4
+        checked: '2026-12-24'
+    - task: Returning vehicle appearance
+      role: used
+      models: [driveblox-model]
+      verification_scope: >-
+        30 targets in 29 held-out nuPlan clips; ReID top-1 45.6% vs at most 11.0% for compared baselines;
+        not a general guarantee.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.4; Appendix D.5 and E.3
+        checked: '2026-12-24'
+    - task: Input-matched zero-shot driving generation
+      role: used
+      models: [driveblox-model]
+      verification_scope: >-
+        80 randomly sampled Lyft Level 5 scenes, same initial frame for DriveBlox and two baselines; 61-frame
+        fine-tuned variant.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Appendix D.3, E.2, Table A20
+        checked: '2026-12-24'
+    - task: Memory transfer to general video
+      role: used
+      models: [wan-memory]
+      verification_scope: >-
+        Wan2.1-VACE with memory was fine-tuned on in-domain data, then evaluated on 26 WalkingTours pedestrian
+        clips and 29 CelebV-HQ face clips, with boundaries while identity was absent or obscured; the
+        source does not establish these evaluation clips as its training set.
+      evidence:
+        source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.4; Appendix E.1
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://minseop-kwak.github.io/DriveBlox/
+    provenance: https://arxiv.org/abs/2612.04169
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2612.04169
+      location: Abstract project link
+      checked: '2026-12-24'
+  - id: project-2
+    kind: code
+    url: https://github.com/minseop-kwak/DriveBlox
+    provenance: https://minseop-kwak.github.io/DriveBlox/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/minseop-kwak/DriveBlox
+      location: README release plan
+      checked: '2026-12-24'
+    note: >-
+      Repository is a release placeholder: code and checkpoints remain in preparation.
+resources_checked: '2026-12-24'
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.04169v1
+  reading_scope: arXiv v1 main text, appendices A–F and official project and repository
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.04169
+      location: Submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.04169v1
+      location: Sections 3–4; Appendices A–D
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/minseop-kwak/DriveBlox
+      location: README release plan
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Sections 3–4; Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Sections 3.2–3.3, 4.4; Appendices C.1–C.3, E.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.1; Appendix A.1 and B.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.1; Appendix B.1–B.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.2; Appendices B.2, C.1–C.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Section 3.1; Appendix A.1–A.7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Sections 3.2 and 4.1; Appendices B.3 and C.1–C.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.04169v1
+        location: Section 4.1; Appendices B.3, C.1 and D
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.04169v1
+      location: Sections 4.1–4.6; Appendices D–F
+      checked: '2026-12-24'
+added: '2026-12-08'

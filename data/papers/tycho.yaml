@@ -1,0 +1,202 @@
+id: tycho
+title: 'Tycho: Active Abstraction with Programmatic World Models for ARC-AGI-3'
+short_title: Tycho
+authors: [Jens Lehmann, Andrei Aioanei, Sahar Vahdati]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-07-30'
+    updated: '2026-11-27'
+    arxiv: '2607.28287'
+published: '2026-07-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Tycho constructs and checks game-specific executable world models from interactive observations, selectively
+  using them to plan actions in ARC-AGI-3; the paper compares four model-maintenance policies and separates
+  replay accuracy from gameplay success.
+abstract: >-
+  ARC-AGI-3 turns abstraction into an interactive problem of skill acquisition. A player must infer an
+  unfamiliar game's rules, hidden state, and goal while maintaining action efficiency. We formalize these
+  environments as parameterized rendered deterministic Moore machines and introduce Tycho, a coding-agent
+  system that constructs and uses game-specific models during interaction. From a structured interaction
+  history, an agent can model, test, plan with, repair, or bypass a free-form executable hypothesis. In
+  one public-set run per policy, we compare four orchestration policies on all 25 public games with Claude
+  Opus 4.8. Actor-requested delegation to a model builder obtains the highest observed mean Relative Human
+  Action Efficiency (RHAE), 88.49. With this policy, GPT-5.6 Sol and Opus 5 both reach 100.00 RHAE; Opus
+  5 completes all 183 levels in 6,641 actions, 61% fewer than the aggregate official human baselines.
+  Automatic repair produces models that reproduce observed transitions far more accurately, yet reaches
+  only 83.07 RHAE: transition match shows whether a simulator reproduces observed dynamics, not whether
+  it has identified the objective or improves the next action. Strong play also requires deciding when
+  to construct, repair, use, or bypass a model. We call this joint problem active abstraction: generating
+  a testable model from costly interaction and deciding when acquiring or using it is worth its cost.
+  An updated study repeats the comparison three times with GPT-6.2 Sol, GPT-6.2 Astra, Claude Fable 5.2,
+  and Claude Opus 5.5 on a revised harness. Every condition averages at least 98.68 RHAE, so the comparison
+  moves to actions and cost: an executable model reduces actions for the GPT-6.2 models, and automatic
+  repair does so for the Claude models. GPT-6.2 Sol reaches 100.00 RHAE in 6,626 actions for about USD
+  31 of inference, against USD 2,986 for Opus 5 under four months earlier.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [rule_induction, system_identification, planning, verification]
+domains: [games]
+taxonomy:
+  - rule-induction
+  - model-reliability
+  - identifiability-coverage
+  - planning-adequacy
+  - planning-world-models
+
+technical_details:
+  world_states:
+    - id: hypothesis-state
+      scope: >-
+        Game-specific executable hypotheses used in model-enabled policies; model state is an agent estimate,
+        not the authoritative game engine state.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Sections 3.1 and 4.2–4.3; Appendix G
+        checked: '2026-12-24'
+  memory:
+    - content: >-
+        Typed decision frames, actions, transitions, terminal and animation evidence, and persistent actor
+        and builder notes.
+      mechanism: >-
+        Per-game workspace and history interface retain interaction evidence across turns and levels.
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Section 4.1 and Appendix C.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: executable-hypothesis
+      role: hypothesis
+      stages: [interaction, inference]
+      origin: generated
+      world_state: hypothesis-state
+      languages: [Python]
+      note: >-
+        The actor or builder constructs and revises game-specific initialization, transition, rendering
+        and outcome functions.
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Sections 4.2–4.4 and Appendix C.2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent, multi_agent]
+    feedback: [execution, visual, task]
+    planning: >-
+      The planner searches from model state threaded through level history; the actor alone commits environment
+      actions.
+    refinement: >-
+      Depending on policy, the actor edits the model, delegates at its discretion, or the harness triggers
+      builder repair on verification or lifecycle events. The no-model policy bypasses this contract.
+    evidence:
+      source: https://arxiv.org/html/2607.28287v2
+      location: Sections 4.1–4.4 and Table 1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: ARC-AGI-3 public demonstration games
+      role: used
+      task: >-
+        Game completion and action-efficient play, with separate executable model replay and planning
+        diagnostics
+      split: >-
+        All 25 public games, 183 levels; five games informed harness development.
+      verification_scope: >-
+        Official competition replay; action efficiency and completion; pre-action execution, claimed-cell
+        transition match and coverage, outcome prediction and plan use.
+      note: >-
+        First study: one run of each of four policies with Claude Opus 4.8; actor-requested builder 88.49
+        RHAE, automatic repair 83.07. Selected policy separately reaches 100.00 with GPT-5.6 Sol and Opus
+        5. Updated study changes harness and models and runs three independent trajectories per condition.
+        Public games and training contamination limit generalization.
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Sections 5, 7 and 8; Tables 1–3 and 10
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/NIMI-research/Tycho
+    provenance: https://arxiv.org/html/2607.28287v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NIMI-research/Tycho
+      location: README, This Release and repository files
+      checked: '2026-12-24'
+components:
+  - id: tycho-inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/NIMI-research/Tycho
+        location: README, opening and This Release; public repository
+        checked: '2026-12-24'
+    note: >-
+      Public repository contains harness, prompts, planner and verifier; version 0.2.0 is the updated
+      study harness cleaned for release, with unused functionality removed. Current 0.3.0 has post-study
+      changes.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2607.28287v2
+  reading_scope: >-
+    Version 2 main text and appendices, with targeted inspection of method, experiments and released repository;
+    see report for precise access and limitations.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2607.28287
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.28287v2
+      location: Sections 1, 3–5 and 8
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/NIMI-research/Tycho
+      location: Repository and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2607.28287v2
+        location: Sections 3–5, 7–8; Appendices C and G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.28287v2
+        location: Sections 4.2–4.4 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.28287v2
+        location: Sections 3–4 and Appendix G
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.28287v2
+      location: Sections 5, 7 and 8
+      checked: '2026-12-24'
+added: '2026-12-18'

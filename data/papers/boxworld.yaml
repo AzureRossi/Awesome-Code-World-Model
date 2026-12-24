@@ -1,0 +1,428 @@
+id: boxworld
+title: 'BoxWorld: Let World Engines Control and Video Generators Render'
+short_title: BoxWorld
+authors:
+  - Zike Wu
+  - Ahmed Hatem
+  - Chintan Trivedi
+  - Wallace Michel Pinto Lira
+  - Xuebin Qin
+  - Lele Wang
+  - Renjie Liao
+institutions: [University of British Columbia, Huawei Canada, Vector Institute for AI]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-10-26'
+    arxiv: '2610.36371'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.36371
+      location: Submission history and metadata
+      checked: '2026-12-23'
+published: '2026-10-26'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A coding agent authors an explicit rule-based engine that maintains interactive object state, while
+  a separately trained streaming video generator renders its box, attribute and status updates.
+abstract: >-
+  We tackle the challenge of building real-time interactive video worlds with user-defined behaviors.
+  Such worlds must track object states, apply interaction rules, and render the resulting consequences
+  as users act. Yet existing end-to-end video world models typically learn interaction dynamics within
+  the generator, making it difficult to specify object-level rules and reason about their consequences.
+  In this work, we introduce BoxWorld, which separates interaction reasoning from generative rendering.
+  Given user-specified rules, a coding agent creates a Box World Engine that determines interaction outcomes
+  and exposes the resulting object states through a lightweight interface of layout boxes, persistent
+  object attributes, and dynamic status variables, leaving appearance and physical effects to generative
+  rendering. A Box-State Generative Renderer then renders this evolving state stream into video autoregressively,
+  enabling online control over object motion, state switches, and conditional events. Rendering this state
+  stream is non-trivial: the renderer must respond to object-level state updates in real time while remaining
+  coherent with the generated history. To this end, we introduce a three-stage training strategy that
+  learns object grounding from open-domain videos and state transitions from gameplay videos, both annotated
+  automatically, and finally performs rollout distillation on self-generated histories. We further propose
+  PairedStateBench, a paired benchmark for fine-grained interaction control. BoxWorld substantially outperforms
+  end-to-end world models and remains competitive across multiple public benchmarks. Project page: https://boxworld-web.github.io.
+contributions:
+  - >-
+    A coding-agent-authored Box World Engine applies rules and publishes an object-centric state interface
+    for a separate streaming video renderer.
+  - >-
+    Three stages train layout grounding, adapt to state changes in gameplay videos, and distill on self-generated
+    rollouts.
+  - >-
+    PairedStateBench tests fine-grained interaction consequences across paired action branches.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks:
+  - environment_construction
+  - state_execution
+  - observation_rendering
+  - controlled_rendering
+domains: [video, games]
+taxonomy:
+  - node: persistent-state-rules
+    reason: >-
+      An authored rule-based engine maintains and advances object and global state in response to actions.
+  - node: proxy-conditioned-rendering
+    reason: >-
+      A video renderer uses the engine-exported object state stream as a spatial and semantic rendering
+      condition.
+
+technical_details:
+  world_states:
+    - id: engine-state
+      scope: Box World Engine runtime state during interaction
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      note: >-
+        The engine maintains entities and global variables; authored rules update them from user actions
+        or other control signals. It projects active entities into frame-coordinate boxes and publishes
+        object attributes and status to an asynchronous buffer. Renderer outputs are not stated to update
+        the engine.
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §3.1–3.2 and Appendix B, Algorithm 1
+        checked: '2026-12-23'
+  models:
+    - id: renderer
+      name: Box-State Generative Renderer
+      roles: [renderer]
+      base_models: [LongLive, Wan2.1]
+      generates: [video]
+      autoregressive: true
+      causal: true
+      streaming: true
+      note: >-
+        Initialized from LongLive, which is distilled from Wan2.1; a state grounding module is inserted
+        in each backbone block.
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §3.2–3.3
+        checked: '2026-12-23'
+    - id: coding-agent
+      name: Kimi K2.5
+      roles: [generator]
+      note: >-
+        Coding agent creates experimental Box World Engines from user rules and the shared template.
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §4.1 and Appendix C.1
+        checked: '2026-12-23'
+  proxies:
+    - id: state-interface
+      source: program
+      representation: >-
+        Time-indexed active object entries: normalized 2D layout boxes, persistent attributes and dynamic
+        statuses
+      modalities: [state]
+      world_states: [engine-state]
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §3.1 and Appendix B
+        checked: '2026-12-23'
+  conditioning:
+    - target: renderer
+      signal: state
+      role: input
+      stages: [inference]
+      timing: online
+      injection_methods: [cross_attention]
+      injection: >-
+        Per-frame masked cross-attention routes object grounding tokens to image regions covered by each
+        object box.
+      proxy: state-interface
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §3.2, Figure 3
+        checked: '2026-12-23'
+  video_generation:
+    models: [renderer]
+    configurations:
+      - id: streaming
+        models: [renderer]
+        streaming: true
+        real_time: true
+        resolution: 832 x 480
+        generation_throughput: 20.7
+        note: >-
+          Four denoising steps; throughput reported for the renderer; playback rate and hardware for this
+          figure are not established here.
+        evidence:
+          source: https://arxiv.org/html/2610.36371v1
+          location: §4.1, Table 1 and Appendix C.3
+          checked: '2026-12-23'
+  code_usage:
+    - id: engine-code
+      role: transition
+      stages: [construction, interaction]
+      origin: generated
+      world_state: engine-state
+      note: >-
+        Kimi K2.5 generates engine rule implementations from a shared template and user rules; the engine
+        executes updates online.
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §3.1, §4.1 and Appendix B
+        checked: '2026-12-23'
+  agentic_construction:
+    models: [coding-agent]
+    note: >-
+      A coding agent creates each engine before interaction from user-specified rules and a shared engine
+      template.
+    evidence:
+      source: https://arxiv.org/html/2610.36371v1
+      location: §3.1 and Appendix B
+      checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: layout-grounding
+        models: [renderer]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [partial]
+            note: Backbone frozen; only the inserted State Grounding Module is trained.
+        data:
+          - dataset: videogen
+            note: Filtered open-domain videos.
+          - dataset: 4dnex
+            note: Filtered open-domain videos.
+        note: 20,000 iterations; Diffusion Forcing with independently noised frames.
+        evidence:
+          source: https://arxiv.org/html/2610.36371v1
+          location: §3.3, §4.1 and Appendix C.1
+          checked: '2026-12-23'
+      - id: state-dynamics
+        models: [renderer]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [lora]
+            note: Stage 1 renderer frozen; rank-16 LoRA adapters are trained.
+        data:
+          - dataset: gameplay
+        note: >-
+          10,000 iterations on gameplay with teacher forcing and clean ground-truth prefix.
+        evidence:
+          source: https://arxiv.org/html/2610.36371v1
+          location: §3.3, §4.1 and Appendix C.1
+          checked: '2026-12-23'
+      - id: rollout-distillation
+        models: [renderer]
+        kind: finetuning
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: renderer
+            methods: [lora]
+            note: >-
+              Stage 2 renderer frozen; a separate rank-64 LoRA adapter is trained on student rollouts.
+        data:
+          - dataset: videogen
+            note: State sequences derived from filtered open-domain sources.
+          - dataset: 4dnex
+            note: State sequences derived from filtered open-domain sources.
+          - dataset: gameplay
+            note: State sequences derived from gameplay clips.
+        note: >-
+          400 steps of Self-Forcing-style distribution matching; Stage 2 renderer serves as teacher and
+          initializes a critic.
+        evidence:
+          source: https://arxiv.org/html/2610.36371v1
+          location: §3.3, §4.1 and Appendix C.1
+          checked: '2026-12-23'
+    evidence:
+      source: https://arxiv.org/html/2610.36371v1
+      location: §3.3–3.4
+      checked: '2026-12-23'
+  datasets:
+    - id: videogen
+      name: VideoGen-1M
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §4.1 and Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        Filtered videos used for Stage 1 and annotated state sequences used in Stage 3; exact retained
+        sample count unspecified.
+    - id: 4dnex
+      name: 4DNeX
+      origin: existing
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §4.1 and Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        Filtered videos used for Stage 1 and annotated state sequences used in Stage 3; exact retained
+        sample count unspecified.
+    - id: gameplay
+      name: Online gameplay clips
+      origin: new
+      scale:
+        - unit: clips
+          qualifier: exact
+          value: 4000
+          scope: Short gameplay clips used for Stage 2
+          evidence:
+            source: https://arxiv.org/html/2610.36371v1
+            location: §4.1
+            checked: '2026-12-23'
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §4.1 and Appendix A.1
+        checked: '2026-12-23'
+      note: >-
+        Collected online; automatically annotated; release and source inventory not established.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: benchmark-pairedstatebench
+      name: PairedStateBench
+      input: >-
+        A scene, user actions and event/state specifications, including paired branches; engine-exported
+        states for BoxWorld.
+      artifact: Generated video
+      checks: >-
+        Trigger, Suppress, Paired-CF, State-Fid, OnTime, and full task success against engine-derived
+        references.
+      caveat: >-
+        Different model inputs are used for each baseline; two model judges inspect contact sheets and
+        disagreements receive manual review. Benchmark cases and evaluation code are promised, not shown
+        released. Rendered agreement alone does not establish correctness of every hidden engine rule.
+      source: https://arxiv.org/html/2610.36371v1
+      reference_basis: >-
+        Engine-exported trajectories and event windows; 87 cases in 16 scene families, including 37 pairs.
+  evaluations:
+    - suite: PairedStateBench
+      role: used
+      models: [renderer]
+      task: Fine-grained interaction control with paired action branches
+      verification_scope: >-
+        Rendered required and forbidden events, paired outcome success, state windows, event timing, and
+        complete task success.
+      note: >-
+        Authors report 97.3% Paired-CF and 83.9% task success; baseline access differs and automated judges
+        use manual disagreement resolution. BoxWorld is conditioned on engine-exported states; the experiment
+        assesses the combined engine-driven rendering system, not an unaided renderer on user actions.
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §4.2, Table 1 and Appendix C.2
+        checked: '2026-12-23'
+      protocol:
+        paper: boxworld
+        benchmark: benchmark-pairedstatebench
+      stages: [rendering, system]
+    - suite: VBench and VBench-Long
+      role: used
+      models: [renderer]
+      task: Video quality and semantic alignment
+      note: >-
+        Long benchmark generates 30-second videos. Conditions are annotated from LongLive videos generated
+        using the same prompt.
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §4.3 and Appendix C.3, Table 3
+        checked: '2026-12-23'
+    - suite: YouTube-VIS 2021
+      role: used
+      models: [renderer]
+      task: Layout-to-video generation
+      note: >-
+        Ground-truth tracks and per-track descriptions condition generation. Baseline scores are quoted
+        from prior work.
+      evidence:
+        source: https://arxiv.org/html/2610.36371v1
+        location: §4.3 and Appendix C.4, Table 4
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://boxworld-web.github.io/
+    provenance: https://arxiv.org/abs/2610.36371
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://boxworld-web.github.io/
+      location: Project page header and paper link
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Official project page labels GitHub as coming soon; the paper states benchmark cases and evaluation
+  code will be released. No direct weights or dataset release was found in inspected official sources.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.36371v1
+  reading_scope: >-
+    arXiv v1 full text and appendices A–D; arXiv abstract and official project page also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.36371
+      location: Metadata and submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.36371v1
+      location: §1, §3, §4 and Appendix B
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://boxworld-web.github.io/
+      location: Page header and research links
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.36371v1
+      location: §4 and Appendix C
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §3–4 and Appendices A–D
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §3.1–3.2 and Appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §3.2–3.3, §4.1 and Appendix C.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §3.1–3.2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §3.1 and Appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §3.1, §4.1 and Appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §3.3–3.4, §4.1 and Appendix C.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.36371v1
+        location: §4.1 and Appendix A.1
+        checked: '2026-12-23'
+added: '2026-11-24'

@@ -1,0 +1,317 @@
+id: agentic-building-sysid
+title: 'Agentic System Identification for Buildings: Two Approaches'
+short_title: Agentic System Identification for Buildings
+authors:
+  - Elad Michael
+  - Armando Mendoza Sanchez
+  - Cary A. Faulkner
+  - Himanshu Sharma
+  - Yan Chen
+  - Draguna Vrabie
+institutions: [Pacific Northwest National Laboratory]
+
+publications:
+  - type: conference
+    venue: 9th International High Performance Buildings Conference
+    year: 2026
+    date: '2026-12-11'
+    doi: 10.5703/1288284318816
+    evidence:
+      - source: https://docs.lib.purdue.edu/herrickconf/2026/ihpbc/36/
+        location: Title, authors, conference and DOI
+        checked: '2026-12-23'
+      - source: https://docs.lib.purdue.edu/herrickconf/2026/ihpbc/36/
+        location: Purdue e-Pubs bepress_citation_online_date, 11 December 2026.
+        checked: '2026-12-24'
+  - type: preprint
+    date: '2026-12-02'
+    arxiv: '2612.04629'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.04629
+      location: Submission history
+      checked: '2026-12-23'
+published: null
+date_basis: unknown
+
+tldr: >-
+  Compares agent-generated and toolkit-assisted identification of autoregressive building thermal models
+  on simulated ordinary and excited operating data, measuring accuracy, cost, and report quality.
+abstract: >-
+  System identification and control methods for buildings are well established, yet widespread deployment
+  remains limited due to integration complexity and the need for specialized expertise. Recent advances
+  in agentic artificial intelligence offer a potential pathway to automate the modeling workflow, reducing
+  the effort required to develop high-quality building models from operational data. In this work, we
+  evaluate two such agentic system identification strategies. In the first, we provide the agent with
+  building datasets, a model validation routine, and high-level instructions, and task it with iteratively
+  constructing and refining models over a fixed number of iterations. In the second, we equip the agent
+  with an expert-developed system identification toolkit, guiding it to use established identification
+  methods during model development. We compare the approaches on their produced model accuracy and cost,
+  as well as investigating the influence of prompt design and agent reasoning capability on performance.
+  Our results show that, given sufficient reasoning capacity and computational budget, agentic systems
+  with no custom tools can achieve performance comparable to or exceeding agents with custom tooling.
+  Beyond model accuracy, we evaluate the structure and documentation of agent-generated outputs and identify
+  key considerations for their use in engineering practice. We discuss observed strengths, limitations,
+  and failure modes, and propose recommended practices for integrating agentic workflows into building
+  system modeling and control applications.
+
+track:
+  primary: analysis
+tasks: [system_identification]
+domains: [physical]
+taxonomy: [real-to-sim-identification, model-reliability]
+
+technical_details:
+  reconstruction:
+    - models: [off-shelf-predictors, toolkit-predictors]
+      target: >-
+        Autoregressive multizone thermal behavior from simulated building time series
+      parameter_estimation: >-
+        Train black-box neural model weights on typical operation; the paper does not identify physical
+        parameters.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Sections 1, 2 and 4
+        checked: '2026-12-23'
+  models:
+    - id: off-shelf-predictors
+      name: Off-the-shelf agent-produced thermal models
+      roles: [world_model]
+      autoregressive: true
+      note: >-
+        A family of separately produced models, not one shared model: Haiku used LSTMs and other agents
+        used GRUs. The loading routine rolls predicted temperatures autoregressively.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Sections 2.1 and 6, Technical Debt
+        checked: '2026-12-23'
+    - id: toolkit-predictors
+      name: Custom-toolkit thermal models
+      roles: [world_model]
+      autoregressive: true
+      note: >-
+        A family of model configurations: agents tried GRU, MLP and NSSM architectures. Physics-informed
+        gradient priors and synthetic data experiments are toolkit features, not necessarily present in
+        every run.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Sections 2.2 and 6, Technical Debt
+        checked: '2026-12-23'
+  code_usage:
+    - id: generated-model-code
+      role: transition
+      stages: [construction, inference]
+      origin: generated
+      model: off-shelf-predictors
+      note: >-
+        Agents generate runnable training/model code; the provided loader uses the trained model for autoregressive
+        temperature prediction.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Section 2.1
+        checked: '2026-12-23'
+    - id: toolkit-model-code
+      role: transition
+      stages: [training, inference]
+      origin: existing
+      model: toolkit-predictors
+      note: >-
+        Agents configure the preexisting multizone thermal modeling framework; this approach uses no code
+        generation.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Section 2.2
+        checked: '2026-12-23'
+    - id: validation-code
+      role: verifier
+      stages: [evaluation]
+      origin: existing
+      note: Loading and validation scripts compute plots and prediction metrics.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Section 2.1
+        checked: '2026-12-23'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [training, trajectory]
+    tools:
+      - Code execution
+      - Validation and plotting scripts
+      - Expert-developed system identification toolkit
+    refinement: >-
+      Off-the-shelf agents write and run model training code; toolkit agents select configurations. Initial
+      runs permit up to five iterations; a separate OOD refinement provides excited data and permits up
+      to ten more.
+    evidence:
+      source: https://arxiv.org/html/2612.04629v1
+      location: Sections 2.1–2.2 and 5.3
+      checked: '2026-12-23'
+  training:
+    status: trained
+    note: >-
+      Neural thermal predictors are trained on simulated typical-operation data; this does not assert
+      fine-tuning or training of the Anthropic language models. In a later refinement, agents receive
+      OOD data and two Sonnet runs improperly train on designated test data.
+    evidence:
+      source: https://arxiv.org/html/2612.04629v1
+      location: Sections 2.1–2.2, 4 and 5.3
+      checked: '2026-12-23'
+  datasets:
+    - id: typical-operation
+      name: Simulated typical building operation data
+      origin: new
+      purpose: [training, validation, evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Sections 4 and 5.1
+        checked: '2026-12-23'
+      note: >-
+        One simulated month of cooling-season operation in a five-zone Chicago prototype building model;
+        training and validation use typical operation and an unseen typical period is used for ID evaluation.
+        Dataset release not established.
+    - id: excited-operation
+      name: Simulated excited building operation data
+      origin: new
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Sections 4 and 5.3
+        checked: '2026-12-23'
+      note: >-
+        Two weeks of randomly varied zone cooling setpoints for OOD assessment. Section 5.3 additionally
+        supplies excited data for refinement and reports evaluation on a secondary excited dataset; exact
+        subset relationships are not specified.
+  evaluations:
+    - task: In-distribution and out-of-distribution temperature prediction
+      role: used
+      models: [off-shelf-predictors, toolkit-predictors]
+      datasets: [typical-operation, excited-operation]
+      verification_scope: >-
+        Compare autoregressive temperature prediction RMSE across approaches, three prompt styles and
+        five LLM/effort configurations on unseen typical-operation and excited-setpoint periods. Initial
+        validation is ID only; extreme OOD divergence occurs in two toolkit configurations.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Section 5.1, Table 1
+        checked: '2026-12-23'
+    - task: OOD refinement with additional excited data
+      role: used
+      models: [off-shelf-predictors, toolkit-predictors]
+      verification_scope: >-
+        Prescriptively prompted agents continue up to ten iterations with OOD data; evaluation uses a
+        secondary excited dataset. The figure excludes two off-the-shelf Sonnet results after their code
+        was found to train on designated OOD test data.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Section 5.3, Figure 3
+        checked: '2026-12-23'
+    - task: Agent cost and report quality
+      role: used
+      verification_scope: >-
+        Compare token costs and qualitative agent reports across configurations; the off-the-shelf approach
+        costs roughly five times more in the reported initial experiments.
+      evidence:
+        source: https://arxiv.org/html/2612.04629v1
+        location: Sections 5.2 and 5.4
+        checked: '2026-12-23'
+  note: >-
+    The identification targets black-box neural thermal predictors, not inferred physical laws or identified
+    physical parameters. The high-fidelity Modelica simulator generates observations rather than serving
+    as the fitted model.
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/EladMichael/agentic_sysid_prompts
+    provenance: https://arxiv.org/html/2612.04629v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      - source: https://arxiv.org/html/2612.04629v1
+        location: Sections 3.1 and 5.4, footnotes 3 and 5
+        checked: '2026-12-23'
+      - source: https://github.com/EladMichael/agentic_sysid_prompts
+        location: Repository description and file listing
+        checked: '2026-12-23'
+    note: >-
+      Supplemental prompts and report examples; not evidence that the training framework, datasets, or
+      model weights are released.
+resources_checked: '2026-12-23'
+resources_note: >-
+  The paper directly links a public prompts and report supplement; no release of the building data, trained
+  models, or custom toolkit was established.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.04629v1
+  reading_scope: >-
+    arXiv v1 abstract, sections 1–7 and references; official conference landing page and linked prompt
+    repository.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.04629v1
+        location: Title and abstract; submission history
+        checked: '2026-12-23'
+      - source: https://docs.lib.purdue.edu/herrickconf/2026/ihpbc/36/
+        location: Purdue e-Pubs bepress_citation_online_date, 11 December 2026.
+        checked: '2026-12-24'
+      - source: >-
+          https://chpb.engineering.purdue.edu/wp-content/uploads/2026/07/2026-Herrick-Conference-Final-Program.pdf
+        location: Conference program, Tuesday session, listing the title and authors.
+        checked: '2026-12-24'
+    note: >-
+      The July conference program lists this work. The arXiv submission is dated 2 December and Purdue
+      e-Pubs lists 11 December as its online date. The first public release of the work remains unconfirmed.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.04629v1
+      location: Sections 1–2, 4–5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2612.04629v1
+      location: Sections 3.1 and 5.4
+      checked: '2026-12-23'
+    note: >-
+      Only paper-linked supplement inspected; complete release landscape unresolved.
+    status: partial
+    scope: [full_text, official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.04629v1
+      location: Sections 4–5
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.04629v1
+        location: Sections 4 and 5.1–5.3
+        checked: '2026-12-23'
+        note: datasets (full_text)
+      - source: https://arxiv.org/html/2612.04629v1
+        location: Sections 2, 3.2 and 6
+        checked: '2026-12-23'
+        note: models (full_text)
+      - source: https://arxiv.org/html/2612.04629v1
+        location: Sections 1–6
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+      - source: https://arxiv.org/html/2612.04629v1
+        location: Sections 2, 4 and 5.3
+        checked: '2026-12-23'
+        note: training (full_text)
+      - source: https://arxiv.org/html/2612.04629v1
+        location: Sections 2 and 6
+        checked: '2026-12-23'
+        note: code (full_text)
+added: '2026-12-08'

@@ -1,0 +1,208 @@
+id: cwm-topology-reach
+title: >-
+  An Enclosed Mode Is a Gauge Choice: Topology Relative to Reach in Certified Code World Models
+short_title: Topology Relative to Reach
+authors: [Javier Aguilar Martín]
+institutions: [AGILabs]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-08-28'
+    arxiv: '2608.28541'
+    version: v1
+published: '2026-08-28'
+date_basis: arxiv_first_submission
+
+relations:
+  - kind: citation
+    label: Companion work on play-adequacy in discrete games
+    reference:
+      arxiv: '2607.14169'
+    evidence:
+      source: https://arxiv.org/pdf/2608.28541v1
+      location: Section 1 and references pp. 31–32 name the companion work
+      checked: '2026-12-24'
+  - kind: citation
+    label: Companion work on omitted modes in continuous hybrid systems
+    reference:
+      arxiv: '2608.17956'
+    evidence:
+      source: https://arxiv.org/pdf/2608.28541v1
+      location: Section 1 and references pp. 31–32 name the companion work
+      checked: '2026-12-24'
+
+tldr: >-
+  Studies how sampled certification and planner behavior depend on reachability of omitted or invented
+  dynamics, proving a closed-ring equivalence and evaluating synthesis, repair, sensors and mitigations
+  on controlled hybrid systems.
+abstract: >-
+  A code world model accepted by a sampling gate can be exactly right on everything the gate can see and
+  arbitrarily wrong beyond it. We characterize what a certified model can know, and what its errors can
+  cost, when the omission is an annular freeze mode enclosing an unreachable interior. The gate quotient
+  makes the question precise: acceptance-with-certainty determines the model exactly on the reachable
+  query set; beyond reach is gauge. On a minimal ring instrument we prove the extreme case (a wrong-topology
+  filled-disc artifact unfalsifiable by any sampling gate and bitwise harmless at play) and measure, with
+  LLM synthesis across three model families, how one knob (a channel of width gamma) walks the same artifact
+  through three regimes: unfalsifiable-and-harmless, falsifiable-and-costly, and instantly falsified.
+  Three principles organize the empirics. First, danger is topology relative to reach: a channel the planner
+  can use collapses the blind model's exploitation (play cost 1.09 to ~0 over a knee at gamma ~ 0.1),
+  while a hidden channel with the same first Betti number keeps it at full strength (1.12). Second, repair
+  is parameter-bound and sensor-bound: no family recovers the region from outside evidence; from inside,
+  models pose the right topology but cannot pin its parameters, and the posed topology tracks the guiding
+  persistent-homology summary's wrong beta_1 (a sensor with a measured geometric resolution limit), not
+  the truth. Third, mitigation must match the error's dimension and direction: point fences fail against
+  the one-dimensional boundary, a dimension-matched persisted fence collapses exploitation to a two-lesson
+  transient (0.999 to 0.058), and the dual freedom certificate collapses the invented-mode failure symmetrically
+  (1.769 to 0.029). In n dimensions the shell makes misidentification near-certain while the danger stays
+  fully exploitable: the two axes are independent.
+contributions:
+  - >-
+    Proves that acceptance with certainty fixes deterministic dynamics only up to the gate query occupation
+    measure; in a bounded-step closed ring a filled-disc model is gate-equivalent and planner-equivalent
+    under stated assumptions.
+  - >-
+    Tests synthesized transition programs with GPT-5.x and smaller cross-family spot checks; changes in
+    channel placement and start side separate model certification, correctness and planning consequences.
+  - >-
+    Studies persistent boundary fences and freedom patches for opposite model errors, and the resolution
+    of a topology sensor used to guide repair.
+
+
+track:
+  primary: analysis
+tasks: [system_identification, verification, planning]
+domains: [physical]
+taxonomy: [identifiability-coverage, planning-adequacy]
+
+technical_details:
+  world_states:
+    - id: ringfield-state
+      scope: >-
+        RingField2D truth plant; generated variants use the same state interface but may implement incorrect
+        transitions.
+      representation: [program_variables]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      note: >-
+        Truth state is position and velocity; a proposed landing in the annular mode freezes the previous
+        position and resets velocity. Outside/inside start and channel geometry change the reachable trajectories.
+      evidence:
+        source: https://arxiv.org/pdf/2608.28541
+        location: Section 2, p. 4; Sections 4–5
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-dynamics
+      role: transition
+      stages: [construction, evaluation]
+      origin: generated
+      world_state: ringfield-state
+      note: >-
+        Language models synthesize transition artifacts from rollout evidence; a sampling gate and behavioral
+        grid audit evaluate the artifacts and MPC searches their imagined transitions.
+      evidence:
+        source: https://arxiv.org/pdf/2608.28541
+        location: Sections 2 and 5–5.1, pp. 4 and 10–13
+        checked: '2026-12-24'
+  evaluations:
+    - task: >-
+        Test gate acceptance, behavior and planning loss for closed and open ring models.
+      role: used
+      verification_scope: >-
+        Sampled transition accuracy, mode-set shape on an 81×81 grid at two velocity slices, and paired
+        MPC play cost under specified starts and channel placements; does not prove correctness outside
+        tested/proved scope.
+      note: >-
+        Main GPT-5.x cells use 20 seeds; Qwen and Claude are three-seed spot checks, with Qwen inside
+        repair missing. Closed-ring proof depends on bounded steps, freeze dynamics and deterministic
+        planning.
+      evidence:
+        source: https://arxiv.org/pdf/2608.28541
+        location: Sections 3–6 and 11.1, pp. 5–16 and 26
+        checked: '2026-12-24'
+    - task: >-
+        Compare planner-side mitigation and topology sensor behavior on the ring instruments.
+      role: used
+      verification_scope: >-
+        16 paired MPC episodes per mitigation cell; persistence and fence geometry compared with point
+        fences; sensor resolution factorial and a paired 60-seed summary intervention.
+      note: >-
+        The intervention gives 9:2 discordant pairs toward the claim with p = 0.065; causal steering is
+        not established.
+      evidence:
+        source: https://arxiv.org/pdf/2608.28541
+        location: Sections 7–8, Table 5 and Table 6, pp. 17–21
+        checked: '2026-12-24'
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/JaviMaligno/code-world-models
+    provenance: https://arxiv.org/abs/2608.28541
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/JaviMaligno/code-world-models
+      location: README, Paper 3 and Shared sections
+      checked: '2026-12-24'
+    note: >-
+      Author-linked repository; README lists paper 3 source, results and Lean ledger; paper identifies
+      paper3-v1 as its archival tag.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Only the paper-linked official repository and selected documentation were inspected; exact artifact
+  completeness, weights, and separate data/model releases were not independently audited.
+
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/abs/2608.28541
+  reading_scope: >-
+    arXiv v1, full 33-page paper including references; official repository README and selected paper 3
+    notes.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2608.28541
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.28541
+      location: Sections 1–3 and 11–12
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/JaviMaligno/code-world-models
+      location: README, Paper 3 and Shared sections
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2608.28541
+        location: Sections 2–9 and 11
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2608.28541
+        location: Section 2, p. 4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2608.28541
+        location: Sections 2 and 5–5.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.28541
+      location: Sections 3–9 and 11
+      checked: '2026-12-24'
+added: '2026-11-24'

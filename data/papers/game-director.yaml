@@ -1,0 +1,487 @@
+id: game-director
+title: >-
+  GameDirector: Decoupling Gameplay Logic from Rendering for Player-Configurable Game World Models
+short_title: GameDirector
+authors: [Zijun Lin, Zhiyang Deng, Yuzhe Wu, Bihan Wen, Yeying Jin]
+
+publications:
+  - type: preprint
+    year: 2026
+    date: '2026-09-22'
+    arxiv: '2609.25652'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2609.25652
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-09-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A player-configurable combat director maintains rule-driven explicit state, uses visual feedback and
+  an LLM boss planner, and conditions a video generator on validated actions.
+abstract: >-
+  Recent game world models support realistic visual simulation and interactive gameplay based on player
+  inputs. However, they typically learn environment dynamics from pixel-level supervision, jointly modeling
+  perception, memory, state transitions, and rendering within a single end-to-end framework. While this
+  design enables open-ended, action-controllable generation, it still falls short of delivering a complete
+  gameplay experience. Games are governed by explicit mechanics, such as health deduction, skill activation,
+  combat rules, and termination conditions. These mechanics depend on precise and consistent state transitions
+  that generative models alone cannot reliably enforce. In contrast, game engines can guarantee such mechanics
+  through hard-coded rules, but provide limited flexibility for player-driven creation. To bridge these
+  paradigms, we introduce GameDirector, the first agentic framework that decouples rule-based gameplay
+  logic from visual rendering. Given player-defined configurations, the framework acts as an intelligent
+  director that interprets visual observations, updates game states, tactically controls NPCs, and enforces
+  gameplay rules. It then translates these decisions into text prompts that guide the video world model
+  to render the resulting gameplay. This separation allows players to configure characters, states, and
+  rules much like a game developer while preserving coherent game mechanics. Experiments on three games,
+  using data collected by our automated gameplay agent, show that GameDirector achieves accurate state
+  tracking, reliable rule following, and improves boss action quality by more than 39.9% over various
+  end-to-end game world model settings. Overall, by externalizing player-controllable game logic, GameDirector
+  establishes a middle ground between hard-coded simulation and generative modeling, enabling more flexible
+  and closed-loop gameplay experiences.
+
+track:
+  primary: method
+  secondary: [dataset]
+tasks: [environment_construction, state_execution, observation_rendering]
+domains: [games, video]
+taxonomy: [interactive-worlds, persistent-state-rules, game-authoring-playability]
+
+technical_details:
+  world_states:
+    - id: combat-state
+      scope: GameDirector runtime combat state
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      writeback: direct
+      interaction: [action, closed_loop]
+      note: >-
+        The external tracker stores player/boss HP, attack strengths and boss meter. AttackNet interprets
+        generated frames each 0.25 s: a detected hit reduces the struck character’s HP by the attacker’s
+        configured strength, and either hit increases the meter. A special skill requires both sufficient
+        meter and elapsed cooldown; otherwise it falls back to normal attack. Zero HP overrides actions
+        with death and disables attacks and state changes. Perception errors affect subsequent program-owned
+        state.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Sections 3.2–3.4, Appendix A.2
+        checked: '2026-12-24'
+  models:
+    - id: world-model
+      name: GameDirector video world model
+      roles: [world_model, renderer]
+      base_models: [Wan2.2-TI2V-5B]
+      architecture: Diffusion transformer
+      generates: [video]
+      autoregressive: true
+      causal: true
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Section 4.1 and Appendix A.2
+        checked: '2026-12-24'
+    - id: attacknet
+      name: AttackNet
+      architecture: ImageNet-pretrained ResNet-18 and unidirectional GRU
+      note: Predicts player and boss hit events from three frames.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Sections 3.2–3.4, Appendix A.2
+        checked: '2026-12-24'
+    - id: situationnet
+      name: SituationNet
+      architecture: ImageNet-pretrained ResNet-18 and unidirectional GRU
+      note: Estimates distance and relative facing from three frames.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Sections 3.2–3.4, Appendix A.2
+        checked: '2026-12-24'
+    - id: planner
+      name: Gemma-4-E2B-it
+      roles: [planner]
+      note: Greedy boss-action planning without task-specific fine-tuning.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Section 4.1 and Appendix A.2
+        checked: '2026-12-24'
+  conditioning:
+    - target: world-model
+      signal: text
+      role: input
+      stages: [inference]
+      timing: online
+      purpose: >-
+        Rule-validated actions are mapped to structured prompts each control interval.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Sections 3.2–3.4, Appendix A.2
+        checked: '2026-12-24'
+    - target: world-model
+      signal: text
+      role: input
+      stages: [training]
+      timing: precomputed
+      injection_methods: [cross_attention]
+      injection: >-
+        Per-cell action prompts encoded separately and aligned to latent frames with local cross-attention.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Section 4.1 and Appendix A.2
+        checked: '2026-12-24'
+    - target: world-model
+      signal: reference_image
+      role: input
+      stages: [inference]
+      purpose: Initial frame conditions video generation.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Sections 3.2–3.4, Appendix A.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: combat-rules
+      role: transition
+      stages: [interaction]
+      origin: authored
+      world_state: combat-state
+      component: inference-code
+      evidence:
+        source: https://github.com/YeyingLab/GameDirector
+        location: 'README: code architecture, inference and training'
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: world-finetune
+        models: [world-model]
+        kind: finetuning
+        data:
+          - dataset: gameplay-data
+            note: Paper specifies three-game training dataset and 51,486 train clips.
+        note: 60K steps on DiT; VAE and text encoder frozen, not entire model.
+        evidence:
+          source: https://arxiv.org/html/2609.25652v1
+          location: Section 4.1 and Appendix A.2
+          checked: '2026-12-24'
+      - id: ar-teacher
+        models: [world-model]
+        note: >-
+          Causal Forcing++ autoregressive teacher, 20K steps; precise parameter binding and stage input
+          scope not specified here.
+        evidence:
+          source: https://arxiv.org/html/2609.25652v1
+          location: Section 4.1 and Appendix A.2
+          checked: '2026-12-24'
+      - id: consistency
+        models: [world-model]
+        methods: [distillation]
+        note: Consistency distillation for 12K steps.
+        evidence:
+          source: https://arxiv.org/html/2609.25652v1
+          location: Section 4.1 and Appendix A.2
+          checked: '2026-12-24'
+      - id: dmd
+        models: [world-model]
+        note: DMD for 5K steps; final generator uses three denoising steps.
+        evidence:
+          source: https://arxiv.org/html/2609.25652v1
+          location: Section 4.1 and Appendix A.2
+          checked: '2026-12-24'
+      - id: perception
+        models: [attacknet, situationnet]
+        data:
+          - dataset: gameplay-data
+        note: >-
+          Both perception models jointly trained across three games for 20 epochs; AttackNet labels derived
+          from HP changes; invalid/post-death intervals excluded for SituationNet.
+        evidence:
+          source: https://arxiv.org/html/2609.25652v1
+          location: Section 4.1 and Appendix A.2
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2609.25652v1
+      location: Section 4.1 and Appendix A.2
+      checked: '2026-12-24'
+  datasets:
+    - id: gameplay-data
+      name: GameDirector three-game gameplay dataset
+      origin: new
+      scale:
+        - unit: clips
+          qualifier: exact
+          value: 51786
+          evidence:
+            source: https://arxiv.org/html/2609.25652v1
+            location: Section 3.1 and Appendix A.1
+            checked: '2026-12-24'
+        - unit: clips
+          qualifier: exact
+          value: 51486
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2609.25652v1
+            location: Section 3.1 and Appendix A.1
+            checked: '2026-12-24'
+        - unit: clips
+          qualifier: exact
+          value: 300
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2609.25652v1
+            location: Section 3.1 and Appendix A.1
+            checked: '2026-12-24'
+      purpose: [training, evaluation]
+      modalities: [video, action, state, text]
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+      note: >-
+        Paper Table 5: N 22,605 training + 100 evaluation, V 18,557 + 100, H 10,324 + 100. Each five-second
+        clip has 80 frames and 20 aligned 0.25-second action/state intervals. The public package N count
+        differs; containment remains unresolved.
+    - id: public-training-data
+      name: GameDirector Training Data
+      origin: new
+      access: restricted
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 23966
+          scope: NRFTW
+          evidence:
+            source: https://huggingface.co/datasets/YeyingLab/GameDirector-Training-Data
+            location: Dataset card, Scope and Terms
+            checked: '2026-12-24'
+        - unit: samples
+          qualifier: exact
+          value: 10324
+          scope: Hollow Knight
+          evidence:
+            source: https://huggingface.co/datasets/YeyingLab/GameDirector-Training-Data
+            location: Dataset card, Scope and Terms
+            checked: '2026-12-24'
+      purpose: [training]
+      modalities: [video, state, text]
+      license: Research use only; game content subject to respective owners’ rights.
+      resource: data
+      evidence:
+        source: https://huggingface.co/datasets/YeyingLab/GameDirector-Training-Data
+        location: Dataset card, Scope and Terms
+        checked: '2026-12-24'
+      note: >-
+        Author card calls these NRFTW/HK training splits used by GameDirector; excludes evaluation and
+        Game V. Published NRFTW count 23,966 differs from paper train count 22,605; containment is not
+        established. Inspected sample indexes report 20 state and 20 prompt entries per clip.
+  evaluations:
+    - task: Closed-loop combat state and rule fidelity and boss decisions
+      role: used
+      models: [world-model, attacknet, situationnet, planner]
+      datasets: [gameplay-data]
+      stages: [system, state_transition, rendering]
+      verification_scope: >-
+        100 held-out Game N initial conditions; up to one-minute fixed player-control sequences. AttackNet
+        provides the same pseudo-ground-truth hit signals used for state updates. Skill legality and VLM-judged
+        death persistence evaluate mechanics; text-only LLM judges assess boss decision quality. Four
+        alternative settings share the Wan backbone and data and are paradigm adaptations, not exact reproductions.
+      note: >-
+        Table 1 reports 100% alignment with its own detected events, mechanics fidelity 98.5% / 99.6%
+        and decision quality 88.4% / 93.0% under GPT-5.5 / Gemini judges; these are author-reported results.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Section 4.2, Tables 1–2, Appendix A.3–A.5
+        checked: '2026-12-24'
+    - task: Hit detection and spatial understanding across three games
+      role: used
+      models: [attacknet, situationnet]
+      datasets: [gameplay-data]
+      stages: [system]
+      verification_scope: >-
+        Held-out labeled gameplay intervals: 5,779 for AttackNet and 5,576 valid for SituationNet.
+      note: >-
+        Table 2 reports hit accuracy 90.53%, 92.48%, 96.11% for N, V and H respectively; results are author-reported.
+      evidence:
+        source: https://arxiv.org/html/2609.25652v1
+        location: Section 4.2, Tables 1–2, Appendix A.3–A.5
+        checked: '2026-12-24'
+  performance_note: >-
+    Appendix A.4 measures 17.449 FPS (four GPUs), 17.277 FPS (two), 16.729 FPS (one) at 832×480 with distilled
+    three-step model; average over ten measured rollouts after warm-up. Main text also claims 20 FPS.
+
+resources:
+  - id: project
+    kind: project
+    url: https://jimntu.github.io/gamedirector/
+    provenance: https://arxiv.org/abs/2609.25652
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2609.25652
+      location: 'Comments: project page'
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/YeyingLab/GameDirector
+    provenance: https://jimntu.github.io/gamedirector/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/YeyingLab/GameDirector
+      location: 'README: code architecture, inference and training'
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/YeyingLab/GameDirector
+    provenance: https://jimntu.github.io/gamedirector/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/YeyingLab/GameDirector
+      location: Model card, checkpoint manifest and license
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://huggingface.co/datasets/YeyingLab/GameDirector-Training-Data
+    provenance: https://jimntu.github.io/gamedirector/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/YeyingLab/GameDirector-Training-Data
+      location: Dataset card, Scope and Terms
+      checked: '2026-12-24'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/YeyingLab/GameDirector
+        location: 'README: code architecture, inference and training'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/YeyingLab/GameDirector
+      location: 'README: code architecture, inference and training'
+      checked: '2026-12-24'
+  - id: training-code
+    kind: training
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/YeyingLab/GameDirector
+        location: 'README: code architecture, inference and training'
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/YeyingLab/GameDirector
+      location: 'README: code architecture, inference and training'
+      checked: '2026-12-24'
+  - id: model-weights
+    kind: weights
+    resource: weights
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://huggingface.co/YeyingLab/GameDirector
+        location: Model card, checkpoint manifest and license
+        checked: '2026-12-24'
+    note: >-
+      Card identifies three checkpoint families including an AR DiT; Wan VAE, UMT5 encoder and tokenizer
+      are separate. Repository README says bundled examples use stage-1 AR with 30 Euler steps. Do not
+      equate the public AR checkpoint with the paper’s final three-step stage-3 DMD generator.
+    evidence:
+      source: https://huggingface.co/YeyingLab/GameDirector
+      location: Model card, checkpoint manifest and license
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Public artifact descriptions and file listings inspected, not independently downloaded or executed;
+  the public training package excludes Game V and evaluation examples.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.25652v1
+  reading_scope: >-
+    arXiv v1 full paper and Appendix A.1–A.6, plus linked official project and artifact cards.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2609.25652
+      location: Metadata and submission history
+      checked: '2026-12-24'
+    note: arXiv v1 metadata and first submission
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.25652v1
+      location: Sections 3–4 and Appendix A.1–A.6
+      checked: '2026-12-24'
+    note: Research objective and scope
+  resources:
+    evidence:
+      - source: https://github.com/YeyingLab/GameDirector
+        location: 'README: code architecture, inference and training'
+        checked: '2026-12-24'
+      - source: https://huggingface.co/YeyingLab/GameDirector
+        location: Model card, checkpoint manifest and license
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/YeyingLab/GameDirector-Training-Data
+        location: Dataset card, Scope and Terms
+        checked: '2026-12-24'
+    note: >-
+      Linked public resource cards and README; no execution or large downloads
+    status: partial
+    scope: [official_resources, data_card, model_card]
+  technical_details:
+    note: >-
+      Runtime, training, conditioning, data and evaluation Paper dataset and public training package;
+      numerical discrepancy retained Runtime models and weights manifest Combat tracker and feedback Online
+      prompt and reference frame; training cross-attention Training stages and perception models README-described
+      inference and training functionality
+    status: partial
+    scope: [full_text, data_card, model_card, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2609.25652v1
+        location: Sections 3–4 and Appendix A.1–A.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.25652v1
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/YeyingLab/GameDirector-Training-Data
+        location: Dataset card, Scope and Terms
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.25652v1
+        location: Sections 3.2–3.4, Appendix A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.25652v1
+        location: Section 4.1 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://huggingface.co/YeyingLab/GameDirector
+        location: Model card, checkpoint manifest and license
+        checked: '2026-12-24'
+      - source: https://github.com/YeyingLab/GameDirector
+        location: 'README: code architecture, inference and training'
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.25652v1
+      location: Section 4.2, Tables 1–2, Appendix A.3–A.5
+      checked: '2026-12-24'
+    note: Long rollout and held-out visual understanding protocols
+added: '2026-10-21'

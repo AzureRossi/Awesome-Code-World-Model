@@ -1,0 +1,282 @@
+id: mathes
+title: >-
+  Mathes: Multi-Agent Tool Harness Framework with Evolving Strategies for Agentic Single-view 3D Reconstruction
+short_title: Mathes
+authors:
+  - Cheng Wan
+  - Yongsen Mao
+  - Zhiyang Dou
+  - Haiping Wang
+  - Yiheng Zhang
+  - Guanghui Ma
+  - Minhua Xu
+  - Yuanzhi Gan
+  - Yuan Liu
+  - Wenping Wang
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-07'
+    arxiv: '2612.10899'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.10899
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-07'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A multi-agent harness reconstructs editable Blender scenes from a single image using composable 3D tools
+  and an advisor that prioritizes repairs from within-scene experience; Mathes-Bench evaluates scene reconstruction
+  fidelity and physical plausibility.
+abstract: >-
+  Coding agents have demonstrated strong 3D generation capabilities, yet accurate single-view 3D scene
+  reconstruction remains a challenge. Their reconstruction decisions primarily rely on 2D observations,
+  leading to frequent spatial inconsistency, missing details, and physical implausibility. Specialized
+  3D modules can help bridge this 2D-3D gap. However, existing methods often confine coding agents to
+  limited stages of predefined 3D pipelines, severely limiting agents' capability. To address these limitations,
+  we propose Mathes, a multi-agent harness framework that enables coding agents to flexibly orchestrate
+  3D modules and improve their use through experience. Specifically, 3D subagents autonomously orchestrate
+  standardized 3D tool bricks into executable pipelines, review their results, and return reliable 3D
+  evidence to the main agent, reducing tool orchestration overhead. Meanwhile, we design an evolving advisor
+  to abstract past reconstruction issues and repair outcomes into reusable strategies, guiding agents
+  to prioritize promising repairs. Extensive experiments on Mathes-Bench demonstrate that Mathes outperforms
+  GPT-6 Astra across multiple metrics and generalizes across foundation models and consistently outperforms
+  different coding harnesses.
+contributions:
+  - >-
+    A multi-agent tool harness delegates perception, mesh creation and verification to specialized subagents
+    that compose executable tool chains.
+  - >-
+    An evolving advisor tracks issues, repairs and outcomes within each scene to prioritize and recommend
+    subsequent edits.
+  - >-
+    Mathes-Bench contains 30 single-view reconstruction cases with separable 3D ground truth and more
+    than 2,500 visible assets.
+
+track:
+  primary: method
+  secondary: [benchmark, dataset]
+tasks: [visual_reconstruction, scene_construction]
+taxonomy: [inverse-graphics]
+
+technical_details:
+  reconstruction:
+    - observations: [rgb]
+      target: >-
+        Editable, asset-decomposed 3D scene reconstructed from one reference image.
+      geometry: >-
+        Main agent writes Blender edit code; perception and creator subagents supply scene layout, camera
+        and textured assets, while verification informs iterative edits.
+      methods: [inverse_graphics]
+      evidence:
+        source: https://arxiv.org/html/2612.10899v1
+        location: Sections 3–4; Appendix 12.1
+        checked: '2026-12-24'
+  models:
+    - id: sol
+      name: GPT-6.1-Sol
+      roles: [base_model]
+      note: >-
+        Default main agent, all 3D subagents and visual verification use this model; high reasoning setting
+        in benchmark and ablations.
+      evidence:
+        source: https://arxiv.org/html/2612.10899v1
+        location: Sections 5.1, 10 and 12.1
+        checked: '2026-12-24'
+    - id: hunyuan3d
+      name: Hunyuan3D
+      roles: [generator]
+      generates: [geometry]
+      note: >-
+        Text-to-mesh and image-to-mesh backend for creator in all benchmark experiments; same service
+        is available to coding-agent baselines.
+      evidence:
+        source: https://arxiv.org/html/2612.10899v1
+        location: Sections 5.1 and 10; Appendix Table 7
+        checked: '2026-12-24'
+  memory:
+    - content: >-
+        Issue records, attempted repairs, outcomes, clustered issue types and strategies with mean outcome
+        utilities.
+      mechanism: >-
+        Text-embedding clustering and advisor review; priority penalizes repeated attempts and strategy
+        sampling favors higher historical utility.
+      persistence: >-
+        Strictly within one scene across refinement rounds; no cross-scene experience sharing in evaluation.
+      evidence:
+        source: https://arxiv.org/html/2612.10899v1
+        location: Section 4.2; Appendix 12.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-edit
+      role: scene
+      stages: [inference]
+      origin: generated
+      engines: [Blender]
+      note: >-
+        The main agent writes and executes edit code to construct and modify the 3D scene.
+      evidence:
+        source: https://arxiv.org/html/2612.10899v1
+        location: Sections 4 and 4.1, execute_code
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sol]
+    strategy: [multi_agent]
+    feedback: [visual, physical]
+    planning: >-
+      Main agent selects scene edits or delegates perception, creation and verification; subagents select
+      and compose tool bricks, review results and may retry.
+    tools: [Blender, Grounding DINO, SAM2, SAM3, Depth Anything, VGGT, Hunyuan3D]
+    execution_environment: Blender scene and harness-executed brick chains.
+    refinement: >-
+      Verifier reports visual, collision, floating and semantic issues; advisor tracks within-scene repairs,
+      prioritizes issues, and samples strategies based on past outcomes.
+    evidence:
+      source: https://arxiv.org/html/2612.10899v1
+      location: Sections 4.1–4.2; Appendix 12, Tables 7–8
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: mathes-bench-data
+      name: Mathes-Bench scenes
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 30
+          scope: 6 local arrangements, 16 indoor scenes and 8 outdoor environments.
+          evidence:
+            source: https://arxiv.org/html/2612.10899v1
+            location: Section 3; Appendix 9
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      modalities: [rgb, geometry]
+      evidence:
+        source: https://arxiv.org/html/2612.10899v1
+        location: Section 3; Appendix 9
+        checked: '2026-12-24'
+      note: >-
+        Each case pairs a rendered reference with asset-separable ground truth; 16 selected from Imaginarium
+        and 14 selected or assembled from Unreal Engine assets. More than 2,500 assets visible across
+        scenes.
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-mathes-bench
+      name: Mathes-Bench
+      input: One reference image and a common reconstruction instruction.
+      artifact: >-
+        Reconstructed 3D scene and camera, with separately matched assets for scoring.
+      checks: >-
+        Visible asset geometry F@2% and appearance LPIPS; asset position and orientation, camera orientation,
+        image LPIPS, collision and floating rates.
+      caveat: >-
+        Invisible assets are excluded; asset geometry and appearance use bounded alignment, layout uses
+        a scene transform, and correspondences are manually refined. Collision and floating rates cover
+        eligible reconstructed entities, not unobserved true dynamics.
+      source: https://arxiv.org/html/2612.10899v1
+      reference_basis: >-
+        30 scenes with asset-separable 3D ground truth; see sections 3, 5.2 and appendix 9–10.
+  evaluations:
+    - suite: Mathes-Bench
+      task: Single-view 3D scene reconstruction
+      role: used
+      models: [sol]
+      datasets: [mathes-bench-data]
+      verification_scope: >-
+        30 synthetic scenes, with asset fidelity, layout, rendered image similarity and geometry-based
+        collision and support checks; qualitative tests include 10 real photographs. Nine-round memory
+        ablation uses eight benchmark cases.
+      note: >-
+        The authors report Mathes GPT-6.1-Sol asset F@2% 86.28, image LPIPS 0.45 and collision rate 5.92%,
+        compared with GPT-6 Astra/Codex 77.59, 0.48 and 20.74%. Matched-model comparisons also cover Astra,
+        Grok 4.7 and DeepSeek-V4.1-Flash. Results are author-reported; the two cited table rows use different
+        base models.
+      evidence:
+        source: https://arxiv.org/html/2612.10899v1
+        location: Sections 5.1–5.5, Tables 1–4; Appendices 8 and 10
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://adamcwan.github.io/mathes-page/
+    provenance: https://arxiv.org/abs/2612.10899
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://adamcwan.github.io/mathes-page/
+      location: Official project page
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/adamcwan/mathes
+    provenance: https://adamcwan.github.io/mathes-page/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/adamcwan/mathes
+      location: Public repository root and README
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The author-linked repository contains source and an MIT license. The benchmark dataset's release and
+  access were not established; third-party model weights and APIs have separate terms.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.10899v1
+  reading_scope: >-
+    Main text and supplementary sections 8–13; project page and linked repository README also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.10899
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10899v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/adamcwan/mathes
+      location: Repository root and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.10899v1
+      location: Sections 5, 8 and 10
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.10899v1
+        location: Sections 3–5; Appendices 8–13
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10899v1
+        location: Section 3; Appendix 9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10899v1
+        location: Section 5.1; Appendices 10 and 12
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.10899v1
+        location: Sections 4 and 12
+        checked: '2026-12-24'
+added: '2026-12-19'

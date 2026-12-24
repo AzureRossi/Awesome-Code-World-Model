@@ -1,0 +1,437 @@
+id: cs-wm
+title: 'CS:WM: A Coactive Code World Model for Multi-Agent Environments'
+short_title: CS:WM
+authors: [Weiyu Ma, Zeyuan Gong, Xinyu Cui, Jian Zhao]
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-02'
+    arxiv: '2612.08155'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.08155
+      location: Submission history
+      checked: '2026-12-24'
+published: '2026-12-02'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A Rust engine advances a shared ten-player Counter-Strike 2 state under joint actions, while a map-aware
+  video model renders individual views from typed state trajectories; engine and rendering fidelity are
+  evaluated separately.
+abstract: >-
+  World models simulate how an environment evolves under action and how that evolution appears to an observer.
+  Most video world models are single-agent: they predict future pixels for one camera directly from ego
+  actions, entangling environment dynamics with visual synthesis and losing causal consistency when multiple
+  agents act concurrently under partial observability. We introduce the Coactive Code World Model, a factorized
+  paradigm that separates executable multi-agent dynamics from neural observation rendering. At each step,
+  an executable code engine resolves all agents’ joint actions to advance a single, persistent, observer-invariant
+  world state; a typed interface and shared neural renderer then synthesize first-person observations
+  for any chosen viewpoint at rendering time. Because dynamics live in code rather than pixels, off-screen
+  actions persist faithfully and switching observers preserves the underlying world. We instantiate this
+  paradigm in CS:WM on Counter-Strike 2 (CS2), a demanding ten-agent 3D testbed across seven environments,
+  pairing a coding-agent-authored Rust engine with a single map-aware video Transformer. On 145 views
+  from 42 held-out windows, the final renderer generates eight-second 720p videos from one initial frame
+  with a median per-view pixel error of 22.4 on a 0–255 scale. Driven by Rust-engine rollouts without
+  retraining on a separate proxy-refined renderer, trajectories remain within 100 world units of recorded
+  play in 34 of 40 views, where rendering error stays close to recorded-state inputs. By decoupling coding-agent-authored
+  dynamics, a typed state-to-observation interface, and shared neural rendering, CS:WM demonstrates a
+  domain-agnostic blueprint toward generalized multi-agent world models beyond CS2.
+contributions:
+  - >-
+    Factorizes multiplayer world dynamics into an executable shared state and a shared neural observation
+    renderer.
+  - >-
+    Instantiates the interface on seven Counter-Strike 2 maps and separates native-engine calibration
+    from video evaluation.
+  - >-
+    Reports multistage renderer training, a separate proxy-refined branch, and diagnostic failure analyses.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [state_execution, observation_rendering]
+domains: [games]
+taxonomy: [persistent-state-rules, proxy-conditioned-rendering, model-reliability]
+
+technical_details:
+  world_states:
+    - id: engine-state
+      scope: >-
+        CS:WM Rust engine at inference: shared CS2 state advanced for all ten players, with per-view conditions
+        compiled from the state.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script, physics]
+      interaction: [action]
+      writeback: none
+      note: >-
+        Engine operates on 64 Hz joint inputs; video output does not update collision, health, inventory
+        or round state. State persistence across viewpoints is an architectural property, distinct from
+        the accuracy of approximate CS2 replay.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.1.1, 3.2.1 and 3.5
+        checked: '2026-12-24'
+  models:
+    - id: map-aware-renderer
+      name: CS:WM map-aware renderer
+      roles: [renderer]
+      base_models: [Cosmos3-Nano, Wan2.2 VAE, Qwen3-VL-8B]
+      paradigm: [flow_matching]
+      bidirectional_context: true
+      generates: [video]
+      note: >-
+        Stage 3 map-aware renderer, trained from Stage 2 backbone; common ancestor of the Stage 4 multiview
+        and proxy-refinement branches.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.4.1–3.4.6 and Figure 20
+        checked: '2026-12-24'
+    - id: multiview-renderer
+      name: CS:WM multiview renderer
+      roles: [renderer]
+      base_models: [Cosmos3-Nano, Wan2.2 VAE, Qwen3-VL-8B]
+      paradigm: [flow_matching]
+      bidirectional_context: true
+      generates: [video]
+      note: >-
+        Stage 4 final renderer. Frozen VAE and reasoning expert; generation expert and condition modules
+        trained. Each view generated separately from the full supplied window trajectory.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.1, 3.4 and 3.6.2
+        checked: '2026-12-24'
+    - id: proxy-renderer
+      name: CS:WM proxy-refined renderer
+      roles: [renderer]
+      base_models: [Cosmos3-Nano, Wan2.2 VAE, Qwen3-VL-8B]
+      paradigm: [flow_matching]
+      bidirectional_context: true
+      generates: [video]
+      note: >-
+        Separate branch from Stage 3, not a continuation of the Stage 4 final model; used for player-shape
+        and engine-state replacement experiments.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.6 and 3.4.6
+        checked: '2026-12-24'
+  memory:
+    - models: [multiview-renderer, proxy-renderer]
+      content: >-
+        Colors of previously observed static map surfaces, with face, position, normal, time and confidence.
+      mechanism: >-
+        Fixed geometry-indexed structure; excludes HUD, hands, weapons and player regions.
+      write: >-
+        Up to four earlier same-round keyframes and clean prefix; no generated or later reference frames
+        written inside the evaluated window.
+      read: Raycast at each camera frame retrieves nearby points on the same face.
+      persistence: Reset at map, geometry version or round change.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Section 3.2.4
+        checked: '2026-12-24'
+  proxies:
+    - id: engine-player-raster
+      source: engine
+      representation: >-
+        Raster video of posed third-person players and first-person hands and weapon on neutral background.
+      modalities: [rgb, video]
+      rendering: rasterization
+      world_states: [engine-state]
+      note: Raster proxy from engine-driven state in engine experiments.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Section 3.2.6 and Figure 15
+        checked: '2026-12-24'
+    - id: recorded-player-raster
+      representation: >-
+        Raster video of posed third-person players and first-person hands and weapon on neutral background.
+      modalities: [rgb, video]
+      rendering: rasterization
+      note: >-
+        Raster proxy constructed from recorded match state, including during proxy-branch training.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.6, 3.3.2 and 3.4.6
+        checked: '2026-12-24'
+  conditioning:
+    - target: proxy-renderer
+      signal: proxy_video
+      stages: [training, evaluation]
+      proxy: recorded-player-raster
+      injection_methods: [feature_fusion]
+      injection: >-
+        Frozen VAE and existing trainable latent-to-token projection; gated per-channel residual added
+        to video tokens.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.6 and 3.4.6
+        checked: '2026-12-24'
+    - target: proxy-renderer
+      signal: proxy_video
+      stages: [inference, evaluation]
+      proxy: engine-player-raster
+      injection_methods: [feature_fusion]
+      injection: >-
+        Frozen VAE and existing trainable latent-to-token projection; gated per-channel residual added
+        to video tokens.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.6 and 3.5
+        checked: '2026-12-24'
+    - target: multiview-renderer
+      signal: state
+      stages: [training, inference, evaluation]
+      injection_methods: [feature_fusion, cross_attention]
+      injection: >-
+        Entity raster and view-local features enter dense residual path; global player state and action
+        features enter per-latent cross-attention memory.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.5 and 3.2.7
+        checked: '2026-12-24'
+  video_generation:
+    configurations:
+      - id: evaluation-window
+        models: [multiview-renderer, proxy-renderer]
+        resolution: 1280x720
+        duration_seconds: 8
+        frame_rate: 32
+        context: >-
+          One clean first frame and a supplied full-window state trajectory; 257 frames, 20 sampling steps,
+          each viewpoint generated separately.
+        evidence:
+          source: https://arxiv.org/html/2612.08155v1
+          location: Section 3.6.2
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.08155v1
+      location: Sections 3.1.1 and 3.6.2
+      checked: '2026-12-24'
+  code_usage:
+    - id: rust-transition
+      role: transition
+      stages: [inference, evaluation]
+      origin: generated
+      world_state: engine-state
+      languages: [Rust]
+      note: >-
+        Coding-agent-authored executable game engine approximates CS2 movement, combat and round rules.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Introduction and Section 3.5
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: visual-adaptation
+        models: [map-aware-renderer]
+        kind: adaptation
+        note: >-
+          Stage 1: 22,600 updates; generation stream, time embedding and projections train; frozen VAE
+          and reasoning stream. This stage is in the common ancestral training path before Stage 3.
+        evidence:
+          source: https://arxiv.org/html/2612.08155v1
+          location: Sections 3.3.2 and 3.4, Tables 4 and 6
+          checked: '2026-12-24'
+      - id: duration-resolution
+        models: [map-aware-renderer]
+        kind: adaptation
+        note: >-
+          Stage 2: 38,000 updates in five curriculum phases. This stage is in the common ancestral training
+          path before Stage 3.
+        evidence:
+          source: https://arxiv.org/html/2612.08155v1
+          location: Sections 3.3.2 and 3.4, Tables 4 and 6
+          checked: '2026-12-24'
+      - id: map-aware
+        models: [map-aware-renderer]
+        kind: adaptation
+        note: >-
+          Stage 3: 22,000 updates; new condition modules and generation stream train from Stage 2 backbone
+          weights.
+        evidence:
+          source: https://arxiv.org/html/2612.08155v1
+          location: Sections 3.3.2 and 3.4, Tables 4 and 6
+          checked: '2026-12-24'
+      - id: multiview
+        models: [multiview-renderer]
+        kind: adaptation
+        note: 'Stage 4: 300 updates from Stage 3 weights with co-visible views.'
+        evidence:
+          source: https://arxiv.org/html/2612.08155v1
+          location: Sections 3.3.2 and 3.4, Tables 4 and 6
+          checked: '2026-12-24'
+      - id: proxy-branch
+        models: [proxy-renderer]
+        kind: adaptation
+        note: >-
+          Separate branch from Stage 3 weights; 3,200 updates with raster proxy and gate.
+        evidence:
+          source: https://arxiv.org/html/2612.08155v1
+          location: Sections 3.3.2 and 3.4, Tables 4 and 6
+          checked: '2026-12-24'
+    note: >-
+      The paper reports an approximately 80/20 OpenCS2/Esports CS2 training-corpus mix, not a separately
+      established stage-level sampling distribution. All stages train on recorded matches.
+    evidence:
+      source: https://arxiv.org/html/2612.08155v1
+      location: Sections 3.3 and 3.4
+      checked: '2026-12-24'
+  datasets:
+    - id: opencs2
+      name: OpenCS2
+      origin: existing
+      purpose: [training]
+      modalities: [video, state, action]
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Section 3.3.1, Table 3
+        checked: '2026-12-24'
+    - id: esports-cs2
+      name: Esports World Model Dataset, CS2 component
+      origin: existing
+      purpose: [training]
+      modalities: [video, state, action]
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Section 3.3.1, Table 3
+        checked: '2026-12-24'
+      note: Only CS2 component used; StarCraft II and Dota 2 components excluded.
+  evaluations:
+    - task: Synchronized recorded-state renderer evaluation
+      role: used
+      models: [multiview-renderer]
+      verification_scope: >-
+        145 views across 42 held-out windows, 6 per map; image similarity and edge strength. Comparison
+        is with Stage 3 map-aware renderer.
+      note: >-
+        Median per-view RGB MAE 22.38 vs 24.15 on the 0–255 scale; final-stage cross-view discrepancy
+        not measured.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 2.3 and 3.6; Table 14
+        checked: '2026-12-24'
+    - task: Engine-state replacement
+      role: used
+      models: [proxy-renderer]
+      verification_scope: >-
+        40 selected views across seven maps; engine replay compared with recorded state trajectories using
+        the same proxy-refined renderer and sampling settings.
+      note: >-
+        34 of 40 views have maximum POV-trajectory deviation below 100 world units; six diverge. Separate
+        scripted cases preserve recorded combat/death and disable round rules.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 2.4, 3.5 and 3.6; Tables 12–13 and Appendix B.3
+        checked: '2026-12-24'
+    - task: Native movement calibration
+      role: used
+      verification_scope: >-
+        One Dust2 recording with 20 rounds; one-step and open-loop Rust-engine movement compared to the
+        native CS2 server. No neural renderer involved.
+      note: >-
+        With measured within-tick jump timing, 98.9% of 806,196 one-step transitions have error below
+        0.1 world units.
+      evidence:
+        source: https://arxiv.org/html/2612.08155v1
+        location: Sections 2.4 and 3.5; Table 12
+        checked: '2026-12-24'
+
+resources:
+  - id: project
+    kind: project
+    url: https://sc2musa.github.io/CS2_World_Model/
+    provenance: https://arxiv.org/html/2612.08155v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.08155v1
+      location: Introduction and footnote 1
+      checked: '2026-12-24'
+  - id: data
+    kind: data
+    url: https://github.com/sc2musa/esports-worldmodel-datasets
+    provenance: https://sc2musa.github.io/CS2_World_Model/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://sc2musa.github.io/CS2_World_Model/
+      location: Dataset section, Documentation link
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The project links the separate Esports World Model Dataset documentation repository; its presence does
+  not establish release of the specific CS:WM training subset, engine code or model weights.
+
+verification:
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.08155v1
+  reading_scope: >-
+    arXiv v1 HTML main §§1–6 and Appendix A narrative covered after supplement. Appendix B graphics not
+    independently interpreted. Four author attachments checked for identity, format and purpose without
+    exhaustive per-entry verification.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.08155
+      location: Title, authors and abstract; submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.08155v1
+      location: Sections 1, 3.1 and 6
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2612.08155v1
+      location: Introduction and footnote 1
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.1–3.6 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.1.1, 3.2.1 and 3.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2 and 3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.5–3.2.7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Introduction and Section 3.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.2.6 and 3.4.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Sections 3.3–3.4, Tables 4 and 6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.08155v1
+        location: Section 3.3, Table 3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.08155v1
+      location: Sections 2.3–2.4 and 3.6, Tables 12–14
+      checked: '2026-12-24'
+added: '2026-12-08'

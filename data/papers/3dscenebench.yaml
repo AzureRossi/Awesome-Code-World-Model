@@ -1,0 +1,301 @@
+id: 3dscenebench
+title: >-
+  3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds?
+short_title: 3DSceneBench
+authors:
+  - Yani Zhang
+  - Xinyu Wang
+  - Hanwei Wu
+  - Jindu Wang
+  - Evan Sun
+  - Wenkai Li
+  - Siyuan Luo
+  - Xinyuan Fu
+  - Zonglin Di
+  - Yiyou Sun
+  - Yi Zhu
+institutions: [Prana Labs, 'University of California, Berkeley']
+
+publications:
+  - type: preprint
+    venue: arXiv
+    year: 2026
+    date: '2026-12-16'
+    arxiv: '2612.25847'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.25847
+      location: Submission history
+      checked: '2026-12-23'
+published: '2026-12-16'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark evaluates whether one code-built, observation-reconstructed room supports many physical
+  object interactions and multi-stage activities against a human-verified simulated reference.
+abstract: >-
+  Can coding agents build one simulated world that supports a scene's many activities? Existing benchmarks
+  often assess appearance or how well a scene reproduces one event. We introduce 3DSceneBench, whose hidden
+  tests act on one submitted world, from single physical interactions to multistage tasks, and compare
+  each outcome with the one in a human-verified reference world. The benchmark covers 49 whole-room scenes
+  in seven categories, with 14219 objects, 471 public tasks, and 36871 object tests. Across ten models,
+  the top performers reach 79.3 on appearance and 62.1 on geometry, but only 42.1 on functionality, and
+  the leading agents complete about a quarter of their tasks in full. About half of what they lose comes
+  from tests that find no object to act on, mostly because the object was never built, and the objects
+  they do build often work in one way and fail in another. Progress should be measured by how reliably
+  one world supports its activities without rebuilding, a prerequisite for training and evaluating policies
+  in it.
+contributions:
+  - >-
+    Introduces a whole-room benchmark scoring appearance, geometry and function using one submitted world
+    across object tests and multi-stage tasks.
+  - >-
+    Builds 49 reference scenes and a seven-scene mini subset; analyzes coding agents and effects of extra
+    scene specifications and physical parameters.
+
+track:
+  primary: benchmark
+  secondary: [dataset, analysis]
+tasks: [visual_reconstruction, scene_construction, executable_verification]
+domains: [physical, embodied]
+taxonomy: [world-reconstruction, inverse-graphics]
+
+technical_details:
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: dataset-3dscenebench-full-benchmark
+      name: 3DSceneBench reference rooms
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 49
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.25847v1
+            location: Section 3.1 and Appendix A.4
+            checked: '2026-12-23'
+        - unit: tasks
+          qualifier: exact
+          value: 471
+          purpose: evaluation
+          scope: public tasks
+          evidence:
+            source: https://arxiv.org/html/2612.25847v1
+            location: Section 3.1
+            checked: '2026-12-23'
+      purpose: [evaluation]
+      releases:
+        - subset: 3DSceneBench-mini
+          released: true
+          coverage: partial
+          access: unknown
+          resource: data
+          evidence:
+            source: https://github.com/PranaLabs/3DSceneBench
+            location: 'README: News, Getting started and Licence'
+            checked: '2026-12-23'
+      evidence:
+        source: https://arxiv.org/html/2612.25847v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-23'
+      scale_note: >-
+        14,219 named objects and 36,871 admitted object tests, across seven categories.
+    - taxonomy: [understanding-scene-observation-data]
+      id: dataset-3dscenebench-mini
+      name: 3DSceneBench-mini
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 7
+          purpose: evaluation
+          evidence:
+            source: https://github.com/PranaLabs/3DSceneBench
+            location: 'README: News, Getting started and Licence'
+            checked: '2026-12-23'
+      parent: dataset-3dscenebench-full-benchmark
+      version: v4.0.0
+      purpose: [evaluation]
+      resource: data
+      evidence:
+        source: https://github.com/PranaLabs/3DSceneBench
+        location: 'README: News, Getting started and Licence'
+        checked: '2026-12-23'
+      note: >-
+        Seven complete reference rooms, one per category, with task packages. README requires Harbor login;
+        rights and download entitlement not independently verified.
+  benchmarks:
+    - taxonomy: [benchmarks-understanding, benchmark-inverse-graphics]
+      id: benchmark-3dscenebench
+      name: 3DSceneBench
+      input: >-
+        L0: eight posed main views and up to 16 detail views of each reference room, public task descriptions
+        and object-test families; L1 adds object inventory, dimensions, depth, joint ranges and detailed
+        test descriptions.
+      artifact: >-
+        One executable MuJoCo room with assets; non-rigid descriptions for applicable scenes.
+      checks: >-
+        Held-out-view appearance, matched-object geometry, and calibrated functional tests of balance,
+        response, affordances and multistage interaction; fixed executors compare one submitted world
+        to its reference.
+      caveat: >-
+        Reference physical values are estimated rather than measured; tests compare behavior within tolerances,
+        not exact mass or friction recovery. L1 and parameter replacement are diagnostic; mini contains
+        seven of 49 rooms.
+      source: https://arxiv.org/html/2612.25847v1
+      reference_basis: >-
+        Human-reviewed, simulated reference rooms, with calibrated tests retained for stability under
+        perturbation.
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 49
+          evidence:
+            source: https://arxiv.org/html/2612.25847v1
+            location: Section 3.1
+            checked: '2026-12-23'
+  evaluations:
+    - suite: 3DSceneBench
+      role: used
+      datasets: [dataset-3dscenebench-full-benchmark]
+      task: >-
+        L0 reconstruction and functional evaluation of 10 models in 12 agent configurations, three builds
+        for each of 49 scenes (1,764 builds).
+      verification_scope: >-
+        Appearance on held-out reference views, geometry against reference object measurements, and behavioral
+        tests and full-task completion under fixed executors.
+      note: >-
+        Best appearance 79.3 (GPT-6 Astra max), geometry 62.1 (Gemini 4.0 Argon high), functionality 42.1
+        (Claude Opus 5.5 high and max), and full-task completion 28.6% (Opus max); results are author-reported.
+      evidence:
+        source: https://arxiv.org/html/2612.25847v1
+        location: Sections 4.1–4.3 and Table 2
+        checked: '2026-12-23'
+    - suite: 3DSceneBench-mini
+      role: used
+      datasets: [dataset-3dscenebench-mini]
+      task: >-
+        Diagnostic L1 versus L0 and reference mass/friction replacement in selected L0 builds.
+      verification_scope: >-
+        Additional specification access and physical-value sensitivity; matched object mass and friction
+        are replaced with reference values, with shape, pose and joints unchanged.
+      note: >-
+        On mini, functionality rose from 41.3 to 46.8 averaged across the selected three leading agents
+        after physical parameter replacement; this is a diagnostic intervention, not exact-parameter identification
+        scoring.
+      evidence:
+        source: https://arxiv.org/html/2612.25847v1
+        location: Sections 5.3–5.4 and Appendices D.5–D.6
+        checked: '2026-12-23'
+    - suite: 3DSceneBench
+      role: used
+      datasets: [dataset-3dscenebench-full-benchmark]
+      task: >-
+        Comparison of four existing scene methods and three coding agents on the Pump Repair Workshop.
+      note: >-
+        HARMONY, AHA-3D Static, SceneSmith and LiteReality-Agent were run on one room with adaptations;
+        this experiment is not the 49-room main comparison.
+      evidence:
+        source: https://arxiv.org/html/2612.25847v1
+        location: Section 5.5 and Appendix B.4, Table 7
+        checked: '2026-12-23'
+
+resources:
+  - id: project
+    kind: project
+    url: https://pranalabs.github.io/3DSceneBench/
+    provenance: https://arxiv.org/abs/2612.25847
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://pranalabs.github.io/3DSceneBench/
+      location: How it works, Bring your agent
+      checked: '2026-12-23'
+  - id: code
+    kind: code
+    url: https://github.com/PranaLabs/3DSceneBench
+    provenance: https://pranalabs.github.io/3DSceneBench/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/PranaLabs/3DSceneBench
+      location: 'README: News, Getting started and Licence'
+      checked: '2026-12-23'
+  - id: data
+    kind: data
+    url: >-
+      https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini
+    provenance: https://arxiv.org/html/2612.25847v1
+    role: official
+    evidence:
+      source: https://arxiv.org/html/2612.25847v1
+      location: 'Author links: Datasets'
+      checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  The author-linked Harbor Hub dataset page was inaccessible to the reviewer; the README documents an
+  authenticated Harbor download. Code is publicly readable; full benchmark beyond mini is announced for
+  later release. Dataset access and license were not independently verified.
+
+verification:
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2612.25847v1
+  reading_scope: >-
+    Version 1 main text and Appendices A–D; official repository README. PDF figures and package download
+    not independently inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/abs/2612.25847
+        location: Submission history
+        checked: '2026-12-23'
+      - source: https://github.com/PranaLabs/3DSceneBench
+        location: 'README: News, Getting started and Licence'
+        checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.25847v1
+      location: Sections 3–5 and Appendices A–D
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      - source: https://github.com/PranaLabs/3DSceneBench
+        location: 'README: News, Getting started and Licence'
+        checked: '2026-12-23'
+      - source: https://pranalabs.github.io/3DSceneBench/
+        location: How it works, Bring your agent
+        checked: '2026-12-23'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.25847v1
+      location: Sections 3–5 and Appendices A–D
+      checked: '2026-12-23'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.25847v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-23'
+        note: datasets (full_text, official_resources)
+      - source: https://github.com/PranaLabs/3DSceneBench
+        location: 'README: News, Getting started and Licence'
+        checked: '2026-12-23'
+        note: datasets (full_text, official_resources)
+      - source: https://arxiv.org/html/2612.25847v1
+        location: Sections 3–5 and Appendices A–D
+        checked: '2026-12-23'
+        note: technical_details (full_text)
+added: '2026-12-18'
