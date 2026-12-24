@@ -20,6 +20,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   maintain:
+    # Only read-only inspections may omit a checkpoint.
+    name: ${{ inputs.task == 'status' && inputs.checkpoint != 'initialize' && 'inspect' || 'maintain' }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -40,11 +42,11 @@ jobs:
       - uses: ./.github/actions/setup-cwm
         with:
           profile: ${{ (env.TASK == 'weekly' || env.TASK == 'daily') && 'agent' || 'core' }}
-      - name: Read trusted maintenance policy
+      - name: Load configuration
         id: policy
         run: |
           python -c 'from cwm.automation import settings; print("enabled=" + str(settings()["maintenance"]["enabled"]).lower())' >> "$GITHUB_OUTPUT"
-      - name: Find prior checkpoint from this workflow on main
+      - name: Find checkpoint
         if: steps.policy.outputs.enabled == 'true' || (env.TASK != 'daily' && env.TASK != 'weekly')
         id: prior
         env:
@@ -73,9 +75,10 @@ jobs:
                 CHECKPOINT=$run
                 break
               fi
-              # Only skip a lost checkpoint when Actions proves no paid step ran.
+              # Only skip inspections or older runs that provably skipped research.
               gh api "$api/runs/$run/jobs" | jq -e '
-                [.jobs[].steps[] | select(.name | startswith("[cwm-paid] ")) | .conclusion] == ["skipped"]' ||
+                ([.jobs[] | select(.conclusion != "skipped") | .name] == ["inspect"]) or
+                ([.jobs[].steps[]? | select(.name | startswith("[cwm-paid] ")) | .conclusion] == ["skipped"])' ||
                 { echo "::error::Missing state for run $run. Inspect previous progress before selecting a prior checkpoint."; exit 1; }
             done
             test -n "$CHECKPOINT" || { echo "Initialize or specify checkpoint"; exit 1; }
@@ -118,14 +121,14 @@ jobs:
             weekly) cwm internal maintenance updates ;;
             retry) cwm internal maintenance retry ;;
           esac
-      - name: "[cwm-paid] Screen and prepare proposals"
+      - name: Screen and research papers
         id: prepare
         timeout-minutes: 180
         if: steps.ready.outcome == 'success' && (env.TASK == 'daily' || env.TASK == 'weekly')
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        run: cwm internal maintenance process --paid --task "$TASK"
-      - name: Save the queue and results even on partial failure
+        run: cwm internal maintenance process --task "$TASK"
+      - name: Save checkpoint
         if: always() && steps.ready.outcome == 'success' && (env.TASK != 'status' || inputs.checkpoint == 'initialize')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -148,7 +151,7 @@ jobs:
         with:
           name: catalog-state
           path: ${{ runner.temp }}/maintenance
-      - name: Submit each validated proposal separately
+      - name: Submit proposals
         id: submit
         timeout-minutes: 15
         env:

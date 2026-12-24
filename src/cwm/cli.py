@@ -21,7 +21,7 @@ for name, target, description in [
     ("schema", "catalog.schema", "Check the schema with --check or export JSON with --out FILE."),
     ("audit", "intake.audit", "Check resource URLs and report availability."),
     (
-        "enrich",
+        "coverage",
         "intake.enrich",
         "Report coverage gaps or validate a draft proposal. Repeat --paper and --module to filter.",
     ),
@@ -36,15 +36,14 @@ def maintain(
     *,
     dry_run: bool = False,
     limit: int | None = None,
-    paid: bool = False,
     candidate: str | None = None,
 ):
-    """Inspect the queue or collect sources locally. Use --paid for model calls. Never submit."""
+    """Daily and weekly use billable models. Use --dry-run to preview. Never submit."""
     from cwm.maintenance.maintain import run
 
     if candidate and action != "status":
         fail("Use --candidate with status")
-    return run(action, dry_run=dry_run, limit=limit, paid=paid, candidate=candidate)
+    return run(action, dry_run=dry_run, limit=limit, candidate=candidate)
 
 
 Output = Literal["text", "json"]

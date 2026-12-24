@@ -62,11 +62,11 @@ def client():
     try:
         from openai import OpenAI
     except ImportError as exc:
-        raise ValueError("Use uv run --group agent cwm maintain for paid operations") from exc
+        raise ValueError("Use uv run --group agent cwm maintain for screening") from exc
 
     key = api_key()
     if not key:
-        raise ValueError("Set LLM_API_KEY for paid operations")
+        raise ValueError("Set LLM_API_KEY for screening")
     return OpenAI(api_key=key, base_url=endpoint(), timeout=120, max_retries=0)
 
 

@@ -219,7 +219,7 @@ def read_workflow(name):
 
 def test_review_research_permissions_and_trusted_comment_publication():
     workflow = read_workflow("paper-review.yml")
-    assert "Review paper changes in PR #{0}" in workflow["run-name"]
+    assert "Review PR #{0}" in workflow["run-name"]
     assert {key: job["name"] for key, job in workflow["jobs"].items()} == {
         "pending": "Prepare review",
         "research": "Verify paper claims",
@@ -437,9 +437,19 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     shell(prior_script)
     output = tmp_path / "output"
     assert output.read_text().splitlines() == ["run=100", "name=catalog-state"]
-    # A successful read-only inspection has no artifact and skipped the paid step.
+    # Only read-only runs can skip a missing checkpoint without legacy step evidence.
+    job_response = next(line for line in prior_script.splitlines() if "/101/jobs" in line)
+    inspect_script = prior_script.replace(
+        job_response,
+        """        */runs/101/jobs) echo '{"jobs":[{"name":"inspect","conclusion":"success"},{"name":"submit","conclusion":"skipped"}]}' ;;""",
+    )
+    with pytest.raises(subprocess.CalledProcessError):
+        shell(inspect_script.replace('"conclusion":"skipped"', '"conclusion":"success"', 1))
+    for name in ("maintain", "unknown"):
+        with pytest.raises(subprocess.CalledProcessError):
+            shell(inspect_script.replace('"inspect"', f'"{name}"', 1))
     shell(
-        prior_script.replace(
+        inspect_script.replace(
             '"id":101,"status":"completed","conclusion":"failure"',
             '"id":101,"status":"completed","conclusion":"success"',
         )
@@ -477,7 +487,7 @@ def test_live_opt_ins_on_offline_examples(tmp_path, monkeypatch):
     (tmp_path / "conftest.py").write_bytes((ROOT / "tests/conftest.py").read_bytes())
     (tmp_path / "test_example.py").write_text(
         "import pytest\n@pytest.mark.live\ndef test_public(): pass\n"
-        "@pytest.mark.live\n@pytest.mark.paid\ndef test_billable(): pass\n"
+        "@pytest.mark.live\n@pytest.mark.llm\ndef test_billable(): pass\n"
     )
     monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
 
@@ -491,13 +501,13 @@ def test_live_opt_ins_on_offline_examples(tmp_path, monkeypatch):
 
     assert "2 skipped" in invoke().stdout
     assert "1 passed, 1 skipped" in invoke("--live").stdout
-    assert invoke("--paid").returncode == 4
-    assert "2 passed" in invoke("--live", "--paid").stdout
-    monkeypatch.setenv("PYTEST_ADDOPTS", "--live --paid")
+    assert invoke("--llm").returncode == 4
+    assert "2 passed" in invoke("--live", "--llm").stdout
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--live --llm")
     assert invoke().returncode == 4
 
 
-def test_scheduled_task_and_machine_markers():
+def test_workflow_job_modes():
     workflow = read_workflow("maintenance.yml")
     jobs = workflow["jobs"]
     task = jobs["maintain"]["env"]["TASK"]
@@ -505,15 +515,14 @@ def test_scheduled_task_and_machine_markers():
     assert "|| 'unknown'" in task
     steps = jobs["maintain"]["steps"]
     assert "exit 1" in steps[0]["run"]
-    paid = next(s for s in steps if s.get("id") == "prepare")
-    assert paid["name"].startswith("[cwm-paid] ")
-    assert 'process --paid --task "$TASK"' in paid["run"]
+    prepare = next(s for s in steps if s.get("id") == "prepare")
+    assert (
+        "inputs.task == 'status' && inputs.checkpoint != 'initialize' && 'inspect' || 'maintain'"
+        in jobs["maintain"]["name"]
+    )
+    assert 'process --task "$TASK"' in prepare["run"]
     submit = next(s for s in jobs["submit"]["steps"] if s.get("id") == "submit")
     assert submit["env"]["TASK"] == "${{ needs.maintain.outputs.task }}"
     assert 'submit --task "$TASK"' in submit["run"]
-    strict = next(
-        s
-        for s in read_workflow("check.yml")["jobs"]["validate"]["steps"]
-        if "cwm internal validate" in s.get("run", "")
-    )
-    assert strict["name"].startswith("[cwm-strict] ")
+    validate = read_workflow("check.yml")["jobs"]["validate"]
+    assert "github.event.pull_request.draft && 'draft' || 'strict'" in validate["name"]

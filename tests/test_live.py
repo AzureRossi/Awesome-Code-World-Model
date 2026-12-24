@@ -31,7 +31,7 @@ def test_arxiv(worldbind):
     assert worldbind["verification"]["source"] == "https://arxiv.org/abs/2612.11686"
 
 
-@pytest.mark.paid
+@pytest.mark.llm
 def test_intake(worldbind):
     catalog, vocab = load_catalog()
     usage = RunUsage()
@@ -43,7 +43,7 @@ def test_intake(worldbind):
     assert result.evidence and usage.tool_calls
 
 
-@pytest.mark.paid
+@pytest.mark.llm
 def test_screen(worldbind):
     with closing(queue.connect(":memory:")) as db, screen.client() as api:
         queue.enqueue(db, worldbind["id"], worldbind, "initial")
@@ -53,7 +53,7 @@ def test_screen(worldbind):
         assert db.execute("SELECT stage FROM work").fetchone()[0] == "research"
 
 
-@pytest.mark.paid
+@pytest.mark.llm
 def test_review(worldbind):
     snap = SimpleNamespace(
         proposals=[dict(before=None, after=worldbind, paper_id=worldbind["id"])],

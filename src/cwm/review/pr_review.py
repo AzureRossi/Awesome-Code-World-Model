@@ -54,12 +54,12 @@ class Report(SourceModel):
     taxonomy: list[Nomination] = Field(default_factory=list, max_length=12)
 
     @property
-    def verdict(self):
+    def verdict(self) -> Literal["changes", "incomplete", "passed"]:
         if self.critical or self.blockers:
-            return "Changes required"
+            return "changes"
         if self.incomplete or not self.evidence:
-            return "Review incomplete"
-        return "Quality passed"
+            return "incomplete"
+        return "passed"
 
 
 class ReviewArtifact(SourceModel):
@@ -150,19 +150,22 @@ def safe(value):
 
 def summary(snap, report, previous=""):
     verdict = report.verdict
-    guidance = {
-        "Changes required": "Fix P0 and P1 items before approval.",
-        "Review incomplete": "Verification is incomplete. Request a fresh review before approval.",
-        "Quality passed": "No required edits. Strict CI and independent approval are still required.",
-    }
+    title, guidance = {
+        "changes": ("Changes required", "Fix P0 and P1 items before approval."),
+        "incomplete": ("Review incomplete", "Request a fresh review before approval."),
+        "passed": (
+            "Review passed",
+            "No required edits. Strict CI and independent approval are still required.",
+        ),
+    }[verdict]
     lines = [
-        MARKER,
+        f"{MARKER}<!-- verdict:{verdict} -->",
         "## Automated paper review",
-        f"**{verdict}** · P0 {len(report.critical)} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
-        guidance[verdict],
+        f"**{title}** · P0 {len(report.critical)} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
+        guidance,
         f"Head `{snap.head_sha}` · base `{snap.base_sha}`",
     ]
-    if verdict == "Quality passed" and "\n\n**Changes required**" in previous:
+    if verdict == "passed" and previous.startswith(f"{MARKER}<!-- verdict:changes -->"):
         lines.append("**Resolved** — no prior blocking findings remain on this revision.")
     requests = []
     for p in [] if snap.invalid else snap.proposals:
@@ -276,7 +279,7 @@ def run(command, repository, pr, file, head, actor):
         if payload.revision != snap.context:
             raise GitHubError("Review result no longer matches the current PR")
         report = payload.report
-        if report.verdict == "Quality passed":
+        if report.verdict == "passed":
             check_coverage(snap, report)
     else:
         report = Report(incomplete=["Review unavailable. Check the research job log."])
@@ -298,7 +301,5 @@ def run(command, repository, pr, file, head, actor):
     if not same_revision(client, snap):
         raise GitHubError("PR changed while publishing review")
     status(
-        "success"
-        if report.verdict == "Quality passed" and automation.settings()["review"]["enabled"]
-        else "failure"
+        "success" if report.verdict == "passed" and automation.settings()["review"]["enabled"] else "failure"
     )

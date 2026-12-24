@@ -232,7 +232,7 @@ def test_correction_and_pr(db, config, monkeypatch, conflict, tmp_path):
 def test_dry_run_no_io(tmp_path, monkeypatch, capsys):
     dest = tmp_path / "state"
     monkeypatch.setenv("CWM_RUNTIME", str(dest))
-    maintain.run("daily", paid=True, limit=500, dry_run=True)
+    maintain.run("daily", limit=500, dry_run=True)
     report = json.loads(capsys.readouterr().out)
     assert report["initial_papers"] == 500
     # The per-paper estimate alone excludes the repeated instructions and schema.
@@ -619,7 +619,7 @@ def test_provider_rejection_stops_before_next_batch(tmp_path, monkeypatch):
         for key in "ab":
             enqueue(conn, key, {"title": key}, "initial")
     with pytest.raises(ValueError, match="HTTP 429") as stopped:
-        maintain.run("process", task="daily", paid=True)
+        maintain.run("process", task="daily")
     assert "sensitive" not in str(stopped.value)
     api.responses.parse.assert_called_once()
     assert maintain.backlog(conn, "daily") == {"waiting": 1, "initial": 1}
@@ -660,7 +660,7 @@ def test_process_ready_backlog_without_model(tmp_path, monkeypatch, capsys):
     with conn:
         enqueue(conn, "paper", {"title": "New"}, "ready")
     conn.close()
-    maintain.run("process", task="daily", paid=True)
+    maintain.run("process", task="daily")
     result = json.loads(capsys.readouterr().out)
     assert result["resume"] == "Submit the prepared batch"
 
@@ -785,3 +785,33 @@ def test_workshop_does_not_resolve_main_conference():
     assert updates.lead_disposition(source, before, before)["unresolved"] == ["NeurIPS 2024"]
     after = {"publications": [*before["publications"], dict(type="conference", venue="NeurIPS", year=2024)]}
     assert updates.lead_disposition(source, before, after)["applied"] == ["NeurIPS 2024"]
+
+
+@pytest.mark.parametrize("task", ["daily", "weekly"])
+def test_local_research_requires_key_before_collection(tmp_path, monkeypatch, task):
+    dest = tmp_path / "state"
+    monkeypatch.setenv("CWM_RUNTIME", str(dest))
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="LLM_API_KEY"):
+        maintain.run(task)
+    assert not dest.exists()
+
+
+@pytest.mark.parametrize("task", ["daily", "weekly"])
+def test_local_maintenance_researches_by_default(tmp_path, monkeypatch, task):
+    from contextlib import nullcontext
+
+    monkeypatch.setenv("CWM_RUNTIME", str(tmp_path))
+    monkeypatch.setenv("LLM_API_KEY", "offline")
+    monkeypatch.setattr(maintain, "load_catalog", lambda: ({"papers": []}, {}))
+    monkeypatch.setattr(maintain, "validate_catalog", lambda *_: [])
+    monkeypatch.setattr(maintain, "sync", lambda *_: {})
+    monkeypatch.setattr(maintain, "updates", lambda *_: {})
+    monkeypatch.setattr(maintain, "client", nullcontext)
+    screen = Mock(return_value={})
+    prepare = Mock(return_value={})
+    monkeypatch.setattr(maintain, "screen", screen)
+    monkeypatch.setattr(maintain, "prepare", prepare)
+    maintain.run(task)
+    assert screen.call_count == int(task == "daily")
+    assert prepare.call_args.kwargs["task"] == task

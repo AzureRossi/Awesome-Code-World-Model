@@ -1,5 +1,8 @@
 name: Automated paper review
-run-name: "${{ github.event_name == 'issue_comment' && github.event.comment.body != '/review' && 'Discussion' || format('Review paper changes in PR #{0}', github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) }}"
+run-name: >-
+  ${{ github.event_name == 'workflow_run' && !github.event.workflow_run.pull_requests[0].number && 'No pull request' ||
+      github.event_name == 'issue_comment' && github.event.comment.body != '/review' && 'Discussion' ||
+      format('Review PR #{0}', github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) }}
 on:
   workflow_run:
     workflows: [Validate collection]
@@ -65,7 +68,7 @@ jobs:
             args+=(--head "$CI_HEAD")
           fi
           if [[ "$EVENT" == issue_comment || "$EVENT" == workflow_dispatch ]]; then args+=(--actor "$ACTOR"); fi
-          cwm internal pr start --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" "${args[@]}"
+          cwm internal review start --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" "${args[@]}"
   research:
     name: Verify paper claims
     needs: pending
@@ -91,7 +94,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REVIEW_HEAD: ${{ needs.pending.outputs.head }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        run: cwm internal pr review --head "$REVIEW_HEAD" --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --file "$RUNNER_TEMP/review.json"
+        run: cwm internal review --head "$REVIEW_HEAD" --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --file "$RUNNER_TEMP/review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         id: output
         with:
@@ -123,4 +126,4 @@ jobs:
       - env:
           GITHUB_TOKEN: ${{ github.token }}
           REVIEW_HEAD: ${{ needs.pending.outputs.head }}
-        run: cwm internal pr publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --head "$REVIEW_HEAD" --file "$RUNNER_TEMP/review.json"
+        run: cwm internal review publish --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --head "$REVIEW_HEAD" --file "$RUNNER_TEMP/review.json"

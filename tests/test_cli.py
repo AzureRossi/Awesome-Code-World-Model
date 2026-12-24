@@ -24,14 +24,14 @@ def cli(*args):
         "query",
         "query-input",
         "identify",
-        "enrich",
+        "coverage",
         "audit",
         "review",
         "serve",
         "preview",
         "metrics",
         "internal issue",
-        "internal pr",
+        "internal review",
         "internal issue-preflight",
         "maintain",
         "internal maintenance",
@@ -98,3 +98,20 @@ def test_stale_readme_json_is_not_success(monkeypatch, capsys):
     monkeypatch.setattr(build, "render_readme", lambda view: "stale")
     assert commands.check(format="json") == 1
     assert "README.md" in json.loads(capsys.readouterr().out)[0]["message"]
+
+
+@pytest.mark.parametrize("phase", ["start", "review", "publish"])
+def test_internal_review_phases(monkeypatch, phase):
+    from cwm.cli import app
+    from cwm.review import pr_review
+
+    calls = []
+    monkeypatch.setattr(pr_review, "run", lambda *args: calls.append(args))
+    args = ["internal", "review"]
+    if phase != "review":
+        args.append(phase)
+    app(
+        [*args, "--repository", "org/repo", "--pr", "7", "--file", "review.json"],
+        result_action="return_value",
+    )
+    assert calls[0][:3] == (phase, "org/repo", 7)

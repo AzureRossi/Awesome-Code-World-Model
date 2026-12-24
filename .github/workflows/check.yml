@@ -26,6 +26,8 @@ jobs:
           profile: all
       - run: pytest --live -v tests/test_live.py
   validate:
+    # GitHub's jobs API exposes this name to the approval check.
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'draft' || 'strict' }}
     if: ${{ !inputs.live }}
     runs-on: ubuntu-latest
     steps:
@@ -62,7 +64,7 @@ jobs:
           args=(--check-transitions)
           if [[ "$DRAFT" == true ]]; then args+=(--allow-draft); fi
           cwm review --base "$BASE_SHA" --head "$HEAD_SHA" "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
-      - name: "[cwm-strict] Validate records, check tracked documents and build the site"
+      - name: Validate catalog and build site
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

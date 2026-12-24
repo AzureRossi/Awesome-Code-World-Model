@@ -31,7 +31,7 @@ For [queued drafts](../../../CONTRIBUTING.md#scheduled-maintenance), inspect the
 
 ## Incremental fact corrections
 
-Use `uv run cwm enrich --paper ID --module MODULE` to identify gaps. Follow the [field definitions](../../../src/cwm/schema/) to choose applicable fields. Copy the existing card outside the worktree and update only source-backed facts and actual inspection scope. Use `uv run cwm enrich --proposal PATH` to validate the entire candidate catalog and inspect the before/after diff before submitting. Mark refreshed coverage `partial` until the independent human confirmation. Follow the [module review rules](../../../CONTRIBUTING.md#confirm-technical-modules) when previously reviewed facts change.
+Use `uv run cwm coverage --paper ID --module MODULE` to identify gaps. Follow the [field definitions](../../../src/cwm/schema/) to choose applicable fields. Copy the existing card outside the worktree and update only source-backed facts and actual inspection scope. Use `uv run cwm coverage --proposal PATH` to validate the entire candidate catalog and inspect the before/after diff before submitting. Mark refreshed coverage `partial` until the independent human confirmation. Follow the [module review rules](../../../CONTRIBUTING.md#confirm-technical-modules) when previously reviewed facts change.
 
 ## Exact identity check against source YAML
 
@@ -45,7 +45,7 @@ Use an arXiv, DOI or OpenReview identifier. For a project URL, first look for a 
 
 ## Re-reading an indexed work
 
-Start from the permanent ID and a fixed checkout revision. Read the primary sources independently, then compare the existing card. Keep a complete candidate outside the checkout and run `uv run cwm enrich --proposal PATH`. Inspect the diff for changed bindings, evidence and omissions. Explain every correction, replacement or removal with a source location. Keep unsupported legacy descriptors as historical context until their disposition is reviewed. Use partial coverage for newly examined facts.
+Start from the permanent ID and a fixed checkout revision. Read the primary sources independently, then compare the existing card. Keep a complete candidate outside the checkout and run `uv run cwm coverage --proposal PATH`. Inspect the diff for changed bindings, evidence and omissions. Explain every correction, replacement or removal with a source location. Keep unsupported legacy descriptors as historical context until their disposition is reviewed. Use partial coverage for newly examined facts.
 
 Validate the entire batch in an isolated copy with the shared formatter, strict checks and a site build. Check cross-paper references and representative positive and negative queries. Send the source locations, candidate and diff to a fresh [reviewer](../review-paper/SKILL.md). Keep the research batch separate from PR sizing and human approval.
 

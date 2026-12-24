@@ -16,8 +16,8 @@ internal.command(
 
 
 @internal.command(help="Run an independent PR review.")
-def pr(
-    command: Literal["start", "review", "publish"],
+def review(
+    command: Literal["start", "publish"] | None = None,
     /,
     *,
     repository: str,
@@ -28,7 +28,7 @@ def pr(
 ):
     from cwm.review.pr_review import run
 
-    return run(command, repository, pr, file, head, actor)
+    return run(command or "review", repository, pr, file, head, actor)
 
 
 internal.command("cwm.intake.issue_to_pr:run", name="issue", help="Prepare or validate an issue draft.")

@@ -43,16 +43,7 @@ def validated_run(client, snap):
     ):
         return None
     jobs = client.pages(client.repo(f"/actions/runs/{run['id']}/jobs"), key="jobs")
-    if any(
-        job["conclusion"] == "success"
-        and any(
-            step["name"].startswith("[cwm-strict] ") and step["conclusion"] == "success"
-            for step in job["steps"]
-        )
-        for job in jobs
-    ):
-        return run
-    return None
+    return run if any(job["name"] == "strict" and job["conclusion"] == "success" for job in jobs) else None
 
 
 def strict_ci_passed(client, snap):

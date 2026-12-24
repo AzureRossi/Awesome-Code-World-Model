@@ -9,7 +9,7 @@ from typing import Literal
 from xml.etree.ElementTree import ParseError
 
 from cwm import automation
-from cwm.agents.llm import provider_error
+from cwm.agents import llm
 from cwm.catalog.core import load_catalog, validate_catalog
 from cwm.catalog.identifiers import identifier_index
 from cwm.catalog.json_source import digest
@@ -112,7 +112,6 @@ def recover(db, key=None):
 def run(
     action: Action = "status",
     *,
-    paid: bool = False,
     days: int | None = None,
     limit: int | None = None,
     stage: str | None = None,
@@ -162,6 +161,8 @@ def run(
                 report["result"] = json.loads(row["result"]) if row["result"] else None
         print(json.dumps(report, indent=2))
         return 0
+    if action in ("daily", "weekly") and not llm.api_key():
+        raise ValueError("Set LLM_API_KEY for research or use --dry-run")
     import fcntl
 
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -181,7 +182,7 @@ def run(
             if action == "process" and backlog(db, task).get("ready"):
                 # Drain proposals checkpointed by an interrupted run before paying for more.
                 report["resume"] = "Submit the prepared batch"
-            elif paid:
+            else:
                 try:
                     first_call = db.execute("SELECT coalesce(max(id),0) FROM calls").fetchone()[0]
                     if action == "screen" or (task == "daily" and action != "prepare"):
@@ -192,13 +193,11 @@ def run(
                             db, config, catalog, vocab, limit if action == "prepare" else None, task=task
                         )
                 except Exception as exc:
-                    detail = provider_error(exc)
+                    detail = llm.provider_error(exc)
                     raise ValueError(
                         f"Processing stopped ({detail}). Check provider access, quota and waiting candidates before retry."
                     ) from None
                 report["run_usage"] = usage(db, first_call)
-            else:
-                report["openai"] = "Disabled. Use --paid for model processing."
         if open_pr:
             report["created"] = submit_ready(db, catalog, vocab, open_pr, task=task)
         report.update(summary(db, stage, 20))
@@ -227,7 +226,7 @@ def research_result(proposal, before, base, source):
 def prepare(db, config, catalog, vocab, limit=None, *, task=None):
     from pydantic_ai.usage import RunUsage
 
-    from cwm.agents.llm import api_key, get_model
+    from cwm.agents.llm import get_model
     from cwm.intake.proposals import InvalidProposal, bibliography, fact_check, validate_draft
 
     if task != "weekly":
@@ -293,8 +292,8 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
                 with db:
                     move(db, key, "manual", "Revision conflict", {"error": str(exc)})
                 return None
-        if not api_key():
-            raise ValueError("Set LLM_API_KEY before paid research")
+        if not llm.api_key():
+            raise ValueError("Set LLM_API_KEY before research")
         start_work(db, [row], "research")
 
         def investigate():

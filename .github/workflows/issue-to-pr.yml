@@ -37,7 +37,7 @@ jobs:
           cwm internal issue-preflight --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - run: cwm schema --check
         if: steps.preflight.outputs.create == 'true'
-      - name: Generate draft artifact
+      - name: Prepare draft
         id: generate
         if: steps.preflight.outputs.create == 'true'
         env:

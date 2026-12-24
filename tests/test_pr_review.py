@@ -291,7 +291,7 @@ def test_current_independent_approval(github, monkeypatch, capsys):
     pages = github.pages
     link = dict(number=7, head=dict(sha=HEAD), base=dict(sha=BASE))
     run = dict(id=123, conclusion="success", pull_requests=[link])
-    step = dict(name="[cwm-strict] Renamed validation", conclusion="success")
+    job = dict(name="strict", conclusion="success")
 
     def responses(path, params=None, **kw):
         if path.endswith(f"/{HEAD}/statuses"):
@@ -300,7 +300,7 @@ def test_current_independent_approval(github, monkeypatch, capsys):
             assert params == {"event": "pull_request", "head_sha": HEAD}
             return [run]
         if path.endswith("/runs/123/jobs"):
-            return [dict(name="validate", conclusion="success", steps=[step])]
+            return [job]
         return pages(path, **kw)
 
     github.pages = responses
@@ -315,7 +315,9 @@ def test_current_independent_approval(github, monkeypatch, capsys):
     for item, k, v in [
         (run, "pull_requests", []),
         (run, "conclusion", "failure"),
-        (step, "conclusion", "skipped"),
+        (job, "conclusion", "skipped"),
+        (job, "name", "draft"),
+        (job, "name", "validate"),
         (link["base"], "sha", HEAD),
         (check, "context", "cwm/research #7"),
         (row, "commit_id", BASE),
@@ -625,19 +627,22 @@ def test_feedback_closes_required_edits_and_limits_optional_work(github):
     first = review.Report(blockers=["Remove unsupported Blender engine attribution"], evidence=evidence)
     previous = review.summary(snap, first)
     assert "Changes required" in previous and "P1 1" in previous
-    followup = review.summary(snap, review.Report(evidence=evidence), previous)
+    followup = review.summary(
+        snap, review.Report(evidence=evidence), previous.replace("Changes required", "New wording")
+    )
     assert "Resolved" in followup and "No required edits" in followup and "Blender" not in followup
     optional = review.Report(
         evidence=[dict(paper_id="holodeck", url="https://arxiv.org/html/2312.09067", location="Table 2")],
         corrections=["Clarify the Random baseline"],
     )
-    assert optional.verdict == "Quality passed"
+    assert optional.verdict == "passed"
+    assert "Review passed" in review.summary(snap, optional)
     assert "P2 1" in review.summary(snap, optional)
     with pytest.raises(ValueError):
         review.Report(corrections=["optional"] * 4)
-    assert review.Report(critical=["Duplicate"], evidence=evidence).verdict == "Changes required"
-    assert review.Report(incomplete=["Missing full text"], evidence=evidence).verdict == "Review incomplete"
-    assert review.Report().verdict == "Review incomplete"
+    assert review.Report(critical=["Duplicate"], evidence=evidence).verdict == "changes"
+    assert review.Report(incomplete=["Missing full text"], evidence=evidence).verdict == "incomplete"
+    assert review.Report().verdict == "incomplete"
 
 
 def test_bot_dispatch_requires_approved_strict_run_and_consumes_revision_once(github, monkeypatch, tmp_path):
@@ -658,7 +663,7 @@ def test_bot_dispatch_requires_approved_strict_run_and_consumes_revision_once(gi
         pull_requests=[link],
     )
     first = dict(conclusion="action_required")
-    step = dict(name="[cwm-strict] Check", conclusion="success")
+    job = dict(name="strict", conclusion="success")
     statuses = []
     pages, get = github.pages, github.get
 
@@ -667,7 +672,7 @@ def test_bot_dispatch_requires_approved_strict_run_and_consumes_revision_once(gi
             assert params == {"event": "pull_request", "head_sha": HEAD}
             return [run]
         if path.endswith(f"/runs/{run['id']}/jobs"):
-            return [dict(conclusion="success", steps=[step])]
+            return [job]
         if path.endswith(f"/{HEAD}/statuses"):
             return statuses
         return pages(path, **kw)
@@ -688,7 +693,9 @@ def test_bot_dispatch_requires_approved_strict_run_and_consumes_revision_once(gi
         (run, "triggering_actor", dict(login="contributor")),
         (link["base"], "sha", HEAD),
         (link["head"], "sha", BASE),
-        (step, "conclusion", "skipped"),
+        (job, "conclusion", "skipped"),
+        (job, "name", "draft"),
+        (job, "name", "validate"),
         (github.pr["head"]["repo"], "full_name", FORK),
     ]:
         with monkeypatch.context() as m:

@@ -21,7 +21,7 @@ def catalog_data():
 
 def pytest_addoption(parser):
     parser.addoption("--live", action="store_true", help="Run public source integration tests.")
-    parser.addoption("--paid", action="store_true", help="Include billable model tests with --live.")
+    parser.addoption("--llm", action="store_true", help="Include billable model tests with --live.")
     parser.addoption(
         "--reuse-site", action="store_true", help="Use the site built by the preceding validation step."
     )
@@ -29,12 +29,12 @@ def pytest_addoption(parser):
 
 def pytest_collection_modifyitems(config, items):
     live = config.getoption("--live")
-    paid = config.getoption("--paid")
-    if paid and not (live and {"--live", "--paid"} <= set(config.invocation_params.args)):
-        raise pytest.UsageError("Pass --live --paid together on the command line for billable tests.")
+    llm = config.getoption("--llm")
+    if llm and not (live and {"--live", "--llm"} <= set(config.invocation_params.args)):
+        raise pytest.UsageError("Pass --live --llm together on the command line for billable tests.")
     for item in items:
-        if item.get_closest_marker("paid") and not paid:
-            item.add_marker(pytest.mark.skip(reason="Requires --live --paid"))
+        if item.get_closest_marker("llm") and not llm:
+            item.add_marker(pytest.mark.skip(reason="Requires --live --llm"))
         elif item.get_closest_marker("live") and not live:
             item.add_marker(pytest.mark.skip(reason="Requires --live"))
 
