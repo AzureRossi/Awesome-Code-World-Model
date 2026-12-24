@@ -406,6 +406,7 @@ def test_browser_and_publication_priority(works, server_url, tmp_path):
         page.goto(server_url + "/?" + urlencode({"q": "doi:10.1234/formal", "paper": target["id"]}))
         dialog = page.locator("#detail-dialog")
         dialog.wait_for()
+        page.locator(".detail-nav").get_by_role("button", name="Sources & BibTeX").click()
         history = dialog.locator(".publication-history .fact-group")
         assert history.count() == 2
         assert "ExampleConf" in history.nth(0).inner_text() and "Preferred" in history.nth(0).inner_text()

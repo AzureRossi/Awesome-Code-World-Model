@@ -95,10 +95,16 @@ def test_card_and_table_customize_preferences(server_url, catalog_data):
         assert page.locator(".research-table-scroll").evaluate(
             "e=>Math.abs(e.clientWidth-e.querySelector('table').getBoundingClientRect().width)<=2"
         )
-        expect(page.locator(".research-table thead button, .research-table th[draggable]")).to_have_count(0)
-        page.locator("#result-sort").select_option("stars")
-        page.locator('th[data-field="github_stars"]').click()
+        expect(page.locator(".research-table th[draggable]")).to_have_count(0)
+        expect(page.locator(".research-table thead .column-sort")).to_have_count(3)
+        stars = page.locator('th[data-field="github_stars"]')
+        stars.locator("button").click()
         expect(page.locator("#result-sort")).to_have_value("stars")
+        stars.locator("button").press("Enter")
+        expect(stars).to_have_attribute("aria-sort", "ascending")
+        expect(page.locator("#result-sort")).to_have_value("stars-asc")
+        stars.locator("button").click()
+        expect(stars).to_have_attribute("aria-sort", "descending")
         ordered = page.locator(".research-table tbody tr[data-paper]").evaluate_all(
             "els=>els.map(e=>e.dataset.paper)"
         )
@@ -131,6 +137,11 @@ def test_card_and_table_customize_preferences(server_url, catalog_data):
         assert fields(receiver)[-3:] == ["links", "hf_upvotes", "tldr"]
         receiver.locator('[data-view="list"]').click()
         expect(receiver.locator(".card-tags")).to_have_count(0)
+        receiver.locator('[data-view="table"]').click()
+        expect(receiver.locator("#column-count")).to_have_text(f"{len(fields(receiver))} columns")
+        receiver.locator("#reset-columns").click()
+        assert fields(receiver) == DEFAULT_COLUMNS
+        expect(receiver.locator("#reset-columns")).to_be_hidden()
         receiver.close()
         page.locator("#customize-open").click()
         page.locator("#customize-reset").click()
@@ -352,8 +363,9 @@ def test_customized_table_columns_are_reachable(server_url):
             assert fields(page) == DEFAULT_COLUMNS + [field for field, _ in extra]
             for field, _ in extra[-5:]:
                 header = page.locator(f'th[data-field="{field}"]')
-                expect(header).to_have_attribute("aria-label", field)
-                expect(header.locator(".th-label")).to_have_text(field)
+                expect(header).to_have_attribute("title", field)
+                label = header.locator(".th-label").inner_text()
+                assert label and "." not in label and "_" not in label
             expect(rail).to_be_visible()
             assert scroller.evaluate("e=>e.scrollWidth > e.clientWidth")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -466,7 +478,8 @@ def test_detail_specialized_records_keep_remaining_facts(server_url, built_site)
         page.goto(server_url + "/?" + urlencode({"paper": first["id"]}))
         detail = page.locator("#detail-dialog")
         expect(detail).to_be_visible()
-        dataset = detail.locator(".detail-datasets .fact-group").first
+        dataset = detail.locator(".detail-datasets .dataset-row").first
+        dataset.locator(".cell-notes summary").click()
         details = dataset.locator(".fact-block").filter(has_text="Dataset-specific note").first
         expect(details).to_be_visible()
         for fact in (
@@ -486,7 +499,8 @@ def test_detail_specialized_records_keep_remaining_facts(server_url, built_site)
         protocol = detail.locator(".detail-benchmarks .fact-block").first
         expect(protocol).to_be_visible()
         expect(protocol).to_contain_text("Protocol-specific note")
-        expect(protocol).to_contain_text("fixture-protocol")
+        expect(protocol).not_to_contain_text("fixture-protocol")
+        expect(detail.locator(".detail-benchmarks")).to_contain_text("Fixture protocol")
         browser.close()
 
 
@@ -578,4 +592,32 @@ def test_compare_preserves_interleaved_fields_and_empty_reasons(server_url):
         page.goto(url + "verification.basis")
         page.locator("#compare-differences").check()
         expect(page.locator(".cmp-table tbody")).to_have_text("No differences in the selected fields.")
+        browser.close()
+
+
+def test_world_state_reading_and_contextual_help(server_url):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1300, "height": 900})
+        page.goto(server_url + "/papers.html?compare=drivemirror,auraworld&cfields=world_states")
+        dialog = page.locator("#compare-dialog")
+        expect(dialog).to_be_visible()
+        text = dialog.inner_text()
+        for slug in ("benchmark-scene", "policy-test-scene", "task-world", "Id:", "Checked "):
+            assert slug not in text
+        expect(dialog.locator("tbody td").first.locator("article")).to_have_count(2)
+        expect(dialog.locator("tbody td").last).to_contain_text("Continues to evolve")
+        scope = dialog.locator('[data-info="technical_details.world_states.scope"]').first
+        tip = dialog.get_by_role("tooltip")
+        scope.hover()
+        expect(tip).to_contain_text("Which scene")
+        page.mouse.move(1, 1)
+        expect(tip).to_be_hidden()
+        persistence = dialog.locator('[data-info="technical_details.world_states.persistence.scope"]').first
+        page.keyboard.press("Tab")
+        persistence.focus()
+        expect(tip).to_contain_text("Boundary outside")
+        page.keyboard.press("Escape")
+        expect(tip).to_be_hidden()
+        expect(dialog).to_be_visible()
         browser.close()

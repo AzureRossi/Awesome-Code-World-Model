@@ -455,3 +455,38 @@ test('unknown news kinds use the feature presentation', (t)=>{
   assert.match(news.innerHTML,/data-news-kind="feature"/);
   assert.match(news.innerHTML,/sparkFeature/);
 });
+
+test('metric sorting keeps missing observations last in both directions',()=>{
+  const rows=[0,20,null,1].map((value,i)=>({
+    ...base,id:String(i),
+    ...(value==null?{}:{github_stars:[{stars:value}],hf_upvotes:{upvotes:value}}),
+  }));
+  for(const metric of ['stars','upvotes']){
+    const order=sort=>query.select(rows,parse(''),{sort}).papers.map(row=>row.id);
+    assert.deepEqual(order(metric),['1','3','0','2']);
+    assert.deepEqual(order(metric+'-asc'),['0','3','1','2']);
+  }
+});
+
+test('paper reader retains the source, location and verification tooltip of every citation',()=>{
+  const {createViews}=require('../site/views.js');
+  const {esc}=require('../site/dom.js');
+  const reader=createViews({
+    papers, vocabularies, topicTree, searchUI,
+    topicsById:new Map(query.nodeEntries(topicTree).map(node=>[node.id,node])),
+    identities:query.identity.index(papers), state:{}, selected:new Set(), queryTerms:[],
+  });
+  for(const paper of papers){
+    const html=reader.paperDetail(paper);
+    function check(value){
+      if(!value || typeof value!=='object')return;
+      if(value.source && value.location && value.checked){
+        const citation=`href="${esc(value.source)}" title="Checked ${esc(value.checked)}" target="_blank" rel="noopener noreferrer">${esc(value.location)} ↗</a>`;
+        assert.ok(html.includes(citation),paper.id+' · '+value.location);
+      }
+      for(const child of Object.values(value))check(child);
+    }
+    check(paper);
+    assert.ok(!html.includes('[object Object]'),paper.id);
+  }
+});

@@ -43,6 +43,7 @@ function makeResizable(container, tableSelector, widths, key) {
       [...table.querySelectorAll('col')].map((c) => c.style.width || c.dataset.minWidth || '0px').join(' + ') +
       ')';
     if (tableSelector === '.cmp-table') $('#compare-auto-widths').hidden = false;
+    else $('#reset-columns').hidden = false;
   };
   container.addEventListener('pointerdown', (event) => {
     const handle = event.target.closest('[data-resize]');
@@ -193,7 +194,7 @@ export function bindColumns(
     function renderOption({ id, path, label }) {
       const help = kind === 'tags' && path;
       leaves.push(id);
-      return `<div class="facet-link picker-leaf" data-picker-leaf="${esc(id)}"><label class="facet-option"${help ? ` data-info="${esc(path)}"` : ''}><input type="checkbox" data-field-toggle="${esc(id)}"><span>${esc(label)}</span><span class="facet-count picker-count" title="${coverage.get(id)} of ${countLabel(pool.length, 'papers')}">${coverage.get(id)}/${pool.length}</span></label>${help ? infoButton(path, label, '') : ''}</div>`;
+      return `<div class="facet-link picker-leaf${coverage.get(id) ? '' : ' no-coverage'}" data-picker-leaf="${esc(id)}"><label class="facet-option"${help ? ` data-info="${esc(path)}"` : ''}><input type="checkbox" data-field-toggle="${esc(id)}"><span>${esc(label)}</span><span class="facet-count picker-count" title="${coverage.get(id)} of ${countLabel(pool.length, 'papers')}">${coverage.get(id)}/${pool.length}</span></label>${help ? infoButton(path, label, '') : ''}</div>`;
     }
     function section(node, root = true) {
       const index = branches.length;
@@ -328,6 +329,10 @@ export function bindColumns(
     for (const button of dialog.querySelectorAll('[data-customize-pane]'))
       button.setAttribute('aria-pressed', String(button.dataset.customizePane === pane));
   }
+  $('#reset-columns').onclick = () => {
+    applyFields(searchUI.tableDefaults, 'fields', true);
+    $('#customize-open').focus({ preventScroll: true });
+  };
   $('#customize-open').onclick = (event) => openPicker(mainKind(), event.currentTarget);
   $('#compare-customize-open').onclick = (event) => openPicker('compareFields', event.currentTarget);
   search.oninput = filterTree;

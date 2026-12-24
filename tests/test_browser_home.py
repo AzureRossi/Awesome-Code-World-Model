@@ -83,19 +83,62 @@ def test_detail_reading_and_section_navigation(server_url):
         dialog = page.locator("#detail-dialog")
         models = dialog.locator(".model-list")
         expect(models).to_be_visible()
+        expect(dialog.get_by_text("All sections", exact=True)).to_have_count(0)
+        reader = dialog.locator(".reader-body")
+        expect(reader.locator("[data-page][hidden]")).to_have_count(0)
+        overview = dialog.locator('[data-page="Overview"]')
+        summary = overview.locator(".detail-summary")
+        expect(summary).to_have_css("font-weight", "400")
+        expect(summary.locator("strong")).to_have_text("TLDR：")
+        expect(summary.locator("strong")).to_have_css("font-weight", "700")
+        expect(overview.locator("dl")).to_have_count(1)
+        expect(
+            overview.locator(".detail-summary + .detail-abstract + .detail-facts + .classification")
+        ).to_be_visible()
+        expect(overview.locator("dt").first).to_have_text("Primary track")
+        dialog.get_by_role("button", name="Models", exact=True).click()
+        expect(dialog.locator("#dialog-title")).not_to_be_in_viewport()
+        expect(models).to_be_in_viewport()
+        expect(dialog.locator(".detail-nav [aria-current]")).to_have_attribute("aria-label", "Models")
+        before = reader.evaluate("e => e.scrollTop")
+        expect(models).to_be_visible()
         expect(models.locator(".model-row").first).to_contain_text("Generator")
         paper = next(paper for paper in PAPERS if paper["id"] == "cevr")
         checked = paper["technical_details"]["models"][0]["evidence"]["checked"]
         expect(models.locator(".fact-evidence").first).to_have_attribute("title", "Checked " + checked)
         assert "Checked " not in dialog.inner_text()
-        jump = dialog.locator(".detail-jump")
+        for model in paper["technical_details"]["models"]:
+            expect(models).to_contain_text(model["name"])
+        expect(dialog.locator("#paper-technical")).not_to_contain_text("scene-program")
+        expect(dialog.locator(".reading-entry").first).to_contain_text(
+            paper["technical_details"]["code_usage"][0]["note"]
+        )
+        expect(dialog.locator(".provenance")).to_be_hidden()
+        search = dialog.get_by_role("searchbox")
+        search.fill("memoryless")
+        expect(dialog.locator("mark").first).to_be_visible()
+        expect(dialog.locator(".cell-notes[open]")).to_be_visible()
+        search.fill("noSuchPaperFact")
+        expect(dialog.get_by_role("status")).to_contain_text("No matches")
+        search.press("Escape")
+        expect(models).to_be_visible()
+        expect(dialog.locator(".cell-notes[open]")).to_have_count(0)
+        assert abs(reader.evaluate("e => e.scrollTop") - before) < 2
         for width in (1280, 320):
             page.set_viewport_size({"width": width, "height": 800})
-            jump.select_option(label="Technical Details")
-            expect(dialog.get_by_role("heading", name="Technical Details")).to_be_in_viewport()
-            assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
-            jump.select_option(label="Overview")
-            expect(dialog.locator("#dialog-title")).to_be_in_viewport()
+            for index, title in [(1, "How it works"), (0, "Overview")]:
+                if width == 320:
+                    dialog.get_by_role("combobox").select_option(index=index)
+                else:
+                    dialog.get_by_role("button", name=title, exact=True).click()
+                expect(dialog.locator(f'[data-page="{title}"]')).to_be_in_viewport()
+                expect(reader.locator("[data-page][hidden]")).to_have_count(0)
+                assert reader.evaluate("d => d.scrollWidth <= d.clientWidth")
+            reader.evaluate("e => e.scrollTop = e.scrollHeight")
+            expect(dialog.locator("#paper-sources")).to_be_in_viewport()
+            expect(dialog.locator(".detail-nav [aria-current]")).to_have_attribute(
+                "aria-label", "Sources & BibTeX"
+            )
         browser.close()
 
 
@@ -198,7 +241,7 @@ def test_command_home(server_url, tmp_path):
 
         assert page.locator("#result-sort option:not([hidden])").evaluate_all(
             "options => options.map(option => option.value)"
-        ) == ["newest", "oldest", "stars", "upvotes", "title"]
+        ) == ["newest", "oldest", "stars", "stars-asc", "upvotes", "upvotes-asc", "title"]
         for sort in ["oldest", "newest", "title"]:
             page.select_option("#result-sort", sort)
             records = page.locator(".paper-card").evaluate_all("els=>els.map(el=>el.dataset.paper)")
@@ -215,7 +258,8 @@ def test_command_home(server_url, tmp_path):
         page.locator('[data-view="list"]').click()
 
         page.locator('.paper-card[data-paper="worldrender"] [data-detail]').click()
-        expect(page.locator("#detail-content")).to_contain_text("Technical Details")
+        expect(page.get_by_role("region", name="Technical Details")).to_be_visible()
+        page.locator(".detail-nav").get_by_role("button", name="Overview").click()
         page.locator("#detail-content .detail-abstract summary").click()
         expect(page.locator("#detail-content .abstract")).to_be_visible()
         page.locator("#copy-citation").click()
@@ -226,6 +270,11 @@ def test_command_home(server_url, tmp_path):
         expect(page.locator("#back-to-top")).to_have_css("bottom", "84px")
         page.locator("#compare-open").click()
         expect(page.locator("#compare-content thead th")).to_have_count(3)
+        expect(page.locator(".cmp-context")).to_have_count(2)
+        page.locator("#compare-groups").click()
+        expect(page.locator("[data-compare-collapse][aria-expanded=true]")).to_have_count(0)
+        page.locator("#compare-groups").click()
+        expect(page.locator("[data-compare-collapse][aria-expanded=false]")).to_have_count(0)
         group = page.locator("[data-compare-collapse]").first
         group.click()
         expect(group).to_have_attribute("aria-expanded", "false")
@@ -451,11 +500,14 @@ def test_curated_nodes_datasets_and_stars(server_url, built_site):
         rows = page.locator(".research-table [data-paper]")
         assert set(rows.evaluate_all("els=>els.map(e=>e.dataset.paper)")) == expected
         rows.first.locator("[data-detail]").click()
+        page.locator(".detail-nav").get_by_role("button", name="Datasets").click()
         expect(page.locator(".detail-datasets")).to_be_visible()
         page.keyboard.press("Escape")
         page.wait_for_function("!new URLSearchParams(location.search).has('paper')")
         page.goto(server_url + "/?paper=" + first["id"])
         expect(page.locator('#detail-content .at-a-glance [data-resource="hf_paper"]')).to_be_visible()
+        page.locator(".detail-nav").get_by_role("button", name="Sources & BibTeX").click()
+        page.locator(".detail-audit > summary").click()
         expect(
             page.locator("#detail-content .detail-facts").filter(
                 has=page.get_by_role("heading", name="Resources", exact=True)
@@ -647,16 +699,22 @@ def test_matching_facts_and_evidence(server_url, built_site):
         expect(page.locator(".matched-facts")).to_contain_text('c.signal == "depth"')
         expect(page.locator(".matched-facts a")).to_have_attribute("href", evidence["source"])
         page.locator(".paper-card [data-detail]").click()
-        expect(page.locator("#detail-content")).to_contain_text("Conditioning (1)")
+        expect(page.locator("#detail-content .reading-entry h4").filter(has_text="Depth")).to_contain_text(
+            "renderer"
+        )
         expect(page.locator("#detail-content")).not_to_contain_text("0 · scene")
         expect(page.locator("#detail-content")).to_contain_text("Required")
+        page.locator(".detail-nav").get_by_role("button", name="Sources & BibTeX").click()
+        page.locator(".detail-audit > summary").click()
         statements = page.locator("#detail-content .detail-facts").filter(
             has=page.get_by_role("heading", name="Author statements")
         )
         expect(statements).to_contain_text(statement["claim"])
         expect(statements.locator("img")).to_have_count(0)
         expect(statements.locator("a")).to_have_attribute("href", statement["evidence"]["source"])
-        release_links = page.locator("#detail-content .detail-datasets .fact-group > p").last.locator("a")
+        page.locator(".detail-nav").get_by_role("button", name="Datasets").click()
+        page.locator(".dataset-row .cell-notes summary").first.click()
+        release_links = page.locator("#detail-content .dataset-row .cell-notes > p").last.locator("a")
         expect(release_links).to_have_count(1)
         expect(release_links).to_have_attribute("href", evidence["source"])
         page.keyboard.press("Escape")

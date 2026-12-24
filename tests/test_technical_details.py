@@ -306,7 +306,9 @@ def test_browser_query_binding(server_url, built_site):
         expect(page.locator(".paper-card .matched-facts")).to_contain_text("world")
         page.locator(".paper-card a[data-detail]").click()
         for group in TECHNICAL_GROUPS:
-            expect(page.locator("#detail-content")).to_contain_text(group)
+            section = page.locator(f'#paper-technical [data-group="{group}"]')
+            expect(section).to_be_visible()
+            assert section.inner_text().strip()
         page.locator("#detail-dialog .close-dialog").click()
         expect(page.locator("#detail-dialog")).to_be_hidden()
         page.locator('[data-view="table"]').click()

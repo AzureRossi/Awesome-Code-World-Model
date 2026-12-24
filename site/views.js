@@ -30,7 +30,7 @@ function cellData(html) {
   template ??= document.createElement('template');
   template.innerHTML = html;
   const fragment = template.content;
-  const blocks = fragment.querySelectorAll('div');
+  const blocks = fragment.querySelectorAll('div, h4, p');
   for (const block of blocks) block.append(' ');
   return {
     html,
@@ -49,10 +49,12 @@ export function createViews({
   topicsById,
   state,
   view,
+  sort,
   display,
   selected,
   queryTerms,
   columnWidths = {},
+  explanation,
 }) {
   const fieldCatalog = vocabularies.fields;
   function date(p) {
@@ -76,31 +78,40 @@ export function createViews({
     );
   }
   function fieldTitle(field) {
-    const definition = searchUI.displayFields[field];
-    return { track: 'Track', links: 'Links' }[field] || searchUI.attributedPath(field) || definition.title;
+    return { world_states: 'World states', track: 'Track', links: 'Links', 'technical_details.models.bidirectional_context': 'Models · Bidirectional' }[field] || searchUI.fieldName(field);
   }
   const defaultWidths = {
     date: 104,
     track: 110,
     venue: 120,
-    github_stars: 110,
-    hf_upvotes: 104,
+    github_stars: 122,
+    hf_upvotes: 114,
     links: 146,
     tldr: 320,
     abstract: 320,
     data: 300,
     model_roles: 220,
   };
-  const columnWidth = (field) => columnWidths[field] || defaultWidths[field] || 170;
+  function columnWidth(field) {
+    if (columnWidths[field] || defaultWidths[field]) return columnWidths[field] || defaultWidths[field];
+    const descriptor = fieldCatalog[searchUI.displayFields[field]?.path || field];
+    const structured = descriptor?.item_type === 'object' || descriptor?.type === 'object';
+    return structured ? Math.min(300, Math.max(170, Math.floor(innerWidth * 0.48))) : 170;
+  }
   const missing = '<span class="cmp-empty" aria-label="Not recorded">—</span>';
   function matrix(items, anchors) {
     const columns = display.fields;
+    const sorting = { date: ['newest', 'oldest'], github_stars: ['stars', 'stars-asc'], hf_upvotes: ['upvotes', 'upvotes-asc'] };
     const head = (field, label) => {
-      const path = searchUI.attributedPath(field);
-      const text = path
-        ? `<span class="th-label table-field-path">${label.split('.').map(esc).join('.<wbr>')}</span>`
-        : `<span class="th-label">${esc(label)}</span>`;
-      return `<th scope="col" data-field="${esc(field)}"${path ? ` title="${esc(path)}" aria-label="${esc(path)}"` : ''}>${text}<span class="col-resize" data-resize="${esc(field)}" title="Drag to resize · double-click to fit" aria-hidden="true"></span></th>`;
+      const path = searchUI.displayFields[field]?.path;
+      const modes = sorting[field];
+      const active = modes?.includes(sort);
+      const direction = active ? sort === modes[0] ? 'descending' : 'ascending' : 'none';
+      const heading = `<span class="th-label">${esc(label)}</span>`;
+      const text = modes
+        ? `<button type="button" class="column-sort" data-sort="${sort === modes[0] ? modes[1] : modes[0]}">${heading}<span aria-hidden="true">${active ? direction === 'ascending' ? '↑' : '↓' : '↕'}</span></button>`
+        : heading;
+      return `<th scope="col" data-field="${esc(field)}"${path ? ` title="${esc(path)}"` : ''}${modes ? ` aria-sort="${direction}"` : ''}>${text}<span class="col-resize" data-resize="${esc(field)}" title="Drag to resize · double-click to fit" aria-hidden="true"></span></th>`;
     };
     const remaining = columns.reduce((n, f) => n + columnWidth(f), 0);
     const paperWidth = columnWidths.paper ? `min(${columnWidths.paper}px,45vw)` : 'clamp(150px,45vw,250px)';
@@ -141,7 +152,7 @@ export function createViews({
     return date ? ` title="Checked ${esc(date)}"` : '';
   }
   function evidenceLink(e) {
-    if (Array.isArray(e)) return e.map(evidenceLink).join('');
+    if (Array.isArray(e)) return [...new Set(e.flat().filter(Boolean).map(evidenceLink))].join('');
     return e
       ? ` <a class="fact-evidence" href="${esc(e.source)}"${checkedTitle(e.checked)} target="_blank" rel="noopener noreferrer">${esc(e.location)} ↗</a>${e.note ? ` · ${esc(e.note)}` : ''}`
       : '';
@@ -224,7 +235,7 @@ export function createViews({
       rows.length ? `<section class="detail-facts"><h3>${esc(title)}</h3>${rows.join('')}</section>` : '';
     const releases = (p.components || []).map(
       (c) =>
-        `<p><strong>${esc(vocabLabel('component_kind', c.kind))}:</strong> ${releaseBadge(c.release)}${evidenceLink(c.release?.evidence || c.evidence)}${resourceReference(p, c.release?.resource || c.resource)}</p>`,
+        `<p><strong>${esc(vocabLabel('component_kind', c.kind))}:</strong> ${releaseBadge(c.release)}${evidenceLink([c.evidence, c.release?.evidence])}${resourceReference(p, c.release?.resource || c.resource)}</p>`,
     );
     const relations = (p.relations || []).map(
       (fact) =>
@@ -236,9 +247,9 @@ export function createViews({
     );
     return {
       classification: [
-        p.domains?.length ? `<p><strong>Domains:</strong> ${p.domains.map((d) => esc(vocabLabel('work_domain', d))).join(' · ')}</p>` : '',
-        p.tasks?.length ? `<p><strong>Research tasks:</strong> ${p.tasks.map((t) => esc(vocabLabel('task', t))).join(' · ')}${evidenceLink(p.module_coverage?.classification?.evidence)}</p>` : '',
-        p.taxonomy?.some((entry) => typeof entry === 'object') ? additionalFacts({ taxonomy: p.taxonomy }, '', [], 'Taxonomy details') : '',
+        p.track ? metaRow('Primary track', fieldHtml(p, 'track') + (p.track.secondary?.length ? ` · Secondary: ${fieldHtml(p, 'secondary_track')}` : ''), 'detail-tracks') : '',
+        p.domains?.length ? metaRow('Domains', p.domains.map((d) => esc(vocabLabel('work_domain', d))).join(' · ')) : '',
+        p.tasks?.length ? metaRow('Research tasks', p.tasks.map((t) => esc(vocabLabel('task', t))).join(' · ') + evidenceLink(p.module_coverage?.classification?.evidence)) : '',
       ].join(''),
       relations: section('Citations & dependencies', relations),
       resources: section('Component availability', releases),
@@ -270,6 +281,327 @@ export function createViews({
     if (!rows.length && !p.resources_note) return '';
     return `<section class="detail-facts"><h3>Resources</h3>${rows.join('')}${p.resources_note ? `<p class="muted">${esc(p.resources_note)}</p>` : ''}</section>`;
   }
+  function metaRow(label, value, cls = '') {
+    return `<div class="${cls}"><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
+  }
+  // Keep a shared citation next to the exact run of records it supports.
+  function sourcedRows(items, render, noun = 'Rows') {
+    return items.map((item, index) => {
+      const source = item.evidence;
+      const same = (other) => source && JSON.stringify(source) === JSON.stringify(other?.evidence);
+      if (same(items[index + 1])) return render(item, '', index);
+      let start = index;
+      while (start && same(items[start - 1])) start--;
+      const prefix = start < index && (start > 0 || index < items.length - 1)
+        ? `<span class="source-range">${noun} ${start + 1}–${index + 1}</span> ` : '';
+      return render(item, prefix + evidenceLink(source), index);
+    }).join('');
+  }
+  function recordTable(title, headers, rows, cls) {
+    return `<div class="record-table ${cls}"><table aria-label="${esc(title)}">
+      <thead><tr>${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+  function recordRow(cells, extra, cls) {
+    const notes = extra ? `<details class="cell-notes"><summary>Details</summary>${extra}</details>` : '';
+    return `<tr class="${cls}"><th scope="row">${cells[0]}</th>${cells.slice(1).map((v, i) =>
+      `<td>${v}${i === cells.length - 2 ? notes : ''}</td>`).join('')}</tr>`;
+  }
+  function modelTable(items, path, title) {
+    const architecture = items.some((m) => m.backbones || m.base_models || m.paradigm || m.architecture);
+    const headers = ['Model', 'Role', ...(architecture ? ['Architecture / base'] : []), 'Source & notes'];
+    const rows = sourcedRows(items, ({ name, id, roles, backbones, base_models, paradigm, architecture: type, evidence, ...rest }, source) => {
+      const specs = [esc(type), valueHtml(backbones), valueHtml(base_models), valueHtml(paradigm, fieldCatalog[path + '.paradigm'])].filter(Boolean);
+      return recordRow([esc(name || id), valueHtml(roles, fieldCatalog[path + '.roles']),
+        ...(architecture ? [[...new Set(specs)].join(' · ')] : []), source], renderTree(rest, path), 'model-row');
+    }, 'Models');
+    return recordTable(title, headers, rows, 'model-list');
+  }
+  function stageTable(items, path, names) {
+    const rows = sourcedRows(items, (stage, source, index) => {
+      const { id, name, kind, models, methods, note, data, parameter_updates_by_model: updates, evidence, ...rest } = stage;
+      const description = name ? esc(name) : valueHtml(kind, fieldCatalog[path + '.kind']) || 'Training';
+      const participants = (models || []).map((key) => esc(names.models.get(key) || key)).join(', ');
+      const changes = sourcedRows(updates || [], ({ model, methods, note }, citation) => {
+        const who = models?.length === 1 && models[0] === model ? '' : esc(names.models.get(model) || model) + ' · ';
+        const how = valueHtml(methods, fieldCatalog[path + '.parameter_updates_by_model.methods']);
+        return `<div>${who}${how}${note ? ' · ' + esc(note) : ''}${citation}</div>`;
+      });
+      const inputs = sourcedRows(data || [], ({ dataset, evidence, note, ...fields }, citation) =>
+        `<div>${esc(names.datasets.get(dataset) || dataset)}${note ? ' · ' + esc(note) : ''}${citation}${renderTree(fields, path + '.data', names)}</div>`);
+      const extra = (note ? `<p>${esc(note)}</p>` : '') +
+        (inputs ? `<div class="reading-context">Data · ${inputs}</div>` : '') + renderTree(rest, path, names);
+      return recordRow([`${index + 1}. ${description}`, participants,
+        valueHtml(methods, fieldCatalog[path + '.methods']) + changes, source], extra, 'stage-row');
+    });
+    return recordTable('Training stages', ['Stage', 'Models', 'Methods', 'Source & notes'], rows, 'stage-list');
+  }
+  function benchmarkList(items) {
+    return `<div class="detail-benchmarks">${items.map((b) => {
+      const extra = additionalFacts(b, 'technical_details.benchmarks',
+        ['id', 'name', 'input', 'artifact', 'checks', 'caveat', 'source'], '');
+      return `<div class="fact-group"><strong>${esc(b.name || b.id)}</strong>
+        <a class="fact-evidence" href="${esc(b.source)}" target="_blank" rel="noopener noreferrer">Protocol ↗</a>
+        <dl class="detail-meta">${metaRow('Input', esc(b.input))}${metaRow('Submission', esc(b.artifact))}
+        ${metaRow('Evaluation', esc(b.checks))}${metaRow('Scope', esc(b.caveat))}</dl>${extra}</div>`;
+    }).join('')}</div>`;
+  }
+  // Primary reading order is independent of the field picker and export schema.
+  function readingSections(details, datasets, names) {
+    const { models, training, benchmarks, performance_note, note, datasets: data, ...modules } = details;
+    const groups = [
+      ['Program & Agent', 'How it works', ['code_usage', 'agentic_construction', 'frameworks', 'code_roles', 'refinement_signals']],
+      ['World Modeling', 'World state and simulation', ['world_states', 'simulation', 'reconstruction', 'world_representation', 'interaction']],
+      ['Rendering & Conditioning', 'Rendering and inputs', ['proxies', 'conditioning', 'video_generation']],
+      ['Model Architecture', 'Models', ['base_model_names']],
+      ['Inference', 'Memory and inference', ['memory', 'acceleration']],
+      ['Training & Data', 'Training', []],
+      ['Datasets', 'Datasets', []],
+      ['Evaluation', 'Evaluation', ['evaluations', 'evaluation_targets']],
+    ];
+    const sections = [];
+    function section(group, title, body) {
+      if (body) sections.push(`<section class="reading-section" data-group="${esc(group)}" data-page="${esc(title)}"><h3>${esc(title)}</h3>${body}</section>`);
+    }
+    for (const [group, title, keys] of groups) {
+      let body = '';
+      if (group === 'Model Architecture' && models?.length)
+        body = modelTable(models, 'technical_details.models', 'Models');
+      if (group === 'Training & Data' && training) {
+        const { stages, evidence, note, status, ...rest } = training;
+        const summary = [valueHtml(status, fieldCatalog['technical_details.training.status']), esc(note)].filter(Boolean).join(' · ');
+        const shared = stages?.length && stages.every((stage) => evidenceLink(stage.evidence) === evidenceLink(evidence));
+        const citation = shared ? '' : evidenceLink(evidence);
+        if (summary || citation) body += `<p>${summary}${citation}</p>`;
+        if (stages?.length) body += stageTable(stages, 'technical_details.training.stages', names);
+        body += renderTree(rest, 'technical_details.training', names);
+      }
+      if (group === 'Datasets') body += datasets;
+      if (group === 'Evaluation' && benchmarks?.length) body += benchmarkList(benchmarks);
+      const records = [], context = [];
+      for (const key of keys) {
+        const value = modules[key];
+        delete modules[key];
+        if (!value) continue;
+        const rows = Array.isArray(value) ? value : [value];
+        if (rows.every((r) => r && typeof r === 'object')) {
+          for (const row of rows) records.push({ key, row, evidence: row.evidence });
+        } else {
+          const field = fieldCatalog['technical_details.' + key];
+          if (key === 'frameworks' && details.agentic_construction?.tools?.length) {
+            const tools = details.agentic_construction.tools.join(' ').toLowerCase();
+            if (rows.every((v) => tools.includes(v.toLowerCase()))) continue;
+          }
+          if (key === 'code_roles' && details.code_usage?.length) continue;
+          if (key === 'refinement_signals' && details.agentic_construction?.feedback?.length) continue;
+          if (key === 'interaction' && details.world_states?.some((w) => w.interaction)) continue;
+          const values = rows.filter((v) => !['not_specified', 'not_reported', 'not_applicable'].includes(v));
+          if (values.length) context.push(metaRow(field?.label || key.replaceAll('_', ' '), valueHtml(values, field)));
+        }
+      }
+      body += sourcedRows(records, ({ key, row }, source) => readingEntry(key, row, source, names, true), 'Items');
+      if (context.length) body += `<dl class="detail-meta">${context.join('')}</dl>`;
+      if (group === 'Evaluation' && performance_note) body += `<p>${esc(performance_note)}</p>`;
+      section(group, title, body);
+    }
+    section('Technical Details', 'Additional notes', (note ? `<p>${esc(note)}</p>` : '') + renderTree(modules, 'technical_details', names));
+    return sections.join('');
+  }
+
+  function readingNames(p, details) {
+    return {
+      models: new Map((details.models || []).map((m) => [m.id, m.name || m.id])),
+      datasets: new Map((details.datasets || []).map((d) => [d.id, d.name || d.id])),
+      multipleWorlds: details.world_states?.length > 1,
+      worlds: new Map((details.world_states || []).map((w) => [w.id, w.scope?.length < 75 ? w.scope : null])),
+      proxies: new Map((details.proxies || []).map((p) => [p.id, p.name])),
+      components: new Map((p.components || []).map((c) => [c.id, vocabLabel('component_kind', c.kind)])),
+    };
+  }
+
+  function explain(path, html, label = '') {
+    const field = fieldCatalog[path];
+    const help = explanation?.(path) || field?.description;
+    if (!html || !help) return html;
+    const text = (label || field?.label || '') + ' — ' + help;
+    return `<span class="term-help" data-info="${esc(path)}" tabindex="0" role="term" aria-description="${esc(text)}">${html}</span>`;
+  }
+  function persistenceRows(rows, path, inline = false) {
+    return sourcedRows(rows, ({ scope, boundary, offscreen_retained, offscreen_evolves, note, evidence, ...other }, source) => {
+      const heading = explain(path + '.scope', valueHtml(scope, fieldCatalog[path + '.scope']), 'Persistence scope');
+      const status = (key, value, yes, no, unknown) => value === undefined ? '' :
+        explain(path + '.' + key, value === null ? unknown : value ? yes : no);
+      const facts = [
+        status('offscreen_retained', offscreen_retained, 'State retained', 'State discarded', 'Retention unknown'),
+        status('offscreen_evolves', offscreen_evolves, 'Continues to evolve', 'Does not evolve', 'Evolution unknown'),
+      ].filter(Boolean);
+      return `<div class="persistence"><strong>${inline ? '' : 'Persistence · '}${heading}</strong>
+        ${boundary ? '<p>' + esc(boundary) + '</p>' : ''}
+        ${facts.length ? '<p class="reading-context">' + facts.join(' · ') + '</p>' : ''}
+        ${note ? '<p>' + esc(note) + '</p>' : ''}${renderTree(other, path)}${source}</div>`;
+    });
+  }
+
+  function readingEntry(key, row, source, names, detailed = false) {
+    const path = 'technical_details.' + key;
+    const { id, evidence, ...rest } = row;
+    // Do not print local join keys. Only surface links to real human-readable names.
+    for (const field of ['proxy', 'world_state', 'world_states', 'component']) {
+      if (!rest[field]) continue;
+      const refs = [rest[field]].flat();
+      const targets = field === 'proxy' ? names.proxies : field === 'component' ? names.components : names.worlds;
+      const descriptions = refs.map((ref) => targets.get(ref)).filter(Boolean);
+      if (descriptions.length) rest[field] = descriptions;
+      else delete rest[field];
+    }
+    const take = (field, help = true) => {
+      const value = rest[field];
+      delete rest[field];
+      if (value == null) return '';
+      const lookup = ['models', 'model', 'target'].includes(field) ? names.models
+        : field === 'datasets' ? names.datasets : null;
+      const items = Array.isArray(value) ? value : [value];
+      const fieldPath = path + '.' + field;
+      const text = items.map((item) => valueHtml(lookup?.get(item) || item, fieldCatalog[fieldPath])).join(', ');
+      return help ? explain(fieldPath, text) : text;
+    };
+    const label = fieldCatalog[path]?.label;
+    let title = '', lead = [], context = [];
+    // Compare uses a compact entry. In the reader, keep a consistent label column.
+    if (detailed) {
+      const titles = {
+        code_usage: () => take('role').replace(' / ', ' and '),
+        agentic_construction: () => (take('strategy') || 'Agent') + ' workflow',
+        evaluations: () => take('suite') || 'Evaluation protocol',
+        conditioning: () => [take('signal'), take('target')].filter(Boolean).join(' → '),
+        world_states: () => 'World state',
+        world_representation: () => 'World representation',
+        proxies: () => 'Rendering proxy',
+        simulation: () => 'Simulation',
+      };
+      title = titles[key]?.() || label || key.replaceAll('_', ' ');
+      const ordered = ['scope', 'representation', 'ownership', 'dynamics', 'interaction', 'observations',
+        'engines', 'languages', 'stages', 'origin', 'purpose', 'planning', 'feedback', 'refinement', 'tools'];
+      const fields = [...new Set([...ordered, ...Object.keys(rest).filter((k) => k !== 'note'), 'note'])];
+      const rows = [];
+      for (const field of fields) {
+        if (!Object.hasOwn(rest, field)) continue;
+        const next = path + '.' + field, descriptor = fieldCatalog[next];
+        const value = rest[field];
+        const caption = field === 'note' ? 'Notes' : descriptor?.label || field.replaceAll('_', ' ');
+        let html;
+        if (field === 'persistence' && Array.isArray(value)) html = persistenceRows(value, next, true);
+        if (field === 'protocol' && value?.paper) {
+          const paper = papers.find((p) => p.id === value.paper);
+          const benchmark = paper && query.technical(paper).benchmarks?.find((b) => b.id === value.benchmark);
+          if (benchmark) html = `<a class="fact-evidence" href="${esc(benchmark.source)}" target="_blank" rel="noopener noreferrer">${esc(benchmark.name)} ↗</a>`;
+        }
+        if (!html && [value].flat().some((v) => v && typeof v === 'object' && !v.reference)) {
+          html = renderTree({ [field]: value }, path, names);
+        } else if (!html) {
+          html = value === null ? 'Unknown' : take(field, false);
+        }
+        if (html) rows.push(`<div><dt>${explain(next, esc(caption))}</dt><dd>${html}</dd></div>`);
+      }
+      return `<article class="reading-entry"><h4><span>${title}</span> ${source}</h4><dl class="detail-meta">${rows.join('')}</dl></article>`;
+    }
+    const note = take('note');
+    switch (key) {
+      case 'code_usage': {
+        title = take('role').replace(' / ', ' and ');
+        lead = [note];
+        const origin = take('origin'), languages = take('languages'), engines = take('engines');
+        const model = take('model');
+        if (!note && engines) title = engines + ' · ' + title;
+        context = [[origin, languages, 'code'].filter(Boolean).join(' '), note && engines, model, take('stages')];
+        break;
+      }
+      case 'agentic_construction': {
+        const strategy = take('strategy');
+        title = strategy ? strategy + ' workflow' : 'Agent workflow';
+        lead = [take('planning'), take('refinement'), note];
+        const feedback = take('feedback');
+        const tools = take('tools');
+        const environment = take('execution_environment');
+        if (environment) lead.push(environment);
+        context = [feedback && 'Feedback: ' + feedback, tools && 'Tools: ' + tools];
+        if (rest.models?.length === names.models.size && rest.models.every((m) => names.models.has(m)))
+          delete rest.models;
+        break;
+      }
+      case 'evaluations': {
+        const suite = take('suite'), task = take('task');
+        title = suite || task;
+        lead = [suite && task, note, take('verification_scope')];
+        context = [take('split'), take('datasets'), take('stages'), take('generalization')];
+        const protocol = rest.protocol;
+        if (protocol) {
+          const paper = papers.find((p) => p.id === protocol.paper);
+          const benchmark = paper && query.technical(paper).benchmarks?.find((b) => b.id === protocol.benchmark);
+          if (benchmark) {
+            context.push(`<a class="fact-evidence" href="${esc(benchmark.source)}" target="_blank" rel="noopener noreferrer">${esc(benchmark.name)} ↗</a>`);
+            delete rest.protocol;
+          }
+        }
+        if (rest.role === 'used') delete rest.role;
+        break;
+      }
+      case 'conditioning':
+        title = [take('signal'), take('target')].filter(Boolean).join(' → ');
+        lead = [take('purpose'), take('injection'), note];
+        context = [take('timing'), take('role'), take('stages')];
+        break;
+      case 'proxies':
+        title = 'Rendering proxy';
+        lead = [take('representation'), note];
+        context = [take('source'), take('engine'), take('modalities')];
+        break;
+      case 'world_representation':
+        title = take('representations');
+        context = [take('dynamics')];
+        break;
+      case 'acceleration':
+        title = take('techniques') || label;
+        lead = [note, take('cache')];
+        context = [take('models')];
+        break;
+      case 'world_states': {
+        const representation = take('representation'), interaction = take('interaction');
+        const distinguish = names.multipleWorlds && interaction;
+        title = distinguish ? interaction : representation || 'World state';
+        lead = [take('scope'), note];
+        context = [distinguish && representation, take('ownership'), take('dynamics'), !distinguish && interaction, take('stochasticity')];
+        if (rest.observations) context.push('Observations: ' + take('observations'));
+        break;
+      }
+      case 'simulation':
+        title = take('engines') || label;
+        lead = [take('mechanism'), note];
+        context = [take('solvers'), take('models')];
+        break;
+      case 'reconstruction':
+        title = label;
+        lead = [take('target'), take('geometry'), take('parameter_estimation'), take('optimization'), note];
+        context = [take('methods'), take('models')];
+        break;
+      case 'memory':
+        title = label;
+        lead = [take('content'), take('representation'), take('update'), take('retrieval'), note];
+        break;
+      default:
+        title = label;
+        lead = [note];
+    }
+    const prose = lead.filter(Boolean).map((text) => `<p>${text}</p>`).join('');
+    const meta = context.filter(Boolean).join(' · ');
+    const secondary = renderTree(rest, path, names);
+    return `<article class="reading-entry">
+      ${title ? `<h4>${title}</h4>` : ''}${prose}
+      ${meta ? `<p class="reading-context">${meta}</p>` : ''}
+      ${secondary}${source ? `<div class="reading-source">${source}</div>` : ''}
+    </article>`;
+  }
+
   function paperDetail(p) {
     const basis = {
       primary_metadata: 'Primary bibliography reviewed',
@@ -295,15 +627,15 @@ export function createViews({
     const impact = repositoryBadges ? `<div class="paper-resources">${repositoryBadges}</div>` : '';
     const details = query.technical(p),
       sections = structuredDetails(p);
+    const names = readingNames(p, details);
     const datasets = details.datasets?.length
-      ? `<div class="detail-datasets"><h4>Datasets</h4>${details.datasets
-          .map((d) => {
+      ? recordTable('Datasets', ['Dataset', 'Use / scale', 'Access', 'Source & notes'], sourcedRows(details.datasets, (d, source) => {
             const scaleFacts = d.scale?.some((measure) => measure.evidence || measure.purpose);
             const extra = additionalFacts(
               d,
               'technical_details.datasets',
               [
-                'name',
+                'id', 'name', 'resource', 'parent',
                 'access',
                 'coverage',
                 'origin',
@@ -313,13 +645,13 @@ export function createViews({
                 'releases',
                 ...(!scaleFacts ? ['scale'] : []),
               ],
-              'Dataset details',
+              '',
             );
             const releases = (d.releases || [])
               .map((r) => {
                 const scaleFacts = r.scale?.some((measure) => measure.evidence || measure.purpose);
                 return (
-                  `<p>${esc(r.subset)} · ${releaseBadge(r)}${r.scale ? ' · ' + esc(scaleLabel(r.scale)) : ''}${resourceReference(p, r.resource)}${evidenceLink(r.evidence)}</p>` +
+                  `<p>${esc(r.subset)} · ${releaseBadge(r)}${r.scale && !scaleFacts ? ' · ' + esc(scaleLabel(r.scale)) : ''}${resourceReference(p, r.resource)}${evidenceLink(r.evidence)}</p>` +
                   additionalFacts(
                     r,
                     'technical_details.datasets.releases',
@@ -332,7 +664,7 @@ export function createViews({
                       'evidence',
                       ...(!scaleFacts ? ['scale'] : []),
                     ],
-                    r.subset + ' details',
+                    '',
                   )
                 );
               })
@@ -340,59 +672,33 @@ export function createViews({
             const facts = [
               datasetParent(p, d),
               datasetCoverage(d),
-              d.origin,
+              d.origin === 'new' ? 'New dataset' : d.origin === 'existing' ? 'Existing dataset' : d.origin,
               d.purpose?.map((v) => vocabLabel('dataset_purpose', v)).join(', '),
-              d.scale || d.scale_note !== undefined ? datasetScale(d) : null,
+              scaleFacts ? d.scale_note : d.scale || d.scale_note !== undefined ? datasetScale(d) : null,
             ].filter(Boolean);
-            return `<div class="fact-group"><p><strong>${esc(d.name)}</strong> · ${accessBadge(d.access)}${facts.map((value) => ' · ' + esc(value)).join('')}${datasetUrl(p, d) ? ` · <a href="${esc(datasetUrl(p, d))}" target="_blank" rel="noopener noreferrer">Data ↗</a>` : ''}${evidenceLink(d.evidence)}</p>${extra}${releases}</div>`;
-          })
-          .join('')}</div>`
+            const url = datasetUrl(p, d);
+            const name = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(d.name)} ↗</a>` : esc(d.name);
+            return recordRow([name, facts.map(esc).join(' · '), d.access ? accessBadge(d.access) : 'Unknown', source],
+              extra + releases, 'dataset-row');
+          }, 'Datasets'), 'detail-datasets')
       : '';
-    const grouped = new Map();
-    for (const [key, value] of Object.entries(details)) {
-      if (['datasets', 'benchmarks', 'performance_note'].includes(key)) continue;
-      const group = fieldCatalog['technical_details.' + key]?.group || 'Technical Details';
-      if (!grouped.has(group)) grouped.set(group, {});
-      grouped.get(group)[key] = value;
-    }
-    const benchmarks = details.benchmarks?.length
-      ? `<div class="detail-benchmarks"><h4>Benchmark protocol</h4>${details.benchmarks.map((b) => `<div class="fact-group"><h4>${esc(b.name)}</h4><dl><dt>Input</dt><dd>${esc(b.input)}</dd><dt>Submitted artifact</dt><dd>${esc(b.artifact)}</dd><dt>Evaluation evidence</dt><dd>${esc(b.checks)}</dd><dt>Boundary / version</dt><dd>${esc(b.caveat)}</dd></dl><a href="${esc(b.source)}" target="_blank" rel="noopener noreferrer">Protocol source ↗</a>${additionalFacts(b, 'technical_details.benchmarks', ['name', 'input', 'artifact', 'checks', 'caveat', 'source'], 'Protocol details')}</div>`).join('')}</div>`
-      : '';
-    const extras = new Map();
-    for (const [module, html] of [
-      ['datasets', datasets],
-      ['benchmarks', benchmarks],
-    ]) {
-      if (!html) continue;
-      const group = fieldCatalog['technical_details.' + module].group;
-      extras.set(group, (extras.get(group) || '') + html);
-    }
-    if (details.performance_note) {
-      const group = fieldCatalog['technical_details.performance_note'].group;
-      extras.set(
-        group,
-        (extras.get(group) || '') + `<p class="detail-note">${esc(details.performance_note)}</p>`,
-      );
-    }
-    const order = [...searchUI.technicalGroups(fieldCatalog), 'Technical Details'];
-    const technical = order
-      .filter((group) => grouped.has(group) || extras.has(group))
-      .map(
-        (group) =>
-          `<div class="fact-group">${group === 'Technical Details' ? '' : `<h4>${esc(group)}</h4>`}${grouped.has(group) ? renderTree(grouped.get(group), 'technical_details') : ''}${extras.get(group) || ''}</div>`,
-      )
-      .join('');
+    const technical = readingSections(details, datasets, names);
     const authors = query.identity.preferredAuthors(p).join(', ');
     const venue =
       venueBadge(p) || esc(preferred ? preferred.type.replace(/^./, (c) => c.toUpperCase()) : 'Project');
     const disclosure = '<span class="tree-chevron" aria-hidden="true"></span>';
     return `
-      <div class="dialog-top">
-        <strong class="detail-name">${esc(p.short_title)}</strong>
-        <select class="detail-jump" aria-label="Jump to section"><option value="">Jump to…</option></select>
-        <button class="close-dialog" aria-label="Close paper details">&times;</button>
-      </div>
-      <div class="record-topline"><span title="${esc(dateBasis(p))}">${esc(date(p))}</span><span aria-hidden="true">·</span>${venue} ${metricBadges(p)}</div>
+      <button class="close-dialog" aria-label="Close paper details">&times;</button>
+      <div class="reader-layout">
+      <aside class="reader-sidebar">
+        <input type="search" aria-label="Filter this paper" placeholder="Find in this paper…" autocomplete="off">
+        <nav class="detail-nav" aria-label="Paper sections"></nav>
+        <select aria-label="Paper section"></select>
+      </aside>
+      <div class="reader-body" tabindex="0" role="region" aria-label="Paper content">
+      <div class="reader-status" role="status"></div>
+      <section data-page="Overview">
+      <div class="record-topline" id="paper-overview"><span title="${esc(dateBasis(p))}">${esc(date(p))}</span><span aria-hidden="true">·</span>${venue} ${metricBadges(p)}</div>
       <h2 id="dialog-title">${esc(query.identity.preferredTitle(p))}</h2>
       ${authors ? `<p class="authors">${esc(authors)}</p>` : ''}
       ${p.institutions?.length ? `<p class="institutions">${esc(p.institutions.join(' · '))}</p>` : ''}
@@ -403,28 +709,39 @@ export function createViews({
           <button type="button" class="agent-copy" data-agent-copy="${esc(p.id)}" title="Paper details, abstract and BibTeX">${icon('copy')}Copy Markdown</button>
         </div>
       </div>
-      <p class="detail-summary">${esc(p.tldr)}</p>
+      <p class="detail-summary"><strong>TLDR：</strong>${esc(p.tldr)}</p>
       ${p.abstract ? `<details class="detail-abstract"><summary>${disclosure}Abstract</summary><p class="abstract">${esc(p.abstract)}</p></details>` : ''}
       ${p.contributions?.length ? `<section class="detail-facts"><h3>Contributions</h3><ol>${p.contributions.map((item) => `<li>${esc(item)}</li>`).join('')}</ol></section>` : ''}
-      ${p.track || memberships.length || sections.classification ? `<section class="detail-facts classification">
-        <h3>Classification</h3>
-        ${p.track ? `<p class="detail-tracks"><strong>Primary track:</strong> ${fieldHtml(p, 'track')}${p.track.secondary?.length ? ` · Secondary: ${fieldHtml(p, 'secondary_track')}` : ''}</p>` : ''}
-        ${memberships.length ? `<p class="glance-curated"><strong>Topics:</strong> ${memberships.join(' · ')}</p>` : ''}
+      <dl class="detail-meta classification">
         ${sections.classification}
-      </section>` : ''}
-      ${technical ? `<section class="detail-facts"><h3>Technical Details</h3>${technical}</section>` : ''}
-      ${impact}${resourceDetails(p)}${sections.resources}
-      ${publicationHistory(p)}${identifierDetails(p)}${sections.relations}
+        ${memberships.length ? metaRow('Topics', memberships.join(' · '), 'glance-curated') : ''}
+      </dl>
+      </section>
+      ${technical ? `<section class="detail-facts" id="paper-technical" aria-label="Technical Details">${technical}</section>` : ''}
+      <section data-page="Sources &amp; BibTeX"><h3 id="paper-sources">Sources &amp; citation</h3>
+      <p class="source-primary"><a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Original source ↗</a></p>
+      ${impact}${sections.resources}${sections.relations}
+      ${p.publications?.length > 1 ? publicationHistory(p) : ''}
       <details class="detail-citation"><summary>${disclosure}BibTeX</summary>
         <pre class="bibtex" id="citation-text">${esc(bibtex(p))}</pre>
       </details>
-      ${sections.verification}
+      <details class="detail-audit"><summary>${disclosure}Verification &amp; catalog metadata</summary>
+      ${p.publications?.length === 1 ? publicationHistory(p) : ''}
+      ${resourceDetails(p)}${identifierDetails(p)}${sections.verification}
+      ${p.taxonomy?.some((entry) => typeof entry === 'object') ? additionalFacts({ taxonomy: p.taxonomy }, '', [], 'Taxonomy details') : ''}
       <footer class="provenance">
-        <a href="${esc(p.verification.source)}" target="_blank" rel="noopener noreferrer">Source ↗</a> · ${esc(basis[p.verification.basis])} · ${esc(p.verification.checked)}
+        ${esc(basis[p.verification.basis])} · ${esc(p.verification.checked)}
         <br>Catalog ID: ${esc(p.id)} · Added ${esc(p.added)}
-      </footer>`;
+      </footer></details></section></div></div>`;
   }
   // Comparison rows follow the chosen field order; a group heading marks each change of group.
+  function comparisonContext(p) {
+    const record = query.identity.preferredPublication(p);
+    const year = record?.year || record?.date?.slice(0, 4) || p.published?.slice(0, 4);
+    const venue = record?.venue || (record?.type === 'preprint' ? 'Preprint' : record?.type);
+    const stars = query.starCount(p);
+    return esc([year && !venue?.includes(String(year)) ? year : '', venue, stars == null ? '' : '★ ' + compact(stars)].filter(Boolean).join(' · '));
+  }
   function comparison(items, fields, differences, widths = {}, collapsed = new Set(), hideEmpty = true) {
     const rows = fields.map((id) => {
       const cells = items.map((p) => fieldHtml(p, id));
@@ -461,7 +778,7 @@ export function createViews({
           rows
             .map(
               (row) =>
-                `<tr class="${row.differs ? '' : 'cmp-same'}"><th scope="row" title="${esc(row.field.path || row.field.title)}">${esc(searchUI.fieldName(row.id))}</th>${row.cells.map((c) => `<td>${c || missing}</td>`).join('')}</tr>`,
+                `<tr class="${row.differs ? '' : 'cmp-same'}"><th scope="row" title="${esc(row.field.path || row.field.title)}">${esc(fieldTitle(row.id))}</th>${row.cells.map((c) => `<td>${c || missing}</td>`).join('')}</tr>`,
             )
             .join('')
         );
@@ -477,7 +794,7 @@ export function createViews({
     const colgroup = `<colgroup><col data-col="_label" data-min-width="${labelDefault}" style="width:${labelWidth}">${items.map((p) => `<col data-col="${esc(p.id)}" data-min-width="${paperMinimum}"${widths[p.id] ? ` style="width:${widths[p.id]}px"` : ''}>`).join('')}</colgroup>`;
     const minima = items.map((p) => widths[p.id] ? widths[p.id] + 'px' : paperMinimum);
     const minWidth = `calc(${[labelWidth, ...minima].join(' + ')})`;
-    const head = `<tr><th class="cmp-corner" scope="col">Field${handle('_label')}</th>${items.map((p) => `<th scope="col" data-cmp-paper="${esc(p.id)}">${detailTitle(p, esc(p.short_title))}<button class="cmp-remove" data-compare="${esc(p.id)}" aria-label="Remove ${esc(p.short_title)} from comparison">×</button>${handle(p.id)}</th>`).join('')}</tr>`;
+    const head = `<tr><th class="cmp-corner" scope="col">Field${handle('_label')}</th>${items.map((p) => `<th scope="col" data-cmp-paper="${esc(p.id)}">${detailTitle(p, esc(p.short_title))}<button class="cmp-remove" data-compare="${esc(p.id)}" aria-label="Remove ${esc(p.short_title)} from comparison">×</button><span class="cmp-context">${comparisonContext(p)}</span>${handle(p.id)}</th>`).join('')}</tr>`;
     return `<div class="table-scroll cmp-scroll" tabindex="0" aria-label="Selected paper comparison"><table class="cmp-table" style="width:100%;min-width:${minWidth}">${colgroup}<thead>${head}</thead><tbody>${body || `<tr><td colspan="${items.length + 1}" class="cmp-empty">${empty}</td></tr>`}</tbody></table></div>`;
   }
   function highlighted(value) {
@@ -652,13 +969,13 @@ export function createViews({
   }
   function additionalFacts(record, path, excluded, label) {
     const extra = Object.fromEntries(Object.entries(record).filter(([key]) => !excluded.includes(key)));
-    return Object.keys(extra).length
-      ? factBlock(label, renderTree(extra, path))
-      : '';
+    if (!Object.keys(extra).length) return '';
+    return factBlock(label, renderTree(extra, path));
   }
   function rowLabel(row, path, fallback) {
     const join = (parts) => [...new Set(parts.filter(Boolean))].join(' · ');
     const terms = (key, values) => (values || []).map((value) => vocabLabel(key, value)).join(', ');
+    if (path === 'technical_details.world_states') return row.scope || join(['Modeled world', terms('state_representation', row.representation)]);
     if (path === 'technical_details.conditioning') {
       return join([
         row.target,
@@ -699,7 +1016,6 @@ export function createViews({
     }
     if (path === 'technical_details.code_usage') {
       return join([
-        row.id,
         row.role && vocabLabel('code_role', row.role),
         terms('code_stage', row.stages),
         row.model,
@@ -711,7 +1027,7 @@ export function createViews({
     return (
       join([
         row.name,
-        row.id,
+        !row.name && !path.startsWith('technical_details.') && row.id,
         row.label,
         row.suite,
         row.subset,
@@ -728,46 +1044,79 @@ export function createViews({
     );
   }
   function factBlock(label, body, className = '') {
-    return `<div class="fact-block${className ? ' ' + className : ''}"><div class="fact-label">${esc(label)}</div>${body}</div>`;
+    return `<div class="fact-block${className ? ' ' + className : ''}">${label ? `<div class="fact-label">${esc(label)}</div>` : ''}${body}</div>`;
   }
-  function modelRow(model, path) {
-    const { id, name, roles, evidence, ...details } = model;
-    const alias = name && name !== id ? ` <span class="model-alias">(${esc(id)})</span>` : '';
-    return `<div class="model-row">
-      <div class="model-heading">
-        <strong>${esc(name || id)}${alias}</strong>
-        <span>${valueHtml(roles, fieldCatalog[path + '.roles'])}</span>
-        <div>${evidenceLink(evidence)}</div>
-      </div>
-      ${renderTree(details, path)}
-    </div>`;
-  }
-  function renderTree(value, path) {
+  function renderTree(value, path, names) {
     return Object.entries(value)
       .map(([key, item]) => {
         const next = path ? path + '.' + key : key,
           field = fieldCatalog[next],
           label = field?.label || key.replaceAll('_', ' ');
+        if (key === 'taxonomy' && Array.isArray(item) && item.every((node) => typeof node === 'string'))
+          return '';
+        if (key === 'id' && path.startsWith('technical_details.')) return '';
+        if (key === 'observability' && Array.isArray(item)) {
+          return sourcedRows(item, ({ observer, model, access, scope, note, evidence, ...other }, source) => {
+            const who = [valueHtml(observer, fieldCatalog[next + '.observer']), model && esc(names?.models.get(model) || model)].filter(Boolean);
+            const permission = explain(next + '.access', valueHtml(access, fieldCatalog[next + '.access']));
+            return `<div class="fact-group"><strong>${who.join(' · ')} · ${permission} access</strong>
+              ${scope ? '<p>' + explain(next + '.scope', esc(scope)) + '</p>' : ''}
+              ${note ? '<p>' + esc(note) + '</p>' : ''}${renderTree(other, next, names)}${source}</div>`;
+          });
+        }
+        if (next === 'technical_details.video_generation.configurations') {
+          return sourcedRows(item, ({ id, delivery, resolution, duration_seconds, frame_rate, chunk_frames,
+            generation_throughput, context, granularity, note, evidence, ...rest }, source) => {
+            const format = (key, value) => explain(next + '.' + key, valueHtml(value, fieldCatalog[next + '.' + key]));
+            const specs = [format('delivery', delivery), esc(resolution), format('duration_seconds', duration_seconds),
+              frame_rate && 'Playback ' + format('frame_rate', frame_rate),
+              generation_throughput && 'Generation ' + format('generation_throughput', generation_throughput),
+              chunk_frames && esc(chunk_frames) + ' frames per chunk'].filter(Boolean);
+            const prose = [granularity, context, note].filter(Boolean).map((v) => '<p>' + esc(v) + '</p>').join('');
+            return `<div class="fact-group"><strong>${specs.join(' · ')}</strong>${prose}${renderTree(rest, next, names)}${source}</div>`;
+          });
+        }
+        if (key === 'persistence' && Array.isArray(item)) return persistenceRows(item, next);
         if (key === 'evidence') return '<p>' + evidenceLink(item) + '</p>';
         if (key === 'reference')
           return `<p><strong>Reference</strong>${referenceLink({ reference: item })}</p>`;
         if (Array.isArray(item) && item.some((row) => row && typeof row === 'object')) {
           const heading = `${label} (${item.length})`;
           if (next === 'technical_details.models')
-            return factBlock(heading, item.map((model) => modelRow(model, next)).join(''), 'model-list');
+            return modelTable(item, next, heading);
+          if (next === 'technical_details.training.stages' && names) return stageTable(item, next, names);
+          if (key === 'scale' && item.every((m) => m.unit && m.qualifier)) {
+            return sourcedRows(item, (measure, citation) => {
+              const purpose = measure.purpose && vocabLabel('dataset_purpose', measure.purpose);
+              const quantity = scaleLabel([{ ...measure, scope: null, unit: measure.unit.replaceAll('_', ' ') }]);
+              const description = [explain(next + '.scope', esc(measure.scope)), esc(purpose)].filter(Boolean).join(' · ');
+              return `<p><strong>${esc(quantity)}</strong>${description ? ' · ' + description : ''}${citation}</p>`;
+            }, 'Measures');
+          }
+          if (key === 'comparisons') {
+            const comparisons = sourcedRows(item, ({ label, result_source, evidence, ...fields }, citation) => {
+              const result = valueHtml(result_source, fieldCatalog[next + '.result_source']);
+              return `<div>${esc(label)}${result ? ' · ' + result : ''}${citation}${renderTree(fields, next, names)}</div>`;
+            });
+            return factBlock('Compared with', comparisons);
+          }
           const rows = item.map((row) => {
             if (!row || typeof row !== 'object') return `<p>${valueHtml(row, field)}</p>`;
             if (typeof row.name !== 'string' && typeof row.id !== 'string')
-              return `<div class="fact-group">${renderTree(row, next)}</div>`;
+              return `<div class="fact-group">${renderTree(row, next, names)}</div>`;
             const { name, id, ...rest } = row;
-            const title = [name, id].filter(Boolean).map(esc).join(' · ');
-            return `<div class="fact-group">${title ? `<strong>${title}</strong>` : ''}${renderTree(rest, next)}</div>`;
+            const title = esc(name || (next.startsWith('technical_details.') ? '' : id));
+            return `<div class="fact-group">${title ? `<strong>${title}</strong>` : ''}${renderTree(rest, next, names)}</div>`;
           });
           return factBlock(heading, rows.join(''));
         }
         if (item && typeof item === 'object' && !Array.isArray(item))
-          return factBlock(label, renderTree(item, next));
-        return `<p><strong>${esc(label)}:</strong> ${valueHtml(item, field)}</p>`;
+          return factBlock(label, renderTree(item, next, names));
+        const lookup = names && (['model', 'models'].includes(key) ? names.models : ['dataset', 'datasets'].includes(key) ? names.datasets : null);
+        const resolve = (v) => lookup?.get(v) || v;
+        const text = valueHtml(Array.isArray(item) ? item.map(resolve) : resolve(item), field);
+        if (key === 'note') return `<p class="fact-note">${text}</p>`;
+        return `<p class="fact-line"><strong>${explain(next, esc(label))}:</strong> ${text}</p>`;
       })
       .join('');
   }
@@ -793,10 +1142,23 @@ export function createViews({
     return entries;
   }
   function boundField(p, path) {
-    return boundEntries(p, path)
+    const entries = boundEntries(p, path);
+    const key = path.split('.')[1];
+    if (path === 'technical_details.' + key && [
+      'world_states', 'conditioning', 'code_usage', 'simulation', 'proxies', 'memory',
+      'reconstruction', 'agentic_construction', 'evaluations', 'world_representation', 'acceleration', 'video_generation',
+    ].includes(key)) {
+      const names = readingNames(p, query.technical(p));
+      const records = entries.flatMap(({ value }) => value).filter(Boolean);
+      return sourcedRows(records, (record, source) =>
+        `<div class="bound-fact">${readingEntry(key, record, source, names)}</div>`, 'Items');
+    }
+    if (path === 'technical_details.world_states.persistence')
+      return persistenceRows(entries.flatMap(({ value }) => value), path);
+    return entries
       .map(({ value, labels }) => {
-        const label = labels.length ? '<strong>' + esc(labels.join(' / ')) + ':</strong> ' : '';
-        return `<div class="bound-fact">${label}${valueHtml(value, fieldCatalog[path])}</div>`;
+        const label = labels.length && !path.endsWith('.scope') ? '<strong>' + esc(labels.join(' / ')) + ':</strong> ' : '';
+        return `<div class="bound-fact">${label}${explain(path, valueHtml(value, fieldCatalog[path]))}</div>`;
       })
       .join('');
   }
@@ -868,7 +1230,7 @@ export function createViews({
         : '')
     );
   }
-  // Plain catalog rendering for every field; an empty string means nothing is recorded.
+  // An empty string means nothing is recorded.
   function fieldHtml(p, field) {
     const list = (values, fmt = (v) => esc(v)) =>
       values
@@ -962,22 +1324,21 @@ export function createViews({
       case 'training_methods':
         return boundField(p, 'technical_details.training.reported_methods') + boundField(p, path);
       case 'model_roles':
-        return list(
-          query.technical(p).models || [],
-          (m) =>
-            `${esc(m.name || m.id)} · ${esc((m.roles || []).map((role) => vocabLabel('model_role', role)).join(', '))}`,
-        );
-      case 'training_stages':
-        return list(
-          query.technical(p).training?.stages || [],
-          (t) =>
-            `${esc(t.name || t.id)} · ${esc((t.methods || []).map((v) => vocabLabel('training_method', v)).join(', '))}`,
-        );
+        return sourcedRows(query.technical(p).models || [], (m, citation) => {
+          const roles = (m.roles || []).map((role) => vocabLabel('model_role', role)).join(', ');
+          return `<div><strong>${esc(m.name || m.id)}</strong>${roles ? ' · ' + esc(roles) : ''}${citation}</div>`;
+        }, 'Models');
+      case 'training_stages': {
+        const stages = query.technical(p).training?.stages || [];
+        return sourcedRows(stages, (stage, citation, i) => {
+          const title = stage.name || (stage.kind && vocabLabel('training_kind', stage.kind)) || 'Training';
+          const methods = stage.methods?.map((v) => vocabLabel('training_method', v)).join(', ');
+          return `<div class="bound-fact"><strong>${i + 1}. ${esc(title)}</strong>${methods ? ' · ' + esc(methods) : ''}${citation}</div>`;
+        });
+      }
       case 'data':
-        return list(
-          query.technical(p).datasets || [],
-          (d) => `<strong>${esc(d.name)}</strong> ${accessBadge(d.access)}`,
-        );
+        return sourcedRows(query.technical(p).datasets || [], (d, citation) =>
+          `<div><strong>${esc(d.name)}</strong> ${accessBadge(d.access)}${citation}</div>`, 'Datasets');
       case 'scale':
         return list(query.technical(p).datasets || [], (d) => esc(datasetScale(d)));
       case 'dataset_purpose':
@@ -985,7 +1346,8 @@ export function createViews({
           esc(d.purpose?.map((v) => vocabLabel('dataset_purpose', v)).join(', ') || ''),
         );
       case 'benchmarks':
-        return list(query.technical(p).benchmarks || [], (b) => `<strong>${esc(b.name)}</strong>`);
+        return list(query.technical(p).benchmarks || [], (b) =>
+          `<strong>${esc(b.name)}</strong> <a class="fact-evidence" href="${esc(b.source)}" target="_blank" rel="noopener noreferrer">Protocol ↗</a>`);
       case 'benchmark_input':
         return list((query.technical(p).benchmarks || []).map((b) => b.input));
       case 'benchmark_artifact':

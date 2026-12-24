@@ -208,6 +208,7 @@ const fieldPresets = {
   ],
 };
 function sortGroup(p, sort) {
+  sort = sort.replace(/-asc$/, '');
   if (sort === 'title') {
     const title = identity.preferredTitle(p);
     return /^[A-Z]/.test(title.toUpperCase()) ? title[0].toUpperCase() : '#';

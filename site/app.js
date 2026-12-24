@@ -32,7 +32,7 @@ function bindTimeline() {
     groupJump;
   function render(entries, sort) {
     const labels = { title: 'Title', stars: 'Stars', upvotes: 'Upvotes', topic: 'Topic order' };
-    $('#distribution-label').textContent = labels[sort] || 'Published';
+    $('#distribution-label').textContent = labels[sort.replace(/-asc$/, '')] || 'Published';
     groupJump = null;
     distributionRows = entries.map((entry) => ({ ...entry, el: document.getElementById(entry.id) }));
     const dated = ['newest', 'oldest'].includes(sort);
@@ -132,6 +132,123 @@ function bindTimeline() {
     jumpToGroup(link.getAttribute('href').slice(1));
   });
   return { render, update: updateDistribution, jump: jumpToGroup };
+}
+
+function bindPaperReader(content) {
+  const body = content.querySelector('.reader-body');
+  const input = content.querySelector('input[type=search]');
+  const nav = content.querySelector('.detail-nav');
+  const select = content.querySelector('select');
+  const status = body.querySelector('.reader-status');
+  const pages = [...body.querySelectorAll('[data-page]')];
+  for (const table of body.querySelectorAll('.record-table table')) {
+    const headers = [...table.tHead.rows[0].cells].map((cell) => cell.textContent);
+    for (const cell of table.querySelectorAll('td')) cell.dataset.label = headers[cell.cellIndex];
+  }
+  const opened = new Set();
+  let previousPosition = null;
+  const controls = pages.map((page, index) => {
+    const title = page.dataset.page;
+    const count = page.querySelectorAll('.reading-entry, .record-table tbody tr, .detail-benchmarks > .fact-group').length;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = title;
+    button.setAttribute('aria-label', title);
+    if (count) {
+      const total = document.createElement('span');
+      total.textContent = count;
+      button.append(total);
+    }
+    nav.append(button);
+    const option = new Option(title + (count ? ' (' + count + ')' : ''), index);
+    select.add(option);
+    button.onclick = () => choose(page);
+    return { page, button, option };
+  });
+  function syncContents() {
+    const visible = controls.filter(({ page }) => !page.hidden);
+    const threshold = body.getBoundingClientRect().top + 56;
+    const atEnd = body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
+    const current = atEnd ? visible.at(-1) :
+      visible.findLast(({ page }) => page.getBoundingClientRect().top <= threshold) || visible[0];
+    for (const item of controls) {
+      if (item === current) {
+        item.button.setAttribute('aria-current', 'location');
+        item.option.selected = true;
+      } else item.button.removeAttribute('aria-current');
+    }
+    select.disabled = !current;
+    if (!current) select.selectedIndex = -1;
+    if (current && nav.offsetHeight) {
+      const link = current.button.getBoundingClientRect();
+      const rail = nav.parentElement;
+      const bounds = rail.getBoundingClientRect();
+      if (link.bottom > bounds.bottom) rail.scrollTop += link.bottom - bounds.bottom;
+      if (link.top < bounds.top) rail.scrollTop -= bounds.top - link.top;
+    }
+  }
+  function choose(page) {
+    const top = body.scrollTop + page.getBoundingClientRect().top - body.getBoundingClientRect().top - 18;
+    body.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    body.focus({ preventScroll: true });
+  }
+  body.onscroll = syncContents;
+  function render() {
+    const term = input.value.trim().toLowerCase();
+    if (term && previousPosition === null) previousPosition = body.scrollTop;
+    for (const mark of body.querySelectorAll('mark')) {
+      const parent = mark.parentNode;
+      mark.replaceWith(mark.textContent);
+      parent.normalize();
+    }
+    for (const details of opened) details.open = false;
+    opened.clear();
+    let matches = 0;
+    for (const { page, button, option } of controls) {
+      const hit = term && page.textContent.toLowerCase().includes(term);
+      page.hidden = button.hidden = option.hidden = !!term && !hit;
+      if (hit) {
+        matches++;
+        const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        for (const node of nodes) {
+          let text = node;
+          let at;
+          while ((at = text.data.toLowerCase().indexOf(term)) >= 0) {
+            const match = text.splitText(at);
+            text = match.splitText(term.length);
+            const mark = document.createElement('mark');
+            match.replaceWith(mark);
+            mark.append(match);
+            for (let el = mark.parentElement; el !== page; el = el.parentElement) {
+              if (el.matches('details:not([open])')) {
+                opened.add(el);
+                el.open = true;
+              }
+            }
+          }
+        }
+      }
+    }
+    const tech = body.querySelector('#paper-technical');
+    if (tech) tech.hidden = !tech.querySelector('[data-page]:not([hidden])');
+    status.textContent = !term ? '' : matches ? matches + (matches === 1 ? ' matching section' : ' matching sections') : 'No matches in this paper.';
+    body.scrollTop = term ? 0 : previousPosition || 0;
+    if (!term) previousPosition = null;
+    body.querySelector('mark')?.scrollIntoView({ block: 'nearest' });
+    syncContents();
+  }
+  select.onchange = () => choose(controls[select.selectedIndex].page);
+  input.oninput = render;
+  input.onkeydown = (event) => {
+    if (event.key === 'Escape' && input.value) {
+      event.preventDefault();
+      input.value = '';
+      render();
+    }
+  };
+  render();
 }
 
 function start(catalog, metrics) {
@@ -269,11 +386,13 @@ function start(catalog, metrics) {
   }
   function render() {
     renderer = createViews({
+      explanation: controls.explanation,
       ...library,
       identities,
       state: applied.parsed.state,
       queryTerms: applied.parsed.terms,
       view: state.view,
+      sort: currentSort(),
       display,
       selected,
       columnWidths,
@@ -339,20 +458,8 @@ function start(catalog, metrics) {
     if (!paper) return;
     const content = $('#detail-content');
     content.innerHTML = renderer.paperDetail(paper);
-    const jump = content.querySelector('.detail-jump');
-    const targets = content.querySelectorAll('.record-topline, h3, .detail-citation > summary');
-    targets.forEach((target, i) => {
-      jump.add(new Option(i ? target.textContent.trim() : 'Overview', String(i)));
-    });
-    jump.onchange = () => {
-      if (!jump.value) return;
-      const target = targets[Number(jump.value)];
-      jump.selectedIndex = 0;
-      if (target.matches('summary')) target.parentElement.open = true;
-      else target.tabIndex = -1;
-      target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: 'start' });
-    };
+    const dialog = $('#detail-dialog');
+    bindPaperReader(content);
     $('#copy-citation').onclick = () => copy(bibtex(paper));
     const url = new URL(location.href);
     if (url.searchParams.get('paper') !== id) {
@@ -364,8 +471,9 @@ function start(catalog, metrics) {
         url,
       );
     }
-    if (!$('#detail-dialog').open) openDialog($('#detail-dialog'));
-    $('#detail-dialog').scrollTop = 0;
+    if (!dialog.open) openDialog(dialog);
+    dialog.scrollTop = 0;
+    content.querySelector('.reader-body').onscroll();
   }
   function compare() {
     const items = [...selected].map((id) => byId.get(id));
@@ -384,6 +492,10 @@ function start(catalog, metrics) {
       collapsedCompare,
       $('#compare-hide-empty').checked,
     );
+    const groups = [...document.querySelectorAll('#compare-content [data-compare-collapse]')];
+    const toggle = $('#compare-groups');
+    toggle.hidden = !groups.length;
+    toggle.textContent = groups.some((group) => group.getAttribute('aria-expanded') === 'true') ? 'Collapse all' : 'Expand all';
     if (previous) $('.cmp-scroll').scrollTo(left, top);
     $('#compare-auto-widths').hidden = !['_label', ...selected].some((key) => compareWidths[key]);
     if (!$('#compare-dialog').open) openDialog($('#compare-dialog'));
@@ -399,6 +511,16 @@ function start(catalog, metrics) {
     document
       .querySelectorAll('[data-view]')
       .forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === state.view)));
+    const table = state.view === 'table';
+    const customize = $('#customize-open');
+    const label = table ? 'Customize columns' : 'Customize tags';
+    customize.querySelector('.toolbar-label').textContent = label;
+    customize.setAttribute('aria-label', label);
+    customize.title = label;
+    $('#column-status').hidden = !table;
+    $('#column-count').textContent = countLabel(display.fields.length + 1, 'columns');
+    $('#reset-columns').hidden = display.fields.join(',') === searchUI.tableDefaults.join(',') && !Object.keys(columnWidths).length;
+    document.body.dataset.layout = state.view;
     const sort = $('#result-sort');
     sort.querySelector('[value="topic"]').hidden = !query.membership(applied.parsed.state, topicTree);
     sort.value = currentSort();
@@ -918,7 +1040,11 @@ function start(catalog, metrics) {
       const renderExample = (example) =>
         `<button type="button" data-query-example="${esc(example.query)}"><strong>${esc(example.title)}<span>${example.count ?? ''}</span></strong><code>${esc(example.query || 'All results')}</code></button>`;
       const examples = paperExamples();
-      $('#query-examples').innerHTML = examples.map(renderExample).join('');
+      const section = (title, rows) => rows.length ? `<h3>${title}</h3>${rows.map(renderExample).join('')}` : '';
+      const advanced = (example) => example.query.includes(' for ');
+      $('#query-examples').innerHTML =
+        section('Common filters', examples.filter((ex) => !advanced(ex))) +
+        section('Advanced expressions', examples.filter(advanced));
       let saved = null;
       try {
         saved = searchUI.validateSearchPreset(
@@ -1032,6 +1158,17 @@ Answer from these records, cite paper IDs and their source links, and say when a
       }
     };
     $('#compare-open').onclick = compare;
+    $('#compare-groups').onclick = () => {
+      const groups = [...document.querySelectorAll('#compare-content [data-compare-collapse]')];
+      const collapse = groups.some((group) => group.getAttribute('aria-expanded') === 'true');
+      for (const button of groups) {
+        const key = button.dataset.compareCollapse;
+        if (collapse) collapsedCompare.add(key);
+        else collapsedCompare.delete(key);
+      }
+      compare();
+      $('.cmp-scroll').scrollTop = 0;
+    };
     $('#compare-clear').onclick = () => changeSelection();
     $('#compare-differences').onchange = compare;
     $('#compare-hide-empty').onchange = compare;
@@ -1084,6 +1221,10 @@ Answer from these records, cite paper IDs and their source links, and say when a
           group.querySelectorAll('.card-tag').forEach((tag) => (tag.hidden = false));
           button.textContent = '−';
         } else fitCardTags();
+      } else if (button.hasAttribute('data-sort')) {
+        const field = button.closest('th').dataset.field;
+        changeView({ sort: button.dataset.sort });
+        document.querySelector(`th[data-field="${CSS.escape(field)}"] .column-sort`)?.focus({ preventScroll: true });
       } else if (button.hasAttribute('data-view')) switchView(button.dataset.view);
       else if (button.hasAttribute('data-node-members')) {
         Object.assign(state, { mode: 'paper-index', view: 'list', sort: 'topic' });
@@ -1248,6 +1389,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
     const hideSuggestions = bindSearch();
     bindFieldHelp($('#filter-dialog'));
     bindFieldHelp($('#customize-dialog'));
+    for (const id of ['#results', '#detail-dialog', '#compare-dialog']) bindFieldHelp($(id));
     bindFilters(library, controls, {
       hideSuggestions,
       queryOptions,

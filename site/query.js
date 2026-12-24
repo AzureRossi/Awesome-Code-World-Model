@@ -8,7 +8,9 @@ const sortOptions = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
   { value: 'stars', label: 'GitHub stars' },
+  { value: 'stars-asc', label: 'GitHub stars ↑' },
   { value: 'upvotes', label: 'HF upvotes' },
+  { value: 'upvotes-asc', label: 'HF upvotes ↑' },
   { value: 'title', label: 'Title A–Z' },
   { value: 'topic', label: 'Topic order' },
 ];
@@ -75,18 +77,23 @@ function dateOrder(a, b, oldest = false) {
   return a.id.localeCompare(b.id);
 }
 function sortPapers(items, sort = 'newest', path) {
+  const metric = sort.replace(/-asc$/, '');
+  const ascending = sort.endsWith('-asc');
   return [...items].sort((a, b) => {
     if (path && sort === 'topic') return path.indexOf(a.id) - path.indexOf(b.id);
     if (sort === 'title')
       return identity.preferredTitle(a).localeCompare(identity.preferredTitle(b)) || dateOrder(a, b);
-    if (sort === 'stars' || sort === 'upvotes') {
-      const count = sort === 'stars' ? starCount : (p) => p.hf_upvotes?.upvotes ?? null;
-      return (count(b) ?? -1) - (count(a) ?? -1) || dateOrder(a, b);
+    if (metric === 'stars' || metric === 'upvotes') {
+      const count = metric === 'stars' ? starCount : (p) => p.hf_upvotes?.upvotes;
+      const x = count(a), y = count(b);
+      if ((x == null) !== (y == null)) return x == null ? 1 : -1;
+      return (ascending ? x - y : y - x) || dateOrder(a, b);
     }
     return dateOrder(a, b, sort === 'oldest');
   });
 }
 function sortNotice(papers, items, sort) {
+  sort = sort.replace(/-asc$/, '');
   const metric = sort === 'stars' ? 'GitHub star' : sort === 'upvotes' ? 'Hugging Face upvote' : null;
   if (!metric) return '';
   const count = sort === 'stars' ? starCount : (p) => p.hf_upvotes?.upvotes;

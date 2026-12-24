@@ -89,6 +89,9 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
     ],
   };
   const tagHelp = {
+    'technical_details.world_states.scope': 'Which scene, task or part of the system this state describes.',
+    'technical_details.world_states.stochasticity': 'Whether the same initial state and actions can produce different outcomes.',
+    'technical_details.datasets.scale.scope': 'Which subset or conditions the reported quantity covers.',
     'technical_details.models.generates': 'What the model produces, such as video or depth maps.',
     'technical_details.benchmarks.outputs': 'What the benchmark expects a system to produce.',
     'technical_details.datasets.modalities': 'What the dataset contains, such as images or text.',
@@ -142,11 +145,14 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
     release_coverage: 'How much of the original material has been released.',
     release_access: 'Who can access the released material.',
   };
+  function explanation(path) {
+    const field = vocabularies.fields[path];
+    return browseFields[path]?.[1] || tagHelp[path] || field?.description || vocabularyHelp[field?.vocabulary];
+  }
   function fieldHelp(path) {
     const field = vocabularies.fields[path];
-    const explanation =
-      browseFields[path]?.[1] || tagHelp[path] || field?.description || vocabularyHelp[field?.vocabulary];
-    if (explanation) return explanation;
+    const description = explanation(path);
+    if (description) return description;
     const examples = Object.values(vocabularies.vocabularies?.[field?.vocabulary]?.values || {}).slice(0, 3);
     return examples.length ? examples.join(' · ') : field?.label || path;
   }
@@ -158,7 +164,8 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
     tip.id = dialog.id + '-help';
     tip.setAttribute('role', 'tooltip');
     tip.hidden = true;
-    dialog.append(tip);
+    const inPage = !dialog.matches('dialog');
+    (inPage ? document.body : dialog).append(tip);
     let active = null,
       pinned = false,
       timer;
@@ -174,7 +181,7 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
       active = anchor.control || anchor;
       pinned = pin;
       const path = anchor.dataset.info;
-      tip.textContent = fieldHelp(path);
+      tip.textContent = anchor.getAttribute('aria-description') || fieldHelp(path);
       if (anchor.dataset.example) {
         const code = document.createElement('code');
         code.textContent = anchor.dataset.example;
@@ -183,7 +190,7 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
       tip.hidden = false;
       active.setAttribute('aria-describedby', tip.id);
       const box = anchor.getBoundingClientRect(),
-        bounds = dialog.getBoundingClientRect();
+        bounds = inPage ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : dialog.getBoundingClientRect();
       const left = Math.min(box.left, bounds.right - tip.offsetWidth - 10);
       const top =
         box.bottom + tip.offsetHeight + 10 < bounds.bottom ? box.bottom + 5 : box.top - tip.offsetHeight - 5;
@@ -194,7 +201,9 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
       const anchor = event.target.closest('[data-info]');
       if (!anchor || event.pointerType === 'touch' || pinned || anchor.contains(event.relatedTarget)) return;
       clearTimeout(timer);
-      timer = setTimeout(() => show(anchor), 250);
+      timer = setTimeout(() => {
+        if (anchor.matches(':hover')) show(anchor);
+      }, anchor.matches('.term-help') ? 480 : 250);
     });
     dialog.addEventListener('pointerout', (event) => {
       const anchor = event.target.closest('[data-info]');
@@ -212,7 +221,7 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
       else if (!anchor) hide();
     });
     dialog.addEventListener('click', (event) => {
-      const button = event.target.closest('button.field-info');
+      const button = event.target.closest('button.field-info, .term-help');
       if (button && !(active === button && pinned)) show(button, true);
       else if (!tip.contains(event.target)) hide();
     });
@@ -222,7 +231,15 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
         hide();
       }
     });
-    dialog.addEventListener('scroll', hide, true);
+    dialog.addEventListener('focusout', (event) => {
+      if (event.target === active && active.matches('.term-help')) hide();
+    });
+    // Scrolling a cell into view can finish just after pointerover.
+    function onScroll() {
+      if (active) hide();
+    }
+    if (inPage) window.addEventListener('scroll', onScroll);
+    dialog.addEventListener('scroll', onScroll, true);
     dialog.addEventListener('close', hide);
     window.addEventListener('resize', hide);
   }
@@ -274,6 +291,7 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
     facetCaption,
     browseFields,
     bindFieldHelp,
+    explanation,
     infoButton,
     matchesField,
     categoryButtons,
