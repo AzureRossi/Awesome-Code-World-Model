@@ -17,20 +17,27 @@ authors:
   - Haoyang Huang
   - Nan Duan
   - Feng Zhao
+institutions: [University of Science and Technology of China, 'Joy Future Academy, JD']
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-20'
     updated: '2026-10-20'
     arxiv: '2610.28827'
+    doi: 10.48550/arXiv.2610.28827
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.28827
+      location: Submission history and citation
+      checked: '2026-12-24'
 published: '2026-10-20'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Hierarchical semantic plans feed local procedural generators as exploration expands. Object identities
-  and accepted edits survive geometry unloading. The planner selects structured capabilities; streaming
-  here means world expansion, and code is still announced as coming soon.
-
+  A hierarchical decision planner and deterministic generators stream an expanding interactive 3D world,
+  while revisioned tile records preserve identities and edits for reconstruction on revisit.
 abstract: >-
   We present WorldStream, an open-ended 3D world model with three simultaneous capabilities: it extends
   playable terrain beyond any pre-specified map, acts on open-ended language in the running world, and
@@ -45,53 +52,207 @@ abstract: >-
   the model acts on existing entities, including stateful NPCs that update as they act, edits the present
   region, or attaches intent to unplanned regions. Together they yield a world expanding under bounded
   budgets, connected across independently planned tiles, and interactive.
+contributions:
+  - >-
+    Macro and Micro planning reconcile geography, regional structure, and neighbor commitments with joint
+    constraint resolution before local compilation.
+  - >-
+    Separate planning and construction frontiers prioritize movement-driven tile preparation under finite
+    budgets.
+  - >-
+    Revisioned tile records ground entity actions and current or future edits and support deterministic
+    reconstruction after eviction.
 
 track:
   primary: system
+tasks:
+  - world_construction
+  - scene_construction
+  - state_execution
+  - environment_construction
 domains: [games]
-taxonomy: [open-ended-world-expansion]
+taxonomy:
+  - open-ended-world-expansion
+  - node: interactive-worlds
+    reason: >-
+      Users explore and edit a running 3D environment with stateful entities.
+  - node: persistent-state-rules
+    reason: >-
+      Revisioned records hold identities and edits beyond geometry eviction and ground subsequent actions.
 
 technical_details:
+  world_states:
+    - id: retained-tiles
+      scope: >-
+        Revisioned authoritative tile records in the streaming runtime, including plans, boundary commitments,
+        stable identities, mutable object state and edits.
+      representation: [symbolic_state, program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, editable]
+      persistence:
+        - scope: active_region
+          boundary: >-
+            Geometry outside the resident rendering neighborhood can be evicted while tile records are
+            retained.
+          offscreen_retained: true
+          note: >-
+            Long-running simulation of dynamic actors outside the active neighborhood is an open question,
+            not an established continued evolution mechanism.
+          evidence:
+            source: https://arxiv.org/html/2610.28827v1
+            location: Sections 4.3–4.4 and 7.1
+            checked: '2026-12-24'
+      evidence:
+        source: https://arxiv.org/html/2610.28827v1
+        location: Sections 2.2 and 5.1–5.2
+        checked: '2026-12-24'
+  models:
+    - id: jev-planner
+      name: Jev
+      roles: [planner]
+      note: >-
+        The official blog identifies Jev for Macro and Micro planning; action selection is described as
+        a planner but its exact model binding is not separately established here.
+      evidence:
+        source: https://krennic999.github.io/WorldStream/blog/
+        location: Macro and Micro planning; acknowledgments
+        checked: '2026-12-24'
   acceleration:
     - supported: null
       note: >-
         Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
   video_generation:
     configurations:
       - delivery: [world_expansion]
+  code_usage:
+    - id: world-compiler
+      role: scene
+      stages: [construction, inference, interaction]
+      world_state: retained-tiles
+      note: >-
+        Deterministic local generators compile accepted plans into geometry and objects and recompile
+        edited tiles.
+      evidence:
+        source: https://arxiv.org/html/2610.28827v1
+        location: Sections 3.3–3.4 and 5.2
+        checked: '2026-12-24'
+    - id: runtime-actions
+      role: transition
+      stages: [interaction]
+      world_state: retained-tiles
+      note: >-
+        Local capabilities validate and execute grounded entity operations and commit revisions; controllers
+        handle movement, collision and animation.
+      evidence:
+        source: https://arxiv.org/html/2610.28827v1
+        location: Sections 5.1–5.2, Table 1
+        checked: '2026-12-24'
+  evaluations:
+    - task: Hierarchical planning and joint constraint resolution
+      role: used
+      verification_scope: >-
+        One run per spatial planning variant on the same city-to-rural input; joint and independent selection
+        evaluated on 100 shared model-generated distributions. The study does not estimate model-sampling
+        variance.
+      note: >-
+        Authors report 37% versus 100% overall constraint satisfaction for independent versus joint selection
+        on these distributions.
+      evidence:
+        source: https://arxiv.org/html/2610.28827v1
+        location: Section 6 setup and 6.1, Tables 2–3
+        checked: '2026-12-24'
+    - task: Directional tile prefetch readiness
+      role: used
+      verification_scope: >-
+        100 route replays and required 3-by-3 tile coverage; backend readiness excludes browser installation.
+      evidence:
+        source: https://arxiv.org/html/2610.28827v1
+        location: Section 6 setup and 6.2, Figure 8
+        checked: '2026-12-24'
+    - task: Grounded natural-language interaction
+      role: used
+      verification_scope: >-
+        80 bilingual requests interpreted against fixed world facts and runtime capabilities; the test
+        does not isolate a complete edit–evict–revisit cycle.
+      note: >-
+        Authors report 76 of 80 correct operation selections or safe non-executions.
+      evidence:
+        source: https://arxiv.org/html/2610.28827v1
+        location: Section 6 setup and 6.3, Table 4
+        checked: '2026-12-24'
+    - task: Local compilation efficiency
+      role: used
+      verification_scope: >-
+        Wall-clock compilation of accepted plans into tile records before and after optimization, with
+        identical published object records; Three.js WebGL at 1920 by 1080 in the stated runtime setup.
+      evidence:
+        source: https://arxiv.org/html/2610.28827v1
+        location: Section 6 setup and 6.4, Table 5
+        checked: '2026-12-24'
   performance_note: >-
     Official blog estimates about 2.3 s plan-to-scene latency under warm-cache conditions (about 0.7 s
     planning plus 1.6 s processing/rendering). This is not diffusion-render throughput. Code: coming soon;
     the blog update of 2026-10-04 is not treated as a first-release date.
 
-  code_roles: [scene, transition]
-  world_representation:
-    representations: [state_program, scene_program]
-    dynamics: [script]
-  refinement_signals: [execution]
-  interaction: [editable, closed_loop]
-  evaluation_targets: [functional, latency]
-
 resources:
   - id: project
     kind: project
     url: https://krennic999.github.io/WorldStream/
-    provenance: https://krennic999.github.io/WorldStream/
+    provenance: https://arxiv.org/html/2610.28827v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://krennic999.github.io/WorldStream/
+      location: Project page, reached via paper title-page Project and Demo link
+      checked: '2026-12-24'
+  - id: project-blog
+    kind: blog
+    url: https://krennic999.github.io/WorldStream/blog/
+    provenance: https://arxiv.org/html/2610.28827v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://krennic999.github.io/WorldStream/blog/
+      location: Blog page, reached via paper title-page Blog link
+      checked: '2026-12-24'
   - id: project-2
-    kind: project
+    kind: code
     url: https://github.com/krennic999/WorldStream
     provenance: https://krennic999.github.io/WorldStream/
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/krennic999/WorldStream
+      location: Repository root and Code section
+      checked: '2026-12-24'
+    note: >-
+      Repository hosts project-page material; README says code is coming soon.
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official repository says Coming soon; the formal arXiv paper is now available.
+  The official repository reports implementation code coming soon; access to implementation, weights,
+  assets and evaluation material was not independently established.
 
 verification:
-  basis: official_project
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.28827
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.28827v1
+  reading_scope: >-
+    Full HTML paper sections 1–7 and references, with official project, blog and repository landing page
+    inspected.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2610.28827
+      location: Citation and submission history
+      checked: '2026-12-24'
+    note: >-
+      The project blog has an earlier last-updated date but does not establish its first public availability.
   classification:
     status: partial
     scope: [full_text]
@@ -99,5 +260,34 @@ module_coverage:
       source: https://arxiv.org/html/2610.28827v1
       location: Sections 1–5 and 7
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/krennic999/WorldStream
+      location: Repository root and Code section
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.28827v1
+        location: Sections 2–7
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.28827v1
+        location: Sections 2, 4–5 and 7.1
+        checked: '2026-12-24'
+      - source: https://krennic999.github.io/WorldStream/blog/
+        location: Macro and Micro planning and acknowledgments
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.28827v1
+        location: Sections 3–5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.28827v1
+      location: Section 6 and Tables 2–5
+      checked: '2026-12-24'
 added: '2026-10-21'

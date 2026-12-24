@@ -3,7 +3,7 @@
 <p><b>Research on building, understanding and using executable worlds.</b></p>
 <img src="site/banner.png" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification).">
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Open the research library"></a></p>
-<p><b>312 papers &amp; projects</b> · <b>170 benchmark protocols</b> · <b>319 datasets</b><br>Collection updated 2026-12-24</p>
+<p><b>312 papers &amp; projects</b> · <b>176 benchmark protocols</b> · <b>328 datasets</b><br>Collection updated 2026-12-24</p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></p>
 </div>
 
@@ -64,77 +64,77 @@ You can also [suggest a paper with one link](https://github.com/AzureRossi/Aweso
 > [!NOTE]
 > Papers can belong to multiple topics, and each count includes its subtopics (counting papers in most tabs, and individual protocols or datasets under Benchmarks and Datasets).
 
-### [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) (189)
+### [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) (198)
 
 The same description of a room can guide a video renderer, define a scene for a physics
 simulator or become a game a player can explore. Each use calls for different parts of
 the world to be specified in code.
 
-- [Interactive Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=interactive-worlds) (67)
-  - [Persistent State & Rules](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=persistent-state-rules) (23)
-  - [Game Authoring & Playability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=game-authoring-playability) (18)
+- [Interactive Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=interactive-worlds) (72)
+  - [Persistent State & Rules](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=persistent-state-rules) (28)
+  - [Game Authoring & Playability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=game-authoring-playability) (19)
   - [Agent Environment Construction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=agent-environment-construction) (28)
-- [Code-Guided Visual Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=code-guided-visual-generation) (81)
-  - [Video Planning & Previsualization](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=video-planning-previsualization) (22)
-  - [Proxy-conditioned Rendering](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=proxy-conditioned-rendering) (72)
-  - [Appearance Persistence & Revisits](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=appearance-persistence-revisits) (19)
+- [Code-Guided Visual Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=code-guided-visual-generation) (86)
+  - [Video Planning & Previsualization](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=video-planning-previsualization) (23)
+  - [Proxy-conditioned Rendering](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=proxy-conditioned-rendering) (77)
+  - [Appearance Persistence & Revisits](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=appearance-persistence-revisits) (23)
   - [Programmatic Video Editing](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=programmatic-video-editing) (6)
-- [Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=simulation) (64)
-  - [Physical Scene Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=physical-scene-simulation) (48)
+- [Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=simulation) (66)
+  - [Physical Scene Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=physical-scene-simulation) (50)
   - [Scientific & Engineering Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scientific-engineering-simulation) (15)
-- [Scene & Asset Programs](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scene-asset-programs) (53)
-  - [Open-ended World Expansion](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=open-ended-world-expansion) (3)
+- [Scene & Asset Programs](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scene-asset-programs) (57)
+  - [Open-ended World Expansion](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=open-ended-world-expansion) (4)
 
-### [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) (95)
+### [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) (100)
 
 Given an image, a video or an interaction trace, what executable model could explain it?
 Replaying the observations is one test. Predicting a new action’s consequences is another.
 
-- [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (72)
-  - [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (42)
-  - [Real-to-Sim & System Identification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=real-to-sim-identification) (32)
+- [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (77)
+  - [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (45)
+  - [Real-to-Sim & System Identification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=real-to-sim-identification) (34)
 - [Rule Induction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=rule-induction) (23)
   - [Computational Environment Recovery](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=computational-environment-recovery) (8)
 - [Model Validation & Reliability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=model-reliability) (28)
   - [Identifiability & Coverage](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=identifiability-coverage) (10)
   - [Behavioral & Planning Adequacy](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=planning-adequacy) (6)
 
-### [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) (110)
+### [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) (114)
 
 Once a world runs as code, a planner can try an action before taking it, a learner can practice
 a task, and an evaluator can check what changed after an agent acted.
 
 - [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (8)
-- [Planning & Decision Making](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=planning-world-models) (26)
-- [Learning & Supervision](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=learning-executable-worlds) (53)
-  - [Agent Environments & Curricula](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=agent-environments-curricula) (32)
+- [Planning & Decision Making](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=planning-world-models) (27)
+- [Learning & Supervision](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=learning-executable-worlds) (55)
+  - [Agent Environments & Curricula](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=agent-environments-curricula) (33)
   - [Program-derived Supervision](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=program-derived-supervision) (26)
-- [Evaluation & Verification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-verification) (47)
+- [Evaluation & Verification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-verification) (48)
   - [Agent & Policy Evaluation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=policy-evaluation) (23)
 
-### [Benchmarks](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks) (116)
+### [Benchmarks](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks) (120)
 
 A game can compile and still ignore player input. A reconstructed room might look
 convincing yet fail when an agent tries to open a drawer. To interpret a score, start with
 what the evaluator actually does to the artifact and what it observes afterward.
 
-- [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-generation) (66)
+- [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-generation) (67)
   - [Playable Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-game-interaction) (12)
   - [Proxy-guided Video and Revisits](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-rendering) (28)
   - [Physical and Numerical Construction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-solver-construction) (10)
-- [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-understanding) (38)
-  - [Observation Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-inverse-graphics) (30)
+- [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-understanding) (41)
+  - [Observation Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-inverse-graphics) (33)
   - [Physical Identification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-physical-identification) (7)
 - [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-applications) (19)
 
-### [Datasets](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets) (91)
+### [Datasets](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets) (93)
 
 Each entry describes a particular collection or split. When checking whether you can
 reproduce a training run, look for the training data itself. A public evaluation split
 alone leaves the availability of the training corpus open.
 
-- [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=datasets-generation) (56)
-  - [Paired Proxy and Observation Data](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=generation-paired-data) (34)
+- [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=datasets-generation) (58)
+  - [Paired Proxy and Observation Data](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=generation-paired-data) (36)
     - [Main Proxy–Video Training Corpus](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=worldrender-main-training-data) (1)
     - [Paired Multi-view Observations](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=paired-multiview-data) (2)
   - [Rendering Evaluation Data](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=generation-rendering-evaluation-data) (10)

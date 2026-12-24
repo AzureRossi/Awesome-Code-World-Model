@@ -15,18 +15,22 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-06'
     updated: '2026-10-06'
     arxiv: '2610.08720'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.08720
+      location: Submission history and bibliographic metadata
+      checked: '2026-12-24'
 published: '2026-10-06'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Agents implement numerical solvers inside frozen scaffolds, with compile checks and limited implementation-error
-  corrections during generation. After submission, frozen solver code is executed, rendered and scored
-  for executability, visual fidelity and physical plausibility; evaluation metrics are hidden from the
-  generation agents.
-
+  WorldSolver evaluates agents generating physics solvers for 168 fixed-scaffold simulation tasks using
+  execution, rendered visual fidelity and trajectory-based physical checks.
 abstract: >-
   LLM-based agents are increasingly advancing scientific and engineering problem solving, with physics
   simulation emerging as a challenging yet practical testbed for reproducing complex physical phenomena
@@ -55,63 +59,138 @@ taxonomy:
     reason: >-
       Completing numerical solvers in a fixed scaffold clarifies the solver-implementation layer.
     order: 2
+  - executable-verification
 
 technical_details:
+  code_usage:
+    - id: generated-physics-solver
+      role: solver
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Python]
+      note: >-
+        An agent generates a task-specific solver within a frozen scaffold; its implementation advances
+        state and exports a trajectory. Existing simulation engines are barred in the reported setup.
+      evidence:
+        source: https://arxiv.org/html/2610.08720v1
+        location: Sections 2.1–2.3 and Appendix A.3
+        checked: '2026-12-24'
   agentic_construction:
-    feedback: [execution]
+    execution_environment: >-
+      Private workspace with full scaffold read access, solver-only modification, no network or external
+      references; existing simulation engines barred.
+    note: >-
+      Each agent receives a phenomenon description and fixed scaffold, and builds a solver from base scientific
+      libraries. Experiments use different agent harnesses for different models.
     evidence:
       source: https://arxiv.org/html/2610.08720v1
-      location: Original abstract
-      checked: '2026-10-25'
-
+      location: Section 3.1 and Appendix A.3
+      checked: '2026-12-24'
   benchmarks:
-    - taxonomy:
-        - node: benchmark-solver-construction
-          reason: >-
-            A frozen solver scaffold receives generated numerical implementations, then runs hidden evaluation.
-          order: 1
-
+    - taxonomy: [benchmark-solver-construction]
       id: benchmark-worldsolver
       name: WorldSolver
-      input: 168 tasks from 61 graphics papers across seven physical domains
-      artifact: Solver code completed inside a fixed scaffold
-      checks: Execution checks, visual fidelity and physical plausibility
+      input: >-
+        A task-specific physical phenomenon description and a fixed scaffold defining geometry, physical
+        setup, solver interface, execution protocol and rendering.
+      artifact: >-
+        An agent-generated executable physics solver that advances state and exports a trajectory subsequently
+        rendered as video.
+      checks: >-
+        Execution success and valid output; four task-specific visual criteria judged on video frames;
+        deterministic domain-specific physical violation checks on exported trajectories. Successful case
+        scores average visual and physical scores; execution failures score zero.
       caveat: >-
-        Solver completion assumes a supplied environment; it is not unrestricted world reconstruction.
-      source: https://arxiv.org/abs/2610.08720
-
-  code_roles: [solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution]
-  interaction: [offline]
-  evaluation_targets: [execution, visual, physical]
+        Visual judgment samples discrete frames, and the selected physical checks cannot exhaust all relevant
+        laws; hidden evaluation criteria and fixed scaffolds constrain the measured task.
+      source: https://arxiv.org/html/2610.08720v1
+      reference_basis: >-
+        168 tasks curated from physical phenomena in 61 graphics papers, across seven domains.
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 168
+          scope: Benchmark tasks spanning seven physical domains
+          evidence:
+            source: https://arxiv.org/html/2610.08720v1
+            location: Sections 2.2 and A.1
+            checked: '2026-12-24'
+  evaluations:
+    - suite: WorldSolver
+      task: Generate physical-dynamics solvers across 168 fixed-scaffold tasks.
+      role: used
+      verification_scope: >-
+        Execution and output validity; task-specific visual criteria on sampled frames; trajectory physical
+        constraint violations.
+      note: >-
+        Seven models were evaluated with 1,800-second generation and 600-second solver limits; GPT-5.6-Sol
+        also judged visual fidelity. Reported overall scores were 48.7 for GPT-5.6-Sol and 46.7 for Claude-Opus-5
+        on a 0–100 scale.
+      evidence:
+        source: https://arxiv.org/html/2610.08720v1
+        location: Sections 2.3, 3.1–3.2 and Table 3; Appendix B.2
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/sirujiang/WorldSolver
     provenance: https://arxiv.org/abs/2610.08720
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/sirujiang/WorldSolver
+      location: 'Repository overview, README: Repository Structure and Evaluation'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The directly linked public repository describes tasks, scaffolds, generated solvers and evaluation scripts.
+  The completeness of each released artifact was not independently audited.
 
 verification:
   basis: full_text
-  checked: '2026-10-25'
   source: https://arxiv.org/html/2610.08720v1
+  checked: '2026-12-24'
+  reading_scope: >-
+    Version 1 full paper and appendices A–D; official repository overview and README.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.08720
+      location: Authors, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
       source: https://arxiv.org/html/2610.08720v1
-      location: Original abstract
-      checked: '2026-10-25'
+      location: Sections 1–2 and Appendix A
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/sirujiang/WorldSolver
+      location: Repository overview and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
   technical_details:
     status: partial
-    scope: [abstract]
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.08720v1
+        location: Sections 2–3 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.08720v1
+        location: Sections 2.1–2.3 and Appendix A.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
     evidence:
       source: https://arxiv.org/html/2610.08720v1
-      location: Original abstract
-      checked: '2026-10-25'
+      location: Sections 2.3, 3 and Appendices B–D
+      checked: '2026-12-24'
 added: '2026-10-21'

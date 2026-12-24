@@ -15,18 +15,29 @@ authors:
   - Jian Liang
 
 publications:
+  - type: conference
+    venue: NeurIPS
+    year: 2026
+    evidence:
+      source: https://arxiv.org/pdf/2606.01869v3
+      location: >-
+        Page 1; conference footer (NeurIPS 2026, Track on Evaluations and Datasets)
+      checked: '2026-12-24'
   - type: preprint
     date: '2026-06-01'
     updated: '2026-11-06'
     arxiv: '2606.01869'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2606.01869
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-06-01'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Benchmarks natural-language synthesis of self-contained browser-native Three.js 3D worlds across 2,026
-  tasks (with a 205-task WorldCoder-Core hard subset). Introduces StateProbe, an execution-based browser
-  protocol that verifies hidden mutation-hardened contracts over runtime state and interaction transitions.
-
+  A benchmark tests whether language models can generate interactive Three.js worlds, using scripted browser
+  actions and runtime-state contracts to assess behavior beyond appearance.
 abstract: >-
   Large language models (LLMs) are increasingly asked not only to write static interfaces, but to construct
   executable interactive worlds from natural language. Browser-native 3D, commonly built with Three.js,
@@ -46,63 +57,197 @@ abstract: >-
 
 track:
   primary: benchmark
-
+  secondary: [dataset]
+tasks: [world_construction, simulation_authoring, executable_verification]
 domains: [games, physical, general]
 
 technical_details:
+  code_usage:
+    - id: generated-world-code
+      role: environment
+      stages: [evaluation]
+      origin: generated
+      languages: [JavaScript, HTML]
+      engines: [Three.js]
+      note: >-
+        Each evaluated model produces an executable single-page interactive 3D world from a task specification.
+      evidence:
+        source: https://arxiv.org/html/2606.01869v3
+        location: Sections 2.1 and 4.1
+        checked: '2026-12-24'
+    - id: contract-check-code
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      note: >-
+        Expert-authored behavioral contracts and deterministic action-driven probes check task-specific
+        states and transitions.
+      evidence:
+        source: https://arxiv.org/html/2606.01869v3
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
   datasets:
     - id: dataset-worldcoder-bench
-      name: WorldCoder-Bench
+      name: WorldCoder-Bench tasks
       origin: new
       access: public
+      coverage: partial
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 2026
+          scope: >-
+            Canonical tasks described in the paper; excludes derived Robust variants.
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2606.01869v3
+            location: Section 2.3 and Appendix B.2
+            checked: '2026-12-24'
+      purpose: [evaluation]
       resource: data
-
-      scale_note: 2,026 tasks; 205-task WorldCoder-Core subset
+      evidence:
+        - source: https://arxiv.org/html/2606.01869v3
+          location: Section 2.3 and Appendix F.4
+          checked: '2026-12-24'
+        - source: https://github.com/shuolucs/WorldCoder-Bench
+          location: README, Data availability
+          checked: '2026-12-24'
+      note: >-
+        The current public Hugging Face package covers 205 Core task definitions and associated assets;
+        it does not establish release of all 2,026 tasks. The paper describes separate historical and
+        inspection payloads whose identity and coverage differ.
   benchmarks:
-    - id: benchmark-worldcoder-bench-stateprobe
-      name: WorldCoder-Bench (StateProbe)
+    - taxonomy: [benchmarks-generation]
+      id: benchmark-worldcoder-bench-stateprobe
+      name: WorldCoder-Bench with StateProbe
       input: >-
-        2,026 natural-language 3D world synthesis tasks across Simulation, Rendering and Application (205-task
-        hard subset WorldCoder-Core) with optional .glb assets
-      artifact: Self-contained interactive browser-native Three.js program
+        A natural-language task specification, visible runtime-state schema and optional pre-authored
+        GLB assets.
+      artifact: >-
+        A single self-contained HTML page implementing an interactive Three.js world.
       checks: >-
-        Execution-based StateProbe verification in a controlled browser checking hidden mutation-hardened
-        contracts over runtime state, physical constraints and interaction chains, plus Return on Automation
-        and Time Efficiency Multiplier.
+        Browser executability and expert-authored, mutation-hardened checks of affordances, exposed state
+        and action-driven transitions; primary score is tier-weighted verification coverage.
       caveat: >-
-        Main evaluation reports on the 205-task WorldCoder-Core subset; the GitHub repository currently
-        serves as a project and data-access guide linking the Hugging Face dataset without standalone
-        StateProbe harness code.
-      source: https://arxiv.org/abs/2606.01869
-
-  code_roles: [scene, transition, verifier]
-  world_representation:
-    representations: [scene_program, state_program]
-    dynamics: [hybrid]
-  refinement_signals: [none]
-  interaction: [action, closed_loop]
-  evaluation_targets: [execution, physical, functional]
+        State contracts cover scheduled checks and do not independently certify rendered fidelity, complete
+        physical correctness or all behaviors; Core was selected for difficulty and metric versions differ
+        between the archived runner and public Dev evaluator.
+      source: https://arxiv.org/html/2606.01869v3
+      stages: [construction, state_transition]
+      reference_basis: >-
+        Expert-authored task-specific behavioral contracts and reference traces; mutation tests calibrate
+        sensitivity to injected defects.
+  evaluations:
+    - suite: WorldCoder-Bench
+      role: used
+      split: Core and Extended
+      datasets: [dataset-worldcoder-bench]
+      task: >-
+        Zero-shot generation and verification of executable 3D worlds by nine API-served models.
+      verification_scope: >-
+        Task-level runtime, affordance, state and action-transition checks; primary archived Core V-Cov
+        uses tier-weighted transition verification.
+      note: >-
+        Authors report best Core V-Cov of 27.8% and best Extended V-Cov of 42.1%; Core has 205 difficulty-selected
+        tasks and Extended 1,621 tasks. Results are not population estimates.
+      evidence:
+        source: https://arxiv.org/html/2606.01869v3
+        location: Sections 4.1–4.2, Tables 1–2, Appendix F.1
+        checked: '2026-12-24'
+    - suite: WorldCoder-Robust
+      role: used
+      split: 615 variants of Core
+      datasets: [dataset-worldcoder-bench]
+      task: Evaluate five models under controlled changes to task specifications.
+      verification_scope: >-
+        Task-dependent perturbations of physical constants, object counts, initial states, prompts or
+        assets; contracts are adjusted to variants.
+      note: >-
+        Best reported V-Cov is 19.9%; perturbations alone do not identify memorization or mechanism understanding.
+      evidence:
+        source: https://arxiv.org/html/2606.01869v3
+        location: Sections 2.3 and 4.3, Table 4
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://github.com/shuolucs/WorldCoder-Bench
     provenance: https://arxiv.org/abs/2606.01869
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/shuolucs/WorldCoder-Bench
+      location: README; project and data-access guide
+      checked: '2026-12-24'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/shuolucs/WorldCoder-Bench
-    provenance: https://arxiv.org/html/2606.01869
-resources_checked: '2026-12-18'
+    provenance: https://github.com/shuolucs/WorldCoder-Bench
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/shuolucs/WorldCoder-Bench
+      location: Dataset card and 205-row viewer
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  GitHub repository linked from arXiv serves as a README-only project and data-access guide (not labeled
-  as released code); Hugging Face dataset contains task definitions, metadata and .glb 3D assets. No execution
-  or reproduction was performed.
+  Current GitHub project page explicitly says it does not provide the evaluation implementation. The paper
+  describes a separate inspection package; its anonymous URL returned HTTP 401 on access.
 
 verification:
   basis: full_text
-  checked: '2026-12-18'
-  source: https://arxiv.org/abs/2606.01869
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2606.01869v3
   reading_scope: >-
-    Abstract and selected passages in v3, §§2–3 and Appendix B.1 on task taxonomy, StateProbe contract
-    verification and dataset splits.
+    Version 3 main text and appendices A–F, arXiv version metadata, official project page and public Core
+    dataset card. Anonymous inspection package unavailable.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2606.01869
+      location: >-
+        Identity and submission history; original abstract at https://arxiv.org/html/2606.01869v1
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2606.01869v3
+      location: Sections 2–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      - source: https://github.com/shuolucs/WorldCoder-Bench
+        location: README, Data availability
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2606.01869v3
+        location: Appendix F.4
+        checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card, full_text]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2606.01869v3
+        location: Sections 2–4, Appendices B and F
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/shuolucs/WorldCoder-Bench
+        location: Dataset card, repository structure and license
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2606.01869v3
+        location: Sections 2.1 and 3.2–3.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2606.01869v3
+      location: Sections 3–4, Appendices B and F
+      checked: '2026-12-24'
 added: '2026-12-18'

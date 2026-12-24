@@ -15,19 +15,28 @@ authors:
   - Yite Wang
   - Jianfeng Gao
   - Huaxiu Yao
+institutions:
+  - UNC-Chapel Hill
+  - Microsoft Research
+  - Georgia Tech
+  - Northeastern University
 
 publications:
   - type: preprint
     date: '2026-10-19'
     updated: '2026-10-19'
     arxiv: '2610.26828'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.26828
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-19'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Synthesizes executable computer-use environments spanning GUI, command-line and tool interfaces, using
-  execution-based quality gates to create long-horizon training tasks.
-
+  WildAWM synthesizes cumulative, executable computer environments and cross-interface tasks with execution-based
+  quality gates, then trains computer-use policies using demonstrations and verifier rewards.
 abstract: >-
   Agent learning is shifting from learning from human data toward learning through interaction with the
   world. However, scaling such learning directly in real-world computer systems is challenging and can
@@ -47,40 +56,299 @@ abstract: >-
   Both models achieve substantial gains across 8 out-of-distribution benchmarks spanning web, claw, and
   computer-use agents, demonstrating that learning in WildAWM's synthesized worlds generalizes broadly
   to unseen computer-use tasks. The code is publicly available at https://github.com/MSR-Orchard/WildAWM.
+contributions:
+  - >-
+    Synthesizes cumulative persona-specific computer states spanning local files, mirrored web applications
+    and MCP services.
+  - >-
+    Uses execution, multiple judges and counterfactual probes to select cross-interface tasks with programmatic
+    verifiers.
+  - >-
+    Trains two Qwen policies with SFT and reinforcement learning and evaluates transfer to eight out-of-distribution
+    benchmarks.
 
 track:
   primary: method
+  secondary: [dataset, system]
+tasks: [environment_construction, experience_generation, supervision]
 domains: [software]
-taxonomy: [agent-environment-construction]
+taxonomy:
+  - agent-environment-construction
+  - learning-executable-worlds
+  - agent-environments-curricula
 
 technical_details:
-  code_roles: [environment]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional, execution]
+  world_states:
+    - id: persona-world
+      scope: >-
+        A persona-day computer world initialized from cumulative snapshots; each task rollout uses an
+        isolated copy.
+      representation: [explicit_state]
+      ownership: [program]
+      interaction: [action, closed_loop]
+      note: >-
+        Mutable state includes website and MCP service databases and local files. Generated deterministic
+        day scripts build successive snapshots; agent actions interact with running applications during
+        task rollouts.
+      evidence:
+        source: https://arxiv.org/html/2610.26828v1
+        location: Sections 3.1–3.2 and Appendix A.3, Day Implementation
+        checked: '2026-12-24'
+  models:
+    - id: synthesis-glm
+      name: GLM-5.2
+      roles: [generator, teacher]
+      note: Generator and agent judge with OpenCode; teacher for SFT trajectories.
+      evidence:
+        source: https://arxiv.org/html/2610.26828v1
+        location: Sections 3.1, 4 and Appendix A.5
+        checked: '2026-12-24'
+    - id: policy-35b
+      name: WildAWM-35B-A3B
+      roles: [policy, student]
+      base_models: [Qwen3.6-35B-A3B]
+      evidence:
+        source: https://huggingface.co/ChilleD/WildAWM-35B-A3B
+        location: Model card introduction
+        checked: '2026-12-24'
+    - id: policy-4b
+      name: WildAWM-4B
+      roles: [policy, student]
+      base_models: [Qwen3.5-4B]
+      evidence:
+        source: https://huggingface.co/ChilleD/WildAWM-4B
+        location: Model card introduction
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-programs
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: persona-world
+      note: >-
+        Generated replayable deltas update website and service databases and files; common applications
+        and WebHarbor mirrors are reused.
+      evidence:
+        source: https://arxiv.org/html/2610.26828v1
+        location: Section 3.1 and Appendix A.3
+        checked: '2026-12-24'
+    - id: task-verifiers
+      role: verifier
+      stages: [construction, training, evaluation]
+      origin: generated
+      note: >-
+        Verifier scripts compare initial and final state and answer; they supply checklist-based RL reward.
+      evidence:
+        source: https://arxiv.org/html/2610.26828v1
+        location: Sections 3.2–3.3 and Appendix C, Table 21
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [synthesis-glm]
+    strategy: [multi_agent]
+    feedback: [execution, trajectory, task]
+    planning: >-
+      Persona and sequential day plans are grounded in prior state; task proposals are grounded in a live
+      world.
+    refinement: >-
+      State replay and health checks, independent state review, six heterogeneous task rollouts, three
+      judges and five quality gates provide revision evidence.
+    evidence:
+      source: https://arxiv.org/html/2610.26828v1
+      location: Sections 3.1–3.2 and Appendices A.3–A.4
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: sft-warm-start
+        models: [policy-35b, policy-4b]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: policy-35b
+            methods: [unknown]
+            note: Policy is updated; exact SFT parameter freeze scope is not specified.
+          - model: policy-4b
+            methods: [unknown]
+            note: Policy is updated; exact SFT parameter freeze scope is not specified.
+        data:
+          - dataset: xai-corpus
+            subset: dataset/train-sft-100-set
+            note: >-
+              GLM-5.2 successful demonstrations collected on these tasks, at most one per task; not raw
+              task text alone.
+        evidence:
+          source: https://arxiv.org/html/2610.26828v1
+          location: Section 4 and Appendix A.5, SFT Training
+          checked: '2026-12-24'
+      - id: online-rl
+        models: [policy-35b, policy-4b]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: policy-35b
+            methods: [partial]
+            note: MoE router and vision encoder frozen; other parameters trained.
+          - model: policy-4b
+            methods: [partial]
+            note: >-
+              The paper says the vision encoder and MoE router are frozen and other parameters trained;
+              router applies where present.
+        data:
+          - dataset: xai-corpus
+            subset: dataset/train-rl-208-set
+            note: Online rollouts in task environments scored by synthesized verifiers.
+        evidence:
+          source: https://arxiv.org/html/2610.26828v1
+          location: Section 3.3 and Appendix A.5, RL Training and Rollouts
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.26828v1
+      location: Section 4 and Appendix A.5
+      checked: '2026-12-24'
+  datasets:
+    - id: xai-corpus
+      name: WildAWM XAI task corpus
+      origin: new
+      purpose: [training, evaluation]
+      releases:
+        - subset: dataset/train-sft-100-set
+          released: true
+          coverage: full
+          access: public
+          resource: wildawm-data
+          purpose: [training]
+          evidence:
+            source: https://huggingface.co/datasets/ChilleD/WildAWM
+            location: Dataset card, Resources
+            checked: '2026-12-24'
+        - subset: dataset/train-rl-208-set
+          released: true
+          coverage: full
+          access: public
+          resource: wildawm-data
+          purpose: [training]
+          evidence:
+            source: https://huggingface.co/datasets/ChilleD/WildAWM
+            location: Dataset card, Resources
+            checked: '2026-12-24'
+        - subset: dataset/val-33-set
+          released: true
+          coverage: full
+          access: public
+          resource: wildawm-data
+          purpose: [evaluation]
+          evidence:
+            source: https://huggingface.co/datasets/ChilleD/WildAWM
+            location: Dataset card, Resources
+            checked: '2026-12-24'
+      resource: wildawm-data
+      evidence:
+        - source: https://arxiv.org/html/2610.26828v1
+          location: Section 4 and Appendix A.5
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/ChilleD/WildAWM
+          location: Dataset card, Resources
+          checked: '2026-12-24'
+      note: >-
+        341 accepted task–environment pairs: 100 SFT tasks, 208 RL tasks and 33 in-domain validation tasks.
+        Dataset card exposes corresponding Harbor task directories; demonstrations are separately generated
+        from SFT tasks.
+  evaluations:
+    - suite: Eight out-of-distribution computer-use agent benchmarks
+      role: used
+      models: [policy-35b, policy-4b]
+      task: >-
+        Web, claw and computer-use task completion using OpenCode with benchmark-specific tool access.
+      verification_scope: >-
+        Eight benchmark scores, with several subsets; author-reported mean gains of 10.58 and 8.21 points
+        for 35B and 4B over their respective bases.
+      evidence:
+        source: https://arxiv.org/html/2610.26828v1
+        location: Section 4, Table 5 and Appendix A.1–A.2, Table 9
+        checked: '2026-12-24'
+    - suite: WildAWM-val
+      role: used
+      models: [policy-35b, policy-4b]
+      datasets: [xai-corpus]
+      split: dataset/val-33-set
+      task: Held-out in-domain task completion, eight rollouts per task.
+      evidence:
+        source: https://arxiv.org/html/2610.26828v1
+        location: Figure 4 and Appendix A.1, WildAWM-val
+        checked: '2026-12-24'
 
 resources:
+  - id: project
+    kind: project
+    url: https://msr-orchard.github.io/WildAWM/
+    provenance: https://arxiv.org/html/2610.26828v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://msr-orchard.github.io/WildAWM/
+      location: Project page overview
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/MSR-Orchard/WildAWM
     provenance: https://arxiv.org/abs/2610.26828
-  - id: project
-    kind: project
-    url: https://msr-orchard.github.io/WildAWM/
-    provenance: https://msr-orchard.github.io/WildAWM/
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/MSR-Orchard/WildAWM
+      location: README, synthesis and evaluation sections
+      checked: '2026-12-24'
+  - id: wildawm-data
+    kind: data
+    url: https://huggingface.co/datasets/ChilleD/WildAWM
+    provenance: https://github.com/MSR-Orchard/WildAWM
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/ChilleD/WildAWM
+      location: Dataset card and viewer
+      checked: '2026-12-24'
+  - id: wildawm-35b-weights
+    kind: weights
+    url: https://huggingface.co/ChilleD/WildAWM-35B-A3B
+    provenance: https://github.com/MSR-Orchard/WildAWM
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/ChilleD/WildAWM-35B-A3B
+      location: Model card
+      checked: '2026-12-24'
+  - id: wildawm-4b-weights
+    kind: weights
+    url: https://huggingface.co/ChilleD/WildAWM-4B
+    provenance: https://github.com/MSR-Orchard/WildAWM
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/ChilleD/WildAWM-4B
+      location: Model card
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.26828
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.26828v1
+  reading_scope: >-
+    Complete v1 paper and appendices A–C, plus official project, repository and dataset and model cards.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.26828
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -88,5 +356,40 @@ module_coverage:
       source: https://arxiv.org/html/2610.26828v1
       location: Sections 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/MSR-Orchard/WildAWM
+      location: README resources
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.26828v1
+        location: Sections 3–5 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.26828v1
+        location: Section 3.1 and Appendix A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.26828v1
+        location: Sections 3–4 and Appendix A.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.26828v1
+        location: Sections 3.1–3.3 and Appendix A.3
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/ChilleD/WildAWM
+        location: Dataset card, Resources
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.26828v1
+        location: Section 4 and Appendix A.5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.26828v1
+      location: Section 4 and Appendices A.1–A.2
+      checked: '2026-12-24'
 added: '2026-11-24'

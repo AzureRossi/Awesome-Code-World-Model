@@ -15,19 +15,33 @@ authors:
   - Wenbo Ding
   - Tianxing Chen
   - Yue Chen
+institutions:
+  - Xspark AI
+  - Tsinghua University
+  - The University of Hong Kong
+  - University College London
+  - Peking University
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-22'
     updated: '2026-10-22'
     arxiv: '2610.31834'
+    doi: 10.48550/arXiv.2610.31834
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.31834
+      location: Submission history and citation
+      checked: '2026-12-24'
 published: '2026-10-22'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Constructs editable interactive digital twins from in-the-wild robot demonstrations, refining executable
-  scene programs using reconstruction and trajectory-replay feedback.
-
+  An agent coordinates reconstruction tools and verification feedback to build camera-aligned, interactive
+  simulation twins from robot demonstrations, evaluated through visual, spatial and trajectory-replay
+  fidelity.
 abstract: >-
   Existing approaches for robot learning in simulation often require substantial manual effort to construct
   scenes and specify tasks, limiting training scalability and data diversity. Meanwhile, in-the-wild robot
@@ -49,32 +63,163 @@ abstract: >-
 
 track:
   primary: method
-domains: [embodied]
+tasks: [world_construction, visual_reconstruction, simulation_authoring]
+domains: [embodied, physical]
+taxonomy:
+  - real-to-sim-identification
+  - physical-scene-simulation
+  - inverse-graphics
+  - scene-asset-programs
 
 technical_details:
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [visual, trajectory]
-  interaction: [editable, action]
-  evaluation_targets: [visual, functional]
+  world_states:
+    - id: construction-state
+      scope: >-
+        Shared committed reconstruction state during agentic construction, not the runtime simulator state.
+      representation: [explicit_state, geometry, physical_parameters]
+      interaction: [editable]
+      note: >-
+        Records static scene, interactive objects, spatial relationships and verification feedback; candidate
+        updates are committed only after checks pass, and dependent components are invalidated on revision.
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Sections 3.1–3.2 and 3.4
+        checked: '2026-12-24'
+  simulation:
+    - engines: [Isaac Sim]
+      note: >-
+        Recorded DROID robot trajectories are replayed in reconstructed scenes without retargeting.
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Section 4.4
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [rgb, video, trajectory]
+      world_states: [construction-state]
+      target: >-
+        Simulation-ready twin with static visual background and physical support, editable task objects,
+        calibrated camera and robot.
+      parameter_estimation: >-
+        Camera pose initialized with DINOv2 correspondence and refined using photometric, structural and
+        LSD line matching; object scale, position and orientation refined against masks and contours.
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Sections 3.1–3.3 and 3.5
+        checked: '2026-12-24'
+  memory:
+    - world_states: [construction-state]
+      content: >-
+        Current reconstruction, spatial relations, simulation attributes and latest verification status
+        and failures.
+      mechanism: >-
+        Shared persistent construction memory accessed by router and specialists; a candidate update is
+        committed after its check passes.
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Section 3.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-program
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      note: >-
+        A coding agent constructs and refines an executable world program and assembly code; the resulting
+        twin supports recorded trajectory replay.
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Sections 1, 3.1–3.5 and 4.4; Figure 2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [visual, physical, execution, trajectory]
+    planning: >-
+      A router traverses a fixed dependency graph, selecting legal stage transitions, skills and rewind
+      targets; four specialist agents handle reconstruction, calibration, layout and replay.
+    tools: [DINOv2, LSD, Meshy, Articraft]
+    refinement: >-
+      Stage checks return typed failure and rewind targets; failed candidate updates are not committed,
+      dependent components are rebuilt, and iteration stops when checks pass or the budget is reached.
+    evidence:
+      source: https://arxiv.org/html/2610.31834v1
+      location: Sections 3.2–3.4
+      checked: '2026-12-24'
+  datasets:
+    - id: droid-demonstrations
+      name: DROID
+      origin: existing
+      purpose: [evaluation, demonstration]
+      modalities: [rgb, video, trajectory]
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Sections 4.1–4.4 and 5
+        checked: '2026-12-24'
+      note: >-
+        The paper evaluates a small set of demonstrations; the exact overall evaluation set size and release
+        division are not established.
+  evaluations:
+    - task: Reconstruction fidelity and unchanged trajectory replay
+      role: used
+      datasets: [droid-demonstrations]
+      verification_scope: >-
+        First-frame visual comparison on ten DROID scenes; layout metrics on 17 task-relevant objects
+        and eight object pairs; Isaac Sim replay evaluates object motion, contact and success.
+      note: >-
+        Authors report lowest LPIPS and DISTS among listed visual comparisons and 100% replay success
+        on evaluated demonstrations versus 40% for GPT-6 Astra; sample size for replay is not specified.
+        Astra has better mask IoU, position and relative vector errors. No downstream policy learning,
+        real-world deployment or broad cross-task generalization is evaluated.
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Sections 4.1–4.4, Tables 2–4 and Section 5
+        checked: '2026-12-24'
+    - task: Refinement and component ablations on rail manipulation
+      role: used
+      datasets: [droid-demonstrations]
+      verification_scope: >-
+        Comparison of one-pass, fixed iterative and failure-aware refinement, plus removal of stateful
+        memory, adaptive routing and feedback refinement.
+      note: >-
+        Full method succeeds; fixed iterative, no adaptive routing and no feedback refinement fail in
+        the reported task, while removal of stateful memory still succeeds with minor numerical change.
+      evidence:
+        source: https://arxiv.org/html/2610.31834v1
+        location: Section 4.5, Tables 5–6
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://worldmirror-page.github.io/
-    provenance: https://worldmirror-page.github.io/
-resources_checked: '2026-11-24'
+    provenance: https://arxiv.org/html/2610.31834v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://worldmirror-page.github.io/
+      location: >-
+        Project title and page content; official link provenance in paper title
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Paper and project page inspected; no linked code, weights, data release or model card found. Absence
+  of a link does not establish a negative release claim.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.31834
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.31834v1
+  reading_scope: >-
+    Version 1 HTML sections 1–5, figure captions, tables and references; official project page. Reviewer
+    could not access the PDF.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2610.31834
+      location: Submission history and citation
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -82,5 +227,34 @@ module_coverage:
       source: https://arxiv.org/html/2610.31834v1
       location: Sections 1, 3–5
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://worldmirror-page.github.io/
+      location: Project page
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2610.31834v1
+        location: Sections 3–5 and Tables 2–6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.31834v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.31834v1
+        location: Sections 1 and 3; Figure 2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.31834v1
+        location: Section 4 and Section 5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.31834v1
+      location: Sections 4–5 and Tables 2–6
+      checked: '2026-12-24'
 added: '2026-11-24'
