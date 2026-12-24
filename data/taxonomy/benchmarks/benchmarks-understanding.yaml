@@ -2,21 +2,21 @@ nodes:
   - id: benchmarks-understanding
     title: Understanding
     content: |
-      Understanding benchmarks invert the pipeline: given images, video, or traces, can a model
-      recover an executable program that still works when edited or rolled forward? Each protocol
-      isolates a specific recovery skill, even when its parent paper also evaluates generation.
+      What can an evaluator check about a recovered world? A reference shot can establish where
+      an actor stood. A reference simulation can also provide parameters or future states that
+      the model never saw.
     direction: understanding
     children:
       - id: benchmark-inverse-graphics
         title: Observation Reconstruction
         content: |
-          Reconstructing a scene as code is only useful if the recovered structure stays editable
-          and faithful to spatial layout. [BVB / Blender-VideoBench](paper:bvb) scores whether
-          reconstructed animations keep spatiotemporal facts intact, while [MAVE](paper:mave)
-          checks camera motion and character blocking recovered from film shots.
+          [BVB / Blender-VideoBench](paper:bvb) uses questions about space and time to check what
+          survives reconstruction. [MAVE](paper:mave) evaluates camera movement, layout and character
+          blocking against the source shot.
       - id: benchmark-physical-identification
         title: Physical Identification
         content: |
-          Benchmarks like [PhySimCode](paper:physimcode) and [MPMWorlds](paper:mpmworlds) separate
-          visual fit from physical fidelity: a model has to infer underlying laws and parameters
-          from video and output a runnable simulation that extrapolates beyond the observed clip.
+          [PhySimCode](paper:physimcode) asks models to infer physics and parameters from a video and
+          write runnable Python to reproduce it. [MPMWorlds](paper:mpmworlds) compares code
+          generation and video diffusion on extrapolating 2D simulations. Matching the input clip
+          alone leaves future motion untested.

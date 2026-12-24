@@ -87,9 +87,8 @@ the world to be specified in code.
 
 ### [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) (15)
 
-Generation writes code to produce a world; understanding runs the arrow backward. Given
-images, videos, or interaction traces, the goal is to recover an executable model that explains
-what happened and still holds up when you extrapolate or intervene.
+Given an image, a video or an interaction trace, what executable model could explain it?
+Replaying the observations is one test. Predicting a new action’s consequences is another.
 
 - [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (6)
   - [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (3)
@@ -102,9 +101,8 @@ what happened and still holds up when you extrapolate or intervene.
 
 ### [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) (19)
 
-Once a world exists as runnable code, it stops being the end product and becomes a tool.
-Systems can execute it to reason about counterfactuals, search over candidate actions, train
-policies inside generated curricula, or audit other agents and benchmarks.
+What can you do with a runnable world? A planner can try an action before taking it, a
+learner can practice a task, and an evaluator can check what changed after an agent acted.
 
 - [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (1)
 - [Planning & Decision Making](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=planning-world-models) (5)
@@ -116,10 +114,9 @@ policies inside generated curricula, or audit other agents and benchmarks.
 
 ### [Benchmarks](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks) (20)
 
-Evaluating executable worlds is tricky because a single score rarely tells the whole story: code
-can compile without being playable, video can look sharp while violating physics, and a model
-can ace offline transitions yet fail in closed-loop play. One paper often introduces several
-protocols to pry those failure modes apart.
+A game can compile and still ignore player input. A reconstructed room might look
+convincing yet fail when an agent tries to open a drawer. To interpret a score, start with
+what the evaluator actually does to the artifact and what it observes afterward.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-generation) (10)
   - [Playable Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-game-interaction) (2)
@@ -132,10 +129,9 @@ protocols to pry those failure modes apart.
 
 ### [Datasets](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets) (11)
 
-Data is often the quiet bottleneck behind code world models: training a proxy-conditioned
-renderer needs aligned proxy and RGB trajectories, while training code generators needs
-verified, editable scene programs. One recurring catch in the literature is access: a public
-evaluation split does not mean the full training corpus is downloadable.
+Each entry describes a particular collection or split. When checking whether you can
+reproduce a training run, look for the training data itself. A public evaluation split
+alone leaves the availability of the training corpus open.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=datasets-generation) (5)
   - [Paired Proxy and Observation Data](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=generation-paired-data) (2)

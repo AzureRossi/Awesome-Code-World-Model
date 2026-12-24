@@ -2,21 +2,21 @@ nodes:
   - id: learning-executable-worlds
     title: Learning & Supervision
     content: |
-      Executable worlds turn code generation into a training signal in two distinct ways: agents
-      can practice inside freshly generated environments, or deterministic programs can compute
-      exact labels, rewards, and privileged state for other models.
+      An executable world can give a learner a place to practice or supply supervision for
+      another model. To tell the two uses apart, look at what the learner receives from each run.
     children:
       - id: agent-environments-curricula
         title: Agent Environments & Curricula
         content: |
-          Static datasets run out of novelty quickly once an agent masters them. Closing the loop
-          with a world generator lets training adapt to what the learner still gets wrong, as in
-          [RoboGen](paper:robogen) and [SimWorld Studio](paper:simworld-studio), or lets visual
-          agents practice and refine written playbooks across rounds in [AgentGarten](paper:agentgarten).
+          Who decides what the agent practices next? [RoboGen](paper:robogen) proposes tasks, builds
+          scenes and generates supervision for robotic skills. In [SimWorld
+          Studio](paper:simworld-studio), learner feedback helps shape subsequent tasks.
+          [AgentGarten](paper:agentgarten) carries lessons between rounds through written playbooks
+          for visual agents.
       - id: program-derived-supervision
         title: Program-derived Supervision
         content: |
-          When a simulator executes, it already knows exact object poses, contacts, and physical
-          outcomes. Systems like [PhysOPSD](paper:physopsd) and [Spatial-Zero](paper:spatial-zero)
-          harvest that privileged state to distill physics or geometry-checked supervision into
-          video and multimodal models.
+          A training system may have access to much more than the pixels shown to a model.
+          [PhysOPSD](paper:physopsd) uses simulation programs as privileged context during video
+          distillation. [Spatial-Zero](paper:spatial-zero) uses scene geometry to verify answers to
+          spatial questions for vision-language training.

@@ -2,22 +2,20 @@ nodes:
   - id: simulation
     title: Simulation
     content: |
-      Making a scene move convincingly in a video is much easier than making it obey physics or
-      pass numerical checks. Executable simulation splits into two worlds: articulated physical
-      scenes built for engines, and scientific or engineering solvers where numerical accuracy is
-      the primary bar.
+      A simulation can be tested at several levels. Does a joint move as intended when a force is
+      applied? Does a numerical solver match a reference solution? The first question focuses on
+      how a scene is assembled, the second on how the equations are solved.
     children:
       - id: physical-scene-simulation
         title: Physical Scene Simulation
         content: |
-          A 3D scene can look completely fine in a static render and still explode on frame one of
-          a physics engine because of intersecting meshes or broken joint limits. Systems like
-          [SimWorlds](paper:simworlds) and [WorldAgent](paper:worldagent) inspect runtime physics
-          directly so failed contacts and geometry can drive targeted code repairs.
+          A hinge can look right in a still image even if the door swings around the wrong axis.
+          [SimWorlds](paper:simworlds) and [WorldAgent](paper:worldagent) inspect running simulations
+          to help diagnose problems in generated scenes.
       - id: scientific-engineering-simulation
         title: Scientific & Engineering Simulation
         content: |
-          In scientific computing, the equations are often known in advance, and the bottleneck is
-          turning them into fast, numerically sound code. Benchmarks and workflows like
-          [GPUPhysBench](paper:gpuphysbench) and [ACEMD Engine](paper:acemd-engine) separate raw
-          runtime speed from verified numerical fidelity.
+          [GPUPhysBench](paper:gpuphysbench) measures both speed and numerical accuracy against
+          reference implementations. [ACEMD Engine](paper:acemd-engine) illustrates why the choice of
+          checks matters. The authors report two occasions when a faster molecular dynamics engine
+          passed an inadequate test suite, prompting them to add a physics check each time.

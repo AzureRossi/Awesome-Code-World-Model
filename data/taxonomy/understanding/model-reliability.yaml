@@ -2,21 +2,22 @@ nodes:
   - id: model-reliability
     title: Model Validation & Reliability
     content: |
-      A synthesized world model can pass every training trajectory and still fail the moment you
-      step slightly outside the logged distribution. Reliability work asks when an inferred program
-      is trustworthy on its own, before anyone deploys it to plan or evaluate external agents.
+      A validation test can miss a discrepancy that matters to a planner. It can also miss one
+      that the planner will never encounter. This section separates what a test can detect from
+      what an error costs in use.
     children:
       - id: identifiability-coverage
         title: Identifiability & Coverage
         content: |
-          Two programs can agree on every observed transition and still disagree on rare or
-          unvisited states. As [Omitted Modes in Continuous CWMs](paper:cwm-omitted-mode) and
-          [Topology Relative to Reach in Certified CWMs](paper:cwm-topology-reach) show, missing
-          regimes can sit quietly undetected until an intervention or planner reaches them.
+          Two programs can agree on every observed transition and differ elsewhere. In [Omitted Modes
+          in Continuous CWMs](paper:cwm-omitted-mode), a sampling test can miss a rule that matters
+          to a planner. [Topology Relative to Reach](paper:cwm-topology-reach) gives a useful
+          counterexample to the idea that every discrepancy matters. In its closed ring example, the
+          model is wrong about an interior the player cannot reach, so the error has no cost in play.
       - id: planning-adequacy
         title: Behavioral & Planning Adequacy
         content: |
-          Offline transition accuracy is an optimistic metric: a planner actively searches for
-          high-reward trajectories, which often steers straight into a model's bugs.
-          [Play-Adequacy vs Prediction-Accuracy](paper:cwm-play-adequacy) shows how game models
-          that ace held-out transition checks can still collapse during actual play.
+          How much does a missed transition matter? In a game studied in [Play-Adequacy vs
+          Prediction-Accuracy](paper:cwm-play-adequacy), a synthesized model passed every sampled
+          transition check but omitted a rule that affected which moves won. Average accuracy gives
+          little indication of how much that particular error costs in play.

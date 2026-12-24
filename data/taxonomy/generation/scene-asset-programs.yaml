@@ -2,16 +2,16 @@ nodes:
   - id: scene-asset-programs
     title: Scene & Asset Programs
     content: |
-      Unlike a one-off visual proxy thrown away after rendering, a scene or asset program keeps
-      object hierarchy, parameters, and constraints inspectable in code. Work from
-      [SceneCraft (Blender code)](paper:scenecraft) to [3DCodeEdit](paper:3dcodeedit) tests
-      whether agents can not only generate procedural 3D programs, but also revise them cleanly
-      when requirements change.
+      [SceneCraft](paper:scenecraft) translates scene graphs into Blender Python and refines the
+      result using visual feedback. [3DCodeEdit](paper:3dcodeedit) starts with an existing object
+      program and an edit instruction. A useful test is whether the requested feature changes
+      while unrelated features stay intact.
     children:
       - id: open-ended-world-expansion
         title: Open-ended World Expansion
         content: |
-          Streaming more frames inside a fixed room is not the same as growing the world as an
-          agent explores. Systems like [WorldStream](paper:worldstream) and
-          [PlayGen2](paper:playgen2) tackle the harder problem: generating new regions on demand
-          while keeping earlier geometry, object identities, and edits intact.
+          What happens when a player crosses into a new area and then comes back?
+          [WorldStream](paper:worldstream) generates regions during exploration and retains object
+          identities and edits when geometry is unloaded. [PlayGen2](paper:playgen2) learns to
+          complete geometry and discover entities in a local region, writing updates to persistent
+          world memory.

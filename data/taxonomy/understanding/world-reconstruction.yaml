@@ -2,23 +2,22 @@ nodes:
   - id: world-reconstruction
     title: World Reconstruction
     content: |
-      Reconstructing a world as code means turning raw observations into something you can inspect,
-      edit, and re-run. The field splits along what has to survive the reconstruction: editable
-      scene structure on the inverse-graphics side, and physical parameters that predict new motion
-      on the real-to-sim side.
+      What should survive reconstruction? For a film shot, you might want to change the camera
+      path while keeping the actors in place. For a physical experiment, you might want to
+      predict how the motion continues. Some reconstructions serve both purposes.
     children:
       - id: inverse-graphics
         title: Inverse Graphics
         content: |
-          A 3D mesh or neural radiance field can replay a camera path, yet still be awkward to edit
-          if you want to move a lamp or change a shot's blocking. Inverse-graphics systems like
-          [MAVE](paper:mave) and [BVB / Blender-VideoBench](paper:bvb) recover editable scene
-          programs instead, keeping geometry, motion, and cameras exposed in code.
+          Which parts of a shot can you change independently? [MAVE](paper:mave) reconstructs
+          editable Blender blockouts from film shots. [BVB / Blender-VideoBench](paper:bvb) asks how
+          well animated Blender reconstructions preserve spatial and temporal facts from indoor
+          videos.
       - id: real-to-sim-identification
         title: Real-to-Sim & System Identification
         content: |
-          Two videos can look almost identical on the observed frames while hiding very different
-          masses, friction, or material laws. Work like [MPMWorlds](paper:mpmworlds) and
-          [PhySimCode](paper:physimcode) tests whether a system can infer physical parameters and
-          runnable dynamics from video, while [Video2World](paper:video2world) shows that high
-          visual similarity can still diverge from embodied interaction success.
+          [PhySimCode](paper:physimcode) asks for a program that reproduces observed motion.
+          [MPMWorlds](paper:mpmworlds) also studies what happens beyond the observed frames. For an
+          embodied agent, a different test is whether it can interact with the reconstruction.
+          [Video2World](paper:video2world) reports that visual quality and interaction success can
+          diverge.

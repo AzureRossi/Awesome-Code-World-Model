@@ -2,27 +2,25 @@ nodes:
   - id: benchmarks-generation
     title: Generation
     content: |
-      Generation benchmarks test what a system can build: an editable 3D scene, a numerical
-      solver, a playable game, or a proxy-guided video. Across all four, checking whether the code
-      executes, whether it looks right, and whether it actually behaves as requested exposes very
-      different errors.
+      What does the system have to build, and how is the result tested? A game evaluator can try
+      the controls, a solver benchmark can compare numerical outputs, and a video evaluator can
+      check whether a planned event appears on screen.
     direction: generation
     children:
       - id: benchmark-game-interaction
         title: Playable Worlds
         content: |
-          Build success is a low bar for interactive worlds: a generated game can launch cleanly
-          and still soft-lock or ignore player input. Protocols like [CEGame-Bench](paper:cegame-bench)
-          and [3D GameDev Arena](paper:3d-gamedev-arena) drive real inputs through the running
-          environment to test controls, state persistence, and playability.
+          A game launches, but can the player finish a level? [CEGame-Bench](paper:cegame-bench) uses
+          gameplay inputs to test completion and persistence. [3D GameDev
+          Arena](paper:3d-gamedev-arena) combines tests on game code with agent playtesting and human
+          preferences. These measures answer different questions about the same game.
       - id: benchmark-rendering
         title: Proxy-guided Video and Revisits
         content: |
-          When a learned renderer sits on top of a code proxy, visual quality alone hides whether
-          the renderer obeyed the proxy or remembered earlier views. [PrevisWorld](paper:previsworld)
-          and [VibePrevisBench](paper:vibeprevisbench) separate scene-plan checks from video
-          rendering, while [Eidetic Code World Model / Paintress](paper:eidetic-cwm) targets
-          appearance consistency on return visits.
+          [PrevisWorld](paper:previsworld) and [VibePrevisBench](paper:vibeprevisbench) ask whether a
+          requirement is present in the executable scene and whether viewers can see it in the
+          rendered clip. [Eidetic Code World Model / Paintress](paper:eidetic-cwm) asks a different
+          question. Does the same place look consistent when the camera returns?
       - id: benchmark-solver-construction
         title: Physical and Numerical Construction
         content: |

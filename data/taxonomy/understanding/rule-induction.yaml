@@ -2,15 +2,16 @@ nodes:
   - id: rule-induction
     title: Rule Induction
     content: |
-      When the hidden rules of an environment are not written down, a model has to induce them from
-      behavior. Search methods like [GIF-MCTS / CWMB](paper:gif-mcts) synthesize discrete Python
-      transition rules from interaction traces, while [AutoSim](paper:autosim) revises continuous
-      numerical simulators against trajectory measurements.
+      [GIF-MCTS / CWMB](paper:gif-mcts) searches for Python transition rules using descriptions
+      and interaction trajectories. [AutoSim](paper:autosim) revises numerical simulators against
+      measured trajectories. In the latter case, a mismatch could come from the proposed
+      dynamics, the numerical scheme or the boundary conditions.
     children:
       - id: computational-environment-recovery
         title: Computational Environment Recovery
         content: |
-          Software apps and websites are executable worlds with hidden state machines behind every
-          click. Systems like [Trace2World](paper:trace2world) and [WebAnything](paper:webanything)
-          turn recorded traces into resettable local environments, where reproducing multi-step
-          workflows is far harder than matching a single screenshot or test outcome.
+          A screenshot can show that an item entered a cart. Can the user still check out after
+          leaving the page and coming back? [Trace2World](paper:trace2world) uses interaction traces
+          to reconstruct app behavior and checks workflows by replay.
+          [WebAnything](paper:webanything) builds website environments from browser observations and
+          verifies interaction tasks.
