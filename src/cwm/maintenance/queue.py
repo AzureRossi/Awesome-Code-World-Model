@@ -111,6 +111,27 @@ def enqueue(db, key, source, stage, reason=""):
     return True
 
 
+def retire_older_versions(db):
+    """Daily looks up the latest canonical arXiv record, even for an older queued version."""
+    with db:
+        db.execute("""
+            WITH ranked AS (
+                SELECT id, row_number() OVER (
+                    PARTITION BY json_extract(source, '$.arxiv')
+                    ORDER BY json_extract(source, '$.version') DESC,
+                             stage NOT IN ('initial', 'research') DESC, stage DESC, id
+                ) AS position
+                FROM work
+                WHERE json_extract(source, '$.paper') IS NULL
+                  AND json_extract(source, '$.arxiv') IS NOT NULL
+                  AND json_extract(source, '$.version') > 0
+            )
+            UPDATE work SET stage='rejected', reason='Superseded arXiv version'
+            WHERE stage IN ('initial', 'research') AND pr IS NULL
+              AND id IN (SELECT id FROM ranked WHERE position > 1)
+        """)
+
+
 def start_work(db, rows, stage):
     """Commit in-flight candidates before network I/O. Retry interrupted work explicitly."""
     with db:

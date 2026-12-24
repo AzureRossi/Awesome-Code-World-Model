@@ -46,7 +46,7 @@ def test_only_changed_editions_and_catalog_identities_are_downloaded(monkeypatch
         side_effect=[manifest, [ENTRY], manifest, manifest, manifest, [ENTRY], manifest, ValueError()]
     )
     monkeypatch.setattr(editions, "fetch", fetch)
-    expected = {"factorsim": ["NeurIPS 2024 " + ENTRY["openreview"]]}
+    expected = {"factorsim": [{"venue": "NeurIPS", "year": 2024, "source": ENTRY["openreview"]}]}
     with closing(connect(":memory:")) as db:
         assert editions.discover(db, [PAPER]) == (expected, 0)
         assert fetch.call_args.args == (
@@ -106,3 +106,49 @@ def test_recorded_requires_venue_year_and_publication_link():
 def test_bad_status_is_not_treated_as_a_successful_empty_edition():
     with pytest.raises(ValueError, match="status"):
         editions.matches([dict(ENTRY, status=None)], [PAPER])
+
+
+def test_title_or_one_matching_id_cannot_override_conflicting_ids():
+    assert not editions.matches([dict(ENTRY, arxiv="2401.00002")], [PAPER])
+    conflict = dict(PAPER, identifiers={"openreview": ["other"]})
+    assert not editions.matches([ENTRY], [conflict])
+    assert not editions.matches([dict(ENTRY, arxiv="2401.00001")], [conflict])
+    pub = {"type": "conference", "source": ENTRY["openreview"]}
+    linked = dict(PAPER, publications=[pub])
+    assert editions.matches([dict(ENTRY, title="New title")], [linked])
+    assert not editions.matches([dict(ENTRY, openreview="other")], [linked])
+    assert not editions.matches([dict(ENTRY, track="Journal")], [PAPER])
+    assert not editions.matches([ENTRY, dict(ENTRY, openreview="second")], [PAPER])
+
+
+def test_recorded_source_conflicts_and_legacy_lead():
+    lead = dict(venue="NeurIPS", year=2024, source=ENTRY["openreview"])
+    assert editions.unpack(lead) == editions.unpack("NeurIPS 2024 " + ENTRY["openreview"])
+    assert editions.unpack("NeurIPS 2024") == ("NeurIPS", 2024, "")
+
+    def recorded(**changes):
+        pub = dict(type="conference", venue="NeurIPS", year=2024, **changes)
+        return editions.recorded({"publications": [pub]}, *editions.unpack(lead))
+
+    assert recorded(openreview="wBzvYh3PRA")
+    assert recorded(identifiers={"openreview": ["wBzvYh3PRA"]})
+    assert recorded(source="https://proceedings.neurips.cc/paper/2024/test")
+    assert not recorded(openreview="other")
+    assert not recorded(source="https://openreview.net/forum?id=other")
+    assert not recorded(source="https://arxiv.org/abs/2401.00001")
+
+
+def test_catalog_order_does_not_invalidate_cache_and_diagnostics_do_not_leak(monkeypatch, capsys):
+    entry = {"rfilename": "nips/nips2024.json", "size": 1200, "blobId": "one"}
+    manifest = {"sha": "a" * 40, "siblings": [entry]}
+    fetch = Mock(side_effect=[manifest, [ENTRY], manifest, manifest, OSError("private signed URL")])
+    monkeypatch.setattr(editions, "fetch", fetch)
+    other = dict(PAPER, id="other", title="Another title", publications=[])
+    with closing(connect(":memory:")) as db:
+        leads = editions.discover(db, [PAPER, other])
+        assert leads == editions.discover(db, [other, dict(PAPER, authors=list(reversed(PAPER["authors"])))])
+        assert fetch.call_count == 3
+        entry["blobId"] = "two"
+        assert editions.discover(db, [PAPER, other]) == ({}, 1)
+    message = capsys.readouterr().err
+    assert "nips2024.json" in message and "OSError" in message and "private" not in message

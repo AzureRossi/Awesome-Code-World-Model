@@ -28,11 +28,17 @@ def test_default_branch_and_release_share_one_lead(monkeypatch):
     )
     row.update(defaultBranchRef={"target": {"oid": NEW}}, latestRelease={"databaseId": 123})
     updated, leads, failed = activity.inspect_activity([GITHUB], baseline)
-    assert not failed and len(leads) == 1 and leads[0].startswith(GITHUB)
-    assert NEW in leads[0] and "123" in leads[0]
+    assert not failed and len(leads) == 1
+    assert activity.activity_url(leads[0]) == activity.activity_url(f"{GITHUB} sha: old → new") == GITHUB
+    assert leads[0]["changes"] == {
+        "sha": {"before": OLD, "after": NEW},
+        "release": {"before": None, "after": 123},
+    }
     assert activity.inspect_activity([GITHUB], updated) == (updated, [], 0)
     row["latestRelease"] = None
-    assert activity.inspect_activity([GITHUB], updated)[1] == [f"{GITHUB} release: 123 → None"]
+    assert activity.inspect_activity([GITHUB], updated)[1] == [
+        {"url": GITHUB, "changes": {"release": {"before": 123, "after": None}}}
+    ]
     for invalid in [{"data": {"repository": None}}, {"data": {"repository": row}, "errors": [{}]}]:
         post.return_value = invalid
         assert activity.inspect_activity([GITHUB], updated) == ({}, [], 1)
@@ -50,9 +56,20 @@ def test_hub_preserves_legacy_access_and_checks_revision(monkeypatch):
     monkeypatch.setattr(activity, "download", download)
     legacy = {"access:" + HUB: {"private": False, "gated": "manual"}}
     baseline, leads, failed = activity.inspect_activity([HUB], legacy)
-    assert not failed and leads == [f"{HUB} gated: manual → False"]
+    assert not failed and leads == [{"url": HUB, "changes": {"gated": {"before": "manual", "after": False}}}]
     card["sha"] = NEW
-    assert activity.inspect_activity([HUB], baseline)[1] == [f"{HUB} sha: {OLD} → {NEW}"]
+    assert activity.inspect_activity([HUB], baseline)[1] == [
+        {"url": HUB, "changes": {"sha": {"before": OLD, "after": NEW}}}
+    ]
     card["id"] = "org/project-old"
     assert activity.inspect_activity([HUB], baseline) == ({}, [], 1)
-    assert activity.inspect_activity(["https://huggingface.co/collections/org/papers"], {}) == ({}, [], 0)
+    navigation = ["https://huggingface.co/collections/org/papers", "https://github.com/features/actions"]
+    assert activity.inspect_activity(navigation, {}) == ({}, [], 0)
+
+
+def test_activity_failure_diagnostic_excludes_query_and_response(monkeypatch, capsys):
+    monkeypatch.setattr(activity, "download", Mock(side_effect=ValueError("private response")))
+    assert activity.inspect_activity([HUB + "?token=secret"], {}) == ({}, [], 1)
+    error = capsys.readouterr().err
+    assert "datasets/org/project" in error and "ValueError" in error
+    assert "secret" not in error and "private response" not in error

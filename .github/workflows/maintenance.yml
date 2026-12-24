@@ -126,7 +126,7 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: cwm internal maintenance process --paid --task "$TASK"
       - name: Save the queue and results even on partial failure
-        if: always() && steps.ready.outcome == 'success'
+        if: always() && steps.ready.outcome == 'success' && (env.TASK != 'status' || inputs.checkpoint == 'initialize')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: catalog-state

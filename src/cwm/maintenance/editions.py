@@ -1,6 +1,7 @@
 """Weekly conference leads from Paper Copilot. Only primary sources can confirm publication."""
 
 import re
+import sys
 from collections import defaultdict
 from datetime import date
 from http.client import HTTPException
@@ -8,7 +9,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
 
 from cwm.agents.source_tools import MAX_TEXT_BYTES, source_proxies
-from cwm.catalog.identifiers import identifier_key, identifier_url, paper_keys
+from cwm.catalog.identifiers import identifier_key, identifier_url, publication_links
 from cwm.catalog.json_source import decode_json, digest
 from cwm.intake.sources import normalized_title
 from cwm.maintenance.queue import save, state
@@ -41,15 +42,29 @@ def fetch(path, limit):
     return decode_json(data)
 
 
+def identities(paper):
+    return sorted({key for url in publication_links(paper) if (key := identifier_key(url))})
+
+
+def conflicts(keys, known):
+    """Missing identifiers are fine. Different identifiers in a known namespace are not."""
+    namespaces = {k.partition(":")[0] for k in known}
+    return any(key not in known and key.partition(":")[0] in namespaces for key in keys)
+
+
 def matches(rows, papers):
     """Prefer exact IDs. Title fallback must have a shared author and a unique candidate."""
-    owners = {key: p["id"] for p in papers for key in paper_keys(p)}
+    known = {p["id"]: identities(p) for p in papers}
+    owners = defaultdict(set)
+    for pid, keys in known.items():
+        for key in keys:
+            owners[key].add(pid)
     titles = defaultdict(list)
     for paper in papers:
         titles[normalized_title(paper["title"])].append(paper)
     if not isinstance(rows, list) or not rows:
         raise ValueError("Incomplete edition")
-    found = {}
+    found = defaultdict(set)
     for row in rows:
         if not isinstance(row.get("status"), str):
             raise ValueError("Missing decision status")
@@ -62,25 +77,34 @@ def matches(rows, papers):
             "highlight",
         }:
             continue
-        if "workshop" in row.get("track", "").casefold():
+        if row.get("track", "").strip().casefold() not in {"main", "main track"}:
             continue
         keys = [
             key
-            for field in ("openreview", "site", "doi", "arxiv", "pdf")
+            for field in ("openreview", "site", "doi", "arxiv", "pdf", "oa", "proceeding")
             if (key := identifier_key(row.get(field), "openreview" if field == "openreview" else None))
         ]
-        ids = {owners[key] for key in keys if key in owners}
+        ids = {pid for key in keys for pid in owners.get(key, ())}
         if not ids and (candidates := titles.get(normalized_title(row["title"]))):
             authors = {normalized_title(a) for a in row["author"].split(";")} - {""}
             ids = {p["id"] for p in candidates if authors.intersection(map(normalized_title, p["authors"]))}
         if len(ids) == 1:
-            found[ids.pop()] = next(
-                (identifier_url(k) for k in keys if k.startswith(("openreview:", "doi:"))), ""
-            )
-    return found
+            pid = ids.pop()
+            if not conflicts(keys, known[pid]):
+                source = next((identifier_url(k) for k in keys if k.startswith(("openreview:", "doi:"))), "")
+                found[pid].add(source)
+    return {pid: next(iter(urls)) for pid, urls in found.items() if len(urls) == 1}
 
 
-def recorded(paper, venue, year):
+def unpack(lead):
+    """Older SQLite queues used a single string per conference."""
+    if isinstance(lead, str):
+        venue, year, *source = lead.split(maxsplit=2)
+        return venue, int(year), source[0] if source else ""
+    return lead["venue"], lead["year"], lead.get("source", "")
+
+
+def recorded(paper, venue, year, source=""):
     """An identifier alone cannot establish acceptance at a specific edition."""
     year = str(year)
     name = re.compile(rf"\b{re.escape(venue)}(?=\b|{year}\b)", re.I)
@@ -93,7 +117,13 @@ def recorded(paper, venue, year):
         )
         if not same_year:
             continue
-        if any(pub.get(field) for field in ("source", "resource", "openreview", "doi")):
+        links = publication_links({"publications": [pub], "resources": paper.get("resources", [])})
+        if not links:
+            continue
+        if key := identifier_key(source):
+            if conflicts([k for url in links if (k := identifier_key(url))], {key}):
+                continue
+        if any(not (identifier_key(url) or "").startswith("arxiv:") for url in links):
             return True
     return False
 
@@ -107,7 +137,8 @@ def discover(db, papers):
         if not re.fullmatch("[0-9a-f]{40}", revision) or not manifest["siblings"]:
             raise ValueError("Incomplete manifest")
         files = {entry["rfilename"]: entry for entry in manifest["siblings"]}
-    except errors:
+    except errors as exc:
+        print(f"Paper Copilot manifest unavailable ({type(exc).__name__})", file=sys.stderr)
         return {}, 1
     leads = defaultdict(list)
     failed = 0
@@ -123,9 +154,16 @@ def discover(db, papers):
         key = "edition:" + path
         cache = state(db, key, {})
         try:
-            version = digest(
-                [entry["blobId"], [(p["id"], p["title"], p["authors"], paper_keys(p)) for p in eligible]]
+            signatures = sorted(
+                (
+                    p["id"],
+                    normalized_title(p["title"]),
+                    sorted(map(normalized_title, p["authors"])),
+                    identities(p),
+                )
+                for p in eligible
             )
+            version = digest([entry["blobId"], signatures])
             if cache.get("version") != version:
                 if not 0 < entry["size"] <= MAX_EDITION_BYTES:
                     raise ValueError("Unsupported edition size")
@@ -133,11 +171,14 @@ def discover(db, papers):
                 cache = {"version": version, "matches": matches(rows, eligible)}
                 with db:
                     save(db, key, cache)
-        except errors:
+        except errors as exc:
+            if not failed:
+                print(f"Paper Copilot failed to read {path} ({type(exc).__name__})", file=sys.stderr)
             failed += 1
             continue
         for paper in eligible:
             pid = paper["id"]
-            if pid in cache["matches"] and not recorded(paper, venue, year):
-                leads[pid].append(f"{venue} {year} {cache['matches'][pid]}".strip())
+            source = cache["matches"].get(pid)
+            if source is not None and not recorded(paper, venue, year, source):
+                leads[pid].append({"venue": venue, "year": year, "source": source})
     return dict(leads), failed

@@ -10,7 +10,7 @@ from cwm.agents.source_tools import SourceReader
 from cwm.catalog.identifiers import identifier_key, paper_keys
 from cwm.intake.sources import normalized_title
 from cwm.maintenance import editions, revisions
-from cwm.maintenance.activity import inspect_activity
+from cwm.maintenance.activity import activity_url, inspect_activity
 from cwm.maintenance.links import filter_changes, release_links, resource_key
 from cwm.maintenance.queue import MAX_WORKERS, enqueue, save, state
 
@@ -113,37 +113,47 @@ def updates(db, papers, limit, make_reader=None):
                 db, row["id"], json.loads(row["source"]), json.loads(row["result"] or "{}"), row["pr"]
             )
     today = date.today()
+
+    def due(key):
+        last = state(db, key)
+        return not last or (today - date.fromisoformat(last)).days >= 7
+
     jobs = []
     for paper in papers:
         pid = paper["id"]
-        last = state(db, "checked:" + pid)
-        if not last or (today - date.fromisoformat(last)).days >= 7:
+        if due("checked:" + pid):
             jobs.append((paper, state(db, "links:" + pid, {}), make_reader))
     jobs = jobs[:limit]
-    queued = failed = 0
-    conferences = {}
-    if jobs:
-        conferences, failed = editions.discover(db, papers)
-    # Network reads overlap. Only the calling thread updates the checkpoint.
+    # Edition files have their own cache and can retry independently of resource checks.
+    scan_editions = bool(papers) and due("checked:editions:manifest")
+    conferences, failures = editions.discover(db, papers) if scan_editions else ({}, 0)
+    queued, failed = 0, failures
+
+    def persist(pid, current, changes):
+        leads = conferences.pop(pid, [])
+        if leads:
+            known = {editions.unpack(item) for item in current.get("conference", [])}
+            fresh = [item for item in leads if editions.unpack(item) not in known]
+            if fresh:
+                changes["conference"] = fresh
+                current.setdefault("conference", []).extend(fresh)
+        save(db, "links:" + pid, current)
+        return bool(changes) and enqueue(
+            db, "sources:" + pid, {"paper": pid, "changes": changes}, "research", "Check new official sources"
+        )
+
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         for pid, current, changes, errors in pool.map(inspect_paper, jobs):
             failed += errors
-            if leads := conferences.get(pid):
-                if leads != current.get("conference"):
-                    changes["conference"] = leads
-                current["conference"] = leads
             with db:
-                if changes:
-                    queued += enqueue(
-                        db,
-                        "sources:" + pid,
-                        {"paper": pid, "changes": changes},
-                        "research",
-                        "Check new official sources",
-                    )
-                save(db, "links:" + pid, current)
+                queued += persist(pid, current, changes)
                 if not errors:
                     save(db, "checked:" + pid, today.isoformat())
+    with db:
+        for pid in list(conferences):
+            queued += persist(pid, state(db, "links:" + pid, {}), {})
+        if scan_editions and not failures:
+            save(db, "checked:editions:manifest", today.isoformat())
     return {"checked": len(jobs), "queued": queued, "inconclusive_sources": failed}
 
 
@@ -172,7 +182,7 @@ def lead_disposition(source, before, draft):
     for origin, values in source.get("changes", {}).items():
         if origin == "activity":
             for lead in values:
-                url = lead.split()[0]
+                url = activity_url(lead)
                 if resource_facts(before, url) != resource_facts(draft, url) or any(
                     resource_key(r["url"]) in links and r.get("provenance") == url
                     for r in draft.get("resources", [])
@@ -185,10 +195,8 @@ def lead_disposition(source, before, draft):
             continue
         for url in values:
             if origin == "conference":
-                venue, year, *_ = url.split()
-                record(
-                    url, editions.recorded(draft, venue, year) and not editions.recorded(before, venue, year)
-                )
+                edition = editions.unpack(url)
+                record(url, editions.recorded(draft, *edition) and not editions.recorded(before, *edition))
             elif origin == "publication":
                 record(url, identifier_key(url) in keys)
             elif identifier_key(url):
@@ -218,14 +226,6 @@ def lead_disposition(source, before, draft):
             )
         if source.get("doi") and (doi := identifier_key(source["doi"], "doi")) not in paper_keys(before):
             record(source["doi"], doi in keys)
-        if source.get("journal") and not any(p["type"] != "preprint" for p in before.get("publications", [])):
-            record(
-                source["journal"],
-                any(
-                    p["type"] != "preprint"
-                    and p.get("venue")
-                    and p["venue"].casefold() in source["journal"].casefold()
-                    for p in draft.get("publications", [])
-                ),
-            )
+        if source.get("journal") and not revisions.journal_recorded(before, source):
+            record(source["journal"], revisions.journal_recorded(draft, source))
     return {"applied": applied, "unresolved": unresolved}

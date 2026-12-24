@@ -3,12 +3,14 @@
 import json
 import os
 import re
+import sys
 from urllib.parse import urlsplit
 
 import urllib3
 
 from cwm.agents.source_tools import MAX_TEXT_BYTES, download
 from cwm.github import SHA, GitHub
+from cwm.maintenance.links import GITHUB_NAV, HUB_NAV
 from cwm.publishing.stars import repository_id
 
 REPOSITORY = """
@@ -50,33 +52,47 @@ def hub_signal(kind, name):
     return {key: row[key] for key in fields}
 
 
+def activity_url(lead):
+    """Read the resource link from current observations or older text checkpoints."""
+    return lead.partition(" ")[0] if isinstance(lead, str) else lead["url"]
+
+
 def inspect_activity(urls, previous):
     """Return successful observations, one lead per changed resource and a failure count."""
     current, leads, failed = {}, [], 0
     for url in urls:
+        source = "resource"
         try:
             if repo := repository_id(url):
+                if repo[0] in GITHUB_NAV:
+                    continue
+                source = "github.com/" + "/".join(repo)
                 signal = github_signal(*repo)
             elif (parsed := urlsplit(url)).hostname == "huggingface.co":
                 hub = re.fullmatch(r"/(?:(datasets|spaces)/)?([\w.-]+/[\w.-]+)/?", parsed.path)
-                if not hub or hub[2].startswith(("papers/", "collections/", "docs/", "blog/")):
+                if not hub or parsed.path.split("/")[1] in HUB_NAV:
                     continue
+                source = "huggingface.co" + parsed.path
                 signal = hub_signal(hub[1] or "models", hub[2])
             else:
                 continue
             if not SHA.fullmatch(signal["sha"] or ""):
                 raise ValueError("Missing revision")
-        except (ValueError, TypeError, KeyError, OSError, urllib3.exceptions.HTTPError):
+        except (ValueError, TypeError, KeyError, OSError, urllib3.exceptions.HTTPError) as exc:
+            # Never log raw URLs, provider responses or exception messages.
+            status = getattr(exc, "status", None)
+            cause = f"HTTP {status}" if type(status) is int else type(exc).__name__
+            print(f"Activity check failed for {source} ({cause}). Keeping prior state.", file=sys.stderr)
             failed += 1
             continue
         key = "activity:" + url
         prior = previous.get(key, previous.get("access:" + url, {}))
         current[key] = signal
-        changes = [
-            f"{field}: {prior[field]} → {value}"
+        changes = {
+            field: {"before": prior[field], "after": value}
             for field, value in signal.items()
             if field in prior and prior[field] != value
-        ]
+        }
         if changes:
-            leads.append(url + " " + ", ".join(changes))
+            leads.append({"url": url, "changes": changes})
     return current, leads, failed

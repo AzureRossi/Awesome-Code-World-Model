@@ -711,3 +711,77 @@ def test_metadata_only_revision_prepares_once_without_calling_model(db, config, 
     assert result["leads"] == {"applied": ["arXiv:" + pub["arxiv"] + "v12"], "unresolved": []}
     assert not db.execute("SELECT 1 FROM calls").fetchone()
     assert maintain.prepare(db, config, catalog, vocab, task="weekly")["attempted"] == 0
+
+
+def test_daily_only_researches_latest_queued_version(db, config, monkeypatch):
+    aid = "2401.00001"
+    for version in (1, 2, 3):
+        enqueue(db, aid, {"arxiv": aid, "version": version}, "waiting" if version == 1 else "research")
+    enqueue(db, "revision:" + aid, {"arxiv": aid, "paper": "old", "version": 2}, "research")
+    monkeypatch.setenv("LLM_API_KEY", "offline")
+    monkeypatch.setattr("cwm.agents.llm.get_model", object)
+    monkeypatch.setattr(proposals, "bibliography", lambda *_: {"id": "new"})
+    response = proposals.FactCheckResult[proposals.PaperFacts](facts={})
+    response._draft = {"id": "new", "title": "New"}
+    check = Mock(return_value=response)
+    monkeypatch.setattr(proposals, "fact_check", check)
+    for n in (1, 0):
+        assert maintain.prepare(db, config, {"papers": []}, {}, task="daily") == {
+            "attempted": n,
+            "prepared": n,
+        }
+    check.assert_called_once()
+    assert dict(
+        db.execute(
+            "SELECT json_extract(source,'$.version'),stage FROM work WHERE json_extract(source,'$.paper') IS NULL"
+        )
+    ) == {1: "waiting", 2: "rejected", 3: "ready"}
+    assert maintain.backlog(db, "weekly") == {"research": 1}
+
+
+def test_edition_retry_leaves_successful_resource_checks_alone(db, monkeypatch):
+    paper = dict(id="work", title="Work")
+    tools = Mock()
+    tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]"))
+    lead = dict(venue="NeurIPS", year=2024, source="")
+    discover = Mock(side_effect=[({}, 1), ({"work": [lead]}, 0)])
+    monkeypatch.setattr(updates.editions, "discover", discover)
+
+    def run():
+        return updates.updates(db, [paper], 1, lambda: tools)
+
+    assert run()["inconclusive_sources"] == 1
+    assert run()["queued"] == 1
+    assert run()["queued"] == 0
+    assert discover.call_count == 2
+    tools.search_publications.assert_called_once()
+    assert state(db, "links:work")["conference"] == [lead]
+
+
+@pytest.mark.parametrize(
+    "lead",
+    [
+        "NeurIPS 2024 https://openreview.net/forum?id=abc",
+        dict(venue="NeurIPS", year=2024, source="https://openreview.net/forum?id=abc"),
+    ],
+)
+def test_conference_disposition_preserves_identifier(lead):
+    source = {"changes": {"conference": [lead]}}
+
+    def check(**pub):
+        return updates.lead_disposition(
+            source, {}, {"publications": [dict(type="conference", venue="NeurIPS", year=2024, **pub)]}
+        )
+
+    assert check(openreview="def")["unresolved"] == [lead]
+    assert check(openreview="abc")["applied"] == [lead]
+    assert check(source="https://proceedings.neurips.cc/paper/123")["applied"] == [lead]
+
+
+def test_workshop_does_not_resolve_main_conference():
+    preprint = dict(type="preprint", arxiv="2401.00001", version="v2")
+    before = {"publications": [preprint, dict(type="workshop", venue="NeurIPS", year=2024)]}
+    source = dict(arxiv=preprint["arxiv"], version=2, journal="NeurIPS 2024")
+    assert updates.lead_disposition(source, before, before)["unresolved"] == ["NeurIPS 2024"]
+    after = {"publications": [*before["publications"], dict(type="conference", venue="NeurIPS", year=2024)]}
+    assert updates.lead_disposition(source, before, after)["applied"] == ["NeurIPS 2024"]

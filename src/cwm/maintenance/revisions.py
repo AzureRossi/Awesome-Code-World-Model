@@ -38,6 +38,26 @@ def evidence(source):
     return " — ".join(_citation(source))
 
 
+def journal_recorded(paper, source):
+    """A journal-ref must match the cited venue and edition, including workshop status."""
+    reference = source.get("journal", "").casefold()
+    years = set(re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", reference))
+    for pub in paper.get("publications", []):
+        if pub["type"] not in {"conference", "journal", "workshop"}:
+            continue
+        venue = pub.get("venue", "").casefold()
+        workshop = pub["type"] == "workshop" or "workshop" in venue
+        if workshop != ("workshop" in reference):
+            continue
+        name = re.sub(r"\s*(?:19|20)\d{2}$", "", venue).strip()
+        year = str(pub.get("year") or venue[len(name) :].strip())
+        if years and year not in years:
+            continue
+        if name and re.search(rf"\b{re.escape(name)}(?=\b|{year}\b)", reference):
+            return True
+    return False
+
+
 def revision(paper, source, *, received=None):
     """Return the metadata-only draft and whether separate claims need research."""
     aid = source.get("arxiv")
@@ -82,7 +102,7 @@ def revision(paper, source, *, received=None):
     doi = identifier_key(source.get("doi"), "doi")
     publication = bool(
         (doi and doi not in paper_keys(paper))
-        or (source.get("journal") and not any(p["type"] != "preprint" for p in publications))
+        or (source.get("journal") and not journal_recorded(paper, source))
     )
     if previous == str(version) and updated == last:
         return paper, publication
