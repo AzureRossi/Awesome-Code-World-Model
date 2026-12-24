@@ -265,7 +265,8 @@ def test_project_attribution_is_independent_of_deployment(monkeypatch, catalog_d
         rendered = canonical
         assert f"{original}/issues/new?template=quick.yml" in rendered
         assert "https://azurerossi.github.io/Awesome-Code-World-Model/" in rendered
-        assert "(CITATION.cff)" in rendered and "@misc" not in rendered
+        assert "(CITATION.cff)" in rendered and "@misc{yang2026awesomecodeworldmodel," in rendered
+        assert f"url = {{{original}}}" in rendered and "year = {2026}" in rendered
         home = env.get_template("index.html.j2").render(**view)
         assert "Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang" in home
         assert f"url = {{{original}}}" in home and "year = {2026}" in home
