@@ -11,64 +11,170 @@ authors:
   - James Fleming
   - Drishti Regmi
   - Lianhui Qin
+institutions: [UC San Diego, New York University]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-05-10'
     updated: '2026-05-13'
     arxiv: '2605.09423'
+    doi: 10.48550/arXiv.2605.09423
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2605.09423
+      location: Submission history and identifier
+      checked: '2026-12-24'
 published: '2026-05-10'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  An evolving engine-level coding agent exports Gym-style worlds; learner feedback shapes the next curriculum
-  rather than just improving a fixed scene.
-
-abstract: >-
-  LLM/VLM-based digital agents have advanced rapidly thanks to scalable sandboxes for coding, web navigation,
-  and computer use, which provide rich interactive training grounds. In contrast, embodied agents still
-  lack abundant, diverse, and automatically generated 3D environments for interactive learning. Existing
-  embodied simulators rely on manually crafted scenes or procedural templates, while recent LLM-based
-  3D generation systems mainly produce static scenes rather than deployable environments with verifiable
-  tasks and standard learning interfaces. We introduce SimWorld Studio, an open-source platform built
-  on Unreal Engine 5 for generating evolving embodied learning environments. At its core is SimCoder,
-  a tool/skill-augmented coding agent that writes and executes engine-level code to construct physically
-  grounded 3D worlds from language/image instructions. SimCoder self-evolves by using verifier feedback
-  (e.g., compilation errors, physics checks, VLM critiques) to revise environments and autonomously add
-  reusable tools and skills to its library. Generated worlds are exported as Gym-style environments for
-  embodied agent learning. SimWorld Studio further enables co-evolution between environment generation
-  and embodied learning: agent performance feedback guides SimCoder to generate adaptive curricula near
-  the learner's capability frontier, so that environments become increasingly challenging as the embodied
-  agent improves. Three case studies on embodied navigation show that self-evolution improves generation
-  reliability, generated environments substantially improve embodied agent performance that generalizes
-  to unseen benchmarks, and co-evolution yields an 18-point success-rate gain over fixed-environment learning
-  and a 40-point gain over an untrained agent.
+  SimCoder authors and verifies Unreal Engine environments with reusable tools and skills, exports navigation
+  tasks through a Gym interface, and adapts later environments using learner performance.
+contributions:
+  - >-
+    An agent builds and refines interactive Unreal Engine scenes from text, image guidance, or editing
+    requests and derives navigation tasks with Gymnasium interfaces.
+  - >-
+    Verifier feedback and reusable authored tools and skills support scene revision; learner outcomes
+    guide an adaptive navigation curriculum.
+  - >-
+    Three case studies evaluate scene generation, navigation learning and transfer, and adaptive co-evolution.
 
 track:
   primary: system
-domains: [embodied]
-taxonomy:
-  - node: agent-environments-curricula
-    reason: >-
-      Learner feedback shapes later generated environments, rather than just improving static scenes.
-    order: 2
+  secondary: [method]
+tasks: [environment_construction, scene_construction, experience_generation]
+domains: [embodied, physical]
+taxonomy: [agent-environment-construction, agent-environments-curricula]
 
 technical_details:
-  code_roles: [environment, scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, task]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [functional]
+  world_states:
+    - id: ue-navigation-world
+      scope: >-
+        Generated UE5 navigation environments, with scene geometry, obstacles, agent pose and target location;
+        Gym reset and step support embodied action.
+      representation: [geometry]
+      ownership: [simulator]
+      interaction: [action]
+      observations: [image]
+      evidence:
+        source: https://arxiv.org/html/2605.09423v2
+        location: Sections 2.1 and 3.2; Appendix F.2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [ue-navigation-world]
+      engines: [Unreal Engine 5]
+      mechanism: >-
+        UE5 backend supports physically grounded environments; navigation episodes sample connected walkable
+        NavMesh start and goal positions.
+      evidence:
+        source: https://arxiv.org/html/2605.09423v2
+        location: Section 2.1 and Appendix F.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: authored-scene-tools
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Unreal Engine 5]
+      note: >-
+        SimCoder invokes predefined MCP primitives and writes reusable Python wrappers or skills to construct
+        and revise scenes.
+      evidence:
+        source: https://arxiv.org/html/2605.09423v2
+        location: Section 2.1 and Appendix C.1–C.4
+        checked: '2026-12-24'
+    - id: runtime-environment-code
+      role: environment
+      stages: [interaction]
+      origin: existing
+      world_state: ue-navigation-world
+      note: >-
+        Generated scenes are exported through a Gymnasium-compatible reset and step interface on the SimWorld
+        UE backend.
+      evidence:
+        source: https://arxiv.org/html/2605.09423v2
+        location: Sections 2 and 2.1, Gymnasium Compilation
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual, physical, task]
+    planning: >-
+      In-context layout planning sequences tool calls from text and optional image input.
+    tools: [MCP Python scene tools, Skill registry, Unreal Engine Python]
+    execution_environment: Unreal Engine 5 and SimWorld Python backend
+    refinement: >-
+      Geometric and visual feedback guide corrections; recurring failures yield reusable tools or skills.
+      Learner outcomes guide subsequent difficulty selection.
+    evidence:
+      source: https://arxiv.org/html/2605.09423v2
+      location: Sections 2.1–2.2; Appendix C.2
+      checked: '2026-12-24'
+  evaluations:
+    - task: Text-to-scene, image-and-text-to-scene, and scene editing
+      role: used
+      verification_scope: >-
+        Rule-based geometry and physical checks and VLM scoring assess counts, diversity, collisions,
+        support, preservation and prompt alignment across difficulty levels and model backbones.
+      evidence:
+        source: https://arxiv.org/html/2605.09423v2
+        location: Section 3.1 and Appendix E, Tables 7–8
+        checked: '2026-12-24'
+    - task: Point and object navigation with episodic memory
+      role: used
+      verification_scope: >-
+        Generated held-out environments and external SimWorld-MMNav; success, path efficiency and trajectory
+        fidelity; Qwen3.5 2B, 9B and 27B with and without memory.
+      evidence:
+        source: https://arxiv.org/html/2605.09423v2
+        location: Section 3.2, Table 2; Appendix F
+        checked: '2026-12-24'
+    - task: Performance-gated adaptive navigation curriculum
+      role: used
+      verification_scope: >-
+        Qwen3.5-9B with incremental rule accumulation and success-gated difficulty versus fixed level
+        and no-learning baselines, evaluated on SimWorld-MMNav. Authors report 90%, 72%, and 50% success
+        respectively.
+      evidence:
+        source: https://arxiv.org/html/2605.09423v2
+        location: Section 3.3 and Appendix G.3
+        checked: '2026-12-24'
 
-resources_checked: '2026-10-21'
+resources:
+  - id: studio-code-link
+    kind: code
+    url: https://github.com/SimWorld-AI/SimWorld-Studio
+    provenance: https://arxiv.org/html/2605.09423v2
+    role: official
+    reachability: unreachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/SimWorld-AI/SimWorld-Studio
+      location: >-
+        Direct HTTP check: 404; official link identified in paper abstract footnote
+      checked: '2026-12-24'
+    note: >-
+      Paper links this as code, but the exact URL returned HTTP 404 at check; release availability is
+      unresolved.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2605.09423
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2605.09423v2
+  reading_scope: >-
+    arXiv v2 main text and appendices A–I; v1 and v2 abstract and submission history; exact author-linked
+    repository URL checked separately.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2605.09423
+      location: Title, authors and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -76,5 +182,31 @@ module_coverage:
       source: https://arxiv.org/html/2605.09423v2
       location: Sections 2–3
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2605.09423v2
+      location: Abstract footnote, Section 1 and Appendix C.7
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2605.09423v2
+        location: Sections 2–3 and Appendices C, E–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2605.09423v2
+        location: Section 2.1 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2605.09423v2
+        location: Section 2.1 and Appendix F.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2605.09423v2
+      location: Section 3 and Appendices E–G
+      checked: '2026-12-24'
 added: '2026-10-21'

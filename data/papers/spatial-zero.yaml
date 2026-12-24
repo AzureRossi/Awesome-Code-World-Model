@@ -3,21 +3,26 @@ title: >-
   Spatial-Zero: Self-Evolving Spatial Reasoning in Vision-Language Models from Zero Data
 short_title: Spatial-Zero
 authors: [Yutong Li, Haoyu Zhao, Daoguo Dong, Ziyi Ye, Yugang Jiang]
+institutions:
+  - Institute of Trustworthy Embodied AI, Fudan University
+  - National University of Singapore
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-23'
-    updated: '2026-11-23'
+    updated: '2026-11-28'
     arxiv: '2611.30424'
+    version: v2
 published: '2026-11-23'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Creates executable multi-view scene programs and geometry-verified spatial questions for self-evolving
-  VLM training without externally curated training data.
-
+  Three independently optimized VLM roles generate Blender scene programs and spatial questions; a fixed
+  geometric oracle filters them and produces labels and rewards for iterative spatial reasoning training.
 abstract: >-
-  Spatial reasoning requires a vision-language model~(VLM) to understand metric distances, three-dimensional
+  Spatial reasoning requires a vision-language model (VLM) to understand metric distances, three-dimensional
   relationships, and viewpoint-dependent geometry. Learning these capabilities typically requires externally
   curated training data. This paper introduces Spatial-Zero, a VLMs' training framework that can self-evolve
   through autonomous spatial exploration with zero data. Spatial-Zero addresses two key challenges in
@@ -31,40 +36,200 @@ abstract: >-
   self-evolution. After three iterations, Qwen3.5-9B improves average accuracy by 3.23 percentage points;
   with Qwen3.5-4B, Spatial-Zero also outperforms existing VLM self-evolution methods. Our code is available
   at https://github.com/YutongLi2024/Spatial-Zero
+contributions:
+  - >-
+    Sequentially co-evolves a scene-and-question Proposer, a Blender program Coder, and an image-question
+    Solver.
+  - >-
+    Uses executed geometry and visibility checks for validation, answer labels, and reward feedback without
+    external spatial question-answer training examples.
+  - >-
+    Evaluates three VLM backbones on six spatial reasoning benchmarks, with ablations of role updates,
+    oracle checks, and reward terms.
 
 track:
   primary: method
-domains: [general]
-taxonomy:
-  - node: program-derived-supervision
-    reason: >-
-      Uses executable multi-view scene programs to obtain geometry-checked spatial supervision.
-    order: 3
+tasks: [scene_construction, supervision, experience_generation]
+taxonomy: [program-derived-supervision]
 
 technical_details:
-  code_roles: [environment, scene, verifier]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, task]
-  interaction: [offline]
-  evaluation_targets: [reasoning]
+  models:
+    - id: proposer-policy
+      name: Proposer
+      roles: [policy, generator]
+      base_models: [Qwen3.5-4B, Qwen3.5-9B, InternVL3.5-8B]
+      note: >-
+        Separate policy initialized from the same backbone as the Coder and Solver in each experiment;
+        proposes scenes and questions.
+      evidence:
+        source: https://arxiv.org/html/2611.30424v2
+        location: Sections 2.2–2.3, 3.1 and Appendix C.1
+        checked: '2026-12-24'
+    - id: coder-policy
+      name: Coder
+      roles: [policy, generator]
+      base_models: [Qwen3.5-4B, Qwen3.5-9B, InternVL3.5-8B]
+      note: Separate policy generates Blender scene programs from proposals.
+      evidence:
+        source: https://arxiv.org/html/2611.30424v2
+        location: Sections 2.2–2.3, 3.1 and Appendix C.1
+        checked: '2026-12-24'
+    - id: solver-policy
+      name: Solver
+      roles: [policy]
+      base_models: [Qwen3.5-4B, Qwen3.5-9B, InternVL3.5-8B]
+      note: >-
+        Separate policy answers spatial questions from rendered views without direct scene metadata or
+        answer labels.
+      evidence:
+        source: https://arxiv.org/html/2611.30424v2
+        location: Section 2.3 and Appendices B.3 and C.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-scene-code
+      role: scene
+      stages: [training]
+      origin: generated
+      model: coder-policy
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Coder generates object placement and attribute code; the host supplies environment and cameras.
+        Execution yields views and geometry for training supervision.
+      evidence:
+        source: https://arxiv.org/html/2611.30424v2
+        location: Section 2.3 and Appendices A.2, B.2, C.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Each experiment initializes three distinct policies from one backbone. Each iteration updates them
+      in Proposer, Coder, Solver order using separate full-parameter GRPO, freezing other participating
+      policies during the respective update. The Geometric Oracle remains fixed. The main schedule is
+      5, 5 and 15 steps per role per iteration for three iterations.
+    stages:
+      - id: proposer-update
+        models: [proposer-policy, coder-policy, solver-policy]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: proposer-policy
+            methods: [full]
+          - model: coder-policy
+            methods: [frozen]
+          - model: solver-policy
+            methods: [frozen]
+        note: >-
+          Prior Coder and Solver provide realizability and correctness-grounded difficulty feedback; diversity
+          rewards valid questions and relation coverage.
+        evidence:
+          source: https://arxiv.org/html/2611.30424v2
+          location: Sections 2.3–2.4 and Appendix A.6
+          checked: '2026-12-24'
+      - id: coder-update
+        models: [proposer-policy, coder-policy]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: proposer-policy
+            methods: [frozen]
+          - model: coder-policy
+            methods: [full]
+        note: >-
+          The updated frozen Proposer supplies valid proposals; static executable-structure, placement
+          and relation checks determine Coder reward.
+        evidence:
+          source: https://arxiv.org/html/2611.30424v2
+          location: Sections 2.3–2.4 and Appendices A.5.2–A.6
+          checked: '2026-12-24'
+      - id: solver-update
+        models: [proposer-policy, coder-policy, solver-policy]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: proposer-policy
+            methods: [frozen]
+          - model: coder-policy
+            methods: [frozen]
+          - model: solver-policy
+            methods: [full]
+        note: >-
+          Updated frozen Proposer and Coder generate verified examples in a single pass; binary Solver
+          reward compares answers to geometry-derived labels. Dynamic sampling affects optimization groups
+          rather than geometric validity.
+        evidence:
+          source: https://arxiv.org/html/2611.30424v2
+          location: Section 2.3–2.4 and Appendices A.4, A.6
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.30424v2
+      location: Sections 2.3–2.4 and Appendices A.6 and C.1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: Six spatial reasoning benchmarks
+      role: used
+      models: [solver-policy]
+      stages: [downstream]
+      verification_scope: >-
+        VSI-Bench, MindCube-Tiny, MMSI-Bench, ViewSpatial-Bench, OmniSpatial-test and EmbSpatial-Bench;
+        score is an equal-weight mean of benchmark-level scores. OmniSpatial is restricted to three perspective-taking
+        categories and uses a 561-question micro average.
+      note: >-
+        After three iterations Qwen3.5-9B improves from 50.14 to 53.37 average points over three runs.
+        The Qwen3.5-4B comparisons use reproduced SpatialSkill and MM-Zero with changed backbone but their
+        own method-specific budgets.
+      evidence:
+        source: https://arxiv.org/html/2611.30424v2
+        location: Section 3.1–3.2, Table 1 and Appendices C.5–C.6
+        checked: '2026-12-24'
+  note: >-
+    Zero data refers to externally supplied spatial training examples; scene generation uses procedural
+    environments and external visual assets, while VLMs are initialized from pretrained backbones.
 
 resources:
   - id: code
     kind: code
     url: https://github.com/YutongLi2024/Spatial-Zero
     provenance: https://arxiv.org/abs/2611.30424
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/YutongLi2024/Spatial-Zero
+      location: README, Training and Release scope
+      checked: '2026-12-24'
+components:
+  - id: training-code
+    kind: training
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/YutongLi2024/Spatial-Zero
+        location: README, Training and Release scope
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Author-linked repository contains source and experiment entry points; exact experiment asset snapshot
+  and catalog are separate. Trained checkpoints and generated data release were not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.30424
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.30424v2
+  reading_scope: >-
+    Full v2 paper and appendices A–E, plus arXiv v1 and v2 metadata and author-linked code repository
+    documentation.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.30424
+      location: Authors, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -72,5 +237,34 @@ module_coverage:
       source: https://arxiv.org/html/2611.30424v2
       location: Sections 1–3 and Appendix C
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/YutongLi2024/Spatial-Zero
+      location: README and Release scope
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.30424v2
+        location: Sections 2–3 and Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.30424v2
+        location: Sections 2.3, 3.1 and Appendix C.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.30424v2
+        location: Sections 2.3–2.4 and Appendices A.4–A.6, C.1–C.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.30424v2
+        location: Section 2.3 and Appendices A.2, B.2, C.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.30424v2
+      location: Section 3, Tables 1–3 and Appendices C.5–C.6, D–E
+      checked: '2026-12-24'
 added: '2026-11-24'

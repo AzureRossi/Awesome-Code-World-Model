@@ -34,16 +34,22 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-07-29'
     updated: '2026-08-08'
     arxiv: '2607.27380'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2607.27380
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-07-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Executable Blender code acts as a dense process-level chain of thought before draft-conditioned video
-  editing. A key precursor to code-guided generative world rendering.
-
+  An agent generates executable Blender scene and motion programs, whose rendered drafts condition an
+  adapted video editor for physically consistent text-to-video generation.
 abstract: >-
   Text-to-video models have achieved remarkable visual quality, yet they still struggle to generate physically
   consistent dynamics because the temporal evolution of a scene must be inferred implicitly from a highly
@@ -64,33 +70,272 @@ abstract: >-
 
 track:
   primary: method
+  secondary: [dataset]
+tasks: [simulation_authoring, controlled_rendering]
 domains: [video, physical]
 taxonomy:
-  - node: video-planning-previsualization
-    reason: Executable Blender code as process-level chain of thought
-    order: 0
+  - code-guided-visual-generation
+  - video-planning-previsualization
+  - proxy-conditioned-rendering
 
 technical_details:
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [hybrid]
-  refinement_signals: [visual, training]
-  interaction: [offline, editable]
-  evaluation_targets: [visual, physical]
+  models:
+    - id: adapted-editor
+      name: VideoCoCo draft-conditioned editor
+      roles: [renderer, student]
+      base_models: [OmniWeaving]
+      note: >-
+        The paper evaluates separate tuning-free, full fine-tuning and LoRA variants.
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.4 and 4.3
+        checked: '2026-12-24'
+    - id: teacher-editor
+      name: Seedance 2.0
+      roles: [teacher]
+      note: >-
+        Generates targets once per draft-instruction triplet; no update to this teacher is established.
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Section 3.3, Teacher-Based Triplet Construction
+        checked: '2026-12-24'
+  proxies:
+    - id: blender-draft
+      source: engine
+      representation: >-
+        Temporally dense white-clay rendered video from an agent-written Blender program
+      modalities: [video]
+      rendering: simulation
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.1–3.2 and Figure 2
+        checked: '2026-12-24'
+  conditioning:
+    - target: adapted-editor
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      timing: precomputed
+      proxy: blender-draft
+      purpose: >-
+        Provide the spatiotemporal scaffold for photorealistic draft-conditioned editing.
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+    - target: adapted-editor
+      signal: text
+      role: input
+      stages: [training, inference]
+      purpose: >-
+        An instruction agent describes appearance while avoiding redefining the draft motion.
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+  code_usage:
+    - id: blender-program
+      role: scene
+      stages: [training, inference]
+      origin: generated
+      proxy: blender-draft
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Agent-generated self-contained program specifies objects, physical properties and event evolution;
+        execution renders a draft.
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.1, 3.3 and 3.4
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    planning: >-
+      A coding agent writes the program; an instruction agent reads prompt and draft to compose the appearance
+      instruction.
+    execution_environment: Isolated Blender sandbox
+    refinement: Rendering errors return diagnostic signals for code revision.
+    evidence:
+      source: https://arxiv.org/html/2607.27380v2
+      location: Sections 3.1–3.2
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Editor adaptation alternatives are independent branches; the tuning-free ablation uses the unmodified
+      editor.
+    stages:
+      - id: editor-lora
+        kind: finetuning
+        models: [adapted-editor]
+        methods: [supervised_learning]
+        parameter_updates_by_model:
+          - model: adapted-editor
+            methods: [lora]
+        data:
+          - dataset: videococo-3k
+        evidence:
+          source: https://arxiv.org/html/2607.27380v2
+          location: Sections 3.3–3.4 and 4.3
+          checked: '2026-12-24'
+      - id: editor-full
+        kind: finetuning
+        models: [adapted-editor]
+        methods: [supervised_learning]
+        parameter_updates_by_model:
+          - model: adapted-editor
+            methods: [full]
+        data:
+          - dataset: videococo-3k
+        evidence:
+          source: https://arxiv.org/html/2607.27380v2
+          location: Sections 3.3–3.4 and 4.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2607.27380v2
+      location: Sections 3.3–3.4 and 4.3
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: videococo-3k
+      name: VideoCoCo-3K
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 3000
+          scope: Draft, editing instruction and teacher-generated target triplets
+          evidence:
+            source: https://arxiv.org/html/2607.27380v2
+            location: Section 3.3, equation 6
+            checked: '2026-12-24'
+      purpose: [training]
+      modalities: [video, text, code]
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Section 3.3
+        checked: '2026-12-24'
+      note: >-
+        Original prompts and Blender programs are retained as metadata; benchmark prompts and near-duplicates
+        are excluded. Full dataset availability is unconfirmed.
+    - id: toy-triplets
+      name: VideoCoCo toy cases
+      origin: new
+      scale:
+        - unit: samples
+          qualifier: exact
+          value: 8
+          scope: Hand-checked video-to-video triplets
+          evidence:
+            source: https://github.com/micky-li-hd/VideoCoCo
+            location: README, Toy dataset
+            checked: '2026-12-24'
+      purpose: [demonstration]
+      modalities: [video, text]
+      evidence:
+        source: https://github.com/micky-li-hd/VideoCoCo
+        location: README, Toy dataset
+        checked: '2026-12-24'
+      note: >-
+        A public toy sample for format inspection; its containment in the 3K training set is not established.
+  evaluations:
+    - suite: PhyGenBench
+      role: used
+      task: >-
+        Physical consistency of generated video on mechanics, optics, thermal and material prompts
+      verification_scope: >-
+        Official protocol uses GPT-4o as judge; evaluates fidelity to prompt-implied physical principles.
+      comparisons:
+        - label: OmniWeaving
+        - label: VideoCoCo tuning-free
+          kind: ablation
+        - label: VideoCoCo full tuning
+          kind: ablation
+      note: >-
+        Authors report average 0.475 for OmniWeaving, 0.506 tuning-free, 0.535 full tuning, and 0.558
+        LoRA.
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Sections 4.1–4.3 and Tables 1 and 3
+        checked: '2026-12-24'
+    - suite: VBench-2.0
+      role: used
+      task: Physical plausibility of generated videos
+      split: Pre-registered subset, physical dimensions
+      verification_scope: Mechanics, thermotics and material dimensions; percentage scores.
+      comparisons:
+        - label: OmniWeaving
+      note: >-
+        Authors report 52.18% average for OmniWeaving and 77.88% for VideoCoCo.
+      evidence:
+        source: https://arxiv.org/html/2607.27380v2
+        location: Sections 4.1–4.2 and Table 2
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/micky-li-hd/VideoCoCo
+    provenance: https://arxiv.org/html/2607.27380v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/micky-li-hd/VideoCoCo
+      location: README, What's in this repo and Roadmap
+      checked: '2026-12-24'
+  - id: model-hub-page
+    kind: weights
+    url: https://huggingface.co/mickyhimself/VideoCoCo
     provenance: https://github.com/micky-li-hd/VideoCoCo
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/mickyhimself/VideoCoCo/tree/main
+      location: >-
+        Model file listing; official link and upload status in repository README
+      checked: '2026-12-24'
+    note: >-
+      Model page has no model card. The main file listing showed only .gitattributes on 2026-12-24; checkpoint
+      download was not established. The repository says tuned weights are uploading.
+components:
+  - id: inference-implementation
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/micky-li-hd/VideoCoCo
+        location: README, News, What's in this repo and Inference
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/micky-li-hd/VideoCoCo
+      location: README, What's in this repo
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The project repository identifies inference scripts, agent skills, eight toy examples and a model page;
+  a full 3K dataset release and accessible trained weights were not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2607.27380
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2607.27380v2
+  reading_scope: >-
+    Full v2 HTML, sections 1–5, figures, tables and references; no appendix in HTML. Version history and
+    official repository inspected.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2607.27380
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -98,5 +343,40 @@ module_coverage:
       source: https://arxiv.org/html/2607.27380v2
       location: Sections 1 and 3
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/micky-li-hd/VideoCoCo
+      location: README, News and Roadmap
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, model_card]
+    evidence:
+      - source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.27380v2
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.3–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.27380v2
+        location: Section 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.27380v2
+        location: Sections 3.3–3.4 and 4.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.27380v2
+      location: Section 4, Tables 1–3
+      checked: '2026-12-24'
 added: '2026-10-21'

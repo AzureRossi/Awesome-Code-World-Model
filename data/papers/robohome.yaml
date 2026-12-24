@@ -22,17 +22,21 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-27'
-    updated: '2026-11-27'
     arxiv: '2611.37700'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.37700
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-27'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Builds whole-home simulation scenes on real floorplans via affordance-constrained layout and asset-pose
-  search, then has a coding agent write each long-horizon task as a program whose trajectories are checked
-  with simulation rollback and replay.
-
+  RoboHome builds robot-traversable, interactive whole-home scenes from real floorplans and generates
+  verified long-horizon robot trajectories using agent-written programs grounded in physics simulation.
 abstract: >-
   Embodied AI is moving toward long-horizon loco-manipulation and large-scale pretraining, yet such data
   are costly to collect on real robots, which calls for generating whole-home scenes and trajectories
@@ -50,39 +54,297 @@ abstract: >-
   the wheeled dual-arm Luna. On G1, the average generation pass rate is 87.3%, authoring the expert programs
   costs about $70 of API fees per hour of generated data, and the generated trajectories are validated
   effective across multiple policy models.
+contributions:
+  - >-
+    Constrained semantic-envelope pre-layout and joint search choose original-scale assets and poses while
+    checking room connectivity and interaction clearances.
+  - >-
+    A coding agent authors task programs using generated video motion references, simulator ground truth,
+    rollback, and deterministic replay to produce trajectory labels.
+  - >-
+    The authors report more than 20,000 whole-home scenes and 60,000 trajectories for six tasks and three
+    embodiments, with G1-only quantitative policy experiments.
 
 track:
   primary: method
-domains: [embodied]
+  secondary: [dataset, system]
+domains: [embodied, physical]
+taxonomy:
+  - physical-scene-simulation
+  - scene-asset-programs
+  - learning-executable-worlds
+  - program-derived-supervision
 
 technical_details:
-  code_roles: [scene, environment]
-  world_representation:
-    representations: [scene_program, constraints]
-    dynamics: [physics]
-  refinement_signals: [physical, execution]
-  interaction: [action]
-  evaluation_targets: [physical, functional]
+  world_states:
+    - id: robot-simulation-state
+      scope: >-
+        G1 task trajectories simulated in MuJoCo and deterministic replay; other embodiments are not independently
+        bound to this engine.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      stochasticity: deterministic
+      interaction: [action, closed_loop]
+      note: >-
+        The program queries object poses, contacts and articulation, saves and restores state, and retries;
+        randomized initial states are distinct from deterministic replay.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 4; Appendices B and G, Task specifications
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [robot-simulation-state]
+      engines: [MuJoCo]
+      mechanism: >-
+        For the six G1 tasks, trajectories are simulated in MuJoCo; whole-body reference commands are
+        executed by a frozen tracking policy and replayed from the same initial state. Figure keyframes
+        are rendered in Isaac Sim.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 4; Appendices B and G, Task specifications
+        checked: '2026-12-24'
+  models:
+    - id: floorplan-parser
+      name: Qwen3-VL
+      roles: [encoder]
+      note: Locally parses input floorplan images.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Sections 3.1, 6.1; Appendix A.1
+        checked: '2026-12-24'
+    - id: video-reference-model
+      name: Seedance 2.0
+      roles: [generator]
+      note: >-
+        Generates task demonstration video as motion reference, not authoritative simulated state.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 4; Appendix B
+        checked: '2026-12-24'
+    - id: coding-agent-model
+      name: Claude Opus 5.5
+      roles: [generator]
+      note: Authors and refines expert task programs.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Statements; sections 4 and 6.4
+        checked: '2026-12-24'
+    - id: tracking-policy
+      name: PartyMimic whole-body tracking policy
+      roles: [policy]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 4; Appendix B
+        checked: '2026-12-24'
+    - id: act-policy
+      name: ACT
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 6.4; Appendix G
+        checked: '2026-12-24'
+    - id: pi-policy
+      name: π0.5
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 6.4; Appendix G
+        checked: '2026-12-24'
+    - id: groot-policy
+      name: GR00T N1.7
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 6.4; Appendix G
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-search
+      role: scene
+      stages: [construction]
+      origin: authored
+      component: scene-generator-code
+      note: >-
+        Searches asset and pose candidates under geometric, functional, and traversability constraints;
+        outputs loadable USD and object manifests.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Sections 3.2–3.4; Appendix A
+        checked: '2026-12-24'
+    - id: expert-task-programs
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      model: coding-agent-model
+      world_state: robot-simulation-state
+      languages: [Python]
+      note: >-
+        Generated programs call motion primitives, simulator queries, save/restore and retry controls
+        to generate expert trajectory references.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 4; Appendix B and Table S2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-agent-model]
+    strategy: [single_agent]
+    feedback: [execution, physical, task]
+    planning: >-
+      The agent specifies task goal predicates and prompts for video references, then composes reusable
+      motion skills into expert programs.
+    tools: [simulation ground-truth queries, motion primitives, save and restore]
+    refinement: >-
+      Failed trajectories supply stage and cause codes for program revision; within rollout, state rollback
+      compensates tracking errors and retries failed stages.
+    evidence:
+      source: https://arxiv.org/html/2611.37700v1
+      location: Section 4; Appendix B
+      checked: '2026-12-24'
+  training:
+    stages:
+      - id: policy-finetuning
+        models: [act-policy, pi-policy, groot-policy]
+        kind: finetuning
+        data:
+          - dataset: trajectories
+        data_disclosure: partial
+        note: >-
+          50 accepted G1 trajectories per task for six tasks from the generated batch; three policy models
+          independently fine-tuned. This is a specific selection within the larger trajectory set, not
+          the full set; parameter-update scope is not specified.
+        evidence:
+          source: https://arxiv.org/html/2611.37700v1
+          location: Section 6.4; Appendix G
+          checked: '2026-12-24'
+  datasets:
+    - id: whole-home-scenes
+      name: RoboHome whole-home interactive scene library
+      origin: new
+      purpose: [training]
+      releases:
+        - subset: whole scene library
+          released: false
+          plan: announced
+          evidence:
+            source: https://arxiv.org/html/2611.37700v1
+            location: Section 5; Appendix C, Splits and release
+            checked: '2026-12-24'
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 5; Appendix C, Table S3
+        checked: '2026-12-24'
+      note: >-
+        Over 20,000 whole-home scenes derived from RPLAN and multi-source assets; exported to Isaac Sim
+        with scene manifests. Release is planned after licensing review.
+    - id: trajectories
+      name: RoboHome multi-embodiment long-horizon trajectory set
+      origin: new
+      purpose: [training, evaluation]
+      releases:
+        - subset: whole trajectory set
+          released: false
+          plan: announced
+          evidence:
+            source: https://arxiv.org/html/2611.37700v1
+            location: Section 5; Appendix C, Splits and release
+            checked: '2026-12-24'
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 5; Appendix C, Table S3
+        checked: '2026-12-24'
+      note: >-
+        Over 60,000 accepted trajectories, approximately 750 hours, six tasks, G1, RP1 and Luna; split
+        by source floorplans and held-out seeds. Release planned after licensing review.
+  evaluations:
+    - task: Whole-home scene generation quality and success
+      role: used
+      verification_scope: >-
+        20 distinct floorplans, three seeds and 90-minute budget per attempt; evaluate generated-scene
+        requirement coverage, relation satisfaction, usage and room reachability, collisions, support,
+        plus acceptance checks and visual ratings.
+      note: >-
+        55/60 RoboHome scenes passed acceptance; quality scores are computed only on saved scenes. Baselines
+        use native asset pools and supported input modalities. The 0.175 m reachability radius is smaller
+        than the robots, so passing is necessary but insufficient for robot-specific feasibility.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Sections 6.1–6.3, Tables 3–5; Appendices D–F
+        checked: '2026-12-24'
+    - task: G1 long-horizon trajectory generation and downstream policy success
+      role: used
+      models: [act-policy, pi-policy, groot-policy, tracking-policy]
+      datasets: [trajectories]
+      verification_scope: >-
+        Six tasks, 50 passing training trajectories per task, 20 closed-loop held-out-seed policy trials
+        per task, using the same acceptance judge as trajectory generation.
+      note: >-
+        Average held-out generation pass rate is 87.3%; GR00T N1.7 achieves 35–75% task success. Quantitative
+        evaluation is G1 in simulation, not a real-world or RP1/Luna evaluation.
+      evidence:
+        source: https://arxiv.org/html/2611.37700v1
+        location: Section 6.4, Table 6; Appendix G
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/Roboparty/RoboHome
     provenance: https://arxiv.org/html/2611.37700v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Roboparty/RoboHome
+      location: 'README: News, Code, External data and configuration'
+      checked: '2026-12-24'
+    note: >-
+      Public repository releases scene generation, but not task execution, the furniture library, or generated
+      scene dataset.
   - id: project
     kind: project
     url: https://roboparty.github.io/RoboHome/
     provenance: https://github.com/Roboparty/RoboHome
-resources_checked: '2026-12-08'
-resources_note: >-
-  Repository linked from the arXiv HTML; project page linked from the repository README, which states
-  scene generation code has been released. No code execution or independent reproduction.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Roboparty/RoboHome
+      location: >-
+        README project link, confirmed by reciprocal GitHub link on the project page
+      checked: '2026-12-24'
+components:
+  - id: scene-generator-code
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: restricted
+      released_on: '2026-12-01'
+      evidence:
+        source: https://github.com/Roboparty/RoboHome
+        location: 'README: News, Code and License'
+        checked: '2026-12-24'
+    note: >-
+      Scene generation only; noncommercial license and external asset dependencies apply.
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.37700
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.37700v1
+  reading_scope: >-
+    Version 1 main text, statements, tables and appendices A–G; arXiv metadata and official code repository
+    README.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.37700
+      location: metadata and version history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -90,5 +352,40 @@ module_coverage:
       source: https://arxiv.org/html/2611.37700v1
       location: Sections 1, 3–6
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/Roboparty/RoboHome
+      location: README
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.37700v1
+        location: Sections 3–6 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37700v1
+        location: Section 4, Appendices B and G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37700v1
+        location: Statements, Sections 4 and 6.4
+        checked: '2026-12-24'
+      - source: https://github.com/Roboparty/RoboHome
+        location: 'README: Code'
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37700v1
+        location: Section 5; Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.37700v1
+        location: Section 6.4; Appendix G
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.37700v1
+      location: Section 6; Appendices D–G
+      checked: '2026-12-24'
 added: '2026-12-08'

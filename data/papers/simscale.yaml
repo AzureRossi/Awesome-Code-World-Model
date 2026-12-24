@@ -14,20 +14,26 @@ authors:
   - Linxi "Jim" Fan
   - Ajay Mandlekar
   - Yuke Zhu
+institutions: [UT Austin, NVIDIA]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-30'
-    updated: '2026-11-30'
     arxiv: '2611.41502'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.41502
+      location: Submission history and citation
+      checked: '2026-12-24'
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Distills internet images into category-level procedural asset generators revised until they pass coverage
-  and geometric-validity reviews, then scales one simulated demonstration across generated geometries;
-  judged by zero-shot real-robot policy success.
-
+  SimScale uses agents to author and critique category-level procedural asset generators, then adapts
+  one simulated human demonstration across asset geometries and poses to train robot policies for zero-shot
+  real-world manipulation.
 abstract: >-
   Simulation offers a scalable source of robot training data, but constructing diverse, physically plausible
   assets and generating demonstrations across their different geometries remain two major bottlenecks.
@@ -49,36 +55,214 @@ abstract: >-
 
 track:
   primary: method
-domains: [embodied]
+  secondary: [dataset]
+domains: [embodied, physical]
+taxonomy:
+  - scene-asset-programs
+  - physical-scene-simulation
+  - learning-executable-worlds
+  - policy-evaluation
 
 technical_details:
-  code_roles: [scene, environment]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [physics]
-  refinement_signals: [visual, physical]
-  interaction: [offline]
-  evaluation_targets: [functional]
+  models:
+    - id: groot-policy
+      name: GR00T N1.6
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2611.41502v1
+        location: Sections III-A and Appendix A.4
+        checked: '2026-12-24'
+    - id: dino-fmt-policy
+      name: DINOv3 + FMT
+      roles: [policy]
+      architecture: DINOv3 visual backbone and flow-matching transformer action head
+      evidence:
+        source: https://arxiv.org/html/2611.41502v1
+        location: Sections III-A and Appendix A.4
+        checked: '2026-12-24'
+  code_usage:
+    - id: procedural-asset-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      note: >-
+        Agent authors category-level parameterized asset programs assembling parts and joints.
+      evidence:
+        source: https://arxiv.org/html/2611.41502v1
+        location: Section II-B, Generator Author
+        checked: '2026-12-24'
+    - id: asset-probe-code
+      role: verifier
+      stages: [construction]
+      origin: generated
+      note: >-
+        The geometry validator writes probes to check sampled meshes and task compatibility.
+      evidence:
+        source: https://arxiv.org/html/2611.41502v1
+        location: Section II-B, Geometry Validator
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [visual, physical, task, trajectory]
+    planning: >-
+      Generator Author drafts a parameterized category generator; Coverage Critic independently checks
+      web references and Geometry Validator writes probes for mesh and task checks. DemoEngine uses a
+      timed human storyboard to bootstrap and specialize scripts.
+    refinement: >-
+      The author revises from critic and validator feedback; in the reported experiments the coverage
+      critic reviews once. DemoEngine uses simulation task-success and pacing checks and per-asset script
+      refinement.
+    tools: [Articraft SDK, trimesh, CuRobo, DexMimicGen]
+    note: >-
+      For the asset-comparison experiments, Appendix B.4 reports GPT-5.6 at high reasoning effort for
+      AssetEngine; this does not establish all DemoEngine agent backends.
+    evidence:
+      source: https://arxiv.org/html/2611.41502v1
+      location: Sections II-B–II-C; Appendices A.1–A.2 and B.4
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: groot-imitation
+        models: [groot-policy]
+        kind: finetuning
+        methods: [imitation_learning]
+        data:
+          - dataset: paper-training-trajectories
+        note: >-
+          Behavior cloning; 40k steps, batch 256 with AdamW for the reported policy setting.
+        evidence:
+          source: https://arxiv.org/html/2611.41502v1
+          location: Sections II-D and III-A; Appendix A.4
+          checked: '2026-12-24'
+      - id: dino-fmt-imitation
+        models: [dino-fmt-policy]
+        kind: finetuning
+        methods: [imitation_learning]
+        data:
+          - dataset: paper-training-trajectories
+        note: >-
+          Behavior cloning; 50k steps, batch 256 with AdamW; 80k steps for 160-asset scaling policies.
+        evidence:
+          source: https://arxiv.org/html/2611.41502v1
+          location: Sections II-D and III-A; Appendix A.4
+          checked: '2026-12-24'
+  datasets:
+    - id: paper-training-trajectories
+      name: SimScale generated training trajectories
+      origin: new
+      purpose: [training]
+      modalities: [rgb, state, action, trajectory]
+      evidence:
+        source: https://arxiv.org/html/2611.41502v1
+        location: Sections II-A–II-D and III-B
+        checked: '2026-12-24'
+      scale_note: >-
+        Scaling experiment varies from 10 assets and 1,000 trajectories to 160 assets and 16,000 trajectories
+        per task; more than 300 hours at the largest setting across tasks.
+      note: >-
+        One teleoperated simulation demonstration per task is adapted across sampled geometries and augmented
+        across poses. Real-world test objects do not enter this training data.
+    - id: released-simscale-datasets
+      name: SimScale Datasets
+      origin: new
+      access: public
+      coverage: unknown
+      purpose: [training, demonstration]
+      modalities: [rgb, state, action, trajectory, geometry]
+      license: MIT; third-party HDRIs and materials retain their own licenses.
+      resource: simscale-data-resource
+      evidence:
+        source: https://huggingface.co/datasets/simscale-agentic/simscale-datasets
+        location: 'Dataset card: Tasks, Repository Structure, License'
+        checked: '2026-12-24'
+      scale_note: >-
+        The data card reports 1,200 objects, 56,908 episodes and 401.07 hours across three tasks and both
+        SimScale and human source collections.
+      note: >-
+        A separately described release package; exact containment of the paper's training runs was not
+        established.
+  evaluations:
+    - task: Zero-shot real-world bimanual manipulation across object geometries
+      role: used
+      models: [groot-policy, dino-fmt-policy]
+      verification_scope: >-
+        Three tasks, five distinct real-world object sets per task, 20 rollouts per set; compare task
+        scores across two policy backends and multiple training-data baselines.
+      note: >-
+        Authors report over 5,000 real-robot trials overall and more than 96% task score in each task
+        for the 160-asset, 16,000-trajectory setting; the asset and trajectory counts scale together.
+      evidence:
+        source: https://arxiv.org/html/2611.41502v1
+        location: Sections III-A–III-B and Appendix B.1–B.2
+        checked: '2026-12-24'
+    - task: Asset quality and simulated policy generalization
+      role: used
+      verification_scope: >-
+        Held-out simulated assets from several sources and digital twins; 100 rollouts per asset, with
+        a separate blinded human preference study comparing 40-asset sets for plausibility and diversity.
+      note: >-
+        The asset-only policy comparison uses human source demonstrations for every asset, not DemoEngine
+        demonstrations; the user study collected 20 responses.
+      evidence:
+        source: https://arxiv.org/html/2611.41502v1
+        location: Sections III-A and III-C; Appendices B.3 and B.7
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://simscale-agentic.github.io/
     provenance: https://arxiv.org/abs/2611.41502
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://simscale-agentic.github.io/
+      location: Title, authors and method
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/ARISE-Initiative/simscale
     provenance: https://simscale-agentic.github.io/
-resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page linked from the arXiv abstract (http, reached via https); it links a simulation-infrastructure
-  repository whose README describes released data and assets. No code execution or independent reproduction.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ARISE-Initiative/simscale
+      location: README introduction and repository listing
+      checked: '2026-12-24'
+    note: >-
+      Simulation infrastructure, not a verified release of the entire agentic pipeline.
+  - id: simscale-data-resource
+    kind: data
+    url: https://huggingface.co/datasets/simscale-agentic/simscale-datasets
+    provenance: https://github.com/ARISE-Initiative/simscale
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/simscale-agentic/simscale-datasets
+      location: Dataset card, introduction and repository structure
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.41502
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.41502v1
+  reading_scope: >-
+    Version 1 main text and appendices A and B, plus official project, simulation infrastructure and dataset
+    card.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2611.41502
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -86,5 +270,37 @@ module_coverage:
       source: https://arxiv.org/html/2611.41502v1
       location: Sections II–III
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://simscale-agentic.github.io/
+      location: Title links and interactive asset generators
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.41502v1
+        location: Sections II–III and Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41502v1
+        location: Sections II-B–II-C and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41502v1
+        location: Section III-A and Appendix A.4
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/simscale-agentic/simscale-datasets
+        location: 'Dataset card: Tasks and Repository Structure'
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.41502v1
+        location: Sections II-D, III-A and Appendix A.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.41502v1
+      location: Sections III-A–III-D and Appendix B
+      checked: '2026-12-24'
 added: '2026-12-08'

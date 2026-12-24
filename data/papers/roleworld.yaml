@@ -3,19 +3,25 @@ title: >-
   RoleWorld: Knowledge Transfer in World Modeling with Functional Role Abstractions
 short_title: RoleWorld
 authors: [Boyuan Xiao, Pu Wang, Ji Feng, Yao-Xiang Ding]
+institutions: [Zhejiang University, Baiont Quant]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-09'
-    updated: '2026-10-09'
     arxiv: '2610.13172'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.13172
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Induces reusable functional roles and executable transition rules from source interactions, then adapts
-  object-role assignments and parameters through target-world feedback.
-
+  A teacher induces executable role-based transition rules from source-world interactions; a target-world
+  actor transfers the fixed rules and adapts role assignments and parameters to make decisions in modified
+  MARS environments.
 abstract: >-
   World models enable large language model (LLM) agents to anticipate action effects and make informed
   decisions. For generalization, it is desirable for such world models to transfer efficiently to new
@@ -33,30 +39,145 @@ abstract: >-
   Experiments on MARS benchmark show that RoleWorld enables robust generalization across environments
   with significantly altered object behavior, suggesting that functional role abstractions can serve as
   an effective component for knowledge transfer in world modeling. Project Page: https://future-item.github.io/RoleWorld.
+contributions:
+  - >-
+    Factorizes executable interaction mechanisms into reusable role prototypes and environment-specific
+    role assignments and parameters.
+  - >-
+    Induces executable DSL rules and a decision-support skill from source-world interaction, and revises
+    target-world role estimates using interaction feedback while keeping the shared rules fixed.
+  - >-
+    Evaluates transferred decision making on seven MARS variants and investigates adaptation with controlled
+    corruption and environment-transition tests.
 
 track:
   primary: method
+tasks: [rule_induction, planning]
 domains: [games]
+taxonomy: [rule-induction, planning-world-models]
 
 technical_details:
-  code_roles: [transition, hypothesis]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script]
-  refinement_signals: [trajectory]
-  interaction: [action]
-  evaluation_targets: [reasoning, functional]
+  models:
+    - id: roleworld-teacher
+      name: GPT-5.6 Sol
+      roles: [teacher]
+      note: >-
+        Used for all source-learning LLM calls; induces the role library and transition rules and develops
+        the actor's organizing program.
+      evidence:
+        source: https://arxiv.org/html/2610.13172v1
+        location: Sections 3.1, 3.3 and 4, Evaluation protocol
+        checked: '2026-12-24'
+    - id: roleworld-qwen-actor
+      name: Qwen3-8B
+      roles: [policy]
+      note: >-
+        One alternative target-world backbone, used for action selection and knowledge refinement; model
+        parameters are fixed during target operation.
+      evidence:
+        source: https://arxiv.org/html/2610.13172v1
+        location: Sections 3.3 and 4, Evaluation protocol
+        checked: '2026-12-24'
+    - id: roleworld-luna-actor
+      name: GPT-5.6 Luna
+      roles: [policy]
+      note: >-
+        Alternative target-world backbone, used for action selection and knowledge refinement; model parameters
+        are fixed during target operation.
+      evidence:
+        source: https://arxiv.org/html/2610.13172v1
+        location: Sections 3.3 and 4, Evaluation protocol
+        checked: '2026-12-24'
+  code_usage:
+    - id: roleworld-transition-rules
+      role: transition
+      stages: [construction, inference, interaction]
+      origin: generated
+      languages: [domain-specific language]
+      note: >-
+        Teacher constructs role-level condition and effect rules within a predefined DSL and interpreter;
+        target inference executes fixed rules under hypothesized role instances.
+      evidence:
+        source: https://arxiv.org/html/2610.13172v1
+        location: Sections 3.1–3.2 and Appendix A.1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [roleworld-teacher]
+    feedback: [execution, trajectory]
+    tools: [environment-interaction tools, DSL interpreter]
+    refinement: >-
+      The teacher compares executable predictions with source interaction evidence, revises parameters
+      and rule structure, and checks changes against accumulated interactions; target adaptation revises
+      assignments and parameter estimates rather than shared rules.
+    evidence:
+      source: https://arxiv.org/html/2610.13172v1
+      location: Section 3 and Appendix A.1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: MARS
+      role: used
+      stages: [downstream]
+      generalization: [new_rules]
+      verification_scope: >-
+        Seven target worlds with changed terrain, survival and task dependencies; source learning on Default
+        for at most five episodes, no target pre-learning for RoleWorld, up to 1,000 steps per episode
+        and nine seeds per target world. The actor uses text observations and refines estimates within
+        each evaluation episode.
+      note: >-
+        Author-reported seven-world mean reward is 6.5 with Qwen3-8B and 8.1 with GPT-5.6 Luna. Comparators
+        use different pre-evaluation learning protocols except WorldCoder, which also transfers from Default.
+      evidence:
+        source: https://arxiv.org/html/2610.13172v1
+        location: Section 4, Tables 1–3 and Appendix A.3–A.4
+        checked: '2026-12-24'
+    - task: Controlled recovery and one-step action-effect prediction
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        30 object-role assignments and 110 parameter fields in Default; corrupt parameter values or role
+        types separately, then assess recovery after 100 and 300 active verification attempts and prediction
+        over 213 independently constructed state-action pairs. The environment distribution excludes passive
+        survival and NPC updates.
+      note: >-
+        Reference-prior validation used 585 controlled state-action pairs, and a separate random-action
+        diagnostic exposed limited prediction coverage. These tests do not establish correctness over
+        all states or full environment dynamics.
+      evidence:
+        source: https://arxiv.org/html/2610.13172v1
+        location: Section 4.2 and Appendices A.5–A.6, Tables 4–5
+        checked: '2026-12-24'
 
-resources_checked: '2026-11-24'
+resources:
+  - id: roleworld-project
+    kind: project
+    url: https://future-item.github.io/RoleWorld
+    provenance: https://arxiv.org/abs/2610.13172
+    role: official
+    reachability: unreachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2610.13172
+      location: Abstract, project page link; direct request returned GitHub Pages 404
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The author-linked project URL returned 404; no linked code, weights, data or model cards could be inspected.
+  Release and access are unresolved.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.13172
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.13172v1
+  reading_scope: >-
+    Version 1 full text and appendices A.1–A.6, with PDF cross-check; project link checked but unavailable.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.13172
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -64,5 +185,31 @@ module_coverage:
       source: https://arxiv.org/html/2610.13172v1
       location: Sections 1, 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/abs/2610.13172
+      location: Abstract project link; URL returned 404
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.13172v1
+        location: Sections 3–4 and Appendices A.1–A.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.13172v1
+        location: Sections 3.3–4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.13172v1
+        location: Sections 3.1–3.2 and Appendix A.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.13172v1
+      location: Section 4 and Appendices A.3–A.6
+      checked: '2026-12-24'
 added: '2026-11-24'

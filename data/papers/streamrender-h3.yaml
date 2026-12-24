@@ -12,11 +12,15 @@ authors:
   - Enze Xie
 
 publications:
-  - type: report
+  - type: other
+    venue: NVIDIA Research project page
+    year: 2026
     date: '2026-10-08'
-    updated: null
     resource: project
     evidence:
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Citations, project-page BibTeX
+        checked: '2026-12-24'
       - source: https://github.com/NVlabs/Sana/pull/519
         location: >-
           Merged StreamRender-H3 project page on the page branch, 8 October 2026.
@@ -33,60 +37,306 @@ published: '2026-10-08'
 date_basis: official_release
 
 tldr: >-
-  A Three.js game engine advances explicit state at a fixed timestep and streams semantic maps into a
-  two-step causal MiniMax-H3 renderer. Engine semantics and reference-image appearance are controlled
-  separately.
-
-abstract: ''
+  A code game engine maintains interactive racing state and streams semantic maps to a two-step diffusion
+  renderer, with a causal decoder and accelerated multi-GPU inference.
+contributions:
+  - >-
+    Separates code-maintained world logic from streaming semantic-map-conditioned diffusion rendering
+    in an interactive racing demonstration.
+  - >-
+    Fine-tunes and distills a video generator for two-step streaming and develops a causal VAE decoder
+    and accelerated inference stack.
 
 track:
   primary: system
+tasks: [state_execution, observation_rendering, controlled_rendering]
 domains: [games, video]
 taxonomy:
-  - node: proxy-conditioned-rendering
-    reason: >-
-      Fixed-timestep engine state streamed as semantic maps into a two-step causal diffusion renderer
-    order: 4
+  - interactive-worlds
+  - persistent-state-rules
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
 
 technical_details:
-  acceleration:
-    - supported: null
+  world_states:
+    - id: racing-engine-state
+      scope: >-
+        Racing demo: code game engine maintains map, object positions, physics and rules, advances at
+        fixed time steps and responds to player input.
+      representation: [explicit_state, geometry]
+      ownership: [program]
+      dynamics: [physics, script]
+      interaction: [action, closed_loop]
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
+        The blog claims reproducible trajectories for identical inputs and queryable map geometry. It
+        does not establish offscreen evolution or a generated-image-to-state writeback.
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.1 and 2.3
+        checked: '2026-12-24'
+  models:
+    - id: streaming-generator
+      name: StreamRender-H3 streaming diffusion generator
+      roles: [renderer, generator, student]
+      base_models: [MiniMax-H3 Ref2VA]
+      paradigm: [diffusion, autoregressive]
+      bidirectional_context: true
+      streaming: true
+      generates: [video]
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.2 and 3.1.2–3.1.3
+        checked: '2026-12-24'
+    - id: real-critic
+      name: DMD real critic
+      roles: [critic, teacher]
+      base_models: [MiniMax-H3 Ref2VA]
+      frozen: true
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Section 3.1.3, Critics on a short span
+        checked: '2026-12-24'
+    - id: fake-critic
+      name: DMD fake critic
+      roles: [critic]
+      base_models: [MiniMax-H3 Ref2VA]
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Section 3.1.3, Critics on a short span
+        checked: '2026-12-24'
+    - id: causal-decoder
+      name: Fast Causal H3 VAE
+      roles: [decoder, student]
+      base_models: [H3 VAE]
+      causal: true
+      streaming: true
+      generates: [rgb]
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Section 3.2, iterations 1–6
+        checked: '2026-12-24'
+  proxies:
+    - id: semantic-stream
+      source: engine
+      representation: >-
+        Per-frame flat-color semantic class maps; 13 classes in the racing demo.
+      modalities: [segmentation, video]
+      world_states: [racing-engine-state]
+      engine: three.js
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.1–2.3
+        checked: '2026-12-24'
+  conditioning:
+    - target: streaming-generator
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: online
+      proxy: semantic-stream
+      injection: Reference video, aligned at corresponding latent frame time steps.
+      purpose: Control layout, motion and camera path.
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.2–2.3
+        checked: '2026-12-24'
+    - target: streaming-generator
+      signal: reference_image
+      role: input
+      stages: [inference]
+      timing: precomputed
+      purpose: >-
+        Set the session appearance from an image generated from the opening frame.
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.3 and 3.1.1
+        checked: '2026-12-24'
+    - target: streaming-generator
+      signal: text
+      role: input
+      stages: [inference]
+      timing: precomputed
+      purpose: Specify subject, appearance, scene, semantic colors and sound.
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.3 and 3.1.1
+        checked: '2026-12-24'
   video_generation:
+    models: [streaming-generator]
     configurations:
-      - delivery: [streaming]
+      - id: racing-stream
+        models: [streaming-generator]
+        delivery: [streaming_generation, streaming_decoding]
+        streaming: true
+        real_time: true
+        granularity: >-
+          Two scheduling units per generated chunk, each one or two latent frames; two denoising steps.
+        context: >-
+          Two units of sink and two units of recent history; first window generates seven units.
+        note: >-
+          Authors report 218 ms per diffusion render step on eight GB200 GPUs, separately from decoder
+          timing; stage medians are independent.
+        evidence:
+          source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+          location: Sections 2.3, 3.1.2–3.1.3 and 3.3
+          checked: '2026-12-24'
+  code_usage:
+    - id: engine-code
+      role: environment
+      stages: [interaction]
+      world_state: racing-engine-state
+      engines: [three.js]
+      note: Browser game code maintains the racing world and handles player input.
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.1 and 2.3
+        checked: '2026-12-24'
+    - id: semantic-code
+      role: proxy
+      stages: [interaction]
+      world_state: racing-engine-state
+      proxy: semantic-stream
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.2–2.3
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: teacher-forcing
+        models: [streaming-generator]
+        kind: finetuning
+        data:
+          - dataset: paired-racing-clips
+        note: Samples one window per clip with target history.
+        evidence:
+          source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+          location: Section 3.1.2, Streaming training
+          checked: '2026-12-24'
+      - id: resampling-forcing
+        models: [streaming-generator]
+        kind: finetuning
+        data:
+          - dataset: paired-racing-clips
+        note: >-
+          Resampled ground-truth history; guidance fitting for text and semantic structure trained in
+          the same run.
+        evidence:
+          source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+          location: >-
+            Section 3.1.2, Resampling Forcing and Guidance fitted into the generator
+          checked: '2026-12-24'
+      - id: streaming-dmd
+        models: [streaming-generator, real-critic, fake-critic]
+        kind: finetuning
+        methods: [distillation, step_distillation]
+        parameter_updates_by_model:
+          - model: real-critic
+            methods: [frozen]
+          - model: fake-critic
+            methods: [lora]
+        data:
+          - dataset: long-racing-drives
+            note: First 30 seconds of each 60-second drive form the training stream.
+        note: >-
+          Generator trains on its own chunk rollouts; the real critic is frozen and the fake critic trains
+          a fresh LoRA.
+        evidence:
+          source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+          location: >-
+            Section 3.1.3, Streaming distribution matching distillation and Critics on a short span
+          checked: '2026-12-24'
+      - id: decoder-distillation
+        models: [causal-decoder]
+        methods: [distillation]
+        note: >-
+          The full H3 VAE decode of the same latents teaches the student on 51-frame 384×384 crops; training
+          data provenance is not specified.
+        evidence:
+          source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+          location: Section 3.2, iteration 5
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: paired-racing-clips
+      name: Paired racing gameplay clips
+      origin: new
+      purpose: [training]
+      modalities: [video, segmentation, text, image]
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Section 3.1.1, Training data in the racing scenario
+        checked: '2026-12-24'
+      scale_note: >-
+        10,000 clips of about 15 seconds, from approximately 5,100 recorded races on 39 tracks; 1344×768
+        at 24 fps.
+      note: >-
+        Normal and semantic renders are recorded by the engine; target video generated by native MiniMax-H3
+        from semantic video, edited reference image and prompt. Release status not established.
+    - id: long-racing-drives
+      name: Long racing drive recordings
+      origin: new
+      purpose: [training]
+      modalities: [video, segmentation, text, image]
+      evidence:
+        source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 3.1.1 and 3.1.3
+        checked: '2026-12-24'
+      scale_note: >-
+        5,000 drives of 60 seconds, from the same recorded races; DMD streams cover the first 30 seconds.
+      note: >-
+        Semantic video, reference image and prompt; DMD does not require paired target videos.
   performance_note: >-
-    Official blog: 218 ms diffusion render per streaming step on 8 GB200 GPUs; 23.8 ms VAE decoding of
-    two latent frames at 720p on one GB200. These component timings are not an end-to-end input-latency
-    measurement.
-
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program, proxy_video]
-    dynamics: [script]
-  refinement_signals: [training]
-  interaction: [closed_loop]
-  evaluation_targets: [visual, latency]
+    Author-reported diffusion stage decreases from 799.7 to 218 ms per streaming step on eight GB200 GPUs.
+    Optimized causal VAE decodes two latent frames at 720p in 23.8 ms on one GB200. These are separate
+    stage measurements, not an end-to-end latency.
 
 resources:
   - id: project
     kind: project
     url: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
     provenance: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+      location: Complete research blog
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/NVlabs/Sana/tree/sol-engine/models/streamrender_h3
     provenance: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
-resources_checked: '2026-10-21'
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NVlabs/Sana/tree/sol-engine/models/streamrender_h3
+      location: Hero resources, Source Code link; linked GitHub directory listing
+      checked: '2026-12-24'
+    note: >-
+      The linked GitHub directory was reachable and its file listing inspected; code functionality, weights,
+      data and license were not independently verified.
+resources_checked: '2026-12-24'
+resources_note: >-
+  Project page and linked code directory listing inspected; no separate paper, model weights or data release
+  for this work is linked from the page.
 
 verification:
   basis: official_project
-  checked: '2026-10-21'
+  checked: '2026-12-24'
   source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+  reading_scope: >-
+    Entire research blog, sections 1–3, limitations, credits and citation; no separate paper or abstract
+    linked.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [official_resources]
+    note: >-
+      The official project page was deployed on 8 October 2026, as documented in the publication evidence.
+    evidence:
+      source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+      location: Citations
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [official_resources]
@@ -94,5 +344,36 @@ module_coverage:
       source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
       location: Sections 2.1–2.3 and Current Limitations
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+      location: Hero links and Citations
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2 and 3
+        checked: '2026-12-24'
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.1–2.3
+        checked: '2026-12-24'
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Section 2.2
+        checked: '2026-12-24'
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 2.2–2.3 and 3.1.1
+        checked: '2026-12-24'
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 3.1.1 and 3.1.3
+        checked: '2026-12-24'
+      - source: https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/
+        location: Sections 3.1.1–3.1.3 and 3.2
+        checked: '2026-12-24'
 added: '2026-10-21'

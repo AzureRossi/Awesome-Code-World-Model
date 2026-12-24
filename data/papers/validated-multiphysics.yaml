@@ -1,21 +1,22 @@
 id: validated-multiphysics
 title: >-
   Reliability by Architecture: Agentic Workflows for Validated Multi-Physics Simulation from Natural Language
-short_title: Validated Multi-Physics Workflows
+short_title: Reliability by Architecture
 authors: [Søren Taverniers, Eric Darve, Hamdi A. Tchelepi]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-17'
-    updated: '2026-11-17'
     arxiv: '2611.23473'
+    version: v1
 published: '2026-11-17'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Combines LLM interpretation and repairs with deterministic construction and validation of GEOS simulation
-  inputs, distinguishing physical consistency from fidelity to the requested problem.
-
+  A LangGraph workflow combines LLM interpretation and local repair with deterministic construction and
+  checks to prepare and validate GEOS multi-physics simulations; tested reliability remains specific to
+  the studied cases and checks.
 abstract: >-
   Preparing, executing, and validating strongly coupled multi-physics simulations require expert time.
   Agentic workflows use large language models (LLMs) to coordinate them from natural-language descriptions,
@@ -29,36 +30,167 @@ abstract: >-
   With identical inputs, local repairs correct three seeded defects while preserving valid inputs. Supporting
   tests identify simulations passing physics checks despite differing from the problem description or
   reference results.
+contributions:
+  - >-
+    Coordinates natural-language interpretation, deterministic input construction, GEOS execution, physics
+    and fidelity checks, and bounded repair.
+  - >-
+    Compares grounding, normalization, and synthesis in 80 flow-case attempts and separately evaluates
+    paired repair of supplied inputs.
+  - >-
+    Demonstrates coupled flow and poromechanics with frictional fault contact and examines where physics
+    checks alone miss request or trajectory discrepancies.
 
 track:
   primary: method
+  secondary: [system]
+tasks: [simulation_authoring, verification]
 domains: [physical]
-taxonomy:
-  - node: scientific-engineering-simulation
-    reason: >-
-      Representative execution-grounded scientific simulation workflow with deterministic construction
-      and domain validation
-    order: 1
+taxonomy: [scientific-engineering-simulation]
 
 technical_details:
-  code_roles: [solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical]
-  interaction: [editable]
-  evaluation_targets: [execution, physical]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  simulation:
+    - engines: [GEOS]
+      mechanism: >-
+        Numerical solution of coupled subsurface flow and, in coupled cases, poromechanics using constructed
+        XML decks and mesh.
+      contact: >-
+        T4 models three discrete frictional fault surfaces using Lagrange multipliers; the demonstrated
+        output remains in the sticking regime.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 2.1, 3, 4.2 and Appendix A.1
+        checked: '2026-12-24'
+  models:
+    - id: sonnet-generator
+      name: Claude Sonnet 4.6
+      roles: [generator]
+      note: >-
+        Used for deck generation, meshing and repair; also used in a separate optional critic experiment,
+        disabled for the principal evaluations.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 3.1 and C.3; Appendix B.6
+        checked: '2026-12-24'
+    - id: minilm-retrieval
+      name: all-MiniLM-L6-v2
+      roles: [encoder]
+      note: Local embedding index retrieves reference decks.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Appendix C.3
+        checked: '2026-12-24'
+    - id: llama-commentary
+      name: llama3-groq-tool-use:8b
+      note: >-
+        Locally hosted Llama-3 8B generates progress commentary retained in shared state; deterministic
+        rules select workflow routes.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 2.1 and C.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: geos-deck
+      role: solver
+      stages: [construction, inference]
+      origin: generated
+      engines: [GEOS]
+      note: >-
+        LLM-generated XML configuration is completed and normalized with deterministic constructors; the
+        existing GEOS engine performs the numerical solve.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 2.1–2.2
+        checked: '2026-12-24'
+    - id: workflow-checks
+      role: verifier
+      stages: [inference]
+      origin: authored
+      note: >-
+        Deterministic routines check admissibility, fidelity and applicable post-solve physics; some additional
+        fidelity checks are separate evaluation scripts.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 2.2.3–2.4 and C.5
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sonnet-generator]
+    feedback: [execution, physical, task]
+    tools: [GEOS, LangGraph]
+    refinement: >-
+      Deterministic corrections are tried when specified; otherwise the LLM proposes repairs from request,
+      deck and diagnostics. Supplied-deck edits are local and validated for preservation. Failed post-solve
+      checks can trigger up to two retries.
+    evidence:
+      source: https://arxiv.org/html/2611.23473v1
+      location: Sections 2.1–2.4 and C.4
+      checked: '2026-12-24'
+  evaluations:
+    - task: Generated-deck flow ablation
+      role: used
+      models: [sonnet-generator]
+      verification_scope: >-
+        Two flow cases, four configurations, 10 attempts each; schema validity and completed simulation
+        satisfying physics and input/output fidelity checks. Runtime repair disabled.
+      note: >-
+        Grounding improves schema validity from 5/20 to 20/20; full deterministic preparation yields 20/20
+        accepted. Cases informed framework development.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 3.1, 4.1, 6 and C.6
+        checked: '2026-12-24'
+    - task: Paired supplied-deck repair
+      role: used
+      models: [sonnet-generator]
+      verification_scope: >-
+        Identical valid and defective supplied decks in two flow and poromechanics setups, comparing repair
+        enabled and disabled; checks preservation outside approved edits.
+      note: >-
+        Three selected seeded defects are each corrected by one local edit; valid decks are unchanged.
+        Defects were chosen for known repair paths.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 3.3, 4.3 and C.8–C.9
+        checked: '2026-12-24'
+    - task: Frictional-contact capability demonstration
+      role: used
+      verification_scope: >-
+        Prompt-to-result GEOS T4 case with coupled flow and poromechanics, three faults, injection and
+        monitoring, and contact and fidelity checks.
+      note: >-
+        All 922 faces stick at each of nine saved times; numerical convergence for T4 has not been established.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 3.2, 4.2, 6 and Appendix A.1
+        checked: '2026-12-24'
+    - task: Supporting validation and reference tests
+      role: used
+      verification_scope: >-
+        Separate GEOS consolidation verification, injection fidelity, seeded defect and gate-function
+        checks, SPE11B inventory and continuum trajectory comparisons.
+      note: >-
+        SPE11B rerun is an expert-authored deck, not a test of agentic construction; one mobile inventory
+        trajectory has 0.016 relative L2 error but six others range from 0.504 to 1.677. A physics-pass
+        numerical variant fails the separate baseline-trajectory criterion.
+      evidence:
+        source: https://arxiv.org/html/2611.23473v1
+        location: Sections 3.4, 4.4 and Appendix B
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.23473
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.23473v1
+  reading_scope: >-
+    Version 1, abstract, sections 1–6 and appendices A–C; arXiv abstract and submission history.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.23473
+      location: Title, authors, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -66,5 +198,34 @@ module_coverage:
       source: https://arxiv.org/html/2611.23473v1
       location: Sections 1.3, 2 and 3
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.23473v1
+      location: Full text, appendices and external hyperlinks
+      checked: '2026-12-24'
+    note: >-
+      No author-controlled artifact link for this workflow identified in the paper. Availability remains
+      unverified.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.23473v1
+        location: Sections 2–4 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23473v1
+        location: Section 2.1 and Appendix C.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23473v1
+        location: Sections 2.1–2.4 and C.4–C.5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.23473v1
+      location: Sections 3–4 and Appendices A–C
+      checked: '2026-12-24'
 added: '2026-11-24'

@@ -10,19 +10,29 @@ authors:
   - Kevin Qinghong Lin
   - Yangguang Li
   - Yu Cheng
+institutions:
+  - The Chinese University of Hong Kong
+  - Shanghai Jiao Tong University
+  - Shanghai AI Laboratory
+  - Microsoft
+  - University of Oxford
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-05-19'
-    updated: '2026-05-19'
     arxiv: '2605.19587'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2605.19587
+      location: submission history
+      checked: '2026-12-24'
 published: '2026-05-19'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Part-wise programs, articulation metadata and a persistent registry make generated indoor assets locally
-  editable and simulator-loadable.
-
+  SceneCode converts text prompts into editable indoor scenes using agent-generated Blender object programs,
+  then packages articulated parts and joints for physics simulation.
 abstract: >-
   Indoor scene synthesis underpins embodied AI, robotic manipulation, and simulation-based policy evaluation,
   where a useful scene must specify not only what the environment looks like, but also how its objects
@@ -41,32 +51,151 @@ abstract: >-
   across scene-level synthesis, object-level asset quality, human judgment, and downstream robot interaction.
   Results show that executable world programs improve prompt-faithful indoor scene generation and produce
   assets with cleaner mesh structure, and simulator-loadable articulation metadata. Project page: https://scene-code.github.io/.
+contributions:
+  - >-
+    Compiles natural-language room requests into editable scene programs and linked scene-state metadata.
+  - >-
+    Routes object requests through specialized code generation, execution repair and visual refinement,
+    then packages articulated assets with joint and collision metadata.
+  - >-
+    Evaluates scene fidelity, asset geometry, user preferences and contact-based robot interaction.
 
 track:
   primary: method
-domains: [embodied]
+tasks: [scene_construction, simulation_authoring]
+domains: [physical, embodied]
+taxonomy: [scene-asset-programs, physical-scene-simulation]
 
 technical_details:
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [physics]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [visual, execution, functional]
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        Generated articulated assets are loaded into MuJoCo for contact-based robot manipulation demonstrations.
+      contact: Robot manipulation through contact.
+      joint_constraints: >-
+        VLM-assisted compiler specifies revolute or prismatic joint types, parent, origin, axis and motion
+        range; link collision proxies and approximate inertial attributes are generated.
+      evidence:
+        source: https://arxiv.org/html/2605.19587v1
+        location: Sections 3.3 and 4.4; Appendix J
+        checked: '2026-12-24'
+  code_usage:
+    - id: object-construction-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Part-wise Blender programs build named geometry and materials; a fixed template handles thin coverings.
+        Articulated parts are compiled to SDF with link and joint metadata.
+      evidence:
+        source: https://arxiv.org/html/2605.19587v1
+        location: Sections 3.2–3.4; Appendix J
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    planning: >-
+      Room planner–designer–critic loop emits structured AssetRequests; a router selects among five VLM
+      strategies or a thin-cover template. A checked ObjectPlan guides part constructors.
+    execution_environment: Headless Blender
+    refinement: >-
+      Execution failures return tracebacks for up to three repair attempts per part; successful objects
+      receive up to two visual-critic refinement iterations.
+    evidence:
+      source: https://arxiv.org/html/2605.19587v1
+      location: Sections 3.1–3.2; Appendix B
+      checked: '2026-12-24'
+  evaluations:
+    - suite: SceneEval
+      role: used
+      task: >-
+        Text-to-indoor-scene synthesis on 30 selected prompts in six room categories; scene-level fidelity
+        and geometric plausibility.
+      verification_scope: >-
+        Object count and attributes; object-object and object-architecture relations; support, accessibility,
+        navigability, collision, out-of-bounds and opening clearance.
+      comparisons:
+        - label: SceneSmith
+        - label: HSM
+        - label: LayoutVLM
+      evidence:
+        source: https://arxiv.org/html/2605.19587v1
+        location: Sections 4.1–4.2 and Table 1; Appendices C–D
+        checked: '2026-12-24'
+    - role: used
+      task: >-
+        Object mesh and material evaluation on the same generated object requests and reference images.
+      verification_scope: >-
+        Material slots, PBR channel coverage, non-manifold edges, faces, vertices and UV islands.
+      comparisons:
+        - label: SAM 3D Objects
+      evidence:
+        source: https://arxiv.org/html/2605.19587v1
+        location: Section 4.3 and Table 2; Appendix D.2
+        checked: '2026-12-24'
+    - role: used
+      task: User study comparing prompt faithfulness, preference and realism.
+      verification_scope: >-
+        Nine participants split into three baseline-specific groups; paired trials compare the same prompt
+        and rater.
+      evidence:
+        source: https://arxiv.org/html/2605.19587v1
+        location: Sections 4.1–4.2 and Appendix G, Table 6
+        checked: '2026-12-24'
+    - role: used
+      task: Robot interaction demonstration with generated articulated assets.
+      verification_scope: >-
+        Articulated parts and executable joints loaded in MuJoCo and manipulated by robot contact; no
+        quantitative robot success rate stated.
+      evidence:
+        source: https://arxiv.org/html/2605.19587v1
+        location: Section 4.4 and Figure 5
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://scene-code.github.io/
     provenance: https://arxiv.org/abs/2605.19587
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2605.19587
+      location: abstract project-page link
+      checked: '2026-12-24'
+  - id: official-repository
+    kind: code
+    url: https://github.com/wangpuyi/SceneCode
+    provenance: https://scene-code.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/wangpuyi/SceneCode
+      location: repository title and README overview; project page Code link
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  Repository describes an open-source codebase under MIT; extent relative to the experimental implementation
+  and any separately released data or weights were not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2605.19587
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2605.19587v1
+  reading_scope: >-
+    arXiv v1 main text, appendices A–K and PDF code listings; project and linked repository landing pages.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2605.19587
+      location: metadata, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -74,5 +203,28 @@ module_coverage:
       source: https://arxiv.org/html/2605.19587v1
       location: Sections 1, 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/wangpuyi/SceneCode
+      location: repository overview and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2605.19587v1
+        location: Sections 3–4, Appendices B–K
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2605.19587v1
+        location: Sections 3.2–3.4 and Appendix J
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2605.19587v1
+      location: Section 4 and Appendices C–H
+      checked: '2026-12-24'
 added: '2026-10-21'

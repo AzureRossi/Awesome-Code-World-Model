@@ -11,18 +11,18 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-14'
     updated: '2026-11-29'
     arxiv: '2610.19520'
+    version: v3
 published: '2026-10-14'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A coding agent writes eight static indoor and outdoor worlds as scene programs, checked for collision,
-  support and clearance. Rendering them with measured material spectra yields aligned hyperspectral views,
-  material labels and sub-pixel proportions (SWR-Bench), used to evaluate a Gaussian-splatting unmixing
-  method. The benchmark measures unmixing, not code generation.
-
+  An agent writes executable spectral scene programs to build an annotated hyperspectral benchmark; a
+  Gaussian representation jointly reconstructs spectra and estimates material abundances.
 abstract: >-
   Hyperspectral images (HSI) preserve material evidence lost in RGB, yet 3D material identification from
   multi-view HSI faces two obstacles. Spectral Gaussian splatting reconstructs spectra accurately but
@@ -37,52 +37,223 @@ abstract: >-
   annotations. SWR achieves the highest mIoU in all eight worlds and the highest mean PSNR on each real
   dataset. On an 11-class urban world, it trains at least 3.67x faster than unmixing baselines; rendering
   averages 34.9 joint spectral and label views/s over four worlds on a single RTX 4090.
+contributions:
+  - >-
+    SWR-Bench uses generated scene programs and measured spectra to produce multi-view hyperspectral observations
+    with aligned material labels and sub-pixel proportions.
+  - >-
+    SWR decodes per-intersection material abundances and intensity over a shared endmember dictionary
+    before compositing on an RGB-fitted Gaussian scaffold.
+  - >-
+    Appearance clusters guide material assignments without a material-label fitting loss.
 
 track:
   primary: method
-domains: [general]
+  secondary: [benchmark, dataset]
+tasks:
+  - scene_construction
+  - visual_reconstruction
+  - observation_rendering
+  - supervision
 
 technical_details:
+  reconstruction:
+    - models: [swr-decoder]
+      observations: [rgb, image]
+      target: >-
+        Spectral radiance and material abundances from co-registered RGB and hyperspectral views.
+      geometry: >-
+        Fit an RGB Gaussian scaffold and harmonic features; freeze geometry during spectral fitting.
+      optimization: >-
+        RGB fitting and feature refinement precede spectral reconstruction, spectral-angle and appearance-assignment
+        losses.
+      evidence:
+        source: https://arxiv.org/html/2610.19520v3
+        location: Sections 3.2–3.4 and Figure 4
+        checked: '2026-12-24'
+  models:
+    - id: swr-decoder
+      name: Spectral World Renderer decoder
+      roles: [decoder, renderer]
+      architecture: >-
+        Shared three-hidden-layer MLP decodes ray-Gaussian features and directional code into abundances
+        and intensity over scene-wide endmembers; shared visibility weights composite the spectra and
+        abundances.
+      evidence:
+        source: https://arxiv.org/html/2610.19520v3
+        location: Sections 3.2–3.3, equations 3–9
+        checked: '2026-12-24'
+    - id: scene-coding-agent
+      name: Claude Opus 5.5
+      roles: [generator]
+      note: >-
+        Coding agent for benchmark scene construction, not the spectral renderer.
+      evidence:
+        source: https://arxiv.org/html/2610.19520v3
+        location: Section 3.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-scene-programs
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      note: >-
+        Scene programs specify geometry, material assignments, illumination and cameras; rendering their
+        16 shared sub-pixel samples supplies observations and reference labels.
+      evidence:
+        source: https://arxiv.org/html/2610.19520v3
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [scene-coding-agent]
+    feedback: [visual, physical]
+    planning: >-
+      Given reference photographs and a scene description, the agent drafts a layout before writing the
+      executable scene program.
+    tools: [Model Context Protocol tools, agent skills]
+    refinement: >-
+      Agents inspect rendered previews and check support, collisions and clearance, then revise the program;
+      a human inspects each final world.
+    evidence:
+      source: https://arxiv.org/html/2610.19520v3
+      location: Section 3.1 and Figure 2
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Per-scene RGB scaffold fitting and harmonic-feature refinement precede spectral fitting. Geometry
+      is frozen during the latter; features, shared decoder and endmembers are updated. Endmembers remain
+      fixed for the first 3,000 spectral updates. Fitting has no material-label loss, but validation labels
+      select dictionary size and labelled training views map components to classes.
+    evidence:
+      source: https://arxiv.org/html/2610.19520v3
+      location: Sections 3 and 3.4; Section 4 evaluation protocol
+      checked: '2026-12-24'
   datasets:
     - id: dataset-swr-bench
       name: SWR-Bench
       origin: new
-      access: public
+      purpose: [training, validation, evaluation]
+      modalities: [image, rgb, segmentation, material, depth, normals, pose, code]
+      annotations:
+        - Material classes
+        - Sub-pixel abundances
+        - Specimen shading coefficients
+        - Instances
+      license: CC BY 4.0; third-party spectra retain their own terms.
       resource: data
-
-
-      scale_note: 8 static worlds
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual, physical]
-  interaction: [editable]
-  evaluation_targets: [visual, reasoning, latency]
+      evidence:
+        - source: https://arxiv.org/html/2610.19520v3
+          location: Section 3.1 and Appendix A, Table S1
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/ming0531/SWR-Bench
+          location: At a glance, Worlds, Contents of a view and Scene programs
+          checked: '2026-12-24'
+      note: >-
+        Paper: eight worlds, 1,404 views. Current data card describes eight worlds plus four City variants,
+        2,364 views. The card lists downloadable files and scene program snapshots, not a one-command
+        regeneration package; complete download was not independently verified. Paper and card report
+        different specimen counts for NVIDIA HQ and Karst; the reason is unresolved.
+  benchmarks:
+    - id: swr-bench-protocol
+      name: SWR-Bench
+      input: >-
+        Co-registered multi-view RGB and hyperspectral training images, camera poses and shared point
+        cloud.
+      artifact: >-
+        Reconstructed spectra and per-pixel material abundance or material assignments on held-out cameras.
+      checks: >-
+        Compare foreground spectra against clean ground truth by PSNR and spectral angle; map endmembers
+        to classes using training labels and evaluate test mIoU; evaluate endmember angle.
+      caveat: >-
+        Synthetic, known-composition worlds; fitting uses noisy half-resolution views, while clean full-resolution
+        views are evaluated. Validation labels select dictionary size and training labels establish the
+        class map.
+      source: https://arxiv.org/html/2610.19520v3
+  evaluations:
+    - task: Spectral reconstruction and material identification
+      role: used
+      models: [swr-decoder]
+      datasets: [dataset-swr-bench]
+      split: Fixed train/validation/test camera splits across eight worlds.
+      verification_scope: >-
+        PSNR, spectral angle, mIoU and endmember angle; comparisons with unmixing and spectral reconstruction
+        baselines.
+      note: >-
+        Authors report best mIoU on each of eight worlds; rare classes remain difficult, and appearance
+        guidance reduces mIoU on Study and Karst at matched dictionary size.
+      evidence:
+        source: https://arxiv.org/html/2610.19520v3
+        location: Sections 4.1–4.3, Table 2, Appendix D and Table S5
+        checked: '2026-12-24'
+    - task: Real-capture spectral reconstruction
+      role: used
+      models: [swr-decoder]
+      verification_scope: >-
+        Ten selected scenes from NeSpoF, HSI-SC and HS-NeRF; PSNR and spectral angle on held-out views,
+        not material-label accuracy.
+      note: >-
+        The paper reports highest mean PSNR per dataset; only five of eight HS-NeRF scenes had the required
+        RGB, hyperspectral and camera alignment.
+      evidence:
+        source: https://arxiv.org/html/2610.19520v3
+        location: Section 4.2 and Appendix E, Tables S6–S7
+        checked: '2026-12-24'
+  performance_note: >-
+    On one RTX 4090, the full City pipeline takes 397 seconds; the optimized half-precision decoder averages
+    34.9 joint spectral and label views/s over four worlds at 960×540×64. Author-reported measurements.
 
 resources:
   - id: project
     kind: project
     url: https://ming053l.github.io/Spectral-World-Renderer/
-    provenance: https://github.com/ming053l/Spectral-World-Renderer
+    provenance: https://arxiv.org/abs/2610.19520
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://ming053l.github.io/Spectral-World-Renderer/
+      location: Title and overview
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/ming053l/Spectral-World-Renderer
-    provenance: https://ming053l.github.io/Spectral-World-Renderer/
+    provenance: https://arxiv.org/abs/2610.19520
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ming053l/Spectral-World-Renderer
+      location: Repository root and README
+      checked: '2026-12-24'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/ming0531/SWR-Bench
-    provenance: https://github.com/ming053l/Spectral-World-Renderer
-resources_checked: '2026-12-17'
-resources_note: >-
-  Official project, unmixing code and dataset. Scene-program sources ship with the dataset under <world>/generator_source/,
-  not in the code repository; they were inspected, not re-executed.
+    provenance: https://arxiv.org/abs/2610.19520
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/ming0531/SWR-Bench
+      location: Dataset card and viewer
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
   basis: full_text
-  checked: '2026-12-17'
+  checked: '2026-12-24'
   source: https://arxiv.org/html/2610.19520v3
+  reading_scope: >-
+    Main text and appendices A–H; v1 abstract and submission history; official project, code repository
+    and dataset card.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.19520
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -90,5 +261,37 @@ module_coverage:
       source: https://arxiv.org/html/2610.19520v3
       location: Sections 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/abs/2610.19520
+      location: Project, code and dataset links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.19520v3
+        location: Sections 3–4 and appendices A–H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19520v3
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19520v3
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.19520v3
+        location: Sections 3.4 and 4
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/ming0531/SWR-Bench
+        location: At a glance and Worlds
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.19520v3
+      location: Section 4 and appendices A, D–G
+      checked: '2026-12-24'
 added: '2026-12-17'

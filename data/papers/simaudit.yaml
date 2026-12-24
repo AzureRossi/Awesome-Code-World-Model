@@ -12,61 +12,140 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-18'
-    updated: '2026-11-18'
     arxiv: '2611.25179'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.25179
+      location: Submission history and citation
+      checked: '2026-12-24'
 published: '2026-11-18'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Generates and executes targeted simulation probes to audit manipulation success checkers, distinguishing
-  incomplete actions accepted as success from valid alternatives incorrectly rejected.
-
-abstract: >-
-  Simulated manipulation benchmarks measure policy performance using hand-written success checkers that
-  label each episode as a success or failure. Passing an expert demonstration shows that a checker accepts
-  one way of completing the task. Learned policies, however, may stop after partial progress or complete
-  the task in a different way. A checker may then accept an incomplete execution (phantom success) or
-  reject an execution that satisfies the instruction (silent failure). In this paper, we introduce SimAudit,
-  an LLM-based pipeline that audits success checkers against task instructions. SimAudit analyzes the
-  instruction and checker code to identify scenarios where the two may disagree, recreates those scenarios
-  in simulation, and runs the original checker. Multi-view renderings are then used to verify whether
-  the observed behavior satisfies the instruction. Across RoboTwin 2.0, RoboCasa365, and RoboDojo, 183
-  simulated test cases produced the predicted checker verdict. Visual verification and deduplication yielded
-  61 distinct defects across 49 tasks, including 40 phantom successes and 21 silent failures. Most defects
-  in RoboCasa365 accepted incomplete executions, most in RoboDojo rejected valid executions, and both
-  error types were common in RoboTwin 2.0. These findings suggest that validating success checkers requires
-  testing both incomplete executions and valid alternatives to expert demonstrations, and motivate more
-  rigorous evaluation protocols for future benchmarks.
+  SimAudit probes simulated manipulation success checkers with agent-generated executions and visually
+  reviews disagreements; its audit and repaired-checker rescoring reveal both false successes and false
+  failures.
+contributions:
+  - >-
+    Introduces a read, guess, stage and visual review pipeline to audit instruction-checker disagreements
+    on reachable simulated states.
+  - >-
+    Reports 61 distinct defects across 49 tasks in three manipulation benchmarks, including 40 phantom
+    successes and 21 silent failures.
+  - >-
+    Repairs checker measurements, conditions and timing and compares original and repaired verdicts on
+    policy rollouts.
 
 track:
   primary: method
-domains: [embodied]
+  secondary: [analysis]
+tasks: [verification, executable_verification]
+domains: [embodied, physical]
 taxonomy:
   - node: executable-verification
     reason: >-
-      Targeted executable probes expose false acceptance and rejection by benchmark success checkers
-    order: 0
+      The work constructs controlled simulator states and runs existing checker code to test the evaluator
+      against task instructions.
 
 technical_details:
-  code_roles: [verifier]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  code_usage:
+    - id: original-checkers
+      role: verifier
+      stages: [evaluation]
+      origin: existing
+      note: >-
+        The unmodified benchmark checkers return verdicts on staged states; their verdicts are the objects
+        of the audit.
+      evidence:
+        source: https://arxiv.org/html/2611.25179v1
+        location: Sections 3.1–3.2, Stage
+        checked: '2026-12-24'
+    - id: generated-probes
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      note: >-
+        The agent writes probes against an API to move robots and objects, step the original simulator
+        and read the checker.
+      evidence:
+        source: https://arxiv.org/html/2611.25179v1
+        location: Section 3.2, Stage
+        checked: '2026-12-24'
+    - id: repaired-checkers
+      role: verifier
+      stages: [evaluation]
+      origin: edited
+      note: >-
+        Repaired checkers observe simulator state and require the repaired conditions to persist for one
+        second.
+      evidence:
+        source: https://arxiv.org/html/2611.25179v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  agentic_construction:
+    planning: >-
+      An LLM agent separately summarizes instruction requirements and checker acceptance, then proposes
+      up to four predicted mismatch hypotheses per task.
+    tools: [Simulator probe API, Original success checker]
+    execution_environment: >-
+      Unmodified benchmark simulators; robot motion under simulated physics where possible.
+    refinement: >-
+      The agent revises a probe if it fails or does not construct the intended state. A separate VLM reviewer
+      sees instruction, renderings and checker values without code.
+    feedback: [execution, visual]
+    evidence:
+      source: https://arxiv.org/html/2611.25179v1
+      location: Section 3.2, Read, Guess, Stage and Review
+      checked: '2026-12-24'
+  evaluations:
+    - task: Audit success checkers for instruction-verdict disagreement
+      suite: RoboTwin 2.0, RoboCasa365 and RoboDojo
+      role: used
+      verification_scope: >-
+        Up to four hypotheses per task, reachable states tested with unmodified checkers, visually reviewed
+        and deduplicated; two independent annotators check every reported defect; annotators also examine
+        50 randomly sampled rejected cases.
+      note: >-
+        Of 568 proposed states across 142 tasks, 183 produced the predicted checker verdict; the paper
+        reports 61 distinct verified defects in 49 tasks. This is not a recall estimate.
+      evidence:
+        source: https://arxiv.org/html/2611.25179v1
+        location: Sections 3.1–3.2, 4.2–4.3 and Table 1; Appendix D
+        checked: '2026-12-24'
+    - task: Rescore released robot policies with original and repaired checkers
+      suite: RoboTwin 2.0, RoboCasa365 and RoboDojo
+      role: used
+      verification_scope: >-
+        Same policy rollouts scored by both checkers; RoboTwin uses all 50 clean-setting tasks, RoboCasa365
+        13 defect tasks and RoboDojo 11 defect tasks with layouts 0–9. Policy execution can continue past
+        the original first success.
+      note: >-
+        The largest reported episode-verdict change is 9.1% for VPP on RoboDojo; rankings remain unchanged.
+        The subset protocols differ across suites.
+      evidence:
+        source: https://arxiv.org/html/2611.25179v1
+        location: Section 4.4 and Table 2; Appendix E
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.25179
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.25179v1
+  reading_scope: >-
+    Full HTML text including sections 1–5 and appendices A–E; arXiv abstract page for metadata.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.25179
+      location: Title, authors and submission history
+      checked: '2026-12-24'
+    note: >-
+      Only the arXiv v1 publication is established; original abstract omitted because reproduction rights
+      were not established.
   classification:
     status: partial
     scope: [full_text]
@@ -75,6 +154,34 @@ module_coverage:
       location: Sections 3–4
       checked: '2026-12-24'
     note: >-
-      Primary track only. Boundary case: the tested artifacts are success checkers for existing simulated
-      manipulation benchmarks, rather than world models themselves.
+      Boundary case: the tested artifacts are success checkers for existing simulated manipulation benchmarks,
+      rather than world models themselves.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.25179v1
+      location: Section 5 and outbound links
+      checked: '2026-12-24'
+    note: >-
+      Paper claims release of SimAudit, repaired checkers and rendered counterexamples, but supplies no
+      identifiable artifact URL; access and license are unverified.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    note: Focused on audit mechanism and reported experiments.
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.25179v1
+        location: Sections 3–4 and appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.25179v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.25179v1
+      location: Sections 4.2–4.4 and appendices D–E
+      checked: '2026-12-24'
 added: '2026-11-24'

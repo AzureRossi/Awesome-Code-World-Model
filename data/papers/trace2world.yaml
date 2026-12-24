@@ -14,55 +14,313 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-22'
     updated: '2026-11-04'
     arxiv: '2610.30792'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.30792
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-22'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Reconstructs app behavior from source-linked interaction traces before compiling executable environments,
-  using independent replay to validate workflows and guide repairs.
-
+  Reconciles real app traces into source-linked state and action semantics, compiles resettable browser
+  environments, validates them against source workflows, and trains a GUI policy on supported tasks.
 abstract: >-
   Scaling GUI reinforcement learning requires environments that preserve real-app behavior. Yet coupling
   behavior inference with coding can turn partial traces into runnable mocks with incorrect state transitions.
-  We introduce \textbf{Trace2World}, which separates global behavior reconstruction from implementation.
-  It reconciles traces into a shared, source-linked app model, then compiles an executable environment.
-  Independent replay of source workflows localizes mismatches for bounded implementation repair. Validated
-  worlds then support learner-adaptive task and environment augmentation within source-supported behavior.
-  From 1,570 traces, Trace2World constructs 50 environments. On 200 workflows across ten apps, 91.1% are
-  reproduced end to end, versus 59.8% for the strongest matched task-local baseline. Source-grounded validation
-  retains 94.0% of simulated training gains on real devices, versus 54.7% under self-validation. Learner
-  guidance raises benchmark success from 56.9% to 61.1%. Training in Trace2World further improves the
-  model by 20.2 points on our benchmark, 5.4--16.2 points across four external GUI benchmarks, and 16.3
-  points on 100 real-device tasks. Reliable reconstruction separates what behavior source evidence supports
-  from whether the implementation preserves it.
+  We introduce Trace2World, which separates global behavior reconstruction from implementation. It reconciles
+  traces into a shared, source-linked app model, then compiles an executable environment. Independent
+  replay of source workflows localizes mismatches for bounded implementation repair. Validated worlds
+  then support learner-adaptive task and environment augmentation within source-supported behavior. From
+  1,570 traces, Trace2World constructs 50 environments. On 200 workflows across ten apps, 91.1% are reproduced
+  end to end, versus 59.8% for the strongest matched task-local baseline. Source-grounded validation retains
+  94.0% of simulated training gains on real devices, versus 54.7% under self-validation. Learner guidance
+  raises benchmark success from 56.9% to 61.1%. Training in Trace2World further improves the model by
+  20.2 points on our benchmark, 5.4–16.2 points across four external GUI benchmarks, and 16.3 points on
+  100 real-device tasks. Reliable reconstruction separates what behavior source evidence supports from
+  whether the implementation preserves it.
 
 track:
   primary: method
+  secondary: [dataset, benchmark]
+tasks: [software_reconstruction, environment_construction, experience_generation]
 domains: [software]
-taxonomy: [computational-environment-recovery]
+taxonomy:
+  - computational-environment-recovery
+  - agent-environment-construction
+  - agent-environments-curricula
+  - policy-evaluation
 
 technical_details:
-  code_roles: [environment]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [execution, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional, execution]
+  world_states:
+    - id: app-business-state
+      scope: >-
+        One reconstructed app and isolated task episode; a kernel owns canonical entities and fields and
+        guarded transactions mutate the writable session overlay. Reset restores the initial snapshot.
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      observations: [image]
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Sections 3.2–3.3 and Appendices A.4, B.1
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [app-business-state]
+      observations: [image, action, text]
+      target: >-
+        Source-linked shared app structure, mutable state, data, guards and action effects compiled to
+        browser packages.
+      note: >-
+        Conflicting unsupported semantics remain outside executable scope; independent source replay and
+        bounded package repair test fidelity.
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Sections 3.1–3.3; Appendices A.3 and B.2
+        checked: '2026-12-24'
+  models:
+    - id: qwen-learner
+      name: Qwen3.5-9B
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Appendix D.2, Model roles and D.4, Table D6
+        checked: '2026-12-24'
+  code_usage:
+    - id: browser-environment-code
+      role: environment
+      stages: [interaction, training, evaluation]
+      origin: generated
+      world_state: app-business-state
+      languages: [HTML, CSS, JavaScript]
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Sections 3.3–3.4; Appendix B.1, Table B1
+        checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      DAPO policy optimization in three sequential stages: 1,280 seed tasks followed by two learner-guided
+      batches of 384 each, with 32, 10 and 10 RL iterations respectively. All tasks are single-app; earlier
+      batches are not replayed. Source validation reviewer is separate from task rewards. No SFT warm-up.
+    stages:
+      - id: seed-rl
+        models: [qwen-learner]
+        kind: post_training
+        methods: [reinforcement_learning]
+        data:
+          - dataset: training-seed-tasks
+            evidence:
+              source: https://arxiv.org/html/2610.30792v2
+              location: Appendices C.3 and D.3–D.4
+              checked: '2026-12-24'
+        evidence:
+          source: https://arxiv.org/html/2610.30792v2
+          location: Appendices C.3, D.3–D.4
+          checked: '2026-12-24'
+      - id: guided-rl-one
+        models: [qwen-learner]
+        kind: post_training
+        methods: [reinforcement_learning]
+        data:
+          - dataset: training-guided-batch-one
+            evidence:
+              source: https://arxiv.org/html/2610.30792v2
+              location: Appendices C.3 and D.3–D.4
+              checked: '2026-12-24'
+        evidence:
+          source: https://arxiv.org/html/2610.30792v2
+          location: Appendices C.3 and D.3
+          checked: '2026-12-24'
+      - id: guided-rl-two
+        models: [qwen-learner]
+        kind: post_training
+        methods: [reinforcement_learning]
+        data:
+          - dataset: training-guided-batch-two
+            evidence:
+              source: https://arxiv.org/html/2610.30792v2
+              location: Appendices C.3 and D.3–D.4
+              checked: '2026-12-24'
+        evidence:
+          source: https://arxiv.org/html/2610.30792v2
+          location: Appendices C.3 and D.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.30792v2
+      location: Appendices C.3 and D.4
+      checked: '2026-12-24'
+  datasets:
+    - id: trace2world-environments
+      name: Trace2World environment and task release
+      origin: new
+      access: gated
+      coverage: unknown
+      purpose: [training, evaluation]
+      license: CC BY-NC 4.0
+      resource: environment-data-card
+      evidence:
+        source: https://huggingface.co/datasets/LEONW24/Trace2World
+        location: Access, Layout, Scope and terms
+        checked: '2026-12-24'
+      scale_note: >-
+        Data card describes 50 environments, 2,048 training tasks and 1,044 test tasks. Source traces
+        have conflicting release statements.
+    - id: training-task-set
+      name: Trace2World Train set
+      origin: new
+      parent: trace2world-environments
+      purpose: [training]
+      evidence:
+        source: https://huggingface.co/datasets/LEONW24/Trace2World
+        location: Dataset card, Train set and Layout
+        checked: '2026-12-24'
+      scale_note: >-
+        2,048 single-app tasks from 40 policy-training apps; seed and two guided batches.
+      note: >-
+        Documented subset of the author-linked environment release; gated files were not inspected.
+    - id: training-seed-tasks
+      name: Trace2World seed policy-training tasks
+      origin: new
+      parent: training-task-set
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Appendices C.3 and D.3–D.4
+        checked: '2026-12-24'
+      scale_note: 1,280 source-derived tasks in the first policy-training stage.
+    - id: training-guided-batch-one
+      name: Trace2World learner-guided training batch 1
+      origin: new
+      parent: training-task-set
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Appendices C.3 and D.3–D.4
+        checked: '2026-12-24'
+      scale_note: >-
+        384 single-app tasks selected using the stage-1 learner, trained as stage 2.
+    - id: training-guided-batch-two
+      name: Trace2World learner-guided training batch 2
+      origin: new
+      parent: training-task-set
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Appendices C.3 and D.3–D.4
+        checked: '2026-12-24'
+      scale_note: >-
+        384 single-app tasks selected using the stage-2 learner, trained as stage 3.
+  benchmarks:
+    - taxonomy: [benchmarks-applications]
+      id: trace2world-bench
+      name: Trace2World-Bench
+      input: >-
+        GUI task instructions and screenshot/action history in reconstructed environments.
+      artifact: Interactive policy action sequence and final environment state.
+      checks: >-
+        Programmatic task success and final-state partial reward; 1,044 tasks include entity replacements,
+        held-out workflows, two-app returns and policy-unseen applications.
+      caveat: >-
+        The ten policy-unseen apps still contributed construction traces; cross-app benchmark runs are
+        simulated.
+      source: https://arxiv.org/html/2610.30792v2
+  evaluations:
+    - task: Source workflow fidelity
+      role: used
+      verification_scope: >-
+        200 construction-exposed workflows across ten apps; all-six source obligations compared with matched
+        builders and separately adjudicated human labels.
+      note: >-
+        Authors report 91.1% ten-app macro workflow fidelity versus 59.8% for the strongest matched task-local
+        reimplementation; human adjudication gives 93.5% for the method.
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Section 4.1 and Appendix E.1, Tables E2–E3
+        checked: '2026-12-24'
+    - suite: Trace2World-Bench
+      role: used
+      models: [qwen-learner]
+      verification_scope: >-
+        1,044 tasks, three attempts per task and three training seeds; evaluation identities excluded
+        from policy optimization and selection.
+      note: >-
+        Final policy success 61.1%, versus 40.9% base and 56.9% static task-generation control.
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Sections 4.3–4.4 and Table 2; Appendix D.3
+        checked: '2026-12-24'
+    - task: Paired real-device transfer
+      role: used
+      models: [qwen-learner]
+      verification_scope: >-
+        100 tasks on 20 policy-training apps, paired with simulation; real-device panel includes 50 tasks
+        overlapping held-out benchmark workflows.
+      note: >-
+        Final policy gains 16.3 percentage points on devices over base; source-grounded versus self-validation
+        retention of simulated gains is 94.0% versus 54.7% in the matched stage-1 contrast.
+      evidence:
+        source: https://arxiv.org/html/2610.30792v2
+        location: Section 4.4, Table 3; Appendices D.3 and E.4
+        checked: '2026-12-24'
 
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+resources:
+  - id: project-site
+    kind: project
+    url: https://tongyi-mai.github.io/trace2app/
+    provenance: https://arxiv.org/html/2610.30792v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2610.30792v2
+      location: Abstract, project page
+      checked: '2026-12-24'
+  - id: code-repository
+    kind: code
+    url: https://github.com/Tongyi-MAI/trace2app
+    provenance: https://tongyi-mai.github.io/trace2app/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://tongyi-mai.github.io/trace2app/
+      location: Code link and What is released
+      checked: '2026-12-24'
+  - id: environment-data-card
+    kind: data
+    url: https://huggingface.co/datasets/LEONW24/Trace2World
+    provenance: https://tongyi-mai.github.io/trace2app/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/LEONW24/Trace2World
+      location: Access and dataset card
+      checked: '2026-12-24'
+    note: Card is visible; files require manually reviewed access.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.30792
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.30792v2
+  reading_scope: >-
+    Main text and appendices A–G including tables, figure captions and condensed prompt templates, using
+    HTML text; official project, repository README and gated data card. Figure images and gated files
+    not independently inspected.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.30792
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -70,5 +328,40 @@ module_coverage:
       source: https://arxiv.org/html/2610.30792v2
       location: Sections 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://huggingface.co/datasets/LEONW24/Trace2World
+      location: Access and Layout
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.30792v2
+        location: Sections 3–4; Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.30792v2
+        location: Appendices A.4 and B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.30792v2
+        location: Appendix D.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.30792v2
+        location: Section 3.3 and Appendix B.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.30792v2
+        location: Appendices C.3 and D.4
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/LEONW24/Trace2World
+        location: Dataset card and access
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.30792v2
+      location: Section 4; Appendices D.3 and E.1–E.4
+      checked: '2026-12-24'
 added: '2026-11-24'

@@ -8,19 +8,23 @@ authors:
   - Haibin Huang
   - Chi Zhang
   - Xuelong Li
+institutions: [Institute of Artificial Intelligence, China Telecom (TeleAI)]
 
 publications:
   - type: preprint
     date: '2026-11-13'
-    updated: '2026-11-13'
     arxiv: '2611.18078'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.18078
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-13'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Reconstructs interactive physical scenes from single photographs with visual refinement and equilibrium
-  checks, then uses simulated trajectories to guide video synthesis.
-
+  TelePhysica reconstructs executable physical scenes from single images with agentic visual and equilibrium
+  checks, then uses simulated interactions to condition video generation.
 abstract: >-
   Direct image-to-video diffusion models entangle pixel synthesis with implicit latent motion, precluding
   persistent 3D mechanical equilibrium, mid-rollout intervention, and counterfactual force control. Conversely,
@@ -34,35 +38,202 @@ abstract: >-
   bodies, articulated chains, co-dimensional cloth shells, and 3D tetrahedral elastodynamics, whose simulated
   rollouts condition pretrained video diffusion models through pixel-aligned structural streams. On a
   100-scene single-image benchmark, closed-loop execution raises equilibrium-verified world recovery from
-  $0\%$ in single-pass synthesis to $81\%$. Controlled constitutive ablations show over an order-of-magnitude
+  0% in single-pass synthesis to 81%. Controlled constitutive ablations show over an order-of-magnitude
   larger localized corner displacement and out-of-plane pleating in finite-element cloth than in matched
   rigid-plate proxies. Conditioning video diffusion on simulated trajectories increases dynamic motion-mask
-  overlap by $2{\times}\text{--}5{\times}$ and preserves motion direction under counterfactual force reversals
-  where direct image-to-video models fail.
+  overlap by 2×–5× and preserves motion direction under counterfactual force reversals where direct image-to-video
+  models fail.
 
 track:
   primary: method
+  secondary: [benchmark]
 domains: [physical, video]
+taxonomy: [inverse-graphics, physical-scene-simulation, proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [scene, solver, hypothesis]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [visual, physical]
-  interaction: [editable, action]
-  evaluation_targets: [visual, physical]
+  world_states:
+    - id: mechanical-state
+      scope: >-
+        Verified reconstructed world during physics rollout and checkpoint continuation.
+      representation: [geometry, physical_parameters, explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      note: >-
+        Generalized coordinates and velocities advance in the solver; checkpoints additionally serialize
+        warm-start contacts and active perturbation schedules for replay and branching.
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [mechanical-state]
+      engines: [MuJoCo]
+      mechanism: >-
+        Native flexible-body finite elements coupled to rigid bodies; implicit-velocity integration; XPBD
+        shell verification for a high-resolution glove.
+      contact: >-
+        Unilateral normal and Coulomb frictional contacts among rigid and deformable bodies.
+      joint_constraints: Capsule chains with spherical joints transmit tension.
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Section 3.2 and Appendix A
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [mechanical-state]
+      observations: [image, text]
+      target: >-
+        Camera, separable visual meshes, collision and finite-element topologies, object roles and stable
+        initial mechanical state.
+      optimization: >-
+        Agent iterates with silhouette and edge critique followed by zero-force gravitational equilibrium
+        preflight; diagnostics guide revision.
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Section 3.1
+        checked: '2026-12-24'
+  models:
+    - id: wan21-vace
+      name: Wan2.1-VACE 1.3B
+      roles: [generator]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Sections 3.3, 4.3
+        checked: '2026-12-24'
+    - id: wan22-vace
+      name: Wan2.2-VACE-Fun A14B
+      roles: [generator]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Sections 3.3, 4.3
+        checked: '2026-12-24'
+    - id: minimax-ref2va
+      name: MiniMax-H3 Ref2VA
+      roles: [generator]
+      generates: [video, audio]
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Sections 2.3, 3.3, Table 3
+        checked: '2026-12-24'
+  proxies:
+    - id: physics-rollout
+      source: engine
+      representation: >-
+        Rendered physics rollout, used as shaded RGB or Canny contours for VACE; full motion-reference
+        video for Ref2VA.
+      modalities: [video]
+      rendering: simulation
+      world_states: [mechanical-state]
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: synthesized-scene-code
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: mechanical-state
+      note: >-
+        The agent creates procedural visual scripts and declarative physical models, compiled into the
+        solver.
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Section 3.1
+        checked: '2026-12-24'
+  agentic_construction:
+    feedback: [visual, physical, execution]
+    execution_environment: Headless rendering and physics sandbox.
+    refinement: >-
+      Pixel mask differences guide camera, geometry and pose changes; contact and drift traces guide physical
+      repair.
+    evidence:
+      source: https://arxiv.org/html/2611.18078v1
+      location: Section 3.1
+      checked: '2026-12-24'
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: tabletop-reconstruction-protocol
+      name: 100-scene single-image tabletop benchmark
+      input: Single photographs of rigid tabletop scenes.
+      artifact: Reconstructed executable physical scene packages.
+      checks: >-
+        Visual alignment, zero-force equilibrium and five-second surface-force rollout verification.
+      caveat: >-
+        The paper reports a 100-scene audit; dataset availability and independent physical ground truth
+        are not established.
+      source: https://arxiv.org/html/2611.18078v1
+  evaluations:
+    - task: Single-image rigid tabletop scene reconstruction
+      role: used
+      verification_scope: >-
+        100 scenes; visual alignment, zero-force equilibrium, and five-second force rollouts.
+      note: >-
+        Authors report 0/100 equilibrium-verified initial submissions versus 81/100 after closed-loop
+        refinement; 49/100 passed full force rollout.
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Section 4.1 and Table 1
+        checked: '2026-12-24'
+    - task: Motion grounding of generated video
+      role: used
+      verification_scope: >-
+        Seven primary interactions and one opposite-pull towel counterfactual in Table 3 compared with
+        unconditioned direct I2V, using simulator trajectories as the motion reference.
+      note: >-
+        Results include motion mask IoU and trajectory error; simulator agreement is not independent validation
+        against real-world motion.
+      evidence:
+        source: https://arxiv.org/html/2611.18078v1
+        location: Section 4.3, Table 3 and Appendix B
+        checked: '2026-12-24'
 
-resources_checked: '2026-11-24'
+resources:
+  - id: telephysica-project
+    kind: project
+    url: https://interactive4d.vercel.app/
+    provenance: https://arxiv.org/abs/2611.18078
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://interactive4d.vercel.app/
+      location: Paper-linked homepage redirects to the TelePhysica project page
+      checked: '2026-12-24'
+    note: Redirects to https://telephysica.vercel.app/.
+  - id: telephysica-code-link
+    kind: code
+    url: https://github.com/Xufeng-Zhan/Interactive_4D
+    provenance: https://telephysica.vercel.app/
+    role: official
+    reachability: unreachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://telephysica.vercel.app/
+      location: View code link
+      checked: '2026-12-24'
+    note: Project page labels this View code; URL returned HTTP 404.
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Project page and its exact code link inspected; no public code release inferred from a link returning
+  404.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.18078
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.18078v1
+  reading_scope: >-
+    Version 1 sections 1–5 and appendices A–B; project page and linked code URL checked separately.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.18078
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -70,5 +241,37 @@ module_coverage:
       source: https://arxiv.org/html/2611.18078v1
       location: Sections 1, 3 and 4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://telephysica.vercel.app/
+      location: Project links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.18078v1
+        location: Sections 3–4, Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.18078v1
+        location: Section 3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.18078v1
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.18078v1
+        location: Sections 3.3 and 4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.18078v1
+        location: Section 3.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.18078v1
+      location: Section 4 and Appendices A–B
+      checked: '2026-12-24'
 added: '2026-11-24'

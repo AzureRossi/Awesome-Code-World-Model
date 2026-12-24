@@ -7,34 +7,94 @@ published: '2026-11-16'
 date_basis: official_release
 
 tldr: >-
-  Edits a persistent browser-based Three.js world through speech and generated code, with camera direction,
-  recording and optional video-model transformation. An open-source project; the README states local-only
-  world storage and clips up to ten seconds.
-
-abstract: >-
-  The official project describes a browser-based Three.js world edited through spoken commands, procedural
-  code generation and local persistent storage. It includes camera direction, clip recording and optional
-  video-model transformation. No corresponding research paper was confirmed in this review.
+  A browser-based interactive 3D world in which spoken or typed instructions become operations that edit
+  persistent object state, with language-model-generated object recipes and optional recorded-video transformation.
 
 track:
   primary: system
-domains: [general, games, video]
+domains: [games, video]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - video-planning-previsualization
 
 technical_details:
-  code_roles: [scene, transition, proxy]
-  world_representation:
-    representations: [scene_program, state_program]
-    dynamics: [script]
-  refinement_signals: [execution]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [functional, visual]
+  world_states:
+    - id: browser-world-state
+      scope: >-
+        Browser world: objects and environment persist as serializable data; operations edit that world
+        and hand-written motion and gravity rules advance it.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [editable, action]
+      evidence:
+        source: https://github.com/ryannli/spoken-world/blob/main/ARCHITECTURE.md
+        location: >-
+          Opening flowchart, script layers and State is data; What is deliberately not here yet
+        checked: '2026-12-24'
+  models:
+    - id: gemini-command-model
+      name: Gemini 4 Hydrogen
+      roles: [generator]
+      note: >-
+        Open-web host model for commands, new object recipes and whole-place planning; local grammar handles
+        some commands without a model.
+      evidence:
+        source: https://github.com/ryannli/spoken-world
+        location: README, Cost table
+        checked: '2026-12-24'
+    - id: gemini-video-model
+      name: Gemini Omni
+      roles: [generator]
+      note: >-
+        README describes an open-web host that transforms recorded clips when Make it real is invoked;
+        the inspected hosted page instead describes external video generation. The Claude artifact exports
+        the clip. Current deployment behavior is unverified.
+      evidence:
+        source: https://github.com/ryannli/spoken-world
+        location: README, Ways to run it and Cost
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-operations
+      role: environment
+      stages: [interaction]
+      origin: authored
+      world_state: browser-world-state
+      languages: [JavaScript]
+      note: >-
+        Operations add, set, move and walk objects; world.js holds objects, environment, motion, gravity,
+        collision and save/restore.
+      evidence:
+        source: https://github.com/ryannli/spoken-world/blob/main/ARCHITECTURE.md
+        location: Opening flowchart and script layer descriptions
+        checked: '2026-12-24'
+    - id: generated-object-recipes
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: browser-world-state
+      note: >-
+        When needed the model writes a new object generator in a Web Worker; generated types are saved
+        with the world and used by the common builder and operations.
+      evidence:
+        source: https://github.com/ryannli/spoken-world/blob/main/ARCHITECTURE.md
+        location: Opening flowchart and Extension points, a runtime object
+        checked: '2026-12-24'
+  frameworks: [Three.js]
 
 resources:
   - id: code
     kind: code
     url: https://github.com/ryannli/spoken-world
     provenance: https://github.com/ryannli/spoken-world
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
     evidence:
+      - source: https://github.com/ryannli/spoken-world
+        location: README, Ways to run it and License
+        checked: '2026-12-24'
       - source: >-
           https://github.com/ryannli/spoken-world/commit/932afb96065a9219e919a1b79944d964af4791dc
         location: Initial project source and README, 16 November 2026 UTC.
@@ -43,16 +103,62 @@ resources:
         location: >-
           Author demonstration linked from the official README, dated 16 November 2026 UTC.
         checked: '2026-12-24'
-resources_checked: '2026-11-24'
+  - id: hosted-demo
+    kind: demo
+    url: https://spoken-world.vercel.app/
+    provenance: https://github.com/ryannli/spoken-world
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ryannli/spoken-world
+      location: README, Ways to run it; repository About link
+      checked: '2026-12-24'
+components:
+  - id: world-environment
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/ryannli/spoken-world
+        location: Public repository and README, Ways to run it and License
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The official README documents source, local execution, architecture and limitations. The first source
-  revision and author demonstration both date to 16 November 2026 UTC. This is a software project.
+  The hosted page requires the user's own model access for most open-ended commands; built-in commands
+  and a walk-around preview are described as available without a key. No independent runtime test was
+  performed.
 
 verification:
   basis: official_project
-  checked: '2026-11-24'
+  checked: '2026-12-24'
   source: https://github.com/ryannli/spoken-world
+  reading_scope: >-
+    Complete repository README and architecture document, project page and NOTICE; repository history
+    metadata. No paper was linked from the inspected documents.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [official_resources]
+    note: >-
+      The initial public source revision and the author demonstration date to 16 November 2026 UTC. A
+      formal author list and separate paper have not been established.
+    evidence:
+      - source: https://github.com/ryannli/spoken-world
+        location: README and repository owner
+        checked: '2026-12-24'
+      - source: >-
+          https://github.com/ryannli/spoken-world/commit/932afb96065a9219e919a1b79944d964af4791dc
+        location: Initial project source and README, 16 November 2026 UTC.
+        checked: '2026-12-24'
+      - source: https://x.com/ranli_thinker/status/2122435816945602711
+        location: >-
+          Author demonstration linked from the official README, dated 16 November 2026 UTC.
+        checked: '2026-12-24'
   classification:
     status: partial
     scope: [official_resources]
@@ -60,5 +166,27 @@ module_coverage:
       source: https://github.com/ryannli/spoken-world/blob/main/ARCHITECTURE.md
       location: Opening flowchart, state, film and motion sections
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/ryannli/spoken-world
+      location: README, Ways to run it and License
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      - source: https://github.com/ryannli/spoken-world/blob/main/ARCHITECTURE.md
+        location: Complete architecture document
+        checked: '2026-12-24'
+      - source: https://github.com/ryannli/spoken-world/blob/main/ARCHITECTURE.md
+        location: Script layers and State is data
+        checked: '2026-12-24'
+      - source: https://github.com/ryannli/spoken-world/blob/main/ARCHITECTURE.md
+        location: Flowchart, script layers and Extension points
+        checked: '2026-12-24'
+      - source: https://github.com/ryannli/spoken-world
+        location: README, Cost and Ways to run it
+        checked: '2026-12-24'
 added: '2026-11-24'

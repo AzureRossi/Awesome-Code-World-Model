@@ -5,6 +5,7 @@ authors: [Jens Lehmann, Andrei Aioanei, Sahar Vahdati]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-07-30'
     updated: '2026-11-27'
     arxiv: '2607.28287'
@@ -12,10 +13,9 @@ published: '2026-07-30'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Formalizes ARC-AGI-3 games as rendered deterministic Moore machines and builds a coding-agent system
-  that constructs, tests, repairs, plans with, or bypasses free-form executable world models during interaction,
-  studying metareasoning policies for when model acquisition improves action efficiency.
-
+  Tycho constructs and checks game-specific executable world models from interactive observations, selectively
+  using them to plan actions in ARC-AGI-3; the paper compares four model-maintenance policies and separates
+  replay accuracy from gameplay success.
 abstract: >-
   ARC-AGI-3 turns abstraction into an interactive problem of skill acquisition. A player must infer an
   unfamiliar game's rules, hidden state, and goal while maintaining action efficiency. We formalize these
@@ -39,35 +39,132 @@ abstract: >-
 
 track:
   primary: method
+  secondary: [system]
+tasks: [rule_induction, system_identification, planning, verification]
 domains: [games]
+taxonomy:
+  - rule-induction
+  - model-reliability
+  - identifiability-coverage
+  - planning-adequacy
+  - planning-world-models
 
 technical_details:
-  code_roles: [transition, hypothesis]
-  world_representation:
-    representations: [program_model]
-    dynamics: [script]
-  refinement_signals: [execution, trajectory, task]
-  interaction: [action, closed_loop]
-  evaluation_targets: [functional, reasoning]
+  world_states:
+    - id: hypothesis-state
+      scope: >-
+        Game-specific executable hypotheses used in model-enabled policies; model state is an agent estimate,
+        not the authoritative game engine state.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Sections 3.1 and 4.2–4.3; Appendix G
+        checked: '2026-12-24'
+  memory:
+    - content: >-
+        Typed decision frames, actions, transitions, terminal and animation evidence, and persistent actor
+        and builder notes.
+      mechanism: >-
+        Per-game workspace and history interface retain interaction evidence across turns and levels.
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Section 4.1 and Appendix C.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: executable-hypothesis
+      role: hypothesis
+      stages: [interaction, inference]
+      origin: generated
+      world_state: hypothesis-state
+      languages: [Python]
+      note: >-
+        The actor or builder constructs and revises game-specific initialization, transition, rendering
+        and outcome functions.
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Sections 4.2–4.4 and Appendix C.2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent, multi_agent]
+    feedback: [execution, visual, task]
+    planning: >-
+      The planner searches from model state threaded through level history; the actor alone commits environment
+      actions.
+    refinement: >-
+      Depending on policy, the actor edits the model, delegates at its discretion, or the harness triggers
+      builder repair on verification or lifecycle events. The no-model policy bypasses this contract.
+    evidence:
+      source: https://arxiv.org/html/2607.28287v2
+      location: Sections 4.1–4.4 and Table 1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: ARC-AGI-3 public demonstration games
+      role: used
+      task: >-
+        Game completion and action-efficient play, with separate executable model replay and planning
+        diagnostics
+      split: >-
+        All 25 public games, 183 levels; five games informed harness development.
+      verification_scope: >-
+        Official competition replay; action efficiency and completion; pre-action execution, claimed-cell
+        transition match and coverage, outcome prediction and plan use.
+      note: >-
+        First study: one run of each of four policies with Claude Opus 4.8; actor-requested builder 88.49
+        RHAE, automatic repair 83.07. Selected policy separately reaches 100.00 with GPT-5.6 Sol and Opus
+        5. Updated study changes harness and models and runs three independent trajectories per condition.
+        Public games and training contamination limit generalization.
+      evidence:
+        source: https://arxiv.org/html/2607.28287v2
+        location: Sections 5, 7 and 8; Tables 1–3 and 10
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/NIMI-research/Tycho
-    provenance: https://arxiv.org/abs/2607.28287
-resources_checked: '2026-12-18'
-resources_note: >-
-  Official GitHub repository linked from arXiv containing the tycho package, configs, scripts and tests.
-  No execution or reproduction was performed.
+    provenance: https://arxiv.org/html/2607.28287v2
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NIMI-research/Tycho
+      location: README, This Release and repository files
+      checked: '2026-12-24'
+components:
+  - id: tycho-inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      evidence:
+        source: https://github.com/NIMI-research/Tycho
+        location: README, opening and This Release; public repository
+        checked: '2026-12-24'
+    note: >-
+      Public repository contains harness, prompts, planner and verifier; version 0.2.0 is the updated
+      study harness cleaned for release, with unused functionality removed. Current 0.3.0 has post-study
+      changes.
 
 verification:
   basis: full_text
-  checked: '2026-12-18'
-  source: https://arxiv.org/abs/2607.28287
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2607.28287v2
   reading_scope: >-
-    Abstract and selected passages in v2, §§4–5 on free-form executable hypotheses, verification and metareasoning
-    over model use.
+    Version 2 main text and appendices, with targeted inspection of method, experiments and released repository;
+    see report for precise access and limitations.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2607.28287
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -75,5 +172,31 @@ module_coverage:
       source: https://arxiv.org/html/2607.28287v2
       location: Sections 1, 3–5 and 8
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/NIMI-research/Tycho
+      location: Repository and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2607.28287v2
+        location: Sections 3–5, 7–8; Appendices C and G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.28287v2
+        location: Sections 4.2–4.4 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2607.28287v2
+        location: Sections 3–4 and Appendix G
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2607.28287v2
+      location: Sections 5, 7 and 8
+      checked: '2026-12-24'
 added: '2026-12-18'

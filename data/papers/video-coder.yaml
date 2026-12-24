@@ -12,19 +12,29 @@ authors:
   - Yong Jae Lee
   - Radu Timofte
   - Yuzhang Shang
+institutions:
+  - University of Central Florida
+  - University of Würzburg
+  - Microsoft Research
+  - Tsinghua University
+  - UNC-Chapel Hill
+  - UW–Madison
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-06'
-    updated: '2026-11-06'
+    updated: '2026-12-07'
     arxiv: '2611.09894'
+    version: v2
 published: '2026-11-06'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Trains an agent to write and execute dynamic 3D scene programs for video generation, using supervised
-  trajectories and reinforcement learning from execution and video feedback.
-
+  A coding agent writes and revises Blender scenes whose rendered draft videos condition a downstream
+  video generator; the agent is trained with supervised trajectories and reinforcement learning using
+  execution and video rewards.
 abstract: >-
   Recent years have witnessed remarkable progress in video generation in terms of visual quality and temporal
   consistency. However, generating videos with precise spatial structure, coherent motion dynamics, and
@@ -33,28 +43,181 @@ abstract: >-
   construct a dynamic 3D scene (Draft Video) that provides structure and motion signals to downstream
   video generators. To support this paradigm, we design a dedicated data pipeline and curate two high-quality
   datasets, Video-Coder-SFT-6k and Video-Coder-RL-2k, which contain diverse prompts and ground-truth reference
-  videos. We further develop the Video- Coder Harness, a unified interactive environment integrating code
+  videos. We further develop the Video-Coder Harness, a unified interactive environment integrating code
   execution, 3D scene rendering, and execution feedback for agent training and inference. We then train
-  Video-Coder with SFT fol- lowed by harness-native agentic reinforcement learning with dual reward feedback,
+  Video-Coder with SFT followed by harness-native agentic reinforcement learning with dual reward feedback,
   which combines execution-based and video-based rewards. Additionally, we design an annealing training
   strategy that gradually reduces the execution reward over time, allowing the model to rely more on the
   video reward in the later training stages. Experiments show that Video-Coder achieves significant gains,
   improving Minimax-H3 by approximately 7 points on PhyGenBench and 24 points on VBench-2.0. We hope this
   work can serve as an open foundation for coding agents in video generation, and we fully open-source
-  our data, models, and code
+  our data, models, and code.
+contributions:
+  - >-
+    An agent writes, runs and revises Blender scene programs in a harness; rendered draft videos guide
+    downstream synthesis.
+  - >-
+    A data pipeline builds supervised agent trajectories and prompt–reference-video pairs, followed by
+    SFT and agentic reinforcement learning with execution and video rewards.
+  - >-
+    Authors report improvements on physical video benchmarks, including transfer from MiniMax-H3 to OmniWeaving.
 
 track:
   primary: method
-domains: [video, physical]
+  secondary: [dataset, system]
+domains: [video]
+taxonomy: [video-planning-previsualization, proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [script]
-  refinement_signals: [execution, visual, training]
-  interaction: [offline]
-  evaluation_targets: [execution, visual]
+  models:
+    - id: coding-agent
+      name: Video-Coder-9B
+      roles: [policy, generator]
+      base_models: [Qwen3.5-9B]
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.2–3.3 and 4.1
+        checked: '2026-12-24'
+    - id: minimax-generator
+      name: MiniMax-H3
+      roles: [generator]
+      note: >-
+        Generates synthetic references and RL rollout videos; downstream generator in main evaluation.
+        Fixed during agent training.
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1, 3.3 and 4.1
+        checked: '2026-12-24'
+  proxies:
+    - id: draft-video
+      source: program
+      representation: >-
+        Untextured gray-clay video rendered from a generated Blender scene; conveys spatial structure
+        and motion.
+      modalities: [video]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1–3.2 and Appendix A
+        checked: '2026-12-24'
+  conditioning:
+    - target: minimax-generator
+      signal: proxy_video
+      role: input
+      stages: [training, inference, evaluation]
+      proxy: draft-video
+      purpose: Guide generated video structure and motion alongside the text prompt.
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1, 3.3 and 4.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-code
+      role: scene
+      stages: [construction, training, inference]
+      origin: generated
+      model: coding-agent
+      proxy: draft-video
+      languages: [Python]
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.2–3.3 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [coding-agent]
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    tools: [check_script, run_blender]
+    execution_environment: >-
+      Isolated Blender sandbox; final submitted program is re-executed in a clean directory.
+    refinement: >-
+      Iteratively revise code using tool errors, scene checks and sampled rendered frames.
+    evidence:
+      source: https://arxiv.org/html/2611.09894v2
+      location: Section 3.2 and Appendix A
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Qwen3.5-9B is trained first with SFT then harness-native GRPO; only the coding agent is optimized
+      while the video generator remains fixed. Dataset identifiers conflict across paper sections.
+    stages:
+      - id: sft-stage
+        models: [coding-agent]
+        kind: finetuning
+        methods: [sft]
+        note: >-
+          Section 3.3 names SFT-6k for this stage, whereas the experimental setup names SFT-10k; the exact
+          dataset used for the reported run is unresolved.
+        evidence:
+          source: https://arxiv.org/html/2611.09894v2
+          location: Section 3.3; see conflicting Section 4.1
+          checked: '2026-12-24'
+      - id: rl-stage
+        models: [coding-agent, minimax-generator]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: minimax-generator
+            methods: [frozen]
+        note: >-
+          GRPO rewards successful execution and a video judge; execution reward weight decays with training
+          steps. Section 3.3 names RL-2k, whereas the experimental setup names RL-4k; the exact dataset
+          used for the reported run is unresolved.
+        evidence:
+          source: https://arxiv.org/html/2611.09894v2
+          location: Section 3.3; see conflicting Section 4.1
+          checked: '2026-12-24'
+  datasets:
+    - id: sft-corpus
+      name: Video-Coder-SFT-6k
+      origin: new
+      purpose: [training]
+      modalities: [text, code, video]
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1, 3.3 and 4.1
+        checked: '2026-12-24'
+      note: >-
+        Section 3.1 describes 6k prompt–trajectory–reference samples; Section 4.1 instead names SFT-10k.
+        Exact relationship is unresolved.
+    - id: rl-corpus
+      name: Video-Coder-RL-2k
+      origin: new
+      purpose: [training]
+      modalities: [text, video]
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1, 3.3 and 4.1
+        checked: '2026-12-24'
+      note: >-
+        Section 3.1 describes 2k prompt–reference pairs; Section 4.1 instead names RL-4k. Exact relationship
+        is unresolved.
+  evaluations:
+    - suite: PhyGenBench
+      role: used
+      models: [coding-agent, minimax-generator]
+      verification_scope: >-
+        Prompt-conditioned video physical consistency across mechanics, optics, thermal and material categories,
+        using the benchmark's GPT-4o judge.
+      note: >-
+        Authors report average 0.67 versus 0.61 for MiniMax-H3 alone; table values imply a 0.06 gain.
+        OmniWeaving rises from 0.48 to 0.51.
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Table 1 and Sections 4.1–4.2
+        checked: '2026-12-24'
+    - suite: VBench-2.0
+      role: used
+      models: [coding-agent, minimax-generator]
+      verification_scope: Physical dimensions mechanics, thermotics and material.
+      note: >-
+        Authors report average 78.19% compared with 54.58% for MiniMax-H3 alone.
+      evidence:
+        source: https://arxiv.org/html/2611.09894v2
+        location: Table 2 and Sections 4.1–4.2
+        checked: '2026-12-24'
 
 resources:
   - id: project
@@ -65,16 +228,37 @@ resources:
     kind: code
     url: https://github.com/CYWang735/Video-Coder
     provenance: https://arxiv.org/abs/2611.09894
-resources_checked: '2026-11-24'
+  - id: rl-weights
+    kind: weights
+    url: https://huggingface.co/Video-Coder/Video-Coder-9B
+    provenance: https://github.com/CYWang735/Video-Coder
+  - id: sft-weights
+    kind: weights
+    url: https://huggingface.co/Video-Coder/Video-Coder-SFT-9B
+    provenance: https://github.com/CYWang735/Video-Coder
+  - id: train-data
+    kind: data
+    url: https://huggingface.co/datasets/Video-Coder/Train-Data
+    provenance: https://cywang735.github.io/Video-Coder/
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Repository and model and dataset file listings are public; exact dataset coverage is unresolved because
+  descriptions conflict. No files were downloaded to verify contents.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.09894
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.09894v2
+  reading_scope: >-
+    Full v2 paper and appendices A–B, PDF text and official project, code, model and dataset pages.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2611.09894
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -82,5 +266,40 @@ module_coverage:
       source: https://arxiv.org/html/2611.09894v2
       location: Sections 1 and 3
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/CYWang735/Video-Coder
+      location: README and linked model and data pages
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, model_card, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3–4 and Appendices A–B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.09894v2
+        location: Section 3.2 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.09894v2
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.09894v2
+      location: Section 4 and Tables 1–3
+      checked: '2026-12-24'
 added: '2026-11-24'

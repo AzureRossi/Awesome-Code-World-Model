@@ -3,19 +3,24 @@ title: >-
   Learning to Code the World: Harness Evolution for Compositional 3D Reconstruction
 short_title: SceneEvolve
 authors: [Haoyu Yao, Chenguo Lin, Ruize Du, Yadong Mu]
+institutions: [Peking University]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-27'
-    updated: '2026-10-27'
     arxiv: '2610.37046'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.37046
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-27'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Improves compositional image-to-scene reconstruction by evolving a reusable agent harness around a fixed
-  small model and scene-action interface, without test-time teacher assistance.
-
+  SceneEvolve reconstructs editable Blender scene programs from single indoor images using a semantic
+  scene interface and a teacher-evolved harness for a frozen student model.
 abstract: >-
   Reconstructing editable and compositional 3D scenes from a real image requires jointly reasoning about
   geometry, object structure, and spatial relationships. We introduce SceneEvolve, a framework that represents
@@ -32,39 +37,160 @@ abstract: >-
   32.3% higher reconstruction quality than the large proprietary GPT-5.6-Sol model, while reducing mean
   equivalent deployment cost by 59.8%. Furthermore, the harness evolved using Qwen3.8-27B also generalizes
   to Kimi-K3, achieving comparable reconstruction performance to GPT-6-Astra. The project page is https://haoyu-agent.github.io/SceneEvolve.
+contributions:
+  - >-
+    SceneAct expresses scene programs using parameterized primitives, object-part hierarchies, and semantic
+    spatial relations.
+  - >-
+    A teacher proposes harness changes using development-set feedback; a frozen student evaluates candidates
+    and only improvements are retained.
+  - >-
+    The selected harness is tested on held-out indoor scenes and transferred to another model without
+    target-specific optimization.
 
 track:
   primary: method
-domains: [general]
+tasks: [visual_reconstruction, scene_construction]
+taxonomy: [world-reconstruction, inverse-graphics]
 
 technical_details:
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [visual]
+  reconstruction:
+    - models: [student-qwen, transfer-kimi]
+      observations: [image]
+      target: Editable compositional indoor scene as a Blender Python program
+      geometry: >-
+        Parameterized primitives, part and asset hierarchies, and semantic spatial relations.
+      methods: [inverse_graphics, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2610.37046v1
+        location: Sections 3.1–3.2 and Appendix D.2
+        checked: '2026-12-24'
+  models:
+    - id: student-qwen
+      name: Qwen3.8-27B
+      roles: [student, generator]
+      frozen: true
+      note: >-
+        Frozen student at xhigh reasoning effort for harness development and test.
+      evidence:
+        source: https://arxiv.org/html/2610.37046v1
+        location: Sections 3.3, 4.1 and Appendix A.2
+        checked: '2026-12-24'
+    - id: teacher-astra
+      name: GPT-6-Astra
+      roles: [teacher]
+      note: Medium reasoning effort during harness proposal; absent at test.
+      evidence:
+        source: https://arxiv.org/html/2610.37046v1
+        location: Section 4.1 and Appendix A.2
+        checked: '2026-12-24'
+    - id: transfer-kimi
+      name: Kimi-K3
+      roles: [generator]
+      note: >-
+        High effort, using the Qwen-evolved harness without target-specific optimization.
+      evidence:
+        source: https://arxiv.org/html/2610.37046v1
+        location: Sections 4.1–4.2 and Appendix A.2
+        checked: '2026-12-24'
+  code_usage:
+    - id: scene-program
+      role: scene
+      stages: [inference]
+      origin: generated
+      model: student-qwen
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        SceneAct translates the agent's semantic scene operations into executable Blender construction.
+      evidence:
+        source: https://arxiv.org/html/2610.37046v1
+        location: Sections 3.1–3.2 and Appendix D.2
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [student-qwen, teacher-astra]
+    feedback: [execution, visual]
+    planning: >-
+      The deployed harness constructs a hierarchical JSON scene plan from the reference image.
+    tools: [SceneAct, Blender]
+    execution_environment: Blender executes generated Python scene programs.
+    refinement: >-
+      A teacher revises the reusable harness using development renderings, execution traces and scores;
+      the frozen student evaluates candidates. Appendix D also describes scene-specific execution, visual
+      inspection and targeted repair.
+    evidence:
+      source: https://arxiv.org/html/2610.37046v1
+      location: Sections 3.2–3.3 and Appendix D.2
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      No task-specific student parameter updates; teacher-guided harness search is non-parametric development
+      and uses 100 development scenes.
+    evidence:
+      source: https://arxiv.org/html/2610.37046v1
+      location: Sections 3.3 and 4.1
+      checked: '2026-12-24'
+  evaluations:
+    - task: Single-image indoor scene reconstruction
+      role: used
+      models: [student-qwen, transfer-kimi]
+      split: >-
+        50 development and 20 held-out scenes per in-domain dataset; 20 out-of-domain held-out scenes.
+      verification_scope: >-
+        Rendered-view PSNR, SSIM, LPIPS, DINOv2 similarity, per-scene inference time and equivalent deployment
+        cost.
+      note: >-
+        ScanNet and CA-1M are in-domain; ARKitScenes is out-of-domain. At xhigh effort the Qwen harness
+        improves all four metrics against base Qwen on each dataset; averages 800.2 s versus 1510.7 s.
+        The Kimi transfer uses the same evolved harness.
+      evidence:
+        source: https://arxiv.org/html/2610.37046v1
+        location: Sections 4.1–4.4, Tables 1–2, Appendix A
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
-    url: https://haoyu-agent.github.io/SceneEvolve
+    url: https://haoyu-agent.github.io/SceneEvolve/
     provenance: https://arxiv.org/abs/2610.37046
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://haoyu-agent.github.io/SceneEvolve/
+      location: Project homepage; linked as official project from the arXiv abstract
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/haoyu-agent/SceneEvolve_Code
-    provenance: https://haoyu-agent.github.io/SceneEvolve
-resources_checked: '2026-11-24'
+    provenance: https://haoyu-agent.github.io/SceneEvolve/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/haoyu-agent/SceneEvolve_Code
+      location: Public repository root and README; linked by the project homepage
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The linked repository is public and has an MIT license; its README requires Codex CLI, unlike the paper's
+  reported experiment setup. Exact release equivalence is unresolved.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.37046
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.37046v1
+  reading_scope: >-
+    Version 1 sections 1–5 and appendices A–E; project page and linked code repository also inspected.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.37046
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -72,5 +198,34 @@ module_coverage:
       source: https://arxiv.org/html/2610.37046v1
       location: Sections 1 and 3
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/haoyu-agent/SceneEvolve_Code
+      location: Repository root and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.37046v1
+      location: Section 4 and Appendix A
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.37046v1
+        location: Sections 3–4 and Appendices A–E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37046v1
+        location: Sections 3.3, 4.1 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37046v1
+        location: Section 3.2 and Appendix D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.37046v1
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-24'
 added: '2026-11-24'

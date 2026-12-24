@@ -16,87 +16,239 @@ authors:
   - Minghao Fu
   - Fan Feng
   - Biwei Huang
+institutions: [Aether AI, 'University of California, San Diego']
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-03'
     updated: '2026-10-09'
     arxiv: '2610.04432'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2610.04432
+      location: Submission history and abstract
+      checked: '2026-12-24'
 published: '2026-10-03'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Video-to-simulation is evaluated as an end-to-end coding task; visual reconstruction quality and successful
-  embodied interaction can diverge.
-
+  Video2World benchmarks coding agents that reconstruct executable robot environments and control sequences
+  from embodied videos, evaluating geometry, object motion, and physical task completion.
 abstract: >-
   Building interactive simulators from real-world observations is a promising way to scale embodied data,
   but current pipelines still rely heavily on manual environment construction and calibration. We study
   whether frontier foundation models and coding agents can automate this process end to end. We formulate
-  \emph{autonomous video-to-simulation} as a software engineering task in which an agent observes an embodied
+  autonomous video-to-simulation as a software engineering task in which an agent observes an embodied
   video, constructs the corresponding simulated environment and robot behavior, and iteratively refines
-  the result through execution feedback. To evaluate this capability, we introduce \textbf{Video2World},
-  a benchmark comprising 222 reconstruction instances derived from 189 robot and human demonstration videos.
-  Video2World measures reconstructed worlds along geometric fidelity, dynamic fidelity, and functional
-  correctness, capturing spatial perception, physical reasoning, and executable interaction. Evaluating
-  9 frontier coding-agent systems reveals a sharp improvement in Task success beginning with Claude Opus
-  5, rising from below 5\% to over 15\%, while substantial gaps to human-assisted reconstruction remain.
-  We further find that worlds that look better could work worse: better visual fidelity does not always
-  lead to higher task success. This echoes the broader gap between perceptual realism and factual correctness
-  observed in generative models.
+  the result through execution feedback. To evaluate this capability, we introduce Video2World, a benchmark
+  comprising 222 reconstruction instances derived from 189 robot and human demonstration videos. Video2World
+  measures reconstructed worlds along geometric fidelity, dynamic fidelity, and functional correctness,
+  capturing spatial perception, physical reasoning, and executable interaction. Evaluating 9 frontier
+  coding-agent systems reveals a sharp improvement in Task success beginning with Claude Opus 5, rising
+  from below 5% to over 15%, while substantial gaps to human-assisted reconstruction remain. We further
+  find that worlds that look better could work worse: better visual fidelity does not always lead to higher
+  task success. This echoes the broader gap between perceptual realism and factual correctness observed
+  in generative models.
 
 track:
   primary: benchmark
-domains: [embodied]
-taxonomy:
-  - node: real-to-sim-identification
-    reason: >-
-      Video-to-simulation as an end-to-end coding task; visual fidelity and embodied interaction success
-      can diverge
-    order: 1
+  secondary: [dataset]
+tasks: [visual_reconstruction, simulation_authoring, executable_verification]
+domains: [embodied, physical]
+taxonomy: [real-to-sim-identification]
 
 technical_details:
+  simulation:
+    - engines: [SAPIEN, Isaac Sim, MuJoCo]
+      mechanism: >-
+        Assigned simulators advance robot and object state from the submitted scene and controls; agent-supplied
+        object animation and post-initialization state overrides are outside the candidate interface.
+        Some configurations have evaluator-owned grasp alignment and insertion-retention approximations.
+      evidence:
+        source: https://arxiv.org/html/2610.04432v3
+        location: Appendices 7.2–7.3, Table A2
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [video, rgb]
+      target: >-
+        Task-relevant scene geometry, physical properties, camera and robot behavior in an executable
+        simulator package.
+      evidence:
+        source: https://arxiv.org/html/2610.04432v3
+        location: Sections 2 and 3.1; Appendix 7
+        checked: '2026-12-24'
+  code_usage:
+    - id: authored-world
+      role: environment
+      stages: [construction, evaluation]
+      origin: generated
+      note: >-
+        The coding agent builds scene and control artifacts; benchmark-owned simulation executes the frozen
+        submission.
+      evidence:
+        source: https://arxiv.org/html/2610.04432v3
+        location: Sections 2–3; Appendices 7.2–7.3
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual, physical]
+    tools:
+      - Frame extraction
+      - code editing
+      - local simulator replay
+      - structural validation
+    execution_environment: >-
+      A single fresh coding-agent session for each source video and assigned embodiment, with public tools
+      and simulator information; hidden references and scores withheld.
+    refinement: >-
+      The agent can inspect its own rollouts and execution diagnostics and revise the scene and controls
+      before the selected package is frozen.
+    evidence:
+      source: https://arxiv.org/html/2610.04432v3
+      location: Sections 2–3; Appendices 7.1, 7.4–7.6
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-physical-observation-data]
+      id: video2world-data
+      name: Video2World
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, rgb, geometry, trajectory, state]
+      annotations: [Object-centric scene geometry, object motion, task predicates]
+      resource: data
+      evidence:
+        source: https://arxiv.org/html/2610.04432v3
+        location: Sections 3.1–3.3; Appendices 8.1–8.3
+        checked: '2026-12-24'
+      scale_note: >-
+        222 reconstruction instances from 189 videos in 39 task families; some videos have multiple target
+        embodiments.
   benchmarks:
-    - taxonomy:
-        - node: benchmark-physical-identification
-          reason: >-
-            Video inputs yield simulation scenes, physical settings and robot behavior.
-          order: 2
-
+    - taxonomy: [benchmark-inverse-graphics]
       id: benchmark-video2world
       name: Video2World
-      input: 222 reconstruction instances from 189 embodied videos
-      artifact: Simulation scene + physical settings + robot behavior
-      checks: Geometric fidelity, dynamic fidelity and functional task correctness
+      input: >-
+        A single RGB demonstration video and assigned simulator, embodiment, control interface and public
+        tool resources.
+      artifact: >-
+        Executable reconstructed scene and finite robot control sequence submitted as a package.
+      checks: >-
+        Structural build and simulator execution, scene and object geometry, demonstrated object motion,
+        physical validity and task success or progress.
       caveat: >-
-        A visually accurate reconstruction can still fail the manipulation task.
-      source: https://aetherlabsai.github.io/Video2World
-
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, visual, task]
-  interaction: [editable, closed_loop]
-  evaluation_targets: [visual, physical, functional]
+        Joint scene and controller evaluation cannot by itself attribute failure to either component.
+        A separate layout-translation experiment is conditional on successful source reconstructions and
+        does not establish general counterfactual validity. Human-assisted references use privileged information
+        and may have different execution conditions. The paper gives conflicting accounts of evaluation
+        denominators in Sections 4 and 9.4 versus Appendix 9.5.
+      source: https://arxiv.org/html/2610.04432v3
+      note: >-
+        222 instances from 189 source videos across 39 task families; hidden object-centric annotations
+        score the frozen rollout.
+  evaluations:
+    - suite: Video2World
+      role: used
+      task: >-
+        Compare nine coding-agent systems and a human-assisted reference on autonomous reconstruction.
+      datasets: [video2world-data]
+      verification_scope: >-
+        Geometry, executed object trajectory and task conditions are separately measured. Reference and
+        agents differ in information and construction conditions. The paper reports family macro-averages
+        but gives conflicting evaluation populations and reference success rates across Sections 4, 8.5,
+        9.4 and 9.5; exact reported denominator remains unresolved.
+      evidence:
+        source: https://arxiv.org/html/2610.04432v3
+        location: Section 4; Appendices 8.5, 9, 10 and 13
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
-    url: https://aetherlabsai.github.io/Video2World
+    url: https://aetherlabsai.github.io/Video2World/
     provenance: https://arxiv.org/abs/2610.04432
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://aetherlabsai.github.io/Video2World/
+      location: Title, author and benchmark overview
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/AetherLabsAI/Video2World
-    provenance: https://aetherlabsai.github.io/Video2World
+    provenance: https://arxiv.org/html/2610.04432v3
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/AetherLabsAI/Video2World
+      location: README, installation, usage and repository structure
+      checked: '2026-12-24'
   - id: data
     kind: data
     url: https://huggingface.co/datasets/AetherLabs-AI/Video2World
-    provenance: https://aetherlabsai.github.io/Video2World
-resources_checked: '2026-10-21'
+    provenance: https://arxiv.org/html/2610.04432v3
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/AetherLabs-AI/Video2World
+      location: Dataset card and viewer
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
+resources_note: >-
+  The dataset card is empty and the viewer reports a format mismatch; the underlying data package was
+  not downloaded and its exact access and completeness were not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.04432
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.04432v3
+  reading_scope: >-
+    Main text and appendices through Section 13, including table and figure captions, inspected in segments;
+    some outputs remained truncated. Official project, code repository and dataset card also inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, abstract]
+    evidence:
+      source: https://arxiv.org/abs/2610.04432
+      location: Abstract, authors and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.04432v3
+      location: Sections 2–4 and Appendix 13
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://github.com/AetherLabsAI/Video2World
+      location: README and data instructions
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.04432v3
+        location: Sections 2–4 and Appendices 7–13
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.04432v3
+        location: Section 3.1 and Appendices 8.1–8.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.04432v3
+        location: Section 2 and Appendices 7.2–7.5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.04432v3
+      location: Sections 3–4 and Appendices 8–10
+      checked: '2026-12-24'
 added: '2026-10-21'

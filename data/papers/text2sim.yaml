@@ -3,19 +3,30 @@ title: >-
   Text2Sim: Agentic Physics-Based Simulation Generation with Distilled Expertise
 short_title: Text2Sim
 authors: [Xiaoyu Xiong, Tsun-Hsuan Wang, Yi-Ling Qiao, Tao Du, Minchen Li]
+institutions:
+  - Tsinghua University
+  - Carnegie Mellon University
+  - Genesis AI
+  - Shanghai Qi Zhi Institute
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-09-29'
     updated: '2026-09-30'
     arxiv: '2609.36593'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2609.36593
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-09-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Specialized agents and distilled Debug Cards jointly construct and repair Genesis simulations, including
-  rigid, articulated, deformable and cloth phenomena.
-
+  A planner coordinates specialized code-writing agents and execution-based critique, using retrieved
+  Debug Cards to author editable Genesis simulations from text.
 abstract: >-
   Creating diverse physical simulations remains labor-intensive because assets, layout, physical parameters,
   motion, control, and rendering must be designed and debugged jointly. We present Text2Sim, a simulation-specialized
@@ -33,32 +44,173 @@ abstract: >-
   representative examples. We will release the code, the Debug Card library, and a dataset of generated
   cases, each pairing the text prompt and rendered video with the executable program, assets, physical
   parameters, controls, and recorded states.
+contributions:
+  - >-
+    An agentic pipeline authors and repairs physical scene programs, assets, controls and rendering for
+    rigid, articulated, deformable and cloth scenes.
+  - >-
+    A Planner retrieves Debug Cards distilled from 99 graphics demonstrations and routes guidance and
+    Critic diagnoses to specialized agents.
+  - >-
+    Physical and visual model-based judgments, blinded human preferences and ablations assess 42 held-out
+    prompts split by source paper.
 
 track:
   primary: method
+  secondary: [dataset]
+tasks: [simulation_authoring, scene_construction]
 domains: [physical]
-taxonomy:
-  - node: physical-scene-simulation
-    reason: >-
-      Illustrates program repair for several distinct physical mechanisms in an executable simulator.
-    order: 2
+taxonomy: [physical-scene-simulation, scene-asset-programs]
 
 technical_details:
-  code_roles: [scene, solver]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [execution, physical, visual]
-  interaction: [editable]
-  evaluation_targets: [physical, visual]
-
-resources_checked: '2026-10-21'
+  world_states:
+    - id: genesis-scene-state
+      scope: >-
+        Generated rigid, articulated, deformable or cloth case during execution.
+      ownership: [simulator]
+      dynamics: [physics, script]
+      note: >-
+        Genesis computes physical evolution; generated Action code applies time-dependent actuation and
+        advances the engine. Different cases use different physical models.
+      evidence:
+        source: https://arxiv.org/html/2609.36593v2
+        location: Sections 3, 4.2.2
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [genesis-scene-state]
+      engines: [Genesis]
+      mechanism: >-
+        Engine advances authored scenes; writer chooses settings and actions. The reported host uses Genesis
+        0.4.5.
+      contact: >-
+        The paper describes Genesis IPC two-way contact coupling for supported objects.
+      evidence:
+        source: https://arxiv.org/html/2609.36593v2
+        location: Sections 3 and 4.2.2; Table 4
+        checked: '2026-12-24'
+  models:
+    - id: text2sim-agent-model
+      name: GPT-5.6-Sol
+      roles: [planner, generator, critic]
+      note: >-
+        The reported main implementation uses this model for the Planner, Writers and Critic; asset generation
+        also uses a separate Meshy service.
+      evidence:
+        source: https://arxiv.org/html/2609.36593v2
+        location: Section 5.1 and Table 4
+        checked: '2026-12-24'
+  memory:
+    - models: [text2sim-agent-model]
+      representation: Debug Cards
+      content: >-
+        Reusable physical failure diagnoses, checks and repair guidance distilled from graphics demonstration-based
+        cases.
+      retrieval: >-
+        Planner selects cards using planned physical mode, role, task and execution evidence; attaches
+        them to downstream requests.
+      update: >-
+        During construction, validated diagnoses and repairs are consolidated as new failure modes occur.
+      evidence:
+        source: https://arxiv.org/html/2609.36593v2
+        location: Section 4.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: generated-scene-program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: text2sim-agent-model
+      world_state: genesis-scene-state
+      engines: [Genesis]
+      note: >-
+        Four writers author scene, bodies, actions and rendering; a deterministic integrator checks interfaces.
+      evidence:
+        source: https://arxiv.org/html/2609.36593v2
+        location: Section 4.2.2 and Algorithm 1
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [text2sim-agent-model]
+    strategy: [multi_agent]
+    feedback: [execution, visual, physical, trajectory, task]
+    planning: >-
+      Planner decomposes a request, retrieves relevant cards, dispatches Writers and assets, and routes
+      Critic reports to responsible owners.
+    tools: [Genesis, Meshy, LuisaRender]
+    execution_environment: >-
+      Genesis 0.4.5; reported experiment allows 30 attempts and a 3,600-second timeout per attempt.
+    refinement: >-
+      Critic reads program, asset manifests, numerical and event logs, sampled frames and video; the Planner
+      issues targeted repairs until acceptance or budget exhaustion.
+    evidence:
+      source: https://arxiv.org/html/2609.36593v2
+      location: Sections 4.1–4.3, Algorithm 1, Table 4
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-executable-corpora]
+      id: generated-cases
+      name: Text2Sim generated cases
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 141
+          scope: >-
+            Generated cases described for future release, including 42 evaluation cases.
+      purpose: [evaluation, demonstration]
+      modalities: [text, video, code, geometry, state, trajectory]
+      evidence:
+        source: https://arxiv.org/html/2609.36593v2
+        location: Section 6.1 and abstract
+        checked: '2026-12-24'
+      note: >-
+        Release timing and actual access remain unverified; paper has inconsistent future versus past-tense
+        release language.
+  evaluations:
+    - task: Text-to-physical-simulation generation from 42 held-out prompts
+      role: used
+      datasets: [generated-cases]
+      split: >-
+        Source-paper-disjoint from demonstrations used to construct or refine Debug Cards; 10 rigid, 18
+        deformable and 14 cloth prompts.
+      verification_scope: >-
+        Physical scorer uses prompt, code, execution records and rendered evidence; a separate visual
+        scorer sees prompt and video only. A blinded human study compares outputs across four preference
+        dimensions.
+      comparisons:
+        - label: GPT-5.6-Sol
+        - label: Qwen-3.8-Max
+        - label: Claude-Opus-5
+        - label: Code2Worlds
+        - label: GPT-6-Astra
+        - label: Text2Sim without Debug Cards
+          kind: ablation
+      note: >-
+        Author-reported physical and visual overall scores are 95.32 and 70.23 for Text2Sim. Main baselines
+        receive the same prompt, Genesis interface, Meshy access and 30-attempt budget; the Astra comparison
+        is additional. Human preference uses 60 participants and a GPT-5.6-Sol anchor fixed at 50.
+      evidence:
+        source: https://arxiv.org/html/2609.36593v2
+        location: Sections 5.1–5.5 and Tables 1–4
+        checked: '2026-12-24'
+  performance_note: >-
+    The paper reports 101.4 minutes and 29.1 million tokens for Text2Sim in its resource table, without
+    clearly specifying the aggregation basis; simulation and repeated agent calls are substantial costs.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2609.36593
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.36593v2
+  reading_scope: >-
+    Full v2 HTML paper sections 1–7, figures, tables and references, v1 HTML and arXiv version history;
+    no separate appendix or project resource identified.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2609.36593
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -66,5 +218,37 @@ module_coverage:
       source: https://arxiv.org/html/2609.36593v2
       location: Sections 3–6
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2609.36593v2
+      location: Abstract, Section 6.1, references and hyperlinks
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2609.36593v2
+        location: Sections 3–6 and Tables 1–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.36593v2
+        location: Section 5.1, Table 4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.36593v2
+        location: Sections 3, 4.2.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.36593v2
+        location: Sections 4.1–4.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.36593v2
+        location: Sections 5.1 and 6.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2609.36593v2
+      location: Sections 5.1–5.5
+      checked: '2026-12-24'
 added: '2026-10-21'

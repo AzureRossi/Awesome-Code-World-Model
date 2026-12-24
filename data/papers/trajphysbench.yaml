@@ -6,72 +6,180 @@ authors: [Zerui Wang]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-03'
-    updated: '2026-12-03'
     arxiv: '2612.06538'
+    version: v1
 published: '2026-12-03'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Authors each test case in a physics simulator before turning it into a prompt, then scores generated
-  videos by registering tracked object trajectories to simulated references for path, law-constant, kinematic
-  and timing errors; this version validates the metric only.
-
-abstract: >-
-  Video generators render scenes that look real, but whether their motion obeys physics is hard to measure:
-  human studies are slow and categorical, and multimodal-LLM critics miss most of the glitches viewers
-  catch. TrajPhysBench authors every test case in a physics simulator first and renders it into a prompt
-  afterwards, so that even a text-only request comes with the trajectory its objects should follow and
-  the family of trajectories its wording leaves open. Our metric, TPA (Trajectory-Physics Alignment),
-  recovers the moving object's trajectory with dense point tracking and camera compensation, registers
-  it to the simulated references with a similarity transform at a frozen time rate, so that a wrong gravitational
-  constant cannot be explained away by retiming, and reports path-geometry, law-constant, kinematic, and
-  event-timing sub-scores together with a flag, an onset, and a failure type. This first version validates
-  the instrument, under a protocol frozen before any generated video was scored. On held-out templates,
-  the detection rule flags 5 of 950 lawful completions; on 798 rendered clips with known trajectories
-  the median tracking error is below 1% of the motion extent, with one specific failure, the second body
-  of a collision; and for simulator-injected violations of known type and size, TPA reaches an ROC-AUC
-  of 1.00 from exact trajectories and 0.75 from trajectories recovered from video, where the frozen thresholds
-  flag 75% of violated but also 33% of faithful clips. Perception, not the definition of the metric, is
-  the current limit, and we report where it fails. The benchmark has 133 scenarios in 8 families with
-  399 prompts and 20 counterfactual scenarios. Results for video generators are in progress and are not
-  part of this version.
+  A simulation-grounded benchmark and trajectory metric for evaluating physical realism in generated video;
+  this version validates the metric on controlled renders and reports no generator physics scores.
+contributions:
+  - >-
+    Authors 133 physical scenarios across eight families and 19 regimes, with 399 prompts and 20 counterfactual
+    scenarios, from simulated reference dynamics.
+  - >-
+    Uses tracked image-plane trajectories and a fixed-time-rate registration against an admissible set
+    to score geometry, physical constants, kinematics and event timing.
+  - >-
+    Validates the metric on held-out simulator trajectories and 798 controlled renders; tracking noise
+    and collision-body loss substantially limit end-to-end reliability.
 
 track:
   primary: benchmark
-
+  secondary: [method]
+tasks: [executable_verification]
 domains: [physical, video]
+taxonomy:
+  - node: executable-verification
+    reason: >-
+      Simulator-authored reference trajectories support the proposed evaluation of external video generators;
+      controlled injected violations validate the evaluator.
 
 technical_details:
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        Scene authoring uses semi-implicit numerical integration for several families, closed forms for
+        rotations and inclines, and MuJoCo for stacks. Reference trajectories are sampled approximately
+        at 30 Hz.
+      parameters: >-
+        Integration step 0.0001 s for integrated families; MuJoCo stack step 0.002 s.
+      evidence:
+        source: https://arxiv.org/html/2612.06538v1
+        location: Sections 3.1 and Appendix A
+        checked: '2026-12-24'
+  code_usage:
+    - id: reference-simulation
+      role: solver
+      stages: [construction, evaluation]
+      note: >-
+        Simulated scenarios provide references and known injected violations for validating the metric.
+      evidence:
+        source: https://arxiv.org/html/2612.06538v1
+        location: Sections 3.1, 5.1 and Appendix C
+        checked: '2026-12-24'
+  datasets:
+    - id: controlled-clips
+      name: TrajPhysBench controlled clips
+      origin: new
+      purpose: [evaluation]
+      modalities: [video, trajectory]
+      annotations:
+        - >-
+          For violated clips, injected violation type, severity, and onset; simulated reference trajectories
+      evidence:
+        source: https://arxiv.org/html/2612.06538v1
+        location: Sections 5.1 and Appendix F
+        checked: '2026-12-24'
+      scale_note: >-
+        798 clips from 57 held-out test scenarios: 114 faithful and 684 with injected violations.
+      note: >-
+        Paper announces future release of controlled clips and labels; current availability is not established.
   benchmarks:
     - id: benchmark-trajphysbench
       name: TrajPhysBench
       input: >-
-        133 simulator-authored scenarios in 8 families with 399 prompts and 20 counterfactual scenarios
-      artifact: Generated video, with object trajectory recovered by point tracking
+        Text prompts, optionally accompanied by a rendered first frame, derived from simulator-authored
+        scenarios.
+      artifact: >-
+        Generated video clips, or controlled clips with known trajectories for validating the evaluator.
       checks: >-
-        TPA sub-scores for path geometry, law constants, kinematics and event timing against simulated
-        reference trajectories
+        Recover object trajectories, compensate camera motion and compare against admissible simulated
+        trajectories at a fixed time rate; report geometry, law constants, kinematics, event timing and
+        diagnostics.
       caveat: >-
-        Instrument-validation version without video-generator results; tracking errors currently limit
-        detection.
-      source: https://arxiv.org/abs/2612.06538
-
-  code_roles: [solver, verifier]
-  world_representation:
-    representations: [physics_program]
-    dynamics: [physics]
-  refinement_signals: [none]
-  interaction: [offline]
-  evaluation_targets: [physical]
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
-  search API skipped due to rate limits); absence here is not proof that none exists.
+        The paper reports no generator physics scores. Real recordings and human or learned-critic comparisons
+        were not evaluated; tracking loses the second body in 58% of collision clips, and recovered-trajectory
+        thresholds flag 33% of faithful controlled clips.
+      source: https://arxiv.org/html/2612.06538v1
+      reference_basis: >-
+        Simulator-authored scenarios, bounded parameter and viewpoint variation, and simulated lawful
+        and counterfactual references.
+      outputs: [video]
+      note: >-
+        133 scenarios in eight families and 19 regimes, 399 prompt phrasings and 20 counterfactual scenarios;
+        liquid and granular templates excluded from reported numbers.
+  evaluations:
+    - role: used
+      task: >-
+        Validate trajectory recovery and physical violation detection on controlled test-template renders.
+      datasets: [controlled-clips]
+      split: 57 scenarios from held-out test templates, three per regime.
+      verification_scope: >-
+        Known injected law, geometry, kinematic and timing violations versus faithful clips, comparing
+        simulator-projected and video-recovered trajectories.
+      note: >-
+        Author-reported ROC-AUC is 1.00 using oracle trajectories and 0.75 using recovered trajectories;
+        at frozen thresholds the latter flags 75% of violations and 38 of 114 faithful clips. Median position
+        errors among tracked bodies are 0.93% and 0.95% of motion extent for static and moving cameras,
+        respectively.
+      evidence:
+        source: https://arxiv.org/html/2612.06538v1
+        location: Sections 5.1–5.4, Tables 3–5 and Appendix C
+        checked: '2026-12-24'
+    - role: proposed
+      task: Compare video generators under the frozen benchmark protocol.
+      note: >-
+        Admission pilots measure generation cost only; no generator physics scores or rankings are reported
+        in v1.
+      evidence:
+        source: https://arxiv.org/html/2612.06538v1
+        location: Section 5.5 and Table 8
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.06538
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.06538v1
+  reading_scope: >-
+    Full v1 HTML including sections 1–6, tables, references, and appendices A–F; arXiv abstract and submission
+    history checked separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.06538
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.06538v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2612.06538v1
+      location: Appendix F
+      checked: '2026-12-24'
+    note: >-
+      No official artifact URL identified in the paper; future release is announced.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.06538v1
+        location: Sections 3–5 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.06538v1
+        location: Sections 3 and 5.1, Appendices C and F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.06538v1
+        location: Sections 3.1 and 5.1; Appendix F
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.06538v1
+      location: Sections 4–5 and Appendices B–E
+      checked: '2026-12-24'
 added: '2026-12-08'

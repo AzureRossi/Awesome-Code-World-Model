@@ -16,17 +16,21 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-30'
-    updated: '2026-11-30'
     arxiv: '2611.40692'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.40692
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-30'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Benchmarks coding agents that write Blender code to rebuild outdoor scenes in the metric frame of posed
-  cameras, scoring layout, semantics, geometry and appearance directly against exact script-built ground
-  truth.
-
+  A benchmark tests coding agents reconstructing 50 outdoor scenes in Blender from calibrated sparse images
+  or survey video, scoring editable geometry and appearance in the original metric frame.
 abstract: >-
   Can a coding agent reconstruct an outdoor scene in code from calibrated views? We study multi-view procedural
   3D modeling, in which an agent writes Blender code to build class-labeled entities in the metric frame
@@ -43,41 +47,181 @@ abstract: >-
   sparse views, using under 1% of its frames. Finally, turning the inspection, iterative refinement, and
   photogrammetric practices of top-performing agents into harness skills lifts two weaker models without
   weight updates, pointing to the harness as a lever worth exploring.
+contributions:
+  - >-
+    A synthetic benchmark of 50 outdoor scenes and 100 sparse-image and dense-video reconstruction tasks
+    with exact labeled Blender ground truth.
+  - >-
+    A registration-free metric-frame evaluation of layout, semantic composition, geometry and held-out
+    appearance.
+  - >-
+    An evaluation of 11 models in two harnesses and a study transferring three trajectory-inspired skills
+    to two weaker models.
 
 track:
   primary: benchmark
-
-domains: [general]
+  secondary: [dataset, analysis]
+tasks: [visual_reconstruction, scene_construction]
+taxonomy: [world-reconstruction, inverse-graphics]
 
 technical_details:
+  reconstruction:
+    - observations: [image, video, camera]
+      target: >-
+        Editable class-labeled outdoor Blender scenes with metric pose and scale, reconstructed from calibrated
+        observations.
+      evidence:
+        source: https://arxiv.org/html/2611.40692v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: agent-scene-code
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Evaluated agents write and run code to build submitted scenes from an initially empty Blender
+        file, with fixed sun and sky.
+      evidence:
+        source: https://arxiv.org/html/2611.40692v1
+        location: Sections 1 and 3.1
+        checked: '2026-12-24'
+    - id: ground-truth-scene-scripts
+      role: scene
+      stages: [construction]
+      origin: authored
+      engines: [Blender]
+      note: >-
+        Ground-truth scenes are deterministically assembled by individual scripts using asset kits and
+        terrain sources.
+      evidence:
+        source: https://arxiv.org/html/2611.40692v1
+        location: Section 3.2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [visual]
+    tools: [Blender tools served over MCP, ffmpeg for extracting video frames]
+    execution_environment: >-
+      Blender in an isolated environment; all evaluated configurations receive the same tools, observations
+      and 60-minute budget.
+    refinement: >-
+      A render tool allows agents to inspect their scene against inputs; the proposed skills encourage
+      repeated render-and-compare and photogrammetric measurement.
+    evidence:
+      source: https://arxiv.org/html/2611.40692v1
+      location: Sections 3.1, 4.1 and 5.1
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: scenewright-scenes
+      name: SceneWright scenes
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 50
+          purpose: evaluation
+        - unit: tasks
+          qualifier: exact
+          value: 100
+          purpose: evaluation
+      purpose: [evaluation]
+      modalities: [image, video, camera, geometry, material]
+      annotations: [Entity classes and metric-frame ground truth]
+      evidence:
+        source: https://arxiv.org/html/2611.40692v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+      note: >-
+        Forty urban and ten natural synthetic outdoor scenes; each has sparse-view and dense-video tasks.
+        No release link was identified in the paper.
   benchmarks:
-    - id: benchmark-scenewright
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-scenewright
       name: SceneWright
       input: >-
-        50 script-built outdoor scenes posed as sparse-view and dense survey-video tasks (100 tasks)
+        T1: nine calibrated images; T2: a map image and survey video with per-frame cameras. Both provide
+        the site extent.
       artifact: >-
-        Blender code producing class-labeled entities in the camera metric frame
+        A class-labeled, editable Blender scene in the cameras' metric frame, built by agent-written code
+        without external 3D assets.
       checks: >-
-        Layout, semantic composition, geometric and visual fidelity against exact Blender ground truth
+        Registration-free layout, semantic composition, geometric fidelity and held-out visual fidelity
+        against exact ground truth; four scores averaged across scenes and tasks.
       caveat: >-
-        Static synthetic scenes only; no dynamics or physical behavior is tested.
-      source: https://arxiv.org/abs/2611.40692
-
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [visual, execution]
-  interaction: [offline]
-  evaluation_targets: [visual]
-
-resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/comments/HTML on 2026-12-08 (GitHub
-  search API skipped due to rate limits); absence here is not proof that none exists.
+        Synthetic outdoor scenes; T1 and T2 differ in viewpoints and resolution as well as observation
+        density, and hidden surfaces such as interiors are not evaluated.
+      source: https://arxiv.org/html/2611.40692v1
+      reference_basis: Exact script-built Blender scenes with semantic labels.
+  evaluations:
+    - suite: SceneWright
+      role: used
+      datasets: [scenewright-scenes]
+      task: >-
+        50 scenes under each of two observation regimes, each run once per configuration for 2,200 runs
+        across 11 models and two harnesses.
+      verification_scope: >-
+        Compare submitted scenes without registration in the shared metric frame; test layout, semantic
+        composition, geometry and held-out appearance. Known-error reference scenes check distinct score
+        behaviors.
+      note: >-
+        The authors report that the effect of harness varied by model; dense video produced a small average
+        gain under this interface. Two OpenCode models benefited from three skills without weight updates.
+      evidence:
+        source: https://arxiv.org/html/2611.40692v1
+        location: Sections 3.4, 5.1–5.4 and Tables 1–2
+        checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.40692
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.40692v1
+  reading_scope: >-
+    Version 1, sections 1–6, figures, tables and references; 14-page PDF checked, with no appendix found.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.40692
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.40692v1
+      location: Sections 1 and 3
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.40692v1
+      location: Full text and reference links
+      checked: '2026-12-24'
+    note: No project, benchmark-code or dataset release link found in the paper.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.40692v1
+        location: Sections 3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.40692v1
+        location: Sections 3.1–3.2 and 4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.40692v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.40692v1
+      location: Sections 3.4 and 5
+      checked: '2026-12-24'
 added: '2026-12-08'

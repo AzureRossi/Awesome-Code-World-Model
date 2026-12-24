@@ -16,20 +16,23 @@ authors:
   - Yujie Zhong
   - Qi She
   - Biwei Huang
+institutions:
+  - University of California San Diego
+  - ByteDance Inc.
+  - Carnegie Mellon University
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-09-30'
-    updated: '2026-09-30'
     arxiv: '2609.39045'
+    version: v1
 published: '2026-09-30'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Agents explore a playable game and turn observed issues into a checklist for code revisions. A separate
-  loop tracks regressions and retains the best version. Successful development traces are also used for
-  training.
-
+  A multi-agent system iteratively playtests, edits and verifies generated games while retaining a best
+  checkpoint; a separate supervised fine-tuning phase transfers development experience to a generator.
 abstract: >-
   Recent advances in large language models have made automatic game generation increasingly feasible,
   yet reliably improving generated games beyond a playable version remains challenging. Naive iterative
@@ -48,38 +51,195 @@ abstract: >-
 
 track:
   primary: method
+tasks: [world_construction]
 domains: [games]
+taxonomy: [game-authoring-playability]
 
 technical_details:
-  code_roles: [scene, transition, verifier]
-  world_representation:
-    representations: [state_program]
-    dynamics: [script]
-  refinement_signals: [execution, task, training]
-  interaction: [closed_loop]
-  evaluation_targets: [execution, functional]
+  models:
+    - id: qwen-generator
+      name: Qwen3.8-27B
+      roles: [generator]
+      note: >-
+        One evaluated generator and base for the LoRA-adapted generator. The same named base also serves
+        as an explorer and evaluation judge in other roles.
+      evidence:
+        source: https://arxiv.org/html/2609.39045v1
+        location: Sections 3.2, 4.1 and Appendix D.1 Table 6
+        checked: '2026-12-24'
+    - id: glm-development
+      name: GLM-5.3-Flash
+      roles: [planner, teacher]
+      note: >-
+        Controller, editor and verifier in experiments; also produces improvement trajectories used as
+        supervision.
+      evidence:
+        source: https://arxiv.org/html/2609.39045v1
+        location: Section 3.2 and Appendix D.1 Table 6
+        checked: '2026-12-24'
+    - id: gpt-generator
+      name: GPT-5.5
+      roles: [generator, teacher]
+      note: >-
+        Produces generation trajectories; one of the evaluated initial generators.
+      evidence:
+        source: https://arxiv.org/html/2609.39045v1
+        location: Sections 3.2 and 4.1; Table 1
+        checked: '2026-12-24'
+  code_usage:
+    - id: game-project-code
+      role: environment
+      stages: [construction, interaction, evaluation]
+      origin: generated
+      engines: [Godot, Phaser]
+      note: >-
+        Generated interactive game projects are subsequently edited and replayed.
+      evidence:
+        source: https://arxiv.org/html/2609.39045v1
+        location: Sections 2–3 and 4.1
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual, trajectory, task]
+    execution_environment: >-
+      Generated games run in Godot or Phaser; agents interact with running games and inspect replayed
+      frames.
+    planning: >-
+      A controller chooses a development direction using the current project, checklist and optional stage
+      guidance.
+    refinement: >-
+      Explorer, editor and verifier gather evidence, revise a project and replay it; a global monitor
+      compares checkpoints and retains a champion. Optional human or stronger-model guidance can reopen
+      development after saturation.
+    evidence:
+      source: https://arxiv.org/html/2609.39045v1
+      location: Sections 3.1 and 4.1; Appendices C.1–C.4
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      The test-time development loop itself is training-free; a separate experience-internalization experiment
+      adapts Qwen3.8-27B.
+    stages:
+      - id: experience-sft
+        models: [qwen-generator]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: qwen-generator
+            methods: [lora]
+        data:
+          - dataset: development-training-mixture
+        note: >-
+          Appendix E.2 Table 16 describes a nested final mixture of 1,294 generation trajectories, 308
+          plans and 509 improvement rounds; the reported improvement part has no Phaser rows. Appendix
+          E.1 reports broader corpus counts, not necessarily the actual training mixture.
+        evidence:
+          source: https://arxiv.org/html/2609.39045v1
+          location: Sections 3.2 and Appendix E.2 Tables 16–17
+          checked: '2026-12-24'
+  datasets:
+    - id: development-training-mixture
+      name: RSIGame experience-internalization training mixture
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://arxiv.org/html/2609.39045v1
+        location: Appendix E.2 Table 16
+        checked: '2026-12-24'
+      note: >-
+        Actual final nested training mixture in Table 16; release and relationship to other named packages
+        require confirmation.
+    - id: rsigame-table-artifacts
+      name: RSIGame-TableArtifacts
+      origin: new
+      access: public
+      purpose: [evaluation]
+      resource: rsigame-artifacts-resource
+      evidence:
+        source: https://huggingface.co/datasets/RSIGame/RSIGame-TableArtifacts
+        location: 'Dataset card: layout, rows and exclusions'
+        checked: '2026-12-24'
+      note: >-
+        Scored game trees and judge records for documented table rows, with missing scored trees and row
+        coverage as specified on the card; intermediate rounds and replay frames are excluded.
+  evaluations:
+    - suite: GameCraft-Bench
+      role: used
+      task: >-
+        Generate and iteratively improve games from natural-language game specifications
+      verification_scope: >-
+        140 tasks across 15 families, instantiated in Godot and Phaser. Three independent replay-and-score
+        runs use a hidden rubric for mechanics, depth, visuals and art; a build gate gives zero to nonplayable
+        games. Additional 20-task Godot free-play comparison uses independently selected actions.
+      note: >-
+        Authors report SFT Qwen plus RSIGame scores 61.38 on Godot and 58.53 on Phaser. Comparisons start
+        from matched frozen base games within a generator and development budget; Appendix D.5 says the
+        Qwen Phaser difference over Play2Code is statistically unresolved.
+      evidence:
+        source: https://arxiv.org/html/2609.39045v1
+        location: Section 4.1 and Table 1; Appendices D.1, D.4 and D.5
+        checked: '2026-12-24'
 
 resources:
-  - id: project
-    kind: project
-    url: https://huggingface.co/spaces/RSIGame/rsigame-page
-    provenance: https://arxiv.org/abs/2609.39045
   - id: code
     kind: code
     url: https://github.com/WenyiWU0111/RSIGame
-    provenance: https://arxiv.org/pdf/2609.39045v1
-resources_checked: '2026-12-16'
+    provenance: https://arxiv.org/html/2609.39045v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/WenyiWU0111/RSIGame
+      location: repository README, installation and layout
+      checked: '2026-12-24'
+  - id: project
+    kind: project
+    url: https://huggingface.co/spaces/RSIGame/rsigame-page
+    provenance: https://arxiv.org/html/2609.39045v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/spaces/RSIGame/rsigame-page
+      location: >-
+        reachable Space shell; paper front matter identifies it as the project page
+      checked: '2026-12-24'
+  - id: rsigame-artifacts-resource
+    kind: data
+    url: https://huggingface.co/datasets/RSIGame/RSIGame-TableArtifacts
+    provenance: https://arxiv.org/html/2609.39045v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/RSIGame/RSIGame-TableArtifacts
+      location: dataset card, layout and rows
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The author repository links the demonstration page and contains source code, evaluation scripts and
-  tests.
+  The Space shell is reachable; its interactive demos were not played. The evaluation data card was inspected
+  but archives were not downloaded. The repository claims further corpus and model releases without exact
+  artifacts independently inspected.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2609.39045
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2609.39045v1
   reading_scope: >-
-    Abstract and selected passages in v1, pp. 3–5 on local exploration and global checkpoint selection.
+    Version 1 main paper and appendices A–F; official code repository, project page shell and evaluation-artifact
+    data card.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    note: >-
+      OpenReview forum blocked by verification; conference acceptance claimed by authors but not independently
+      checked.
+    evidence:
+      source: https://arxiv.org/abs/2609.39045
+      location: metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -87,5 +247,37 @@ module_coverage:
       source: https://arxiv.org/html/2609.39045v1
       location: Sections 2–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/WenyiWU0111/RSIGame
+      location: README, installation and data
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2609.39045v1
+        location: Sections 2–5 and Appendices A–F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.39045v1
+        location: Section 3.2 and Appendix D.1 Table 6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.39045v1
+        location: Sections 2–3 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2609.39045v1
+        location: Section 3.2 and Appendix E
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/RSIGame/RSIGame-TableArtifacts
+        location: Dataset card and file layout
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      source: https://arxiv.org/html/2609.39045v1
+      location: Section 4 and Appendices D, F
+      checked: '2026-12-24'
 added: '2026-12-16'

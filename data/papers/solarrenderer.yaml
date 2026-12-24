@@ -14,120 +14,388 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-20'
-    updated: '2026-10-20'
     arxiv: '2610.28630'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.28630
+      location: Submission history and citation
+      checked: '2026-12-23'
 published: '2026-10-20'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A reusable structure-conditioned renderer reduces the cost of turning diverse world proxies into observations.
-  The renderer itself does not define world dynamics.
-
-abstract: >-
-  Game engines and coding agents can specify the layout, motion, and camera of a scene, yet turning such
-  coarse structure into realistic video requires a renderer that follows the structure and completes the
-  appearance it leaves open. Existing renderers are tied to the representation of one engine, need tens
-  of denoising steps or a costly distillation of their own, and learn from conditions that are not aligned
-  with their target videos. We present SolarRenderer, a structure-conditioned video renderer that adapts
-  a frozen MiniMax-H3 33B backbone with two lightweight LoRAs. Structural videos enter the native reference
-  pathway of the backbone at the positions of the frames they describe, without a type identifier and
-  described only in plain text, so that a single control LoRA follows arbitrary structural representations.
-  Starting from a pretrained four-step LoRA, structure-guided distribution matching renders in four steps,
-  12.3 times faster than 50-step sampling, while preserving the learned control. A block-causal variant
-  extends the same design to streaming and renders 768p video in real time. To train the model, we build
-  a frame-aligned corpus of 136K clips from game engines, simulators, and YouTube videos. Experiments
-  on an in-distribution test set and a generalization benchmark of 16 structural representations show
-  that SolarRenderer achieves state-of-the-art results across both, and generalizes to 11 unseen representations,
-  including pose skeletons, drawings, and point clouds.
+  A video renderer follows engine- or agent-produced structural videos through frame-aligned reference
+  conditioning and combines a trained control adapter with a separately adapted four-step acceleration
+  adapter; a causal variant streams blocks.
+contributions:
+  - >-
+    An untyped structural reference video is aligned to target tokens through shared rotary positions
+    and described in text.
+  - >-
+    Control and four-step acceleration are trained separately, with structure-guided distribution matching
+    for acceleration.
+  - >-
+    A causal version generates video blocks incrementally, and the paper evaluates transfer across structural
+    representations.
 
 track:
   primary: method
-tasks: [controlled_rendering]
-domains: [video]
-taxonomy:
-  - node: proxy-conditioned-rendering
-    reason: >-
-      One few-step renderer for arbitrary structural representations, generalizing to unseen proxy types
-    order: 0
+  secondary: [dataset, benchmark]
+tasks: [controlled_rendering, observation_rendering]
+domains: [video, games]
+taxonomy: [proxy-conditioned-rendering]
 
 technical_details:
   models:
     - id: solarrenderer
       name: SolarRenderer
-      family: MiniMax-H3
-      architecture: Frozen 33B backbone with two lightweight LoRAs
+      roles: [renderer, generator]
+      base_models: [MiniMax-H3 33B Ref2VA]
+      architecture: Frozen single-stream DiT backbone with control and acceleration LoRAs.
+      generates: [video]
+      bidirectional_context: true
       evidence:
-        source: https://arxiv.org/abs/2610.28630
-        location: Original abstract
-        checked: '2026-10-21'
-      base_models: [MiniMax-H3 33B]
-      roles: [renderer]
+        source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3.1–3.3 and Appendix A.1
+        checked: '2026-12-23'
     - id: solarrenderer-streaming
-      name: SolarRenderer block-causal variant
+      name: SolarRenderer causal
+      roles: [renderer, generator]
+      base_models: [MiniMax-H3 33B Ref2VA]
+      architecture: Block-causal control and acceleration LoRAs on the frozen backbone.
+      generates: [video]
       causal: true
       streaming: true
-      delivery: [streaming]
       evidence:
-        source: https://arxiv.org/abs/2610.28630
-        location: Original abstract
-        checked: '2026-10-21'
-
-      roles: [renderer]
-  acceleration:
-    - models: [solarrenderer]
-      sampling_steps: 4
-    - supported: null
-      note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
+        source: https://arxiv.org/html/2610.28630v1
+        location: Section 3.4 and Appendix A.1
+        checked: '2026-12-23'
+    - id: control-teacher
+      name: SolarRenderer full-clip control model
+      roles: [teacher, renderer]
+      base_models: [MiniMax-H3 33B Ref2VA]
+      architecture: >-
+        Backbone with the trained full-clip control LoRA, before acceleration adaptation.
+      evidence:
+        source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3.3–3.4 and Appendix A.1
+        checked: '2026-12-23'
+  proxies:
+    - id: engine-structure
+      source: engine
+      representation: >-
+        Frame-aligned engine structural video, including grey scene block-outs and simulator semantic
+        maps.
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+  conditioning:
+    - target: solarrenderer
+      signal: proxy_video
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      injection: >-
+        Structural latents enter the native full-attention reference sequence with the RoPE coordinates
+        of their corresponding target frames and no type embedding.
+      proxy: engine-structure
+      required: false
+      evidence:
+        source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-23'
+    - target: solarrenderer-streaming
+      signal: proxy_video
+      stages: [training, inference]
+      injection_methods: [context_reference]
+      injection: >-
+        A block attends to its own and five preceding blocks of structural reference.
+      proxy: engine-structure
+      evidence:
+        source: https://arxiv.org/html/2610.28630v1
+        location: Section 3.4
+        checked: '2026-12-23'
   video_generation:
-    evidence:
-      source: https://arxiv.org/abs/2610.28630
-      location: Original abstract
-      checked: '2026-10-21'
+    models: [solarrenderer, solarrenderer-streaming]
     configurations:
-      - delivery: [streaming]
+      - id: causal-stream
+        models: [solarrenderer-streaming]
+        streaming: true
+        real_time: true
+        delivery: [streaming_generation, streaming_decoding]
+        resolution: 768p
+        granularity: >-
+          At most five latent frames per block; each block is output after sampling.
+        context: >-
+          Current and five preceding structure blocks, and five preceding generated blocks.
+        decoding: Streaming VAE without future latents.
+        note: >-
+          Authors report up to 28 FPS; hardware and performance configuration should be independently
+          resolved before recording a throughput number.
+        evidence:
+          source: https://arxiv.org/html/2610.28630v1
+          location: Section 3.4
+          checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: control-adaptation
+        models: [solarrenderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: solarrenderer
+            methods: [lora]
+            note: Control LoRA updated; base backbone frozen.
+        data:
+          - dataset: training-corpus
+        note: Flow-matching training of rank-384 control LoRA.
+        evidence:
+          source: https://arxiv.org/html/2610.28630v1
+          location: Section 3.3 and Appendix A.1
+          checked: '2026-12-23'
+      - id: acceleration-adaptation
+        models: [solarrenderer, control-teacher]
+        kind: post_training
+        methods: [distillation, step_distillation]
+        parameter_updates_by_model:
+          - model: solarrenderer
+            methods: [lora]
+            note: >-
+              Acceleration LoRA updated; backbone and control LoRA frozen. A separate fake-score LoRA
+              is also trained.
+          - model: control-teacher
+            methods: [frozen]
+        note: >-
+          Rank-384 adapter initialized in its first 128 ranks from DMAD; fixed control-model teacher uses
+          structure-guided distribution matching.
+        evidence:
+          source: https://arxiv.org/html/2610.28630v1
+          location: Section 3.3 and Appendix A.1
+          checked: '2026-12-23'
+      - id: causal-control-adaptation
+        models: [solarrenderer-streaming]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: solarrenderer-streaming
+            methods: [lora]
+            note: >-
+              Control LoRA initialized from full-clip control and trained with teacher forcing.
+        evidence:
+          source: https://arxiv.org/html/2610.28630v1
+          location: Section 3.4 and Appendix A.1
+          checked: '2026-12-23'
+      - id: causal-acceleration-adaptation
+        models: [solarrenderer-streaming, control-teacher]
+        kind: post_training
+        methods: [distillation, step_distillation]
+        parameter_updates_by_model:
+          - model: solarrenderer-streaming
+            methods: [lora]
+            note: >-
+              Acceleration LoRA updated with causal control frozen; fake-score LoRA also updated.
+          - model: control-teacher
+            methods: [frozen]
+            note: Bidirectional control model serves as teacher.
+        note: >-
+          Student block rollouts use structure-guided teacher; acceleration initialized from bidirectional
+          four-step adapter.
+        evidence:
+          source: https://arxiv.org/html/2610.28630v1
+          location: Section 3.4 and Appendix A.1
+          checked: '2026-12-23'
+  datasets:
+    - id: training-corpus
+      name: SolarRenderer training corpus
+      origin: new
+      coverage: partial
+      scale:
+        - unit: clips
+          qualifier: approximate
+          value: 136000
+          purpose: training
+          scope: Eight-source corpus including first-frame-only appearance data.
+      purpose: [training]
+      modalities: [video, text]
+      resource: data-page
+      evidence:
+        - source: https://arxiv.org/html/2610.28630v1
+          location: Section 4.1
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/Enderfga/SolarRenderer-Data
+          location: Contents
+          checked: '2026-12-23'
+      note: >-
+        The mixed training corpus includes structurally paired examples as well as first-frame-only and
+        text-only examples. The author-listed training release contains Magpie, CARLA and UnrealZoo clips;
+        WildWorld and OmniWorld are used with first frame, not structural supervision.
+  benchmarks:
+    - taxonomy: [benchmark-rendering]
+      id: generalization-protocol
+      name: SolarRenderer generalization benchmark
+      input: Structural video, first frame, and text prompt.
+      artifact: Generated video.
+      checks: >-
+        Pairwise quality, structure and motion adherence, first-frame preservation and overall preference,
+        with automatic quality, stability, control and first-frame scores.
+      caveat: >-
+        208 cases from 57 structure videos; 16 representations, 11 unseen in training. No ground-truth
+        target videos.
+      source: https://arxiv.org/html/2610.28630v1
+    - taxonomy: [benchmark-rendering]
+      id: heldout-protocol
+      name: SolarRenderer in-distribution test
+      input: Held-out structural video, first frame and prompt.
+      artifact: Generated video.
+      checks: >-
+        Same pairwise and automatic rendering evaluations with ground-truth target available.
+      caveat: >-
+        53 clips from training sources; data card says CARLA maps overlap training, despite the paper's
+        blanket no-map-overlap statement.
+      source: https://arxiv.org/html/2610.28630v1
+  evaluations:
+    - task: >-
+        Compare structure-conditioned video renderers on generalization benchmark and held-out in-distribution
+        clips.
+      role: used
+      models: [solarrenderer, solarrenderer-streaming]
+      verification_scope: >-
+        Gemini pairwise judgments and visual, stability, structural control and first-frame metrics; human
+        study agreement reported.
+      note: >-
+        Main table gives generalization overall Elo 1441 for both full-clip SolarRenderer and LynnReal-Omni;
+        unseen-only comparison favors LynnReal-Omni overall by six points. Results are author-reported.
+      evidence:
+        source: https://arxiv.org/html/2610.28630v1
+        location: Section 5.1–5.2, Table 1, Appendix C.1
+        checked: '2026-12-23'
   performance_note: >-
-    Abstract reports four-step rendering and a block-causal 768p real-time variant. Hardware and end-to-end
-    interaction latency are not specified in the abstract.
-
-  code_roles: [proxy]
-  world_representation:
-    representations: [proxy_video]
-    dynamics: [none]
-  refinement_signals: [training]
-  interaction: [offline]
-  evaluation_targets: [visual, latency]
+    The authors report 209 seconds for a 158-frame clip in four steps versus 2562 seconds at 50 steps
+    on one GPU. Causal generation reports up to 28 FPS at 768p; this is a different configuration.
 
 resources:
   - id: project
     kind: project
-    url: https://enderfga.cn/SolarRenderer
+    url: https://enderfga.cn/SolarRenderer/
     provenance: https://arxiv.org/abs/2610.28630
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://enderfga.cn/SolarRenderer/
+      location: Project page
+      checked: '2026-12-23'
   - id: code
     kind: code
     url: https://github.com/Enderfga/SolarRenderer
     provenance: https://arxiv.org/abs/2610.28630
-resources_checked: '2026-10-21'
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/Enderfga/SolarRenderer
+      location: README, repository files and license
+      checked: '2026-12-23'
+  - id: weights-page
+    kind: weights
+    url: https://huggingface.co/Enderfga/SolarRenderer
+    provenance: https://arxiv.org/html/2610.28630v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/Enderfga/SolarRenderer
+      location: Model card, Files and License
+      checked: '2026-12-23'
+  - id: data-page
+    kind: data
+    url: https://huggingface.co/datasets/Enderfga/SolarRenderer-Data
+    provenance: https://arxiv.org/html/2610.28630v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/Enderfga/SolarRenderer-Data
+      location: Dataset card, Contents and License
+      checked: '2026-12-23'
+components:
+  - id: inference-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/Enderfga/SolarRenderer
+        location: README News, Quick Start and repository files
+        checked: '2026-12-23'
+  - id: adapter-weights
+    kind: weights
+    resource: weights-page
+    release:
+      released: true
+      coverage: unknown
+      access: unknown
+      evidence:
+        source: https://huggingface.co/Enderfga/SolarRenderer
+        location: Files and License
+        checked: '2026-12-23'
+resources_checked: '2026-12-23'
+resources_note: >-
+  Author-linked project, code, data and weight cards inspected; artifact downloads and separate online
+  demo were not tested.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2610.28630
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.28630v1
+  reading_scope: >-
+    arXiv v1 HTML main text, appendices A–C, and author project, code, dataset and model cards.
 module_coverage:
-  classification:
+  bibliography:
     status: partial
-    scope: [abstract]
+    scope: [abstract, full_text]
     evidence:
       source: https://arxiv.org/abs/2610.28630
-      location: Original abstract
-      checked: '2026-10-21'
+      location: Title, authors, submission history
+      checked: '2026-12-23'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.28630v1
+      location: Sections 1, 3 and 5
+      checked: '2026-12-23'
+  resources:
+    evidence:
+      source: https://github.com/Enderfga/SolarRenderer
+      location: README and release links
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, data_card, model_card]
   technical_details:
     status: partial
-    scope: [abstract]
+    scope: [full_text, data_card, model_card, abstract]
     evidence:
+      - source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3–5 and Appendices A–C
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.28630v1
+        location: Sections 3.3–3.4 and Appendix A.1
+        checked: '2026-12-23'
+      - source: https://huggingface.co/datasets/Enderfga/SolarRenderer-Data
+        location: Contents and License
+        checked: '2026-12-23'
       - source: https://arxiv.org/abs/2610.28630
         location: Original abstract
         checked: '2026-10-21'
@@ -136,4 +404,11 @@ module_coverage:
         location: Original abstract
         checked: '2026-10-21'
         note: technical_details (abstract)
+  evaluations:
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      source: https://arxiv.org/html/2610.28630v1
+      location: Section 5 and Appendices A.2–A.3, C
+      checked: '2026-12-23'
 added: '2026-10-21'

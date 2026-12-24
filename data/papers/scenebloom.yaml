@@ -3,19 +3,21 @@ title: >-
   SceneBloom: Agentic Indoor Environment Generation with Realistic and Diverse Layouts for Embodied Learning
 short_title: SceneBloom
 authors: [Yuhan Liu, Lianhui Qin, Shenji Wan]
+institutions: [New York University, 'University of California, San Diego']
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-23'
-    updated: '2026-10-23'
     arxiv: '2610.32978'
+    version: v1
 published: '2026-10-23'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Compiles sampled visual layouts into geometrically fitted and corrected indoor environments, then evaluates
-  transfer of navigation policies trained in those scenes.
-
+  An agentic pipeline samples furniture arrangements by functional zone and compiles them into simulation-ready
+  scenes with geometric fitting and relation-preserving pose refinement; generated homes support object-navigation
+  policy training.
 abstract: >-
   Training generalizable embodied agents requires realistic, varied, and simulation-ready indoor environments.
   Language-guided methods support semantic planning and object-level reasoning, but precise spatial grounding
@@ -32,32 +34,186 @@ abstract: >-
 
 track:
   primary: method
-domains: [embodied]
+tasks: [scene_construction, environment_construction, experience_generation]
+domains: [embodied, physical]
+taxonomy: [scene-asset-programs, agent-environments-curricula]
 
 technical_details:
-  code_roles: [scene, environment]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [physics]
-  refinement_signals: [visual, physical, task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional, visual]
+  models:
+    - id: zone-vlm
+      name: Qwen3-VL-8B-Instruct
+      roles: [planner]
+      note: >-
+        Plans zones, extracts relation contracts, and proposes wall and surface placements.
+      evidence:
+        source: https://arxiv.org/pdf/2610.32978
+        location: Sections 3 and 4.1; Appendix A.4
+        checked: '2026-12-24'
+    - id: proposal-diffusion
+      name: FLUX.1-dev
+      roles: [generator]
+      note: Uses per-asset LoRA adapters and FreeFuse for zone images.
+      evidence:
+        source: https://arxiv.org/pdf/2610.32978
+        location: Sections 3.1 and 4.1; Appendix A.2
+        checked: '2026-12-24'
+    - id: semexp-goal-policy
+      name: SemExp goal policy
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2610.32978
+        location: Section 4.2.1 and Appendix E.3
+        checked: '2026-12-24'
+    - id: ovsegdt-policy
+      name: OVSegDT
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/pdf/2610.32978
+        location: Section 4.2.2 and Appendix E.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [zone-vlm, proposal-diffusion]
+    planning: >-
+      A VLM plans nonoverlapping functional zones using retrieved room exemplars; asset-conditioned diffusion
+      generates each zone proposal.
+    refinement: >-
+      A VLM extracts image-grounded relations before deterministic fitting; geometric predicates and feasible
+      local translations or rotations repair violated high-confidence relations.
+    tools: [OVMono3D-LIFT, Grounding DINO, Depth Pro, FreeFuse]
+    evidence:
+      source: https://arxiv.org/pdf/2610.32978
+      location: Sections 3.1–3.2, 4.1 and Appendix A.3
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: asset-adaptation
+        models: [proposal-diffusion]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: proposal-diffusion
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/pdf/2610.32978
+              location: Section 3.1 and Appendix A.2
+              checked: '2026-12-24'
+        note: >-
+          Separate per-mesh LoRAs use multiview renders, DreamBooth with prior preservation and orthogonal
+          adaptation; wall and surface objects do not require adapters.
+        evidence:
+          source: https://arxiv.org/pdf/2610.32978
+          location: Appendix A.2
+          checked: '2026-12-24'
+      - id: semexp-training
+        models: [semexp-goal-policy]
+        kind: pretraining
+        methods: [reinforcement_learning]
+        note: >-
+          Goal policy trained from scratch with PPO for 2M steps on generated houses; separate controls
+          use randomized or agent-planned houses and real scans.
+        evidence:
+          source: https://arxiv.org/pdf/2610.32978
+          location: Section 4.2.1 and Appendix E.3
+          checked: '2026-12-24'
+      - id: ovsegdt-finetuning
+        models: [ovsegdt-policy]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        note: >-
+          PPO for 128,000 environment steps from a released checkpoint; 120 generated training scenes
+          versus 142 HM3D scans in the real-scan continuation control.
+        evidence:
+          source: https://arxiv.org/pdf/2610.32978
+          location: Section 4.2.2 and Appendix E.4
+          checked: '2026-12-24'
+  evaluations:
+    - task: Indoor scene generation
+      role: used
+      verification_scope: >-
+        50 scenes across five room types; mesh intersection and out-of-bounds checks, stability under
+        Isaac Gym/REST3D, GPT-4o visual scoring, and layout distribution discrepancy against real rooms.
+      note: >-
+        Authors report 0% scene-level mesh collision and 75.3% stable objects; comparisons use adapted
+        official baselines with their own asset sources.
+      evidence:
+        source: https://arxiv.org/pdf/2610.32978
+        location: Section 4.1, Table 1 and Appendices A–C
+        checked: '2026-12-24'
+    - task: Object-goal navigation transfer
+      role: used
+      verification_scope: >-
+        Held-out HM3D validation scenes, comparing scene sources at fixed training budgets, and separately
+        held-out generated and HM3D-OVON unseen-goal episodes.
+      note: >-
+        Training from scratch on 40, 80 and 120 generated houses gives 34.70%, 35.57%, and 35.63% success
+        respectively on 1,000 real-scan episodes; a separately fine-tuned OVSegDT reaches 48.57% on 864
+        real episodes without occluders.
+      evidence:
+        source: https://arxiv.org/pdf/2610.32978
+        location: Sections 4.2.1–4.2.2, Table 2 and Appendix E.3 Table 13
+        checked: '2026-12-24'
 
 resources:
+  - id: scenebloom-project
+    kind: project
+    url: https://tinaliu0123.github.io/scenebloom/
+    provenance: https://github.com/Tinaliu0123/scenebloom
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://tinaliu0123.github.io/scenebloom/
+      location: Title and Method
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/Tinaliu0123/scenebloom
     provenance: https://arxiv.org/abs/2610.32978
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Tinaliu0123/scenebloom
+      location: README, project structure and usage
+      checked: '2026-12-24'
+  - id: scenebloom-lora-resource
+    kind: weights
+    url: https://huggingface.co/tina390/SceneBloom-AssetLoRAs
+    provenance: https://github.com/Tinaliu0123/scenebloom
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/tina390/SceneBloom-AssetLoRAs
+      location: 'Model card: Contents and License'
+      checked: '2026-12-24'
+  - id: scenebloom-mesh-resource
+    kind: data
+    url: https://huggingface.co/datasets/tina390/SceneBloom-Assets
+    provenance: https://github.com/Tinaliu0123/scenebloom
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/tina390/SceneBloom-Assets
+      location: Dataset Structure and Sources and Licenses
+      checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.32978
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2610.32978
+  reading_scope: >-
+    Preprint v1, all sections and appendices A–G; official project, repository and linked asset and model
+    cards.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2610.32978
+      location: Title, authors and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -65,5 +221,31 @@ module_coverage:
       source: https://arxiv.org/pdf/2610.32978
       location: Sections 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/Tinaliu0123/scenebloom
+      location: 'README: Download Models and Assets'
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card, model_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2610.32978
+      location: Section 4 and Appendices B–E
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, model_card]
+    evidence:
+      - source: https://arxiv.org/pdf/2610.32978
+        location: Sections 3–4 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.32978
+        location: Sections 3–4 and Appendix A.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2610.32978
+        location: Section 4.2 and Appendices A.2, E.3–E.4
+        checked: '2026-12-24'
 added: '2026-11-24'

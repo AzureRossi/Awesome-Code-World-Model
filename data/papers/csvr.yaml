@@ -21,17 +21,21 @@ authors:
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-12-15'
-    updated: '2026-12-15'
     arxiv: '2612.25010'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.25010
+      location: Submission history and title
+      checked: '2026-12-24'
 published: '2026-12-15'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A shared simulator applies or withholds a command while the camera looks away. On return, a controller
-  uses the rendered video to decide whether to retry. Freezing the object pose in the RGB guide reduced
-  paired successes from 7/8 to 0/8.
-
+  A shared executable 3D simulator maintains action-dependent world state and supplies per-camera coarse
+  RGB guides to a causal LTX-2.5 renderer, with experiments on visual fidelity, delayed consequences,
+  live control and delivery.
 abstract: >-
   An action outside the camera view can determine what a player should do next. CSVR maintains a persistent
   3D simulation and projects its state into shaded coarse RGB video for each camera. We train a causal
@@ -46,45 +50,319 @@ abstract: >-
 
 track:
   primary: system
-domains: [physical, video]
+  secondary: [method]
+domains: [physical, video, games]
+taxonomy:
+  - persistent-state-rules
+  - proxy-conditioned-rendering
+  - physical-scene-simulation
 
 technical_details:
-  acceleration:
-    - supported: null
+  world_states:
+    - id: shared-simulator-state
+      scope: >-
+        Joint state in live shared-world interactions; each camera projects this state.
+      representation: [explicit_state, geometry, physical_parameters]
+      ownership: [program, simulator]
+      dynamics: [physics]
+      interaction: [action, closed_loop]
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
+        State includes identities, poses and physical variables; objects continue to interact outside
+        camera view. Generated frames serve observers, whereas the program advances state under joint
+        actions. Per-view video and history do not update the authoritative simulator state.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Section 3.1, equations 1 and 5; section 4.2
+        checked: '2026-12-24'
+      writeback: none
+  models:
+    - id: causal-renderer
+      name: CSVR causal LTX-2.5 renderer
+      roles: [renderer, student]
+      backbones: [LTX-2.5 22B]
+      paradigm: [flow_matching]
+      causal: true
+      streaming: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Sections 3.2–3.4 and B.2
+        checked: '2026-12-24'
+    - id: appearance-teacher
+      name: Bidirectional appearance teacher
+      roles: [teacher]
+      backbones: [LTX-2.5 22B]
+      bidirectional_context: true
+      note: >-
+        Frozen during student teacher-velocity regression; this does not mean globally frozen across all
+        training.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Sections 3.2 and B.2
+        checked: '2026-12-24'
+  memory:
+    - models: [causal-renderer]
+      representation: Per-view target and reference attention keys and values
+      content: >-
+        Bounded visual generation history and fixed appearance anchor, separate from authoritative simulator
+        state.
+      history_window: >-
+        Two initial pinned chunks and a five-chunk rolling window; two latent frames per chunk.
+      update: Commit cache on the last denoising step.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Appendices B.5, D.6–D.7
+        checked: '2026-12-24'
+      note: >-
+        Historical serving allows reference tokens to read committed target history. The strict role-separated
+        cache is an isolated diagnostic, not verified as the deployed default.
+  proxies:
+    - id: coarse-rgb
+      source: engine
+      representation: Per-camera shaded coarse RGB guide video from shared simulator state
+      modalities: [rgb, video]
+      rendering: rasterization
+      world_states: [shared-simulator-state]
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Section 3.1 and Figure 2
+        checked: '2026-12-24'
+  conditioning:
+    - target: causal-renderer
+      signal: proxy_video
+      stages: [inference]
+      timing: online
+      proxy: coarse-rgb
+      injection: >-
+        Encoded current and past guide reference tokens participate in causal attention; early denoising
+        increases current-reference weight.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Section 3.3, equations 5–6
+        checked: '2026-12-24'
+    - target: causal-renderer
+      signal: reference_image
+      stages: [inference]
+      purpose: Per-view fixed appearance anchor
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-24'
   video_generation:
+    models: [causal-renderer]
     configurations:
-      - delivery: [streaming]
+      - id: paced-browser-two-step
+        delivery: [streaming]
+        streaming: true
+        resolution: 960 × 544
+        frame_rate: 24
+        note: >-
+          Two denoising steps on one H800; 24 FPS paced input, author-reported 24.01 browser-presented
+          FPS and median 1.62 s age from guide publication to callback. Presentation rate is not necessarily
+          generation throughput.
+        evidence:
+          source: https://arxiv.org/html/2612.25010v1
+          location: Section 4.2 and Table S53
+          checked: '2026-12-24'
+      - id: preencoded-two-gpu
+        delivery: [streaming_generation, streaming_decoding]
+        streaming: true
+        resolution: 960 × 544
+        generation_throughput: 25.45
+        note: >-
+          Three-step pipelined test on two H800s with reference guides pre-encoded; warm output throughput
+          is not live browser latency.
+        evidence:
+          source: https://arxiv.org/html/2612.25010v1
+          location: Section 3.4 and Table 1(b)
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.25010v1
+      location: Sections 3.3–3.4 and 4.2
+      checked: '2026-12-24'
+  code_usage:
+    - id: shared-world-program
+      role: environment
+      stages: [interaction, inference]
+      world_state: shared-simulator-state
+      note: >-
+        Validated interactive world programs are agent-assisted authored; native physics advances the
+        state without a language-model call at each substep. A separate frozen Qwen3.6 initial-image compiler
+        is tested for predictive scenes.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Section 3.1 and B.1
+        checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: appearance-adaptation
+        models: [appearance-teacher]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: appearance-teacher
+            methods: [lora]
+        note: >-
+          Bidirectional appearance teacher task adaptation on paired coarse and detailed videos; its documented
+          241-frame training configuration uses the strict index.
+        evidence:
+          source: https://arxiv.org/html/2612.25010v1
+          location: Sections 3.2, B.2
+          checked: '2026-12-24'
+      - id: causal-adaptation
+        models: [causal-renderer]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: causal-renderer
+            methods: [lora]
+        note: >-
+          Causal flow loss excludes anchor and reference rows; initialized from appearance teacher. Selected
+          checkpoint labeled step 2800; its 89-frame configuration points to the full short-window index.
+        evidence:
+          source: https://arxiv.org/html/2612.25010v1
+          location: Sections 3.2 and B.2
+          checked: '2026-12-24'
+      - id: velocity-regression
+        models: [causal-renderer, appearance-teacher]
+        kind: adaptation
+        methods: [distillation]
+        parameter_updates_by_model:
+          - model: causal-renderer
+            methods: [lora]
+          - model: appearance-teacher
+            methods: [frozen]
+        note: >-
+          Teacher velocity regression continues the causal student, with a frozen bidirectional teacher.
+          Selected local update 10 in segment 8 is not the total update count; first 100 of 200 reported
+          updates lack optimizer history.
+        evidence:
+          source: https://arxiv.org/html/2612.25010v1
+          location: Sections 3.2 and B.2–B.3
+          checked: '2026-12-24'
+    note: >-
+      The full short-window training index includes 3,508 windows with capture parents shared with an
+      earlier interaction suite; the strict subset alone does not establish exclusion from student training.
+    evidence:
+      source: https://arxiv.org/html/2612.25010v1
+      location: B.3, Tables S34–S35
+      checked: '2026-12-24'
+  evaluations:
+    - task: Predictive WorldModelBench program initialization
+      role: used
+      models: [causal-renderer]
+      verification_scope: >-
+        350 original initial images and instructions; Qwen3.6 produced 71 executable programs and 279
+        used static fallback; compares repeated-image and inferred program guides.
+      note: >-
+        Three-step CSVR mean total score on the 71 executable programs fell from 8.648 to 8.113.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Sections 4.3 and E.5, Table S112
+        checked: '2026-12-24'
+    - task: Supplied-guide PROWBench rendering
+      role: used
+      models: [causal-renderer]
+      verification_scope: >-
+        40 verified first-frame episodes with entire released mixed guide available at generation; same
+        appearance anchor and prompt.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Section E.4
+        checked: '2026-12-24'
+    - task: Two-client shared-world interlock
+      role: used
+      models: [causal-renderer]
+      verification_scope: >-
+        Four live handoffs across two layouts and delivered/withheld requests; each controller sees its
+        own displayed stream and confirms six frames; one H800 per client.
+      note: >-
+        CSVR completed 4/4; per-view median publication-to-callback age 1.70 s and median same-source-index
+        presentation skew 98 ms. Shared native state does not establish exact visual agreement. Table
+        S14 distinguishes two-step causal adaptation for the sliding tray and gate from three-step velocity
+        continuation in the warm throughput study.
+      evidence:
+        source: https://arxiv.org/html/2612.25010v1
+        location: Section C.18 and Tables S14, S61–S62
+        checked: '2026-12-24'
   performance_note: >-
-    In the two-step load test, the authors report 24.01 FPS and a median frame age of 1.62 s. Frame age
-    is measured from guide publication to display. It excludes the time from input to guide publication.
-
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [training]
-  interaction: [action, closed_loop]
-  evaluation_targets: [functional, visual, latency]
+    Author-reported 24.01 FPS and 1.62 s median guide-publication-to-callback age in the two-step one-H800
+    paced browser load test; this excludes time before guide publication and is not action-to-correct-decision
+    latency.
 
 resources:
   - id: project
     kind: project
     url: https://yisuanwang.github.io/CSVR/
     provenance: https://arxiv.org/abs/2612.25010
-resources_checked: '2026-12-16'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/abs/2612.25010
+      location: 'Comments: project page'
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/yisuanwang/CSVR
+    provenance: https://yisuanwang.github.io/CSVR/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://yisuanwang.github.io/CSVR/
+      location: Code link and weight instructions
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/yisuanwang/CSVR
+    provenance: https://yisuanwang.github.io/CSVR/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://yisuanwang.github.io/CSVR/
+      location: Model weights
+      checked: '2026-12-24'
+components:
+  - id: released-code
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: restricted
+      evidence:
+        source: https://github.com/yisuanwang/CSVR
+        location: 'README: repository guide and License'
+        checked: '2026-12-24'
+    note: >-
+      Public repository includes renderer and selected examples; non-commercial academic research license
+      and separate third-party terms. Coverage of experimental artifacts is incomplete.
+    evidence:
+      source: https://github.com/yisuanwang/CSVR
+      location: 'README: repository guide and License'
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  The project page shows interactive examples. Public access to the implementation could not be verified.
+  Model card lists three LoRA adapters with LTX-2.x terms; base model is distributed separately. Access
+  rights and completeness have not been independently established.
 
 verification:
   basis: full_text
-  checked: '2026-12-16'
-  source: https://arxiv.org/abs/2612.25010
-  reading_scope: v1, §§3.1 and 4.2, especially the paired trials in Table 3.
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.25010v1
+  reading_scope: >-
+    Main sections 1–5 and appendices A–G. Supplementary coverage includes the complete extracted appendix
+    text, S1–S161 tables and S1–S152 captions. Figures were not individually inspected. Original project
+    and repository were checked separately.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.25010
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -92,5 +370,39 @@ module_coverage:
       source: https://arxiv.org/html/2612.25010v1
       location: Sections 3–4
       checked: '2026-12-24'
-    note: Primary track only. Inclusion or scope pending editorial decision.
+  resources:
+    evidence:
+      source: https://yisuanwang.github.io/CSVR/
+      location: Model weights
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.25010v1
+        location: >-
+          Main sections 3–4; B.1–B.3, B.5–B.6, C.1, C.18, E.1, E.4–E.5, E.8, F.1–F.2 and F.12–F.13, selected
+          passages
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25010v1
+        location: Section 3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25010v1
+        location: Sections 3.2–3.3 and B.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25010v1
+        location: Section 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25010v1
+        location: Sections 3.2 and B.2–B.3
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.25010v1
+      location: Sections E.4–E.5 and C.18
+      checked: '2026-12-24'
 added: '2026-12-16'

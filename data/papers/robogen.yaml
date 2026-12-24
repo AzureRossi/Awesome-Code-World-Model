@@ -14,17 +14,31 @@ authors:
   - Chuang Gan
 
 publications:
+  - type: conference
+    venue: ICML
+    year: 2024
+    resource: project
+    evidence:
+      source: https://robogen-ai.github.io/
+      location: Header
+      checked: '2026-12-24'
   - type: preprint
+    venue: arXiv
+    year: 2023
     date: '2023-11-02'
     updated: '2024-06-14'
     arxiv: '2311.01455'
+    version: v3
+    evidence:
+      source: https://arxiv.org/abs/2311.01455
+      location: Submission history
+      checked: '2026-12-24'
 published: '2023-11-02'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  The propose–generate–learn loop scales tasks, scenes and supervision for robotic skills, establishing
-  an early generative-simulation learning workflow.
-
+  RoboGen uses foundation models to propose robot tasks, generate simulation scenes and task-specific
+  supervision, then learns skills through reinforcement learning, motion planning or trajectory optimization.
 abstract: >-
   We present RoboGen, a generative robotic agent that automatically learns diverse robotic skills at scale
   via generative simulation. RoboGen leverages the latest advancements in foundation and generative models.
@@ -40,40 +54,189 @@ abstract: >-
   knowledge embedded in large-scale models and transfer them to the field of robotics. Our fully generative
   pipeline can be queried repeatedly, producing an endless stream of skill demonstrations associated with
   diverse tasks and environments.
+contributions:
+  - >-
+    A propose–generate–learn pipeline constructs robot tasks, scenes and training supervision using foundation
+    models and a physics simulator.
+  - >-
+    The system combines learned rewards, motion-planning primitives and trajectory optimization for articulated/rigid
+    manipulation, deformable manipulation and locomotion.
+  - >-
+    Experiments assess task and scene diversity, scene and supervision validity, and skill learning; the
+    authors report a 0.774 mean success rate over 69 selected tasks with correct supervision.
 
 track:
   primary: method
-domains: [embodied]
+  secondary: [system]
+tasks:
+  - scene_construction
+  - simulation_authoring
+  - supervision
+  - experience_generation
+domains: [physical, embodied]
 taxonomy:
-  - node: agent-environments-curricula
-    reason: The propose–generate–learn loop for generative simulation
-    order: 0
+  - physical-scene-simulation
+  - agent-environments-curricula
+  - program-derived-supervision
 
 technical_details:
-  code_roles: [environment, scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [physics]
-  refinement_signals: [task]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
+  world_states:
+    - id: genesis-simulation-state
+      scope: >-
+        Paper experiments: generated scenes and simulated robot manipulation and locomotion.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action, closed_loop]
+      note: >-
+        Object and robot low-level state supplies manipulation policy observations; Genesis runs the physical
+        scene and robot actions.
+      evidence:
+        source: https://arxiv.org/html/2311.01455v3
+        location: Sections 3.3–4.1 and Appendix A.3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [genesis-simulation-state]
+      engines: [Genesis]
+      mechanism: >-
+        Differentiable multi-material simulation; contact-rich interactions and articulated objects support
+        skill learning.
+      evidence:
+        source: https://arxiv.org/html/2311.01455v3
+        location: Sections 3.2–4.1 and Appendix A.3
+        checked: '2026-12-24'
+  models:
+    - id: task-generator
+      name: GPT-4
+      roles: [generator, planner]
+      note: >-
+        Proposes tasks, scene parameters, decomposition, algorithm selection and reward code.
+      evidence:
+        source: https://arxiv.org/html/2311.01455v3
+        location: Sections 3.1–3.3
+        checked: '2026-12-24'
+    - id: asset-verifier
+      name: Gemini-Pro
+      roles: [generator]
+      note: >-
+        Produces captions for retrieved asset images; GPT-4 judges appropriateness using captions and
+        task context.
+      evidence:
+        source: https://arxiv.org/html/2311.01455v3
+        location: Appendix A.1
+        checked: '2026-12-24'
+    - id: manipulation-policy
+      name: SAC policy
+      roles: [policy]
+      architecture: MLP [256, 256, 256]
+      evidence:
+        source: https://arxiv.org/html/2311.01455v3
+        location: Section 4.1 and Appendix A.3
+        checked: '2026-12-24'
+    - id: manipulation-critic
+      name: SAC Q network
+      roles: [critic]
+      architecture: MLP [256, 256, 256]
+      evidence:
+        source: https://arxiv.org/html/2311.01455v3
+        location: Section 4.1 and Appendix A.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [task-generator, asset-verifier]
+    strategy: [single_agent]
+    planning: >-
+      GPT-4 proposes tasks, generates object and scene parameters, decomposes tasks and chooses among
+      skill-learning approaches.
+    refinement: >-
+      Retrieved object images are captioned by Gemini-Pro and judged by GPT-4; initial object collisions
+      are checked and resolved geometrically.
+    execution_environment: Genesis simulation in paper experiments.
+    evidence:
+      source: https://arxiv.org/html/2311.01455v3
+      location: Sections 3.1–3.4 and Appendix A.1–A.2
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: manipulation-sac
+        models: [manipulation-policy, manipulation-critic]
+        methods: [reinforcement_learning]
+        note: >-
+          Task-specific SAC trains actor and critic with generated reward functions and simulated interaction,
+          using one million environment steps per subtask; locomotion uses CEM and soft-body tasks use
+          trajectory optimization.
+        evidence:
+          source: https://arxiv.org/html/2311.01455v3
+          location: Section 4.1 and Appendix A.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2311.01455v3
+      location: Section 4.1 and Appendix A.3
+      checked: '2026-12-24'
+  performance_note: >-
+    In human-scored selected tasks with correct supervision, mean skill-learning success was 0.774 over
+    50 manipulation, 7 soft-body and 12 locomotion tasks. Manual inspection found 13 scene and 6 supervision
+    failures among 155 generated object manipulation tasks. These do not establish end-to-end success
+    or real-world transfer.
 
 resources:
-  - id: code
-    kind: code
-    url: https://github.com/Genesis-Embodied-AI/RoboGen
-    provenance: https://github.com/Genesis-Embodied-AI/RoboGen
   - id: project
     kind: project
     url: https://robogen-ai.github.io/
-    provenance: https://github.com/Genesis-Embodied-AI/RoboGen
-resources_checked: '2026-10-21'
+    provenance: https://arxiv.org/html/2311.01455v3
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://robogen-ai.github.io/
+      location: Project header and code link
+      checked: '2026-12-24'
+  - id: code
+    kind: code
+    url: https://github.com/Genesis-Embodied-AI/RoboGen
+    provenance: https://robogen-ai.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Genesis-Embodied-AI/RoboGen
+      location: README introduction and setup
+      checked: '2026-12-24'
+    note: >-
+      Public PyBullet reimplementation, not the complete original Genesis pipeline; README says soft-body
+      pipeline was planned for later release.
+components:
+  - id: released-implementation
+    kind: environment
+    resource: code
+    release:
+      released: true
+      coverage: partial
+      access: public
+      resource: code
+      evidence:
+        source: https://github.com/Genesis-Embodied-AI/RoboGen
+        location: README introduction, repository tree
+        checked: '2026-12-24'
+    note: >-
+      PyBullet reimplementation includes rigid manipulation and locomotion; the README describes the full
+      original soft-body pipeline as forthcoming.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-10-21'
-  source: https://arxiv.org/abs/2311.01455
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2311.01455v3
+  reading_scope: >-
+    Version 3 main paper and appendices A–C; Appendix D prompts examined for structure and examples; original
+    v1 abstract and version history checked separately.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2311.01455
+      location: Abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -81,5 +244,30 @@ module_coverage:
       source: https://arxiv.org/html/2311.01455v3
       location: Sections 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/Genesis-Embodied-AI/RoboGen
+      location: README and repository tree
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2311.01455v3
+        location: Sections 3–4 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2311.01455v3
+        location: Sections 3.3–4.1 and Appendix A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2311.01455v3
+        location: Sections 3–4 and Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2311.01455v3
+        location: Section 4.1 and Appendix A.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2311.01455v3
+        location: Section 3.3 and Appendix D.4.7
+        checked: '2026-12-24'
 added: '2026-10-21'

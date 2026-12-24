@@ -1,21 +1,24 @@
 id: sceneagent-real2sim
 title: >-
   SceneAgent: An Agentic Pipeline from 3D and 4D Captures to Simulation Environments
-short_title: 'SceneAgent: Captures to Simulation'
+short_title: SceneAgent
 authors: [Luke Hollis, Tianxing Fan, Heng Yang]
 
 publications:
   - type: preprint
     date: '2026-10-26'
-    updated: '2026-10-26'
     arxiv: '2610.34745'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2610.34745
+      location: Title, authors and submission history
+      checked: '2026-12-24'
 published: '2026-10-26'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Converts 3D and 4D captures into interactive simulation scenes through coordinated reconstruction, physical
-  authoring and simulator-based inspection, with variants for policy learning.
-
+  Agents reconstruct and iteratively repair interactive simulation scenes from static captures or dynamic
+  video, then generate scene variants and demonstrations for robot policy fine-tuning.
 abstract: >-
   Visual captures provide detailed scene appearance, but converting them into interactive simulation environments
   requires object reconstruction, physical modeling, and correction of intermediate errors. We present
@@ -32,27 +35,214 @@ abstract: >-
 
 track:
   primary: method
+tasks:
+  - visual_reconstruction
+  - simulation_authoring
+  - experience_generation
+  - environment_construction
 domains: [embodied, physical]
+taxonomy:
+  - inverse-graphics
+  - real-to-sim-identification
+  - scene-asset-programs
+  - physical-scene-simulation
+  - agent-environments-curricula
 
 technical_details:
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [visual, physical]
-  interaction: [editable, action]
-  evaluation_targets: [physical, functional]
+  world_states:
+    - id: dynamic-scene-state
+      scope: >-
+        4D reconstruction: simulated dynamic materials and static geometry, with contact
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      note: >-
+        Simulator advances material positions in contact with static geometry and other materials; particle
+        or vertex indices persist across the reconstructed sequence.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Section 3.6, equation 3
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [dynamic-scene-state]
+      solvers: [MPM, FLIP]
+      mechanism: >-
+        Agent selects material simulator and fits initial state and physical parameters against video;
+        uses MPM for gels, elastoplastic solids and interacting liquids, FLIP for incompressible liquids,
+        and fracture models for brittle objects.
+      contact: Dynamic materials interact with static geometry and each other.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Section 3.6
+        checked: '2026-12-24'
+    - engines: [Isaac Lab, MuJoCo, Unreal Engine]
+      mechanism: >-
+        Exports rigid-body geometry, mass, collision shapes, joints and materials in USD; deformables,
+        fracture and fluids require engine-specific extensions.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Sections 3.4 and 3.7
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [image, geometry]
+      target: Editable interactive simulation assets from static captures
+      geometry: >-
+        Segment Gaussians and reconstruct and align object meshes; complete the background and infer parts
+        and joints.
+      parameter_estimation: >-
+        A per-Gaussian physics prior, semantic features, keyword priors and VLM estimate approximate material
+        and physical properties; they are not measured properties.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-24'
+    - world_states: [dynamic-scene-state]
+      observations: [video]
+      target: Executable simulation reproducing a dynamic video
+      parameter_estimation: >-
+        Fit camera, static geometry, initial states and physical parameters using rendered sequence comparisons;
+        fitted parameters need not be unique or generalize to other interactions.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Section 3.6
+        checked: '2026-12-24'
+  models:
+    - id: physics-prior
+      name: Per-Gaussian physics prior
+      architecture: >-
+        MLP with DINOv2, OpenCLIP and geometric inputs, classification heads and numerical property regressions
+      note: >-
+        Trained on GSO, YCB and ABO object records with VLM-generated targets, not physical measurements.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Section 3.4
+        checked: '2026-12-24'
+    - id: robot-policy
+      name: pi_0.5
+      roles: [policy]
+      base_models: [pi_0.5 DROID checkpoint]
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Sections 3.10 and 4.4
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [visual]
+    planning: >-
+      Orchestrator plans conversion; ingest and runner agents execute tools, packager assembles, inspector
+      reviews.
+    execution_environment: >-
+      Target simulator, primarily Isaac Lab; agents exchange state via files and a manifest and ledger.
+    refinement: >-
+      Inspect object registration, isolated views and assembled views, retrying placement or other fixes;
+      4D reconstructions are compared against early, middle and late reference frames.
+    evidence:
+      source: https://arxiv.org/html/2610.34745v1
+      location: Sections 3.1 and 3.6
+      checked: '2026-12-24'
+  training:
+    stages:
+      - id: physics-prior-training
+        models: [physics-prior]
+        note: >-
+          Object records from GSO, YCB and ABO supply VLM-written targets; paper does not report measured
+          physical labels.
+        evidence:
+          source: https://arxiv.org/html/2610.34745v1
+          location: Section 3.4
+          checked: '2026-12-24'
+      - id: policy-finetuning
+        models: [robot-policy]
+        kind: finetuning
+        methods: [imitation_learning]
+        parameter_updates_by_model:
+          - model: robot-policy
+            methods: [lora, partial]
+            note: >-
+              LoRA on Gemma-2B backbone and 300M action expert with base transformer weights frozen; SigLIP
+              vision encoder and action/state/time projection heads train at full rank.
+        note: >-
+          Fine-tunes a pretrained DROID checkpoint on successful simulated demonstrations; simulation-only
+          describes this fine-tuning, not the checkpoint's pretraining.
+        evidence:
+          source: https://arxiv.org/html/2610.34745v1
+          location: Sections 3.10 and 4.4
+          checked: '2026-12-24'
+  evaluations:
+    - suite: GraspClutter6D
+      task: Static clutter reconstruction
+      role: used
+      verification_scope: >-
+        Single hard/000091 scene, 20 ground-truth objects; F1 at 1 cm and Chamfer distance against registered
+        meshes, one run per harness per condition.
+      note: >-
+        Best reported F1 60.75% with skills versus 6.9% for SimFoundry; this result is for one scene,
+        not the project page's separate multi-scene table.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Section 4.1 and Figure 5
+        checked: '2026-12-24'
+    - suite: 4DCodeBench
+      task: Dynamic video to executable simulation reconstruction
+      role: used
+      verification_scope: >-
+        Three synthetic cases, one run per harness and condition; mean dynamic IoU compares rendered dynamic
+        masks against reference masks.
+      note: >-
+        Gemini 4 Argon mean dynamic IoU rises from 0.86% without skills to 99.09% with skills; benchmark-author
+        reference runs have separate settings.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Section 4.2
+        checked: '2026-12-24'
+    - task: Real-robot pick and place after simulated fine-tuning
+      role: used
+      verification_scope: >-
+        Eggplant into basket on Franka Panda with UMI gripper; Reported evaluations use 200 simulated
+        and, where reported, 50 real-world layouts.
+      note: >-
+        Policy 3 fine-tunes the multitask policy on 2,000 eggplant demonstrations and yields 44/50 real-world
+        successes in Table 3; variation factors were not individually isolated and the study is preliminary.
+      evidence:
+        source: https://arxiv.org/html/2610.34745v1
+        location: Section 4.4, Tables 2–3 and Section 5
+        checked: '2026-12-24'
 
-resources_checked: '2026-11-24'
+resources:
+  - id: sceneagent-project
+    kind: project
+    url: https://computationalrobotics.seas.harvard.edu/SceneAgent/
+    provenance: https://arxiv.org/html/2610.34745v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://computationalrobotics.seas.harvard.edu/SceneAgent/
+      location: Header, paper link and introduction
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  Paper names the project URL as plain text. Project page says code is coming soon; paper says code, processed
+  scenes and example objects will be released. Site and arXiv list different author sets.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.34745
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.34745v1
+  reading_scope: >-
+    Version 1 complete HTML paper, sections 1–6 and references; official project site; no separate appendix
+    identified.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2610.34745
+      location: Title, authors and submission history
+      checked: '2026-12-24'
+    note: >-
+      Project page names three additional authors and reports late-breaking acceptance; publication identity
+      needs reconciliation.
   classification:
     status: partial
     scope: [full_text]
@@ -60,5 +250,34 @@ module_coverage:
       source: https://arxiv.org/html/2610.34745v1
       location: Sections 1, 3 and 4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://computationalrobotics.seas.harvard.edu/SceneAgent/
+      location: Header, code status
+      checked: '2026-12-24'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2610.34745v1
+        location: Sections 3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.34745v1
+        location: Section 3.6
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.34745v1
+        location: Sections 3.4 and 4.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.34745v1
+        location: Sections 3.4, 3.10 and 4.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.34745v1
+      location: Sections 4–5
+      checked: '2026-12-24'
 added: '2026-11-24'

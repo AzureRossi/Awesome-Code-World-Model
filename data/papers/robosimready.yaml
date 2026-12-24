@@ -17,20 +17,25 @@ authors:
   - Yifan Shen
   - Huan Zhang
   - Tong Zhang
+institutions: [University of Illinois Urbana-Champaign]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-01'
-    updated: '2026-12-01'
     arxiv: '2612.00957'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.00957
+      location: Submission history and authors
+      checked: '2026-12-24'
 published: '2026-12-01'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Benchmarks coding agents that turn a room video, object references or a robot demonstration into native
-  simulator assets in two engines, testing loading, contact stability and robot use with executable checks;
-  reconstruction fidelity is scored separately.
-
+  A three-track benchmark tests whether coding agents reconstruct physically valid, robot-usable MuJoCo
+  and Isaac Sim assets from real room, object, and demonstration observations.
 abstract: >-
   Simulation is a proving ground for robot learning and evaluation, yet building high-fidelity simulated
   worlds still demands costly manual effort. Despite rapid gains in coding agents, it remains unclear
@@ -48,52 +53,237 @@ abstract: >-
   physics failures to inconsistent object manifests, and that robots can rarely operate the rooms agents
   build. By making readiness requirements explicit and identifying where assets fail, RoboSimReady provides
   a testbed for developing coding agents that construct simulations robots can use.
+contributions:
+  - >-
+    Introduces three real-observation-to-simulation tracks spanning rooms, objects and robot demonstrations
+    in MuJoCo and Isaac Sim.
+  - >-
+    Defines physical readiness gates and robot interaction tests, evaluates fidelity separately, and tests
+    the evaluator using sound assets and broken twins.
+  - >-
+    Reports coding-agent results across public and private cases, time budgets and two engines, diagnosing
+    failure modes.
 
 track:
   primary: benchmark
-
-domains: [embodied]
+  secondary: [dataset, analysis]
+tasks: [visual_reconstruction, simulation_authoring, executable_verification]
+domains: [physical, embodied]
+taxonomy: [real-to-sim-identification, model-reliability]
 
 technical_details:
+  simulation:
+    - engines: [MuJoCo, Isaac Sim]
+      mechanism: >-
+        Generated rigid and native deformable assets are loaded and stepped for readiness checks and contact-based
+        robot interaction.
+      contact: >-
+        Passive and drop rollouts test penetration and stability; robot tests use simulator contacts without
+        artificially attaching objects to the gripper.
+      joint_constraints: >-
+        Articulated assets specify joints and limits; robot tests check handle contact and opening.
+      evidence:
+        source: https://arxiv.org/html/2612.00957v1
+        location: Sections 3.3 and 4.2; Appendix E
+        checked: '2026-12-24'
+  code_usage:
+    - id: agent-generated-assets
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      engines: [MuJoCo, Isaac Sim]
+      note: >-
+        Benchmark agents author native assets; evaluator loads submitted scenes without executing the
+        agents' code.
+      evidence:
+        source: https://arxiv.org/html/2612.00957v1
+        location: Sections 3.1–3.3 and 4.2; Appendix F
+        checked: '2026-12-24'
+  agentic_construction:
+    tools: [coding CLI, shell, Blender, web search]
+    execution_environment: >-
+      Separate Docker sandbox per session; network limited to provider proxy and web search; downloads
+      blocked.
+    refinement: >-
+      Room prompts request at least three render, critique, refine and verify rounds and a public self-check;
+      this is a requirement rather than a claim that every agent completed it.
+    evidence:
+      source: https://arxiv.org/html/2612.00957v1
+      location: Section 3.2 and Appendix F
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [understanding-scene-observation-data]
+      id: robosimready-cases
+      name: RoboSimReady benchmark cases
+      origin: new
+      access: restricted
+      coverage: partial
+      purpose: [evaluation]
+      modalities: [video, image, geometry, camera, trajectory, text]
+      releases:
+        - subset: public groups
+          released: true
+          coverage: partial
+          access: public
+          resource: benchmark-data-page
+          evidence:
+            source: https://huggingface.co/datasets/RoboSimReady/benchmark
+            location: Dataset card, archive contents and source licences
+            checked: '2026-12-24'
+      resource: benchmark-data-page
+      evidence:
+        - source: https://arxiv.org/html/2612.00957v1
+          location: Section 4.1 and Appendix B, Table S7
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/RoboSimReady/benchmark
+          location: Dataset card, archive inventory
+          checked: '2026-12-24'
+      scale_note: >-
+        325 cases: 100 rooms, 105 objects and 120 demonstrations. Public groups contain 86 ARKitScenes
+        rooms, 30 YCB rigid objects, 20 GAUGE/Deform360 deformables and 88 DROID episodes; 14 rooms, 55
+        objects and 32 episodes are private.
   benchmarks:
-    - id: benchmark-robosimready
+    - taxonomy: [benchmark-inverse-graphics]
+      id: benchmark-robosimready
       name: RoboSimReady
       input: >-
-        Room videos, object references or robot demonstrations across Scene, Object and Demonstration
-        Real2Sim tracks in two simulation engines
-      artifact: Native simulator assets
+        Room walkthrough and scale anchor; three rigid-object photos and name or deformable image, video
+        and material note; or two calibrated external robot-demonstration videos, timing and instruction.
+      artifact: >-
+        Native MuJoCo MJCF or Isaac Sim USD simulation asset with geometry, physical properties, articulation
+        and an object manifest.
       checks: >-
-        Loading, stability under contact, articulation, grasping and demonstration replay by robots; reconstruction
-        fidelity scored separately
+        Headless loading, finite and stable passive and drop rollouts, collisions, physical plausibility
+        and manifest consistency; separate layout, appearance and geometry fidelity, softness probe, robot
+        room tasks, grasp-lift-release and open-loop demonstration replay.
       caveat: >-
-        Visual reconstruction fidelity does not imply that robots can use the built simulation.
-      source: https://arxiv.org/abs/2612.00957
-
-  code_roles: [scene, verifier]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [none]
-  interaction: [closed_loop]
-  evaluation_targets: [execution, physical, functional, visual]
+        Scripted controllers, assisted robot mounts and open-loop replay; no real-world transfer or policy
+        training established. Isaac Sim omits pick, pour and cloth lift in room tests. Private capture
+        references are not released.
+      source: https://arxiv.org/html/2612.00957v1
+      reference_basis: >-
+        Real observation datasets and private captures; sound assets and intentionally broken twins validate
+        evaluator checks.
+      note: >-
+        Three tracks share a protocol and engine-specific asset requirements. Room readiness gates determine
+        interaction score eligibility; reconstruction fidelity is measured separately.
+  evaluations:
+    - suite: RoboSimReady
+      task: >-
+        Six coding agents reconstruct all 325 cases under independent 15-, 30- and 45-minute sessions
+        in both engines; additional GPT-6 Astra runs are private-only.
+      role: used
+      datasets: [robosimready-cases]
+      verification_scope: >-
+        Physical readiness, appearance and geometry, robot manipulation and navigation, grasping and replay;
+        evaluator controls include known-good assets and deliberately broken twins.
+      note: >-
+        At 45 minutes the best six-agent overall score in Table 2 is 43.4/100 in MuJoCo; track scores
+        give interaction half weight. Private and public splits differ in content, so their comparison
+        does not isolate training-data familiarity.
+      evidence:
+        source: https://arxiv.org/html/2612.00957v1
+        location: Sections 4.3–6, Tables 2 and 4; Appendices B and E
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
-    url: https://robosimready.github.io
+    url: https://robosimready.github.io/
     provenance: https://arxiv.org/abs/2612.00957
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://robosimready.github.io/
+      location: Project landing page and paper link
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/RoboSimReady/code
-    provenance: https://robosimready.github.io
-resources_checked: '2026-12-08'
+    provenance: https://robosimready.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/RoboSimReady/code
+      location: README, quick start and repository file listing
+      checked: '2026-12-24'
+  - id: benchmark-data-page
+    kind: data
+    url: https://huggingface.co/datasets/RoboSimReady/benchmark
+    provenance: https://robosimready.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/RoboSimReady/benchmark
+      location: Dataset card, archive inventory
+      checked: '2026-12-24'
+  - id: run-data-page
+    kind: data
+    url: https://huggingface.co/datasets/RoboSimReady/agent-runs
+    provenance: https://robosimready.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/RoboSimReady/agent-runs
+      location: Dataset card, content and notes
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv page; benchmark repository linked from the project page.
-  Hugging Face dataset links on the project page could not be checked (host unreachable). No code execution
-  or independent reproduction.
+  Project page and linked code and data cards were reachable; no archives were downloaded or executed.
+  The private capture split is excluded from the published data and logs.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.00957
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.00957v1
+  reading_scope: >-
+    Version 1 abstract, full text, figures and tables as available in HTML, and appendices A–I; project
+    and linked resource cards checked separately.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2612.00957
+      location: Authors and submission history, v1
+      checked: '2026-12-24'
+    note: Project author list differs from v1; unresolved.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.00957v1
+      location: Sections 3–4
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://robosimready.github.io/
+      location: Paper, code, dataset and run logs links
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.00957v1
+      location: Sections 4–6 and Appendices A, B, D, E and I
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2612.00957v1
+        location: Sections 3–6 and Appendices A–I
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/RoboSimReady/benchmark
+        location: Dataset card archive inventory and source licences
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00957v1
+        location: Sections 3–4, Appendix F
+        checked: '2026-12-24'
 added: '2026-12-08'

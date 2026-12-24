@@ -10,19 +10,21 @@ authors:
   - Daquan Zhou
   - Ruihua Zhang
   - Ziwei Wang
+institutions: [NVIDIA, NTU, PKU]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-10-08'
-    updated: '2026-10-08'
     arxiv: '2610.11322'
+    version: v1
 published: '2026-10-08'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Reconstructs articulated simulation assets through executable programs grounded in partial geometry,
-  with iterative geometric checks and physics-aware USD authoring.
-
+  A pretrained language model builds and revises executable articulated asset programs using mesh measurements
+  and visual feedback, then exports simulation-ready assets for reconstruction, generation, and robot-policy
+  transfer.
 abstract: >-
   Geometrically faithful and functional articulated 3D assets are essential for real-to-sim robot manipulation,
   where policies trained in simulation must transfer to physical objects. Recent mesh-based methods learn
@@ -38,35 +40,289 @@ abstract: >-
   produces articulated USD assets with explicit physical properties that load into Isaac Sim without manual
   adjustment. Experiments demonstrate leading articulation recovery on two benchmarks and validate USDCraft's
   effectiveness for real-to-sim-to-real robot manipulation.
+contributions:
+  - >-
+    An LLM authoring harness reconstructs articulated assets from partial mesh and image evidence and
+    generates assets from text or images.
+  - >-
+    Metric axial source analysis distinguishes observed surfaces from unknown space; iterative rechecking
+    and visual feedback guide program edits.
+  - >-
+    Experiments assess reconstruction, conditioned generation, and sim-to-real robot manipulation using
+    authored assets.
 
 track:
   primary: method
-domains: [embodied, physical]
+  secondary: [benchmark, dataset]
+tasks:
+  - visual_reconstruction
+  - scene_construction
+  - simulation_authoring
+  - experience_generation
+domains: [physical, embodied]
+taxonomy:
+  - scene-asset-programs
+  - physical-scene-simulation
+  - inverse-graphics
+  - learning-executable-worlds
 
 technical_details:
-  code_roles: [scene, hypothesis]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [visual, physical]
-  interaction: [editable]
-  evaluation_targets: [visual, physical]
+  simulation:
+    - engines: [Isaac Sim, PhysX]
+      mechanism: >-
+        The compiled assets contain articulated rigid parts and collision geometry and are used for simulated
+        robot demonstrations.
+      joint_constraints: >-
+        Revolute and prismatic joints include type, axis, origin and limits; physical authoring specifies
+        resistance and drives.
+      parameters: >-
+        Programs author masses, friction and other engine properties; unmeasured values are assumptions.
+      note: >-
+        Newton USD is also exported, but the paper evaluates the PhysX entry only. Flexible dynamics were
+        not validated.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Sections 3.3, 4.4; Appendices A.2, F, G.2
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [geometry, image]
+      target: >-
+        Editable executable program for rigid parts, joints and simulation properties.
+      geometry: >-
+        Axial surface grid and metric local mesh queries distinguish observed surface from unknown space;
+        candidate grids and directional depth profiles localize discrepancies.
+      parameter_estimation: >-
+        Measured geometry informs dimensions and placement; unmeasured physical properties are modeling
+        assumptions, not identified physical parameters.
+      optimization: >-
+        A single agent edits and recompiles the program while interpreting geometric and rendered feedback.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Sections 3.1–3.5, Appendix A
+        checked: '2026-12-24'
+  models:
+    - id: astra-author
+      name: GPT-6 Astra
+      roles: [generator]
+      note: >-
+        One tested authoring backbone, low reasoning effort; no task-specific fine-tuning.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Sections 3 and 4.2–4.3
+        checked: '2026-12-24'
+    - id: sol-author
+      name: GPT-5.6 Sol
+      roles: [generator]
+      note: Alternative authoring backbone, high reasoning effort.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Sections 4.2–4.3
+        checked: '2026-12-24'
+    - id: diffusion-policy
+      name: Diffusion Policy
+      roles: [policy]
+      note: >-
+        Separately trained for each supported method–task setting on 200 simulated demonstrations.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Section 4.4 and Appendix E
+        checked: '2026-12-24'
+  code_usage:
+    - id: asset-program
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Isaac Sim, PhysX]
+      note: >-
+        The authored Python program compiles articulated USD assets; the exported asset, rather than the
+        authoring program itself, is simulated.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Sections 3.3, 4.4 and Appendix A.2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    planning: >-
+      The agent plans parts and their attachments and motion from image and mesh evidence.
+    tools:
+      - mesh measurements
+      - asset compilation
+      - geometry rechecking
+      - candidate rendering
+    refinement: >-
+      After each edit the host compiles, validates and refreshes the candidate; the agent interprets source
+      coverage, geometric discrepancies and posed renders, choosing subsequent edits.
+    note: >-
+      A separate observation agent appears only in an ablation; geometric feedback is a distinct signal
+      not fully expressed by the controlled feedback terms.
+    evidence:
+      source: https://arxiv.org/html/2610.11322v1
+      location: Sections 3.2–3.5 and 4.6; Appendix A.1
+      checked: '2026-12-24'
+  datasets:
+    - id: paper-asset-library
+      name: USDCraft-10k (paper collection)
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Section 4.5
+        checked: '2026-12-24'
+      note: >-
+        Paper Section 4.5 reports 10,000 generated assets across more than 500 categories, 70% text and
+        30% image conditioning, using USDCraft–Astra. Correspondence to the later same-named dataset card
+        is unresolved.
+    - id: current-asset-package
+      name: USDCraft-10K (current Hugging Face package)
+      origin: new
+      access: public
+      license: Apache-2.0
+      resource: data-card
+      evidence:
+        source: https://huggingface.co/datasets/nvidia/USDCraft-10K
+        location: Overview, What's New, License and Quick Start
+        checked: '2026-12-24'
+      note: >-
+        Current card: 10,000 text-conditioned DeepSeek-V4.1-Flash outputs in 1,000 categories, of which
+        8,223 are articulated and 1,777 static. It lists rebuilt 2026-11 packages. Do not infer containment
+        or same data as the paper collection.
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: reconstruction-bench
+      name: USDCraft-bench
+      input: >-
+        Static mesh and reference image; articulation metadata and authoring programs withheld.
+      artifact: Reconstructed articulated asset with parts and joints.
+      checks: >-
+        Part-match F1, static and articulated overlap and Chamfer metrics, and joint axis angular and
+        location errors.
+      caveat: >-
+        60 agent-generated references and 40 generated-mesh/scan examples; references and inputs are separate.
+        Prediction and reference are independently normalized in the primary evaluation. ArtLLM excludes
+        28 failures.
+      source: https://arxiv.org/html/2610.11322v1
+  evaluations:
+    - suite: USDCraft-bench
+      role: used
+      models: [astra-author, sol-author]
+      task: Reconstruct geometry and articulation from mesh and image.
+      verification_scope: >-
+        Part recovery, static and articulated geometry and joint axes; evaluate against multiple baselines
+        and component ablations.
+      note: >-
+        USDCraft–Astra part F1 84.830%; three-run mean; ArtLLM results exclude 28 failed reconstructions.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Section 4.2, Tables 1, 6–7; Appendices C and D
+        checked: '2026-12-24'
+    - suite: Lightwheel
+      role: used
+      models: [astra-author]
+      task: Reconstruct 243 human-modeled objects.
+      verification_scope: >-
+        Part matching, geometry and joint axes; compare the unguided and shared category-guidance settings.
+      note: >-
+        USDCraft–Astra without guidance achieves 86.983% part F1; it does not lead every reported metric.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Sections 4.1–4.2, Table 2
+        checked: '2026-12-24'
+    - task: >-
+        Real-to-sim-to-real drawer opening, toaster-lever pressing and toaster switching
+      role: used
+      models: [diffusion-policy]
+      verification_scope: >-
+        20 simulation and 20 real trials per supported method–task setting, with randomized initial positions.
+      note: >-
+        Policies train on 200 simulated demonstrations per setting for 80 epochs; real Astra success is
+        90%, 85%, 85%. Two unsupported Particulate tasks receive zero without collected demonstrations.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Section 4.4, Table 4 and Appendix E
+        checked: '2026-12-24'
+    - task: Text- and image-conditioned generation
+      role: used
+      models: [astra-author, sol-author]
+      verification_scope: >-
+        50 text and 50 image requests per setting, scored by an anonymous Sol/high evaluator on five dimensions.
+      note: >-
+        Judged motion views are posed samples and do not independently prove dynamic simulation success.
+      evidence:
+        source: https://arxiv.org/html/2610.11322v1
+        location: Section 4.5, Table 5, Appendices C.3 and G.3
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://nvlabs.github.io/USDCraft/v1/
     provenance: https://xingyoujun.github.io/usdcraft/
-resources_checked: '2026-11-24'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://nvlabs.github.io/USDCraft/v1/
+      location: Title, authors and project navigation
+      checked: '2026-12-24'
+  - id: repository-v1
+    kind: code
+    url: https://github.com/NVlabs/USDCraft/tree/v1
+    provenance: https://nvlabs.github.io/USDCraft/v1/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NVlabs/USDCraft/tree/v1
+      location: v1 repository and README, installation and usage
+      checked: '2026-12-24'
+  - id: data-card
+    kind: data
+    url: https://huggingface.co/datasets/nvidia/USDCraft-10K
+    provenance: https://nvlabs.github.io/USDCraft/v1/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/nvidia/USDCraft-10K
+      location: Dataset card overview and repository structure
+      checked: '2026-12-24'
+components:
+  - id: inference-code
+    kind: inference
+    resource: repository-v1
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/NVlabs/USDCraft/tree/v1
+        location: v1 README and public source tree
+        checked: '2026-12-24'
+    evidence:
+      source: https://github.com/NVlabs/USDCraft/tree/v1
+      location: v1 README and public source tree
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The current data card describes a text-only DeepSeek-produced collection, unlike the Astra text/image
+  mixture described in the paper; identity and containment of the two collections remain unresolved.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.11322
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2610.11322v1
+  reading_scope: >-
+    Version 1 main text and appendices A–G, including evaluation protocols and prompts; official project,
+    repository v1 README and current dataset card also inspected.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.11322
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -74,5 +330,34 @@ module_coverage:
       source: https://arxiv.org/html/2610.11322v1
       location: Sections 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://nvlabs.github.io/USDCraft/v1/
+      location: Project header and linked resources
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, data_card]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.11322v1
+      location: Section 4 and Appendices B–F
+      checked: '2026-12-24'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.11322v1
+        location: Sections 3–4 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/nvidia/USDCraft-10K
+        location: Overview and What's New; compare paper Section 4.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.11322v1
+        location: Sections 4.2–4.5 and Appendix E
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2610.11322v1
+        location: Section 3 and Appendix A
+        checked: '2026-12-24'
 added: '2026-11-24'

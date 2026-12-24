@@ -1,66 +1,180 @@
 id: streaming-cwm
 title: Streaming Code World Model
-short_title: Streaming Code World Model
+short_title: Streaming CWM
 authors: [Tingting Liao, Guangyi Liu]
 
 published: '2026-10-11'
 date_basis: official_release
 
 tldr: >-
-  A community streaming extension of Code World Model uses causal chunks and four-step distillation. Its
-  README explicitly reports 5.1 seconds per 0.71-second chunk on one H200: streaming does not mean real
-  time.
-
-abstract: ''
+  A causal, chunkwise adaptation of Code World Model renders video from a start image and proxy history;
+  a distilled four-step version is reported to generate 0.71-second chunks in 5.1 seconds on an H200.
+contributions:
+  - >-
+    Adapts the released Code World Model to causal chunkwise video generation using a six-chunk sliding
+    attention span and noisy-history diffusion forcing.
+  - >-
+    Distills a streaming model using four-step DMD self forcing and reports evaluation on four held-out
+    CARLA clips.
 
 track:
   primary: method
+tasks: [controlled_rendering]
 domains: [video]
+taxonomy: [proxy-conditioned-rendering]
 
 technical_details:
-  acceleration:
-    - supported: null
+  models:
+    - id: streaming-df-model
+      name: Streaming diffusion forcing model
+      roles: [renderer, world_model]
+      base_models: [MiniMax-H3 Ref2VA, Code World Model LoRA]
+      causal: true
+      streaming: true
+      note: 35-step streaming adaptation initialized from the released CWM LoRA.
+      evidence:
+        source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: Highlights, Results, Training and How it works
+        checked: '2026-12-24'
+    - id: streaming-dmd-model
+      name: Four-step DMD streaming model
+      roles: [renderer, student, world_model]
+      base_models: [MiniMax-H3 Ref2VA, Code World Model LoRA]
+      causal: true
+      streaming: true
       note: >-
-        Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
+        Four-step LoRA obtained by DMD self forcing with a streaming teacher; separate from the reported
+        CWM-teacher ablation.
+      evidence:
+        source: https://huggingface.co/Luffuly/streaming-code-world-model
+        location: Model card, checkpoint table
+        checked: '2026-12-24'
+  proxies:
+    - id: coarse-proxy
+      source: program
+      representation: Coarse proxy generated with open-code-world-model for the CARLA clips.
+      evidence:
+        source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: 'Training, How it works: Data'
+        checked: '2026-12-24'
+  conditioning:
+    - target: streaming-dmd-model
+      signal: proxy_video
+      stages: [inference]
+      proxy: coarse-proxy
+      note: >-
+        The current chunk sees proxy chunks through the current chunk, not future proxy chunks.
+      evidence:
+        source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: 'How it works: Causal conditioning'
+        checked: '2026-12-24'
   video_generation:
     configurations:
-      - delivery: [streaming]
+      - id: dmd-h200-evaluation
+        models: [streaming-dmd-model]
+        streaming: true
+        real_time: false
+        chunk_frames: 17
+        resolution: 1344×768
+        granularity: >-
+          One 17-frame VAE clip per chunk, approximately 0.71 seconds of video; 5.1 seconds generation
+          per chunk on one NVIDIA H200.
+        context: >-
+          Six-chunk sliding attention span, consisting of the current chunk and five preceding chunks.
+        evidence:
+          source: https://github.com/TingtingLiao/streaming-code-world-model
+          location: 'Introduction, Highlights, Results and How it works: Chunks'
+          checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: diffusion-forcing
+        models: [streaming-df-model]
+        kind: finetuning
+        note: >-
+          Streaming diffusion forcing initialized from the released CWM LoRA, with independently sampled
+          per-chunk noise levels.
+        evidence:
+          source: https://github.com/TingtingLiao/streaming-code-world-model
+          location: 'Training steps 3–4; How it works: Diffusion forcing'
+          checked: '2026-12-24'
+      - id: dmd-distillation
+        models: [streaming-df-model, streaming-dmd-model]
+        kind: post_training
+        methods: [distillation, step_distillation]
+        note: >-
+          Student streams 8–14 chunks; frozen streaming teacher scores the last span, while a critic initialized
+          from the teacher tracks the student.
+        evidence:
+          source: https://github.com/TingtingLiao/streaming-code-world-model
+          location: 'Training step 4; How it works: DMD self forcing'
+          checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: carla-generated-clips
+      name: CARLA clips for streaming CWM
+      origin: new
+      purpose: [training]
+      evidence:
+        source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: 'Training; How it works: Data; Results'
+        checked: '2026-12-24'
+      scale_note: >-
+        342 clips, 3.7 hours; pedestrian with third-person camera and coarse proxies. The README also
+        reports four held-out CARLA clips for evaluation without clarifying their relation to this total.
   performance_note: >-
-    README: 1344×768; 0.71 s output chunks cost 5.1 s each on one H200. Four held-out CARLA clips, one
-    seed; not real time.
-
-  code_roles: [proxy]
-  world_representation:
-    representations: [proxy_video]
-    dynamics: [none]
-  refinement_signals: [training]
-  interaction: [unknown]
-  evaluation_targets: [visual, latency]
+    Authors report 4 held-out CARLA clips, 24 chunks each and one seed; mean pixel MSE 1660 for the four-step
+    streaming-teacher model versus 2231 for 35-step streaming diffusion forcing. Latency is 5.1 versus
+    47.9 seconds per chunk on one H200.
 
 resources:
   - id: code
     kind: code
     url: https://github.com/TingtingLiao/streaming-code-world-model
     provenance: https://github.com/TingtingLiao/streaming-code-world-model
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/TingtingLiao/streaming-code-world-model
+      location: Repository README, Installation and Citation
+      checked: '2026-12-24'
   - id: weights
     kind: weights
     url: https://huggingface.co/Luffuly/streaming-code-world-model
     provenance: https://github.com/TingtingLiao/streaming-code-world-model
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
     evidence:
-      source: https://huggingface.co/Luffuly/streaming-code-world-model/commits/main
-      location: >-
-        Model repository history, streaming_df and streaming_dmd_4step weights and README, 11 October
-        2026 UTC.
-      checked: '2026-12-24'
-resources_checked: '2026-10-21'
+      - source: https://huggingface.co/Luffuly/streaming-code-world-model/tree/main
+        location: 'Files: streaming_df.safetensors and streaming_dmd_4step.safetensors'
+        checked: '2026-12-24'
+      - source: https://huggingface.co/Luffuly/streaming-code-world-model/commits/main
+        location: >-
+          Model repository history, streaming_df and streaming_dmd_4step weights and README, 11 October
+          2026 UTC.
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
   basis: official_project
-  checked: '2026-10-21'
+  checked: '2026-12-24'
   source: https://github.com/TingtingLiao/streaming-code-world-model
+  reading_scope: >-
+    Complete project README and the linked model card and file listings; no separate paper or appendix
+    was linked.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [official_resources, model_card]
+    note: >-
+      README citation and model history; no linked paper or separate abstract. Earliest observed public
+      artifact is the model card and weights, 11 October 2026.
+    evidence:
+      source: https://huggingface.co/Luffuly/streaming-code-world-model/commits/main
+      location: Commit history; timestamp metadata for README and checkpoints
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [official_resources]
@@ -68,5 +182,33 @@ module_coverage:
       source: https://github.com/TingtingLiao/streaming-code-world-model
       location: Introduction, How it works and Results
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://huggingface.co/Luffuly/streaming-code-world-model/tree/main
+      location: Model card and file listing; project README links the repository
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources, model_card]
+  technical_details:
+    status: partial
+    scope: [official_resources, model_card]
+    evidence:
+      - source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: Highlights, Results, Training and How it works
+        checked: '2026-12-24'
+      - source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: 'Training and How it works: Data'
+        checked: '2026-12-24'
+      - source: https://huggingface.co/Luffuly/streaming-code-world-model
+        location: Model card, checkpoint table and base model
+        checked: '2026-12-24'
+      - source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: 'How it works: Data'
+        checked: '2026-12-24'
+      - source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: 'How it works: Causal conditioning'
+        checked: '2026-12-24'
+      - source: https://github.com/TingtingLiao/streaming-code-world-model
+        location: Training and How it works
+        checked: '2026-12-24'
 added: '2026-10-21'

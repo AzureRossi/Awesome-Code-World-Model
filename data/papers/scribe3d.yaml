@@ -7,17 +7,16 @@ authors: [Yichen Yu, Qiao Jin]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-29'
-    updated: '2026-11-29'
     arxiv: '2611.39576'
+    version: v1
 published: '2026-11-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Gives an LLM VR sketch strokes as metric coordinates so it writes a Blender program of named parts in
-  the sketch frame, yielding registered, part-editable shapes; evaluated on 400 sketches and single-part
-  text edits.
-
+  A training-free LLM pipeline converts 3D VR stroke coordinates and optional rendered views into executable
+  Blender part programs aligned to the sketch, with geometric checking and text-guided part edits.
 abstract: >-
   A VR sketch is drawn in 3D and placed where its object should be, yet training-free routes from a VR
   sketch to a 3D model pass through 2D, rendering the sketch to images and lifting the result back, and
@@ -38,39 +37,158 @@ abstract: >-
   25.2 for the trained model. Because the program has named parts, all 499 untouched parts were rebuilt
   bit-identically across 59 single-part text edits, whereas re-sketching with the trained model ignores
   the edit or moves the rest of the shape.
+contributions:
+  - >-
+    Serializes normalized 3D strokes for an LLM to generate a Blender program of separately named parts
+    in the sketch frame.
+  - >-
+    Checks sketch-to-surface agreement without ground truth and uses feedback for bounded LLM repair;
+    text edits can target a named part.
+  - >-
+    Evaluates sketch reconstruction, cross-category generalization, registration and edit locality, including
+    controlled comparisons with alternative input representations.
 
 track:
   primary: method
-domains: [general]
+tasks: [visual_reconstruction]
+taxonomy: [scene-asset-programs, inverse-graphics]
 
 technical_details:
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [none]
-  interaction: [editable]
-  evaluation_targets: [visual]
+  models:
+    - id: astra-generator
+      name: GPT-6 Astra
+      roles: [generator]
+      note: >-
+        Main method; default API settings, with the same model used for error repair and edit prompts.
+        Other models are tested separately.
+      evidence:
+        source: https://arxiv.org/html/2611.39576v1
+        location: Sections 3.2–3.5 and 4 Implementation
+        checked: '2026-12-24'
+  code_usage:
+    - id: blender-part-program
+      role: scene
+      stages: [inference]
+      origin: generated
+      model: astra-generator
+      languages: [Python]
+      engines: [Blender 3.6]
+      note: >-
+        The script constructs separately named meshes; normalized coordinates are mapped back to the original
+        sketch frame.
+      evidence:
+        source: https://arxiv.org/html/2611.39576v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [astra-generator]
+    feedback: [execution]
+    tools: [Blender 3.6]
+    execution_environment: >-
+      Headless Blender 3.6; one script fix after an execution error or a single top-level part.
+    refinement: >-
+      An optional geometry check compares stroke coverage and per-part surface support without ground
+      truth; the LLM revises parts, and at most two rounds are accepted only when the documented score
+      improves. Text edits rewrite the full program and do not mechanically enforce locality.
+    evidence:
+      source: https://arxiv.org/html/2611.39576v1
+      location: Sections 3.3–3.5 and Appendix A
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      No pipeline component is trained for this task; this does not imply that the general-purpose LLM
+      was never pretrained.
+    evidence:
+      source: https://arxiv.org/html/2611.39576v1
+      location: Section 3, first paragraph
+      checked: '2026-12-24'
+  evaluations:
+    - suite: VRSketch2Shape
+      role: used
+      task: Recover part programs from 3D sketches
+      split: >-
+        400 hand-drawn test sketches, 100 per airplane, cabinet, chair and table
+      models: [astra-generator]
+      verification_scope: >-
+        Official normalized F-score and Chamfer distance; alignment and normal consistency, sketch registration,
+        robustness and local editing assessed separately.
+      note: >-
+        On 400 sketches official F-score is 71.3 versus 69.8 for the adapted trained baseline (paired
+        p=0.005); official Chamfer and aligned F-score do not significantly differ, and aligned Chamfer
+        and normal consistency favor the baseline. The strict prompt was selected post hoc and tested
+        on 320 held-out sketches.
+      comparisons:
+        - label: VRSketch2Shape official multi-class checkpoint
+          result_source: rerun
+          note: >-
+            Official inference adapted to Apple MPS; published F-score reproduced, mean Chamfer differs.
+        - label: Views only
+          kind: ablation
+        - label: LL3M-style agent reimplementation
+          result_source: rerun
+          note: >-
+            Author reimplementation changes the original loop, with one critique and no retrieval or verification
+            agent.
+        - label: 2D detour with ControlNet and Hunyuan3D-2
+          note: Authors constructed this baseline; it is not a rerun of HandMade.
+      evidence:
+        source: https://arxiv.org/html/2611.39576v1
+        location: Sections 4 and 5.1–5.9; Tables 1–3; Appendices C, H, I
+        checked: '2026-12-24'
+    - task: Part-level text edit locality
+      role: used
+      models: [astra-generator]
+      verification_scope: >-
+        Checks unchanged part triangles, text edit outcomes with two VLM judges and bounding-box ratios,
+        and compares simulated re-sketching; templates rather than user-collected instructions.
+      note: >-
+        Across 59 edits, 499 untargeted parts were rebuilt bit-identically; this is an observed outcome,
+        not enforced locality.
+      evidence:
+        source: https://arxiv.org/html/2611.39576v1
+        location: Section 5.9 and Section 6 Editing evaluation; Appendices F–G
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://yuyichen.net/scribe3d/
     provenance: https://github.com/andyyuyc/scribe3d
+    evidence:
+      source: https://github.com/andyyuyc/scribe3d
+      location: README Live at link
+      checked: '2026-12-24'
+    note: >-
+      The repository points to this project site. Direct HTTPS retrieval failed during this check; availability
+      is unresolved.
   - id: project-2
     kind: project
     url: https://github.com/andyyuyc/scribe3d
     provenance: https://github.com/andyyuyc/scribe3d
-resources_checked: '2026-12-08'
-resources_note: >-
-  Project-page repository found via GitHub search; its README names the paper and authors and points to
-  the live project page. No code release found. No code execution or independent reproduction.
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/andyyuyc/scribe3d
+      location: README, matching full paper title and both authors
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.39576
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.39576v1
+  reading_scope: >-
+    Paper and appendices A–J, including method, experimental protocol, results, limitations and prompts;
+    arXiv abstract and submission history.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.39576
+      location: Metadata, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -78,5 +196,36 @@ module_coverage:
       source: https://arxiv.org/html/2611.39576v1
       location: Sections 1 and 3–5
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.39576v1
+      location: Full article and appendices; outbound hyperlinks
+      checked: '2026-12-24'
+    note: >-
+      No project, code, weights or data release link for this work identified in the paper.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.39576v1
+        location: Sections 3–6 and Appendices A–J
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.39576v1
+        location: Section 4 Implementation; Section 5.4; Appendix H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.39576v1
+        location: Section 3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.39576v1
+        location: Sections 3.2–3.5
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.39576v1
+      location: Sections 4–6 and Appendices A–I
+      checked: '2026-12-24'
 added: '2026-12-08'

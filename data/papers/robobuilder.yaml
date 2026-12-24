@@ -3,75 +3,245 @@ title: >-
   RoboBuilder: Agentic Robot Co-Design with Real-world Video Feedback in the Loop
 short_title: RoboBuilder
 authors: [Ghadi Nehme, Dahyun Nam, Akshay Govind Srinivasan, Faez Ahmed]
+institutions: [Massachusetts Institute of Technology]
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-11-18'
-    updated: '2026-11-18'
     arxiv: '2611.23855'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.23855
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-18'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Benchmarks coding-agent robot co-design through simulated and physical trials, using real-world failure
-  videos to revise designs and, when needed, their simulators.
-
-abstract: >-
-  Can AI agents design robots that work in the real world? We introduce RoboBuilder, a benchmark in which
-  coding agents co-design a robot's hardware and program from standard parts, motors and a custom 3D-printed
-  part, and every design that passes in simulation is built and tested on a physical course. Simulation
-  alone is not enough: under public part data, none of 15 initial passing designs crossed the real course,
-  so an agent learns the simulator from measurements it requests and videos of real runs. Across four
-  frontier coding agents, ten obstacles at three difficulty levels, 16,427 simulations of 12,774 distinct
-  robots and 135 physical robots built in an estimated 240 hours, agents solve nearly all easy obstacles
-  and invent mechanisms our search baselines do not reach, but falter at harder levels, when one robot
-  must cross every obstacle, and in the real world, where 66% of simulated passes hold across all levels.
-  Closing the loop helps: shown a video of its real failure, an agent redesigns the robot, sometimes correcting
-  its simulator, and removes 72% of level-1 and level-2 failures. RoboBuilder measures progress toward
-  agents that engineer real machines. Project Page: https://ghadinehme.com/robobuilder.github.io/
+  A robot co-design benchmark uses an agent-calibrated physics simulator and physical build-and-test feedback
+  to evaluate coding agents designing mechanisms and open-loop controllers.
 
 track:
   primary: benchmark
-
-domains: [embodied, physical]
+  secondary: [method, dataset]
+tasks:
+  - system_identification
+  - physical_parameter_identification
+  - executable_verification
+domains: [physical, embodied]
+taxonomy: [real-to-sim-identification, executable-verification]
 
 technical_details:
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        A rigid-body simulator represents each part's geometry, mass and joint model and uses motor torque-speed
+        curves. The calibrated version adds part-specific physical effects observed in real runs.
+      contact: Per-tyre grip and friction are adjusted using measurements and videos.
+      joint_constraints: >-
+        Models include stud release and peeling under overload, bevel gear slip and chain skipping.
+      evidence:
+        source: https://arxiv.org/html/2611.23855v1
+        location: Section 3, RoboBuilder-Sim; Tables 26–27
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Simulator physics and physical parameters shared across changing robot designs
+      parameter_estimation: >-
+        Opus 5.5 requests bench measurements and compares real training videos to matched simulations;
+        changes are kept if training and validation outcomes are reproduced.
+      methods: [parameter_fitting]
+      note: >-
+        Validation videos influence which changes are retained; parameters need not be identifiable from
+        fixed-camera observations.
+      evidence:
+        source: https://arxiv.org/html/2611.23855v1
+        location: Section 3, RoboBuilder-Sim; Appendix I
+        checked: '2026-12-24'
+  code_usage:
+    - id: simulator-code
+      role: transition
+      stages: [evaluation]
+      origin: edited
+      engines: [MuJoCo]
+      note: >-
+        The calibration agent changes simulator physical effects and parameters; the downstream benchmark
+        runs candidate designs in that simulator.
+      evidence:
+        source: https://arxiv.org/html/2611.23855v1
+        location: Section 3, RoboBuilder-Sim and RoboBuilder-Loop
+        checked: '2026-12-24'
+    - id: design-code
+      role: scene
+      stages: [construction, evaluation]
+      origin: generated
+      note: >-
+        Agents construct robot assemblies and optionally CadQuery custom parts; programs also encode timed
+        open-loop motor commands.
+      evidence:
+        source: https://arxiv.org/html/2611.23855v1
+        location: Section 3, RoboBuilder-Bench; Appendix H.2
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual, physical, task]
+    tools: [validator, design review, simulator, contact sheets, videos]
+    execution_environment: >-
+      Agent sandbox with design documents, robot inventory, simulator and task budgets.
+    refinement: >-
+      The calibrating agent adjusts simulator parameters and physics from measurements and real videos.
+      For each level-1/2 real failure, the originating design agent in a fresh session may make a bounded
+      simulator correction, redesign, and have the result built and retested.
+    note: >-
+      The main benchmark has single-agent runs; Appendix E separately explores specialist-pool and synthesizer
+      harnesses.
+    evidence:
+      source: https://arxiv.org/html/2611.23855v1
+      location: Sections 3–4; Appendices D.3, E and H.3
+      checked: '2026-12-24'
+  datasets:
+    - id: robobuilder-data
+      name: RoboBuilder dataset
+      origin: new
+      purpose: [evaluation, training]
+      modalities: [video, code]
+      license: CC BY 4.0
+      resource: robobuilder-data-resource
+      evidence:
+        source: https://arxiv.org/html/2611.23855v1
+        location: Appendix J.1, Dataset card
+        checked: '2026-12-24'
+      scale_note: >-
+        12,774 distinct robots, 16,427 simulations, and 461 paired real videos; simulator-learning training
+        and validation runs are distinct from benchmark designs.
+      note: >-
+        Paper dataset card states intended use includes training and evaluation; no neural model training
+        on this dataset is asserted. The dataset viewer shows about 16.9k simulation rows; its scope relative
+        to the paper benchmark count was not established.
   benchmarks:
-    - id: benchmark-robobuilder
-      name: RoboBuilder
+    - taxonomy: [benchmarks-applications]
+      id: benchmark-robobuilder
+      name: RoboBuilder-Bench
       input: >-
-        Robot co-design tasks with standard parts, motors and a custom printed part
-      artifact: Robot hardware designs, programs and simulated/physical trials
+        Course specifications and real-part inventory, building constraints and task budget.
+      artifact: >-
+        A robot assembly and timed open-loop motor program, optionally including a custom printed part.
       checks: >-
-        Simulation-passing designs are built and evaluated on a physical course
+        Validator, design review and simulation from three starts; simulated task passes are physically
+        built and tested, while Light and Fast designs are generally not built; one Light design was filmed
+        outside the reported real pass rates.
       caveat: >-
-        Results are limited to the tested courses and hardware; simulation success alone is insufficient.
-      source: https://arxiv.org/abs/2611.23855
-
-  code_roles: [scene, solver, environment]
-  world_representation:
-    representations: [scene_program, physics_program]
-    dynamics: [physics]
-  refinement_signals: [physical, task, visual]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [physical, functional]
+        Only simulated passes are built, agents run once per task, and the learned simulator is fitted
+        to limited observations; Light and Fast scores are simulation-only; one Light design was separately
+        filmed and excluded from real pass rates.
+      source: https://arxiv.org/html/2611.23855v1
+  evaluations:
+    - suite: RoboBuilder-Bench
+      task: Robot co-design and simulator-to-reality evaluation
+      role: used
+      protocol:
+        paper: robobuilder
+        benchmark: benchmark-robobuilder
+      verification_scope: >-
+        Ten obstacles at three levels, plus all-in-one, lightness and speed. Four coding agents are run
+        once per task. Benchmark designs were not used to fit the initial calibrated simulator.
+      note: >-
+        Authors report 39 of 40 level-1 agent tasks pass in simulation and 57 of 86 simulated passes across
+        levels cross physically. At levels 1–2, 18 failures fall to five after one redesign round; this
+        does not isolate the impact of simulator corrections.
+      evidence:
+        source: https://arxiv.org/html/2611.23855v1
+        location: Section 4; Tables 12, 20 and 23; Appendix I
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://ghadinehme.com/robobuilder.github.io/
     provenance: https://arxiv.org/abs/2611.23855
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://ghadinehme.com/robobuilder.github.io/
+      location: Project page, title and authors
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/ghadinehme/RoboBuilder
-    provenance: https://github.com/ghadinehme/RoboBuilder
-resources_checked: '2026-11-24'
+    provenance: https://ghadinehme.com/robobuilder.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/ghadinehme/RoboBuilder
+      location: Repository title and README, Introduction and Code
+      checked: '2026-12-24'
+  - id: robobuilder-data-resource
+    kind: data
+    url: https://huggingface.co/datasets/DeCoDELab/RoboBuilder
+    provenance: https://ghadinehme.com/robobuilder.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/DeCoDELab/RoboBuilder
+      location: Dataset card and viewer
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The author-linked public code repository and dataset page are reachable. Dataset rows were browsable;
+  the complete artifact payload and release extent were not independently downloaded or verified.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.23855
+  basis: full_text
+  source: https://arxiv.org/html/2611.23855v1
+  checked: '2026-12-24'
+  reading_scope: >-
+    Main text and appendices A–J accessed in arXiv v1 HTML text; long tables sampled, figures considered
+    through captions; official project, code and dataset pages inspected.
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2611.23855
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.23855v1
+      location: Sections 1, 3 and 4; Appendices I and J
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://ghadinehme.com/robobuilder.github.io/
+      location: Project page, links and scope
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.23855v1
+        location: Sections 3–4; Appendices D, H–J
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23855v1
+        location: Appendix J.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.23855v1
+        location: Section 3; Appendices D.3 and H.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.23855v1
+      location: Section 4 and Tables 12, 20 and 23
+      checked: '2026-12-24'
 added: '2026-11-24'
