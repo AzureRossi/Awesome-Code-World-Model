@@ -416,9 +416,7 @@ function start(catalog, metrics) {
       else anchor.removeAttribute('aria-current');
     });
     if (taxonomyMode) {
-      $('#taxonomy-content').classList.remove('defer-cards');
       renderTaxonomy(library, renderer);
-      scheduleTagFit();
       syncTaxonomyToc();
     } else renderCommandResults(applied.result.papers);
     syncCompareTray();
@@ -649,8 +647,8 @@ function start(catalog, metrics) {
   }
   // Preserve measured heights for timeline jumps while skipping offscreen cards
   // during modal focus changes. Remeasure after wrapping or font changes.
-  function deferCards(container, selector) {
-    const cards = [...container.querySelectorAll(selector)];
+  function deferPaperCards(container) {
+    const cards = [...container.querySelectorAll('.paper-card')];
     if (cards.length < 30) return;
     // contain-intrinsic-height reserves the content box, excluding padding and borders.
     const heights = cards.map((card) => {
@@ -664,13 +662,9 @@ function start(catalog, metrics) {
     container.classList.add('defer-cards');
   }
   function fitCardTags() {
+    // Keep taxonomy entries painted during fast scrolling and chapter jumps.
+    if (state.mode === 'taxonomy') return;
     const container = $('#paper-list');
-    if (state.mode === 'taxonomy') {
-      const topics = $('#taxonomy-content');
-      topics.classList.remove('defer-cards');
-      deferCards(topics, '.member-card');
-      return;
-    }
     container.classList.remove('defer-cards');
     const groups = [...document.querySelectorAll('#paper-list .card-tags:not([data-expanded=true])')].map(
       (group) => ({
@@ -710,7 +704,7 @@ function start(catalog, metrics) {
       more.hidden = visible === tags.length;
       more.textContent = '+' + (tags.length - visible);
     });
-    deferCards(container, '.paper-card');
+    deferPaperCards(container);
   }
   let tableScrollObserver;
   function connectTableScroll(previousLeft) {
