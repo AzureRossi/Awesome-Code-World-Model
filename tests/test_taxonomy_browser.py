@@ -32,7 +32,7 @@ def test_taxonomy_real_links_and_responsive_markdown(server_url, built_site, tmp
         + ("Readable research prose with long-word-boundaries. " * 20)
         + "\n\n"
         + table
-        + "\n\n![Project banner](banner.svg)\n\n[PlayGen2](paper:playgen2) · [Other topic](topic:planning-world-models)"
+        + "\n\n![Project banner](banner.png)\n\n[PlayGen2](paper:playgen2) · [Other topic](topic:planning-world-models)"
     )
     payload["taxonomy_html"]["nodes"]["persistent-state-rules"] = render_markdown(
         content,
@@ -70,7 +70,7 @@ def test_taxonomy_real_links_and_responsive_markdown(server_url, built_site, tmp
             assert "Newsreader" in heading.evaluate("el => getComputedStyle(el).fontFamily")
         expect(node.locator("h5")).to_have_text("State updates")
         expect(node.locator("h6")).to_have_text("Local simulation")
-        expect(node.locator("img")).to_have_attribute("src", "banner.svg")
+        expect(node.locator("img")).to_have_attribute("src", "banner.png")
         expect(node.locator("img")).to_be_visible()
         assert node.locator("img").evaluate("el=>el.complete && el.naturalWidth>0")
         expect(node.locator("a[data-detail]")).to_have_attribute("href", "index.html?paper=playgen2")
