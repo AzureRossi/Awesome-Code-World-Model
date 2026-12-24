@@ -1,6 +1,6 @@
 id: worldbind
 title: 'WorldBind: Explicit Correspondence Makes 4D Composition Easy'
-short_title: 'WorldBind: Explicit Correspondence Makes 4D Composition Easy'
+short_title: WorldBind
 authors:
   - Jiahan Zhang
   - Shaoteng Liu
@@ -23,6 +23,9 @@ publications:
 published: '2026-12-07'
 date_basis: arxiv_first_submission
 
+tldr: >-
+  WorldBind pairs RGB appearance with color-coded 3D coordinates so a video model can match regions in
+  a Blender guidance sequence to their references as subjects and cameras move.
 abstract: >-
   4D composition places subjects from image and video references in a shared scene and controls their
   motion and the camera. Existing methods address these tasks with separate models. We observe that a
@@ -37,8 +40,55 @@ abstract: >-
   and motion editing, and outperforms standard fine-tuning with fewer training iterations. Our project
   website is https://worldbind.github.io/.
 
+contributions:
+  - >-
+    Uses shared world coordinates to associate reference images with guidance frames for 4D composition.
+  - >-
+    Builds training pairs from monocular videos by reprojecting content across time, without requiring
+    paired editing examples.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [video]
+
+resources:
+  - id: project
+    kind: project
+    url: https://worldbind.github.io/
+    provenance: https://arxiv.org/abs/2612.11686
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://worldbind.github.io/
+      location: WorldBind project page and Code release notice
+      checked: '2026-12-24'
+
 verification:
   basis: primary_abstract
   checked: '2026-12-24'
   source: https://arxiv.org/abs/2612.11686
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11686
+      location: Author list and submission history, v1
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.11686
+      location: >-
+        Abstract, RGB and XYZ guidance, cross-time reprojection and Blender scene authoring
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://worldbind.github.io/
+      location: Project page and Code release notice
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
 added: '2026-12-24'
