@@ -2,19 +2,21 @@ nodes:
   - id: learning-executable-worlds
     title: Learning & Supervision
     content: |
-      Executable worlds help models learn in two main ways: an agent can interact with a generated
-      environment to gather experience, or a program can compute exact labels, rewards, and
-      privileged state for supervision.
+      Executable worlds turn code generation into a training signal in two distinct ways: agents
+      can practice inside freshly generated environments, or deterministic programs can compute
+      exact labels, rewards, and privileged state for other models.
     children:
       - id: agent-environments-curricula
         title: Agent Environments & Curricula
         content: |
-          Generated environments and feedback from a learner can shape new policies and gradually
-          raise task difficulty. That interactive loop is what separates an active curriculum from a
-          static visual dataset.
+          Static datasets run out of novelty quickly once an agent masters them. Closing the loop
+          with a world generator lets training adapt to what the learner still gets wrong, as in
+          [RoboGen](paper:robogen) and [SimWorld Studio](paper:simworld-studio), or lets visual
+          agents practice and refine written playbooks across rounds in [AgentGarten](paper:agentgarten).
       - id: program-derived-supervision
         title: Program-derived Supervision
         content: |
-          Because the underlying program executes deterministically, it can emit exact labels,
-          rewards, privileged state, or distillation targets instead of relying on noisy visual
-          annotations.
+          When a simulator executes, it already knows exact object poses, contacts, and physical
+          outcomes. Systems like [PhysOPSD](paper:physopsd) and [Spatial-Zero](paper:spatial-zero)
+          harvest that privileged state to distill physics or geometry-checked supervision into
+          video and multimodal models.

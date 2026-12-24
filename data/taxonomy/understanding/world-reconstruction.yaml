@@ -2,19 +2,23 @@ nodes:
   - id: world-reconstruction
     title: World Reconstruction
     content: |
-      These papers recover an executable representation that explains observed scenes or motion.
-      Inverse graphics focuses on editable scene structure; real-to-sim and system identification go
-      further to recover physical mechanisms and parameters that hold up under new conditions.
+      Reconstructing a world as code means turning raw observations into something you can inspect,
+      edit, and re-run. The field splits along what has to survive the reconstruction: editable
+      scene structure on the inverse-graphics side, and physical parameters that predict new motion
+      on the real-to-sim side.
     children:
       - id: inverse-graphics
         title: Inverse Graphics
         content: |
-          Inverse graphics recovers editable geometry, motion, and camera parameters from images or
-          video. Reconstructing how a scene looks from observed views is separate from recovering
-          the physical laws that govern it.
+          A 3D mesh or neural radiance field can replay a camera path, yet still be awkward to edit
+          if you want to move a lamp or change a shot's blocking. Inverse-graphics systems like
+          [MAVE](paper:mave) and [BVB / Blender-VideoBench](paper:bvb) recover editable scene
+          programs instead, keeping geometry, motion, and cameras exposed in code.
       - id: real-to-sim-identification
         title: Real-to-Sim & System Identification
         content: |
-          Real-to-sim methods estimate physical mechanisms and parameters from observed motion,
-          testing whether the recovered simulator generalizes to future rollouts and interventions
-          rather than just matching visual appearance.
+          Two videos can look almost identical on the observed frames while hiding very different
+          masses, friction, or material laws. Work like [MPMWorlds](paper:mpmworlds) and
+          [PhySimCode](paper:physimcode) tests whether a system can infer physical parameters and
+          runnable dynamics from video, while [Video2World](paper:video2world) shows that high
+          visual similarity can still diverge from embodied interaction success.

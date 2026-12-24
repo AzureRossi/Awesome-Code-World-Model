@@ -2,35 +2,41 @@ nodes:
   - id: datasets-generation
     title: Generation
     content: |
-      These corpora provide programs, control signals, and observations for building worlds. Access
-      status reflects what is actually released, and paired proxy-video data for rendering is
-      tracked separately from reverse reconstruction datasets.
+      Building executable worlds and neural renderers calls for two very different kinds of data:
+      aligned proxy-video pairs that teach a renderer to obey upstream structure, and corpora of
+      runnable programs that teach models how to write and edit 3D scenes.
     direction: generation
     children:
       - id: generation-paired-data
         title: Paired Proxy and Observation Data
         content: |
-          These datasets align upstream control signals with target visual observations, keeping
-          full training corpora, auxiliary condition modalities, and evaluation splits separate.
+          A proxy-conditioned video model can only follow a simulator if it trains on tightly
+          synchronized control signals and RGB frames, as in
+          [Code World Model](paper:code-world-model) and
+          [AnyGameRenderer](paper:anygamerenderer).
         children:
           - id: worldrender-main-training-data
             title: Main Proxy–Video Training Corpus
             content: |
-              The main WorldRender corpus pairs program-built rendering proxies with video
-              observations, tracked separately from its auxiliary resources and evaluation subsets.
+              [WorldRender](paper:worldrender) pairs multi-fidelity program-built proxies with RGB
+              trajectories and local revisit paths so renderers can learn geometry-guided memory
+              across varying levels of proxy detail.
           - id: paired-multiview-data
             title: Paired Multi-view Observations
             content: |
-              Simultaneous multi-view pairs support cross-view alignment, with training purpose and
-              release scope recorded per resource.
+              Single-camera clips leave cross-view geometry underconstrained.
+              [CoCode-World](paper:cocode-world) supplies paired dual-view proxy and target clips
+              to train consistent rendering across simultaneous viewpoints.
       - id: generation-rendering-evaluation-data
         title: Rendering Evaluation Data
         content: |
-          Datasets here are used at test time to measure rendering fidelity or appearance
-          persistence. Having an evaluation set online does not imply the training set is public.
+          Held-out test sets for proxy adherence and revisit memory, such as the evaluation splits
+          in [WorldRender](paper:worldrender) and [MemCWM](paper:memcwm), measure generalization
+          separately from whether the larger training corpus is publicly released.
       - id: generation-executable-corpora
         title: Executable Program Corpora
         content: |
-          Collections of reusable executable programs for building and editing scenes or assets.
-          Unique program counts and program-condition pair counts are tracked separately since they
-          measure different things.
+          Clean, runnable 3D and asset scripts are scarce on the open web. Corpora like
+          [3DCodeVerse](paper:3dcodeverse) and [ArtiLogic](paper:artilogic) curate verified
+          programs so coding models can learn procedural construction and editing directly from
+          executable examples.
