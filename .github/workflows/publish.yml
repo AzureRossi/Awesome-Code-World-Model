@@ -19,7 +19,7 @@ jobs:
       - name: Check whether this revision is still current
         id: tip
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
           if [[ "$tip" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi

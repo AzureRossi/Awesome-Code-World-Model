@@ -42,7 +42,7 @@ jobs:
         if: steps.preflight.outputs.create == 'true'
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        run: cwm internal issue --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --pr-body "$RUNNER_TEMP/paper-pr.md"
+        run: cwm internal issue --artifact-dir "$RUNNER_TEMP/cwm-issue-draft"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: upload
         if: steps.generate.outputs.draft_available == 'true'
@@ -59,7 +59,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      actions: write
       issues: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -84,11 +83,5 @@ jobs:
         name: Validate and submit the proposed record
         if: steps.preflight.outputs.create == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: cwm internal issue --validate-artifact "$RUNNER_TEMP/cwm-issue-draft" --submit "$GITHUB_REPOSITORY"
-      - name: Request independent review for a ready proposal
-        if: steps.submit.outputs.pr != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ steps.submit.outputs.pr }}
-        run: gh workflow run paper-review.yml --ref main -f pr="$PR_NUMBER"

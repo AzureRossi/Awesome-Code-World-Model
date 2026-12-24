@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 from contextlib import closing
+from itertools import count
 from urllib.parse import quote, urlencode
 
 import urllib3
@@ -18,6 +19,10 @@ LOGIN = re.compile(r"[A-Za-z0-9-]{1,39}\Z")
 SHA = re.compile(r"^[a-f0-9]{40}(?![\s\S])")
 PAPER_PATH = re.compile(r"data/papers/([a-z0-9]+(?:-[a-z0-9]+)*)\.yaml\Z")
 MAX_API_BYTES = 8 * 1024 * 1024
+
+
+def automated_title(scope: str, subject: str) -> str:
+    return f"bot({scope}): {' '.join(subject.split())}"
 
 
 class GitHubError(ValueError):
@@ -90,20 +95,27 @@ class GitHub:
     def patch(self, path, data):
         return self.request("PATCH", path, data=data)
 
-    def pages(self, path, params=None, max_items=1000, *, key=None):
-        result = []
-        for page in range(1, (max_items // 100) + 2):
+    def iter_items(self, path, params=None, *, key=None):
+        for page in count(1):
             batch = self.get(path, {**(params or {}), "per_page": 100, "page": page})
             if key and isinstance(batch, dict):
                 batch = batch.get(key)
             if not isinstance(batch, list):
                 raise GitHubError("Unexpected GitHub list response")
-            result.extend(batch)
-            if len(result) > max_items:
-                raise GitHubError("GitHub list exceeds the configured limit")
+            yield from batch
             if len(batch) < 100:
-                return result
-        raise GitHubError("GitHub pagination limit reached")
+                return
+
+    def pages(self, path, params=None, max_items=1000, *, key=None):
+        result = []
+        for item in self.iter_items(path, params, key=key):
+            if len(result) >= max_items:
+                raise GitHubError("GitHub list exceeds the configured limit")
+            result.append(item)
+        return result
+
+    def open_pulls(self):
+        return self.iter_items(self.repo("/pulls"), {"state": "open", "base": "main"})
 
     def pull(self, number):
         if type(number) is not int or not 0 < number < 2**31:
@@ -205,3 +217,15 @@ def paper_blob(client, repository, entry, expected_sha, anonymous=False):
     if len(content) != entry["size"] or digest != expected_sha:
         raise GitHubError("Git blob content SHA or size mismatch")
     return content
+
+
+def human_writer(client, login):
+    if not LOGIN.fullmatch(login or ""):
+        return False
+    user = client.get("/users/" + login, allow_404=True)
+    return (
+        isinstance(user, dict)
+        and user.get("type") == "User"
+        and str(user.get("login", "")).casefold() == login.casefold()
+        and client.permission(login) in ("admin", "maintain", "write")
+    )

@@ -174,7 +174,6 @@ def test_issue_generation_and_publication_have_separate_permissions():
     assert "contains(github.event.issue.labels.*.name, 'paper')" in generate["if"]
     assert all(value == "read" for value in generate["permissions"].values())
     assert publish["permissions"] == {
-        "actions": "write",
         "contents": "write",
         "pull-requests": "write",
         "issues": "read",
@@ -183,8 +182,7 @@ def test_issue_generation_and_publication_have_separate_permissions():
     generation = steps["generate"]
     assert generation["if"] == "steps.preflight.outputs.create == 'true'"
     assert generation["env"] == {"LLM_API_KEY": "${{ secrets.LLM_API_KEY }}"}
-    assert "GITHUB_TOKEN" not in generation["env"]
-    assert "ISSUE_JSON" not in generation["env"] and "--artifact-dir" in generation["run"]
+    assert "--artifact-dir" in generation["run"]
     assert all("LLM_API_KEY" not in step.get("env", {}) for step in publish["steps"])
     scripts = "\n".join(step.get("run", "") for step in publish["steps"])
     assert "--validate-artifact" in scripts and "internal issue-preflight" in scripts
@@ -200,6 +198,12 @@ def read_workflow(name):
 
 def test_review_research_permissions_and_trusted_comment_publication():
     workflow = read_workflow("paper-review.yml")
+    assert "Review paper changes in PR #{0}" in workflow["run-name"]
+    assert {key: job["name"] for key, job in workflow["jobs"].items()} == {
+        "pending": "Prepare review",
+        "research": "Verify paper claims",
+        "publish": "Publish review report",
+    }
     assert "github.run_attempt == 1" in workflow["jobs"]["research"]["if"]
     assert workflow["permissions"] == {} and workflow["concurrency"]["cancel-in-progress"] == "false"
     assert set(workflow["on"]) == {"workflow_run", "issue_comment", "workflow_dispatch"}
@@ -238,7 +242,10 @@ def test_workflow_actions_are_pinned_in_sensitive_workflows():
             for i, step in enumerate(steps):
                 if step.get("uses") == "./.github/actions/setup-cwm":
                     checkout = next(x for x in steps[:i] if x.get("uses", "").startswith("actions/checkout@"))
-                    if name not in {"check.yml", "publish.yml", "maintenance.yml"}:
+                    if name == "decision.yml":
+                        assert checkout["with"]["ref"] == "${{ steps.target.outputs.sha }}"
+                        assert steps[0]["id"] == "target" and "/git/ref/heads/main" in steps[0]["run"]
+                    elif name not in {"check.yml", "publish.yml", "maintenance.yml"}:
                         assert checkout["with"]["ref"] in {
                             "${{ github.sha }}",
                             "${{ github.event.pull_request.base.sha }}",
@@ -253,16 +260,20 @@ def test_native_workflow_handoffs():
         jobs = read_workflow(name)["jobs"]
         reader, writer = jobs.values()
         assert "write" not in reader.get("permissions", {}).values()
-        assert writer["permissions"]["actions"] == "write"
         assert not any("secrets." in str(step) for step in writer["steps"])
-        dispatch = writer["steps"][-1]
-        target = "check.yml" if name == "metrics.yml" else "paper-review.yml"
-        assert f"gh workflow run {target} --ref main" in dispatch["run"]
-        assert "steps.submit.outputs." in dispatch["if"]
+        if name == "metrics.yml":
+            assert writer["permissions"]["actions"] == "write"
+            assert "gh workflow run check.yml --ref main" in writer["steps"][-1]["run"]
+        else:
+            assert "actions" not in writer["permissions"]
+            assert "gh workflow run" not in str(writer["steps"])
+    guard = read_workflow("paper-review.yml")["jobs"]["pending"]["if"]
+    assert "workflow_run.actor.login" not in guard and "pull_request" in guard
     approval = read_workflow("decision.yml")
     assert set(approval["permissions"].values()) == {"read"}
     assert set(approval["on"]) == {"pull_request_review"}
     checks = read_workflow("check.yml")
+    assert checks["jobs"]["sources"]["steps"][-1]["run"] == "pytest --live -v tests/test_live.py"
     assert "workflow_dispatch" in checks["on"]
     publish = checks["jobs"]["publish"]
     assert publish["needs"] == "validate"
@@ -388,7 +399,7 @@ def test_checkpoint_handoff_between_runners(tmp_path):
         case "$2" in
         */workflows/*) echo '{"workflow_runs":[{"id":101,"status":"completed","conclusion":"failure"},{"id":100,"status":"completed","conclusion":"failure"}]}' ;;
         */runs/101/artifacts*) echo '{"artifacts":[]}' ;;
-        */runs/101/jobs) jq -n --arg state "$PAID" '{jobs:[{steps:[{name:"Screen and prepare bounded proposals",conclusion:$state}]}]}' ;;
+        */runs/101/jobs) jq -n --arg state "$PAID" '{jobs:[{steps:[{name:"[cwm-paid] Renamed operation",conclusion:$state}]}]}' ;;
         */runs/100/artifacts*) echo '{"artifacts":[{"name":"catalog-state","expired":false}]}' ;;
         */runs/100) echo '{"path":".github/workflows/maintenance.yml","status":"completed","head_repository":{"full_name":"owner/project"},"head_branch":"main","event":"schedule"}' ;;
         *) exit 1 ;;
@@ -416,3 +427,62 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     shell(ready["run"])
     with sqlite3.connect(second / filename) as db:
         assert state(db, "through:cs.CV") == "2026-10-23"
+
+
+def test_github_credentials_are_step_scoped():
+    for path in (ROOT / ".github/workflows").glob("*.yml"):
+        workflow = read_workflow(path.name)
+        assert "GITHUB_TOKEN" not in workflow.get("env", {})
+        for job in workflow["jobs"].values():
+            assert "GITHUB_TOKEN" not in job.get("env", {})
+            for step in job.get("steps", []):
+                env = step.get("env", {})
+                if "${{ github.token }}" in env.values() or "gh workflow run" in step.get("run", ""):
+                    assert env["GITHUB_TOKEN"] == "${{ github.token }}"
+
+
+def test_live_opt_ins_on_offline_examples(tmp_path, monkeypatch):
+    # Exercise the real pytest options without any network or model fixtures.
+    (tmp_path / "conftest.py").write_bytes((ROOT / "tests/conftest.py").read_bytes())
+    (tmp_path / "test_example.py").write_text(
+        "import pytest\n@pytest.mark.live\ndef test_public(): pass\n"
+        "@pytest.mark.live\n@pytest.mark.paid\ndef test_billable(): pass\n"
+    )
+    monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
+
+    def invoke(*args):
+        return subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-c", str(ROOT / "pyproject.toml"), *args, str(tmp_path)],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+        )
+
+    assert "2 skipped" in invoke().stdout
+    assert "1 passed, 1 skipped" in invoke("--live").stdout
+    assert invoke("--paid").returncode == 4
+    assert "2 passed" in invoke("--live", "--paid").stdout
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--live --paid")
+    assert invoke().returncode == 4
+
+
+def test_scheduled_task_and_machine_markers():
+    workflow = read_workflow("maintenance.yml")
+    jobs = workflow["jobs"]
+    task = jobs["maintain"]["env"]["TASK"]
+    assert all(s["cron"] in task for s in workflow["on"]["schedule"])
+    assert "|| 'unknown'" in task
+    steps = jobs["maintain"]["steps"]
+    assert "exit 1" in steps[0]["run"]
+    paid = next(s for s in steps if s.get("id") == "prepare")
+    assert paid["name"].startswith("[cwm-paid] ")
+    assert 'process --paid --task "$TASK"' in paid["run"]
+    submit = next(s for s in jobs["submit"]["steps"] if s.get("id") == "submit")
+    assert submit["env"]["TASK"] == "${{ needs.maintain.outputs.task }}"
+    assert 'submit --task "$TASK"' in submit["run"]
+    strict = next(
+        s
+        for s in read_workflow("check.yml")["jobs"]["validate"]["steps"]
+        if "cwm internal validate" in s.get("run", "")
+    )
+    assert strict["name"].startswith("[cwm-strict] ")

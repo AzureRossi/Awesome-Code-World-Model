@@ -26,12 +26,31 @@ from cwm.github import (
     GitHubError,
     GitHubRequestError,
     head_paper_tree,
+    human_writer,
     paper_blob,
     paper_tree,
 )
 from cwm.schema.common import SourceModel
 
 MAX_CHANGED_FILES = 300
+
+
+def review_status_context(pr: int) -> str:
+    return f"Paper review #{pr}"
+
+
+def current_review(client, snap):
+    """Only the newest status in this PR's context can establish a pass."""
+    statuses = client.pages(client.repo(f"/commits/{snap.head_sha}/statuses"))
+    latest = next((s for s in statuses if s["context"] == review_status_context(snap.number)), None)
+    if (
+        latest
+        and latest["creator"]["login"] == "github-actions[bot]"
+        and latest["state"] == "success"
+        and latest.get("description") == f"Base {snap.base_sha}"
+    ):
+        return latest
+    return None
 
 
 def authorize(client, login, pr_author=None, allowlist=None):
@@ -45,15 +64,7 @@ def authorize(client, login, pr_author=None, allowlist=None):
     owner = client.repository_info().get("owner", {})
     if owner.get("type") == "User" and LOGIN.fullmatch(owner.get("login", "")):
         allowed.add(owner["login"].casefold())
-    if login.casefold() not in allowed:
-        return False
-    user = client.get("/users/" + quote(login, safe=""), allow_404=True)
-    return (
-        isinstance(user, dict)
-        and user.get("type") == "User"
-        and str(user.get("login", "")).casefold() == login.casefold()
-        and client.permission(login) in ("admin", "maintain", "write")
-    )
+    return login.casefold() in allowed and human_writer(client, login)
 
 
 def original_contributor(client, pr):
@@ -130,7 +141,6 @@ class Snapshot:
     paper_paths: list = field(default_factory=list)
     suggestions: str = ""
     nominations: dict = field(default_factory=dict)
-    vocabularies: dict = field(default_factory=dict)
     contributor: str | None = None
     publication_errors: list = field(default_factory=list)
 
@@ -143,12 +153,23 @@ class Snapshot:
         return ReviewRevision(pr_number=self.number, head_sha=self.head_sha, base_sha=self.base_sha)
 
 
+def live_base(client, branch):
+    # A PR's base.sha can lag the branch tip even on an open PR.
+    ref = client.get(client.repo("/git/ref/heads/" + quote(branch, safe="/")))
+    sha = ref["object"]["sha"]
+    if not SHA.fullmatch(sha):
+        raise GitHubError("Invalid target branch revision")
+    return sha
+
+
 def same_revision(client, snap):
     live = client.pull(snap.number)
     return (
         live.get("state") == "open"
         and live.get("head", {}).get("sha") == snap.head_sha
-        and live.get("base", {}).get("sha") == snap.base_sha
+        and live.get("draft") == snap.draft
+        and live.get("base", {}).get("ref") == snap.base_ref
+        and live_base(client, snap.base_ref) == snap.base_sha
         and (live.get("base", {}).get("repo") or {}).get("full_name", "").casefold()
         == snap.repository.casefold()
     )
@@ -209,17 +230,17 @@ def snapshot(client, number, *, max_papers=20, root=ROOT, inspect=True):
         raise GitHubError("Duplicate changed-file path")
     if not result.paper_paths:
         return result
+    result.base_sha = live_base(client, result.base_ref)
     result.contributor = original_contributor(client, pr)
-    if not inspect:
-        return result
     if not trusted_base_matches(root, result.base_sha):
         raise GitHubError("Trusted checkout is not the current PR base; rerun on the current default branch")
+    if not inspect:
+        return result
     if len(result.paper_paths) > max_papers:
         result.invalid.append("PR exceeds the configured automatic paper review limit")
     if result.invalid:
         return result
     base_catalog, vocabularies = load_catalog(root)
-    result.vocabularies = vocabularies
     old = {paper["id"]: paper for paper in base_catalog["papers"]}
     replacement = dict(old)
     modified = [
@@ -274,8 +295,7 @@ def snapshot(client, number, *, max_papers=20, root=ROOT, inspect=True):
         if not match:
             continue
         paper_id = match[1]
-        base_record = old.get(paper_id)
-        before = base_record
+        before = old.get(paper_id)
         try:
             if (item["status"] == "added") != (before is None):
                 raise GitHubError("This paper path conflicts with the current base revision")
@@ -301,30 +321,27 @@ def snapshot(client, number, *, max_papers=20, root=ROOT, inspect=True):
                         }
                     )
             replacement[paper_id] = after
-            result.proposals.append(
-                {"paper_id": paper_id, "path": path, "before": before, "after": after, "content": content}
-            )
+            result.proposals.append({"paper_id": paper_id, "path": path, "before": before, "after": after})
         except (GitHubError, PaperDataError) as exc:
             result.invalid.append(f"{path}: {str(exc)[:500]}")
         except (TypeError, KeyError, AttributeError):
             result.invalid.append(f"{path}: invalid or inaccessible paper YAML, identity, or Git blob")
     if len(result.proposals) == len(result.paper_paths):
         errors = validate_catalog(
-            {**base_catalog, "papers": list(replacement.values())}, vocabularies, allow_draft=True
+            {**base_catalog, "papers": list(replacement.values())}, vocabularies, allow_draft=result.draft
         )
         # Error messages can contain untrusted values. The publisher escapes all text.
         result.invalid.extend(f"{e.file}: {e.field}: {e.message}"[:1000] for e in errors[:100])
-        if not result.invalid:
+        if result.draft and not result.invalid:
             # Preview the strict catalog in memory. A valid partial draft can
             # still lack fields needed for approval and publication.
             errors = validate_catalog({**base_catalog, "papers": list(replacement.values())}, vocabularies)
             result.publication_errors.extend(f"{e.file}: {e.field}: {e.message}"[:1000] for e in errors[:100])
-            if result.draft:
-                for proposal in result.proposals:
-                    result.publication_errors.extend(
-                        f"{proposal['path']}: {message}"
-                        for message in transition_errors(proposal["before"], proposal["after"])
-                    )
+            for proposal in result.proposals:
+                result.publication_errors.extend(
+                    f"{proposal['path']}: {message}"
+                    for message in transition_errors(proposal["before"], proposal["after"])
+                )
     if not same_revision(client, result):
         raise GitHubError("PR changed while its source data was inspected")
     return result

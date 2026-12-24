@@ -1,10 +1,8 @@
 """Browser acceptance tests for the library and generated documents."""
 
 import json
-import os
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -13,7 +11,6 @@ from playwright.sync_api import expect, sync_playwright
 from cwm.catalog.core import derive_catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path(os.environ.get("CWM_TEST_RESULTS", tempfile.gettempdir() + "/cwm-test-results"))
 
 
 CATALOG, VOCABULARIES = load_catalog(ROOT)
@@ -32,9 +29,8 @@ def contrast(a, b):
     return (high + 0.05) / (low + 0.05)
 
 
-def test_command_home(server_url):
+def test_command_home(server_url, tmp_path):
     errors = []
-    OUT.mkdir(exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         context = browser.new_context(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
@@ -188,11 +184,11 @@ def test_command_home(server_url):
                 page.evaluate("scrollTo(0,0)")
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
                 expect(page.locator(".paper-card").first).to_be_visible()
-                page.screenshot(path=str(OUT / f"command-home-{theme}-{width}.png"))
+                page.screenshot(path=str(tmp_path / f"command-home-{theme}-{width}.png"))
                 page.locator("#filter-open").click()
                 expect(page.locator("#filter-dialog")).to_be_visible()
                 assert page.locator("#filter-dialog").evaluate("el=>el.scrollWidth<=el.clientWidth+2")
-                page.screenshot(path=str(OUT / f"command-filters-{theme}-{width}.png"))
+                page.screenshot(path=str(tmp_path / f"command-filters-{theme}-{width}.png"))
                 page.locator("#filter-done").click()
         page.goto((ROOT / "dist/index.html").as_uri() + "?q=code%3Ayes")
         expect(page.locator(".paper-card").first).to_be_visible()

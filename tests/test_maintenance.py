@@ -2,7 +2,6 @@
 
 import json
 from copy import deepcopy
-from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock
 from xml.etree import ElementTree as ET
@@ -21,6 +20,12 @@ RAW = b"""<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><ListRecords>
 <id>2610.99999</id><version version="v1"><date>Sun, 11 Oct 2026 15:05:12 GMT</date></version>
 <title>Test world</title><categories>cs.RO cs.CV</categories><abstract>Observation.</abstract>
 </arXivRaw></metadata></record><resumptionToken>next</resumptionToken></ListRecords></OAI-PMH>"""
+
+
+@pytest.fixture(autouse=True)
+def offline_sources(monkeypatch):
+    monkeypatch.setattr(updates.editions, "discover", lambda *_: ({}, 0))
+    monkeypatch.setattr(updates, "inspect_activity", lambda *_: ({}, [], 0))
 
 
 @pytest.fixture
@@ -86,7 +91,7 @@ def test_invalid_response_never_rejects(db, config, values):
     )
     screen.screen(db, api, config, 1)
     assert db.execute("SELECT stage FROM work").fetchone()[0] == "retry"
-    maintain.recover(db, None, None)
+    maintain.recover(db)
     assert db.execute("SELECT stage FROM work").fetchone()[0] == "initial"
 
 
@@ -108,24 +113,27 @@ def test_single_pass_recall_and_dedup(db, config):
     assert screen.usage(db)[0]["spent"] > 0
 
 
-def test_ambiguous_call_and_cap(tmp_path, config, monkeypatch):
-    monkeypatch.setitem(automation.settings()["maintenance"], "billing_day", 31)
-    assert screen.cycle(date(2026, 2, 27)) == "2026-01" and screen.cycle(date(2026, 2, 28)) == "2026-02"
-    db = connect(tmp_path / "queue")
-    other = connect(tmp_path / "queue")
-    row = seed(db)
-    body = screen.request(config, "initial", [row])
-    cid = screen.reserve(db, config, "initial", body, [row])
-    with pytest.raises(ValueError):
-        screen.reserve(other, config, "initial", body, [row])
-    maintain.recover(db, None, cid)
-    assert screen.usage(db)[0]["spent"] > 0
-    maintain.recover(db, None, None)
-    config["monthly_budget_usd"] = 0.000001
-    assert screen.reserve(other, config, "initial", body, [row]) is None
-    assert db.execute("SELECT stage FROM work").fetchone()[0] == "initial"
+def test_legacy_waiting_and_usage(tmp_path, config):
+    import sqlite3
+
+    path = tmp_path / "legacy.db"
+    old = sqlite3.connect(path)
+    old.executescript("""
+        CREATE TABLE calls(id INTEGER PRIMARY KEY, cycle TEXT, stage TEXT, model TEXT,
+           prices TEXT, targets TEXT, reserved REAL, cost REAL, tokens TEXT, stamp TEXT);
+        INSERT INTO calls(stage,model,cost,tokens) VALUES ('research','old',0.03,'[15,4]');
+        INSERT INTO calls(stage,model,reserved) VALUES ('research','old',0.12);
+    """)
+    old.close()
+    db = connect(path)
+    with db:
+        enqueue(db, "legacy", {"paper": "work"}, "waiting", "research")
+        screen.record_usage(db, config, "initial", SimpleNamespace(input_tokens=5, output_tokens=2))
+    assert sum(r["input_tokens"] for r in screen.usage(db)) == 20
+    assert maintain.backlog(db, "weekly") == {"waiting": 1}
+    maintain.recover(db)
+    assert maintain.backlog(db, "weekly") == {"research": 1}
     db.close()
-    other.close()
 
 
 def test_update_signal_and_failure(db):
@@ -161,7 +169,7 @@ def test_correction_and_pr(db, config, monkeypatch, conflict, tmp_path):
         enqueue(db, "sources:worldrender", {"paper": "worldrender"}, "research")
 
     def check(*args, reader, validate, **kwargs):
-        reader.observations.append(dict(url=url, requested_url=url))
+        reader.inspected_urls.add(url)
         result = proposals.FactCheckResult[proposals.PaperFacts](
             facts={"institutions": [*paper.get("institutions", []), "Example University"]},
             evidence=[url + " abstract"],
@@ -193,21 +201,19 @@ def test_correction_and_pr(db, config, monkeypatch, conflict, tmp_path):
         {} if conflict == "orphan" else None,
         {"tree": {"sha": "tree"}},
     ]
-    client.pages.side_effect = (
-        [
-            [{"number": 5, "html_url": "https://example.org/pr/5"}],
-            [{"filename": "data/papers/worldrender.yaml"}],
-        ]
+    client.open_pulls.return_value = (
+        [{"number": 5, "head": {"sha": "aaa"}, "html_url": "https://example.org/pr/5"}]
         if conflict == "pr"
-        else [[]]
+        else []
     )
+    client.pages.return_value = [{"filename": "data/papers/worldrender.yaml"}]
     client.post.side_effect = [
         {"sha": "tree2"},
         {"sha": "commit"},
         {},
         {"number": 7, "html_url": "https://example.org/pr/7"},
     ]
-    monkeypatch.setenv("GH_TOKEN", "offline")
+    monkeypatch.setenv("GITHUB_TOKEN", "offline")
     monkeypatch.setattr(submit, "GitHub", Mock(return_value=client))
     monkeypatch.setattr(submit.subprocess, "check_output", Mock(side_effect=["abc", b""]))
     maintain.open_pr(db, row, catalog, vocab, "test/example")
@@ -216,7 +222,7 @@ def test_correction_and_pr(db, config, monkeypatch, conflict, tmp_path):
         client.post.assert_not_called()
         assert db.execute("SELECT stage FROM work").fetchone()[0] == "manual"
         return
-    assert output.read_text() == "pr=7\n"
+    assert not output.exists()
     assert (
         not client.post.call_args.args[1]["draft"]
         and db.execute("SELECT stage FROM work").fetchone()[0] == "submitted"
@@ -298,9 +304,6 @@ def test_weekly_covers_catalog_and_failed_lookups_remain_due(db, catalog_data):
     papers = catalog_data[0]["papers"]
     tools = Mock()
     tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]"))
-    tools.search_huggingface.side_effect = lambda name, kind: json.dumps(
-        dict(status="ok", text=json.dumps([dict(id=name, private=False, gated=False)]))
-    )
     tools.fetch_url.return_value = json.dumps(dict(status="ok", text=""))
     assert updates.updates(db, papers, len(papers), lambda: tools)["checked"] == len(papers)
     assert updates.updates(db, papers, len(papers), lambda: tools)["checked"] == 0
@@ -319,7 +322,7 @@ def test_weekly_covers_catalog_and_failed_lookups_remain_due(db, catalog_data):
         ("review", "hourly_limit", 0),
         ("maintenance", "batch_size", 1000),
         ("maintenance", "daily_limit", 0),
-        ("maintenance", "monthly_budget_usd", -1),
+        ("maintenance", "daily_limit", 1501),
         ("maintenance", "enabled", "true"),
         ("maintenance", "categories", []),
         ("maintenance", "unknown", 42),
@@ -343,18 +346,18 @@ def test_invalid_prices_aliases_and_endpoint():
         automation.Model(name="model", input=float("inf"), output=1)
 
 
-def test_failed_github_release_api_falls_back_to_public_page(db):
+def test_weekly_merges_sources_without_scraping_platform_navigation(db, monkeypatch):
     url = "https://github.com/example/repo"
     paper = dict(id="work", title="Work", resources=[dict(kind="code", url=url)])
     tools = Mock()
     tools.search_publications.return_value = json.dumps({"status": "ok", "text": "[]"})
-    tools.fetch_url.side_effect = [
-        json.dumps(dict(status="unavailable")),
-        json.dumps(dict(status="ok", text="Public repository")),
-    ]
-    assert updates.updates(db, [paper], 1, lambda: tools)["inconclusive_sources"] == 0
-    assert tools.fetch_url.call_args.args == (url,)
-    assert state(db, "links:work")[url] == []
+    lead = url + " sha: old → new"
+    monkeypatch.setattr(updates, "inspect_activity", lambda *_: ({}, [lead], 0))
+    monkeypatch.setattr(updates.editions, "discover", lambda *_: ({"work": ["NeurIPS 2024"]}, 0))
+    assert updates.updates(db, [paper], 1, lambda: tools)["queued"] == 1
+    tools.fetch_url.assert_not_called()
+    source = json.loads(db.execute("select source from work").fetchone()[0])
+    assert source["changes"] == {"conference": ["NeurIPS 2024"], "activity": [lead]}
 
 
 def test_stale_identifier_does_not_block_the_next_ready_proposal(db, config, monkeypatch):
@@ -368,11 +371,7 @@ def test_stale_identifier_does_not_block_the_next_ready_proposal(db, config, mon
             "ready",
             result=dict(draft=dict(work, id=key), source_digest=None, evidence=[], uncertainties=[]),
         )
-    monkeypatch.setattr(
-        "cwm.agents.llm.get_model", lambda: pytest.fail("Full queue should not start research")
-    )
     enqueue(db, "pending", {"paper": "worldrender"}, "research")
-    maintain.prepare(db, config, catalog, vocab, 1)
     real_submit = submit.submit_paper
 
     def send(repo, draft, *args, **kw):
@@ -381,31 +380,39 @@ def test_stale_identifier_does_not_block_the_next_ready_proposal(db, config, mon
         return "https://example.org/pr", True
 
     monkeypatch.setattr(submit, "submit_paper", send)
-    assert maintain.submit_ready(db, catalog, vocab, "offline/test", 1) == 1
+    assert maintain.submit_ready(db, catalog, vocab, "offline/test", task="daily") == 2
     stages = dict(db.execute("SELECT id,stage FROM work"))
-    assert stages == {"a": "manual", "b": "submitted", "c": "ready", "pending": "research"}
+    assert stages == {"a": "manual", "b": "submitted", "c": "submitted", "pending": "research"}
     assert "duplicate" in db.execute("SELECT reason FROM work WHERE id='a'").fetchone()[0]
 
 
-def test_weekly_hub_access_changes_are_only_leads():
-    url = "https://huggingface.co/datasets/org/research"
-    paper = dict(id="work", title="Work", resources=[dict(kind="data", url=url)])
-    tools = Mock()
-    tools.fetch_url.return_value = json.dumps(dict(status="ok", text="No new links"))
-    tools.search_publications.return_value = json.dumps(dict(status="ok", text="[]"))
+def test_weekly_requires_factual_change_and_matches_venue_without_doi():
+    url = "https://github.com/org/repo"
+    before = {
+        "resources": [dict(id="code", url=url)],
+        "publications": [dict(type="preprint", openreview="abc")],
+    }
+    changes = {"conference": ["NeurIPS 2024"], "activity": [url + " sha: old → new"]}
+    source = {"changes": changes}
+    assert updates.lead_disposition(source, before, before) == {"applied": [], "unresolved": ["NeurIPS 2024"]}
+    draft = dict(before, publications=[dict(type="conference", venue="NeurIPS", year=2024, openreview="abc")])
+    assert updates.lead_disposition(source, before, draft) == {"applied": ["NeurIPS 2024"], "unresolved": []}
+    draft["components"] = [dict(id="model", resource="code", release={"released": True})]
+    assert (
+        updates.lead_disposition(source, before, draft)["applied"]
+        == changes["conference"] + changes["activity"]
+    )
 
-    def inspect(previous, name, gated):
-        rows = [dict(id=name, private=False, gated=gated)]
-        tools.search_huggingface.return_value = json.dumps(dict(status="ok", text=json.dumps(rows)))
-        return updates.inspect_paper((paper, previous, lambda: tools))
 
-    _, baseline, changes, failed = inspect({}, "org/research", "manual")
-    assert not changes and not failed
-    _, same, changes, failed = inspect(baseline, "org/research-old", False)
-    assert same == baseline and not changes and failed == 1
-    _, _, changes, failed = inspect(baseline, "org/research", False)
-    assert changes == {"access:" + url: dict(private=False, gated=False)} and not failed
-    assert paper["resources"] == [dict(kind="data", url=url)]
+def test_noise_only_history_is_retired_before_model_call(db, config, monkeypatch):
+    paper = {"id": "work"}
+    source = {"paper": "work", "changes": {"https://example.org": ["https://github.com/features/actions"]}}
+    enqueue(db, "noise", source, "research")
+    db.execute("UPDATE work SET result='{}' WHERE id='noise'")
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    maintain.prepare(db, config, {"papers": [paper]}, {}, task="weekly")
+    row = db.execute("SELECT * FROM work").fetchone()
+    assert row["stage"] == "rejected" and row["result"] == "{}" and json.loads(row["source"]) == source
 
 
 def test_weekly_checks_all_resources_and_compares_initial_links():
@@ -431,7 +438,7 @@ def test_weekly_checks_all_resources_and_compares_initial_links():
     _, baseline, changes, failed = updates.inspect_paper((paper, {}, lambda: tools))
     assert not failed
     assert changes == {urls[-1]: [new]}
-    assert set(baseline) == set(urls) | {known}
+    assert set(baseline) == set(urls)
     _, _, changes, failed = updates.inspect_paper((paper, baseline, lambda: tools))
     assert not changes and not failed
 
@@ -506,3 +513,199 @@ def test_screen_prioritizes_recent_publications(db, config):
         "2026-01-01": "initial",
         "2026-12-01": "research",
     }
+
+
+def test_daily_continues_after_manual_and_ignores_weekly_ready(db, config, monkeypatch):
+    monkeypatch.setattr(maintain.time, "sleep", lambda _: None)
+    monkeypatch.setattr("cwm.agents.llm.api_key", lambda: "offline")
+    monkeypatch.setattr("cwm.agents.llm.get_model", object)
+    monkeypatch.setattr(proposals, "bibliography", lambda aid, _: {"id": aid})
+
+    def investigate(base, *args, **kwargs):
+        result = proposals.FactCheckResult[proposals.PaperFacts](facts={}, uncertainties=["uncertain"])
+        if base["id"] != "a":
+            result._draft = {**base, "title": "New paper"}
+        return result
+
+    monkeypatch.setattr(proposals, "fact_check", investigate)
+    with db:
+        enqueue(db, "weekly", {"paper": "old"}, "ready")
+        for key in "abcdefg":
+            enqueue(db, key, {"arxiv": key}, "research")
+    result = maintain.prepare(db, config, {"papers": []}, {}, task="daily")
+    assert result == {"attempted": 7, "prepared": 6}
+    assert maintain.backlog(db, "daily") == {"manual": 1, "ready": 6}
+    assert maintain.backlog(db, "weekly") == {"ready": 1}
+    created = []
+
+    def send(repo, draft, *args, **kwargs):
+        if draft["id"] == "d" and "d" not in created:
+            created.append("d")
+            raise OSError("interruption")
+        created.append(draft["id"])
+        return "https://example.org/pr/" + draft["id"], True
+
+    monkeypatch.setattr(submit, "submit_paper", send)
+    with pytest.raises(OSError):
+        maintain.submit_ready(db, {"papers": []}, {}, "org/repo", task="daily")
+    assert maintain.backlog(db, "daily") == {"manual": 1, "ready": 4}
+    assert maintain.submit_ready(db, {"papers": []}, {}, "org/repo", task="daily") == 4
+    assert created == list("bcddefg")
+    assert maintain.backlog(db, "weekly") == {"ready": 1}
+    assert db.execute("SELECT count(distinct pr) FROM work").fetchone()[0] == 6
+
+
+@pytest.mark.parametrize("stage", ["waiting", "ready", "manual", "submitted", "research"])
+def test_weekly_signals_survive_baseline_advance(db, stage):
+    first = {"paper": "work", "changes": {"publication": ["https://doi.org/10.1234/first"]}}
+    second = {"paper": "work", "changes": {"project": ["https://github.com/org/project"]}}
+    with db:
+        enqueue(db, "sources:work", first, stage)
+        db.execute("UPDATE work SET result='{}',pr='saved'")
+        original = dict(db.execute("SELECT * FROM work").fetchone())
+        assert enqueue(db, "sources:work", second, "research")
+        assert not enqueue(db, "sources:work", second, "research")
+        assert not enqueue(db, "sources:work", first, "research")
+    assert dict(db.execute("SELECT * FROM work WHERE id='sources:work'").fetchone()) == original
+    assert db.execute("SELECT count(*) FROM work").fetchone()[0] == 2
+
+
+def test_weekly_detected_doi_requires_a_matching_update(db, monkeypatch):
+    doi = "10.1109/cvpr52733.2024.01536"
+    url = "https://doi.org/" + doi
+    source = {"paper": "holodeck", "changes": {"publication": [url]}}
+    before = {"id": "holodeck", "publications": [{"type": "conference", "venue": "CVPR 2024"}]}
+    draft = {**before, "contributions": ["New experiment"]}
+    result = {"draft": draft, "source_digest": maintain.digest(before), "evidence": [], "uncertainties": []}
+    send = Mock(return_value=("https://example.org/pr/3", True))
+    monkeypatch.setattr(submit, "submit_paper", send)
+    with db:
+        enqueue(db, "sources:holodeck", source, "ready")
+        move(db, "sources:holodeck", "ready", result=result)
+    args = (db, {"papers": [before]}, {}, "org/repo")
+    assert maintain.submit_ready(*args, task="weekly") == 0
+    send.assert_not_called()
+    assert maintain.backlog(db, "weekly") == {"manual": 1}
+    # Simulate an existing checkpoint where an unrelated PR was already opened.
+    with db:
+        move(db, "sources:holodeck", "submitted", result=result)
+    for _ in range(2):
+        updates.updates(db, [], 1)
+    assert maintain.backlog(db, "weekly") == {"manual": 1}
+    draft["publications"] = [dict(before["publications"][0], doi=doi)]
+    with db:
+        move(db, "followup:sources:holodeck", "ready", result=result)
+    assert maintain.submit_ready(*args, task="weekly") == 1
+    notes = send.call_args.args[4]
+    assert url in notes and "Applied" in notes and "Unresolved" in notes
+
+
+def test_provider_rejection_stops_before_next_batch(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+
+    monkeypatch.setenv("CWM_RUNTIME", str(tmp_path))
+    monkeypatch.setattr(maintain, "load_catalog", lambda: ({"papers": []}, {}))
+    monkeypatch.setattr(maintain, "validate_catalog", lambda *_: [])
+    api = Mock()
+    exc = RuntimeError("sensitive")
+    exc.status_code = 429
+    api.responses.parse.side_effect = exc
+    monkeypatch.setattr(maintain, "client", lambda: nullcontext(api))
+    monkeypatch.setitem(automation.settings()["maintenance"], "batch_size", 1)
+    path = tmp_path / "maintenance.sqlite3"
+    conn = connect(path)
+    with conn:
+        for key in "ab":
+            enqueue(conn, key, {"title": key}, "initial")
+    with pytest.raises(ValueError, match="HTTP 429") as stopped:
+        maintain.run("process", task="daily", paid=True)
+    assert "sensitive" not in str(stopped.value)
+    api.responses.parse.assert_called_once()
+    assert maintain.backlog(conn, "daily") == {"waiting": 1, "initial": 1}
+    assert not screen.usage(conn)
+    conn.close()
+
+
+def test_weekly_dry_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CWM_RUNTIME", str(tmp_path / "unused"))
+    maintain.run("weekly", dry_run=True)
+    report = json.loads(capsys.readouterr().out)
+    assert "initial_papers" not in report and report["queued_research"] == 0
+    assert not (tmp_path / "unused").exists()
+
+
+def test_daily_harvest_routes_revisions_to_weekly(db, config):
+    row = sync.raw_page(RAW)[0][0]
+    paper = {
+        "id": "test",
+        "title": row["title"],
+        "publications": [{"type": "preprint", "arxiv": row["arxiv"]}],
+    }
+    config["categories"] = ["cs.RO"]
+    sync.sync(db, [paper], config, reader=lambda *_: [dict(row, version=2), dict(row, version=3)])
+    assert maintain.backlog(db, "daily") == {}
+    assert maintain.backlog(db, "weekly") == {"research": 2}
+    assert updates.lead_disposition(dict(row, version=2), paper, paper)["unresolved"] == [
+        "arXiv:2610.99999v2"
+    ]
+
+
+def test_process_ready_backlog_without_model(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CWM_RUNTIME", str(tmp_path))
+    monkeypatch.setattr(maintain, "load_catalog", lambda: ({"papers": []}, {}))
+    monkeypatch.setattr(maintain, "validate_catalog", lambda *_: [])
+    monkeypatch.setattr(maintain, "client", lambda: pytest.fail("No screening with a ready proposal"))
+    conn = connect(tmp_path / "maintenance.sqlite3")
+    with conn:
+        enqueue(conn, "paper", {"title": "New"}, "ready")
+    conn.close()
+    maintain.run("process", task="daily", paid=True)
+    result = json.loads(capsys.readouterr().out)
+    assert result["resume"] == "Submit the prepared batch"
+
+
+def test_failed_response_halts_screening(db, config):
+    config["batch_size"] = 1
+    with db:
+        for key in "ab":
+            enqueue(db, key, {"title": key}, "initial")
+    api = Mock()
+    api.responses.parse.return_value = SimpleNamespace(status="failed", usage=None)
+    with pytest.raises(RuntimeError, match="Provider rejected"):
+        screen.screen(db, api, config, 2)
+    api.responses.parse.assert_called_once()
+    assert maintain.backlog(db, "daily") == {"waiting": 1, "initial": 1}
+
+
+def test_arxiv_comments_do_not_requeue_old_checkpoint(db):
+    row = sync.raw_page(RAW)[0][0]
+    row.pop("comments")
+    enqueue(db, row["arxiv"], row, "rejected")
+    assert not enqueue(db, row["arxiv"], dict(row, comments="Accepted at ICLR"), "initial")
+    assert db.execute("SELECT stage FROM work").fetchone()[0] == "rejected"
+
+
+def test_metadata_only_revision_prepares_once_without_calling_model(db, config, catalog_data, monkeypatch):
+    catalog, vocab = catalog_data
+    paper = next(p for p in catalog["papers"] if p["id"] == "object-anchor")
+    pub = next(p for p in paper["publications"] if p.get("arxiv"))
+    source = dict(
+        paper=paper["id"],
+        arxiv=pub["arxiv"],
+        title=paper["title"],
+        abstract=paper["abstract"],
+        published=paper["published"],
+        updated="2026-12-20",
+        version=12,
+    )
+    key = "revision:" + pub["arxiv"]
+    enqueue(db, key, source, "research")
+    db.execute("UPDATE work SET received='2026-12-21' WHERE id=?", (key,))
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    assert maintain.prepare(db, config, catalog, vocab, task="weekly")["prepared"] == 1
+    row = db.execute("SELECT * FROM work WHERE id=?", (key,)).fetchone()
+    result = json.loads(row["result"])
+    assert row["stage"] == "ready" and result["source_digest"] == maintain.digest(paper)
+    assert result["leads"] == {"applied": ["arXiv:" + pub["arxiv"] + "v12"], "unresolved": []}
+    assert not db.execute("SELECT 1 FROM calls").fetchone()
+    assert maintain.prepare(db, config, catalog, vocab, task="weekly")["attempted"] == 0

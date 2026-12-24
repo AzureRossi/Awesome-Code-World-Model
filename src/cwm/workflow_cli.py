@@ -31,24 +31,7 @@ def pr(
     return run(command, repository, pr, file, head, actor)
 
 
-@internal.command(help="Prepare or validate an issue draft.")
-def issue(
-    *,
-    issue: Path | None = None,
-    pr_body: Path | None = None,
-    artifact_dir: Path | None = None,
-    validate_artifact: Path | None = None,
-    submit: str | None = None,
-):
-    from cwm.intake.issue_to_pr import run
-
-    return run(
-        issue=issue,
-        pr_body=pr_body,
-        artifact_dir=artifact_dir,
-        validate_artifact=validate_artifact,
-        submit=submit,
-    )
+internal.command("cwm.intake.issue_to_pr:run", name="issue", help="Prepare or validate an issue draft.")
 
 
 @internal.command

@@ -1,5 +1,5 @@
 name: Automated paper review
-run-name: ${{ github.event_name == 'issue_comment' && github.event.comment.body != '/review' && 'Discussion' || format('PR {0}', github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) }}
+run-name: "${{ github.event_name == 'issue_comment' && github.event.comment.body != '/review' && 'Discussion' || format('Review paper changes in PR #{0}', github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr) }}"
 on:
   workflow_run:
     workflows: [Validate collection]
@@ -22,6 +22,7 @@ env:
   ACTOR: ${{ github.actor }}
 jobs:
   pending:
+    name: Prepare review
     if: >-
       github.ref == 'refs/heads/main' &&
       github.run_attempt == 1 &&
@@ -30,7 +31,6 @@ jobs:
         github.event.workflow_run.path == '.github/workflows/check.yml' &&
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.run_attempt == 1 &&
-        github.event.workflow_run.actor.login != 'github-actions[bot]' &&
         github.event.workflow_run.pull_requests[0].number)) &&
       (github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/review' &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
@@ -52,13 +52,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
+          CI_BASE: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
           CI_HEAD: ${{ github.event.workflow_run.head_sha }}
         run: |
           args=()
-          if [[ "$EVENT" == workflow_run ]]; then args+=(--head "$CI_HEAD"); fi
-          if [[ "$EVENT" == issue_comment || ( "$EVENT" == workflow_dispatch && "$ACTOR" != "github-actions[bot]" ) ]]; then args+=(--actor "$ACTOR"); fi
+          if [[ "$EVENT" == workflow_run ]]; then
+            [[ "$CI_BASE" == "$GITHUB_SHA" ]] || { echo "::error::Stale CI base. Update the PR before review."; exit 1; }
+            args+=(--head "$CI_HEAD")
+          fi
+          if [[ "$EVENT" == issue_comment || "$EVENT" == workflow_dispatch ]]; then args+=(--actor "$ACTOR"); fi
           cwm internal pr start --repository "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" "${args[@]}"
   research:
+    name: Verify paper claims
     needs: pending
     if: github.run_attempt == 1 && needs.pending.outputs.head != ''
     runs-on: ubuntu-latest
@@ -90,6 +95,7 @@ jobs:
           path: ${{ runner.temp }}/review.json
           retention-days: 1
   publish:
+    name: Publish review report
     needs: [pending, research]
     if: always() && !cancelled() && needs.pending.outputs.head != ''
     runs-on: ubuntu-latest

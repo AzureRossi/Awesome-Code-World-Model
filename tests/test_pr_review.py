@@ -44,6 +44,7 @@ def draft_record():
 
 class FakeGitHub:
     repository = REPOSITORY
+    main = BASE
 
     def __init__(self, content=None):
         self.content = content if content is not None else format_paper(draft_record()).encode()
@@ -89,6 +90,8 @@ class FakeGitHub:
 
     def get(self, path, params=None, allow_404=False):
         self.requests.append(path)
+        if path == self.repo("/git/ref/heads/main"):
+            return {"object": {"sha": self.main}}
         if path.startswith("/users/"):
             return {"login": path.split("/")[-1], "type": "User"}
         if "/git/commits/" in path:
@@ -126,7 +129,10 @@ def test_fork_snapshot_only_fetches_immutable_git_objects(github):
         and snap.proposals[0]["before"] is None
     )
     assert not snap.invalid and not snap.mixed
-    assert all(path.startswith("/repos/" + FORK + "/git/") for path in github.requests)
+    assert all(
+        path == github.repo("/git/ref/heads/main") or path.startswith("/repos/" + FORK + "/git/")
+        for path in github.requests
+    )
     assert any(path.endswith("/git/commits/" + HEAD) for path in github.requests)
     assert any(path.endswith("/git/blobs/" + github.sha) for path in github.requests)
 
@@ -262,7 +268,7 @@ def test_modified_record_cannot_overwrite_independent_base_change(github, monkey
     assert not snap.proposals
 
 
-def test_current_independent_approval(github, monkeypatch):
+def test_current_independent_approval(github, monkeypatch, capsys):
     from cwm.review import approval
 
     monkeypatch.setenv("GITHUB_TOKEN", "offline")
@@ -275,7 +281,7 @@ def test_current_independent_approval(github, monkeypatch):
         submitted_at="2026-12-22T10:00:01Z",
     )
     check = dict(
-        context="cwm/research #7",
+        context="Paper review #7",
         state="success",
         description=f"Base {BASE}",
         created_at="2026-12-22T10:00:00Z",
@@ -283,13 +289,39 @@ def test_current_independent_approval(github, monkeypatch):
     )
     github.reviews = lambda _: [row]
     pages = github.pages
-    github.pages = lambda path, **kw: [check] if path.endswith(f"/{HEAD}/statuses") else pages(path, **kw)
+    link = dict(number=7, head=dict(sha=HEAD), base=dict(sha=BASE))
+    run = dict(id=123, conclusion="success", pull_requests=[link])
+    step = dict(name="[cwm-strict] Renamed validation", conclusion="success")
+
+    def responses(path, params=None, **kw):
+        if path.endswith(f"/{HEAD}/statuses"):
+            return [check]
+        if path.endswith("/check.yml/runs"):
+            assert params == {"event": "pull_request", "head_sha": HEAD}
+            return [run]
+        if path.endswith("/runs/123/jobs"):
+            return [dict(name="validate", conclusion="success", steps=[step])]
+        return pages(path, **kw)
+
+    github.pages = responses
     approval.run(repository=REPOSITORY, pr=7)
+    assert "Ready to merge manually" in capsys.readouterr().out
+    with monkeypatch.context() as m:
+        m.setattr(github, "main", "3" * 40)
+        m.setattr(context, "trusted_base_matches", lambda root, sha: sha == github.main)
+        with pytest.raises(api.GitHubError, match="current revision"):
+            approval.run(repository=REPOSITORY, pr=7)
+        assert "Not ready to merge" in capsys.readouterr().out
     for item, k, v in [
+        (run, "pull_requests", []),
+        (run, "conclusion", "failure"),
+        (step, "conclusion", "skipped"),
+        (link["base"], "sha", HEAD),
+        (check, "context", "cwm/research #7"),
         (row, "commit_id", BASE),
         (row, "submitted_at", check["created_at"]),
         (row, "state", "DISMISSED"),
-        (check, "context", "cwm/research #8"),
+        (check, "context", "Paper review #8"),
         (check, "state", "pending"),
         (check, "description", f"Base {HEAD}"),
         (check, "creator", dict(login="owner")),
@@ -346,7 +378,7 @@ def test_optional_review_notes_from_real_node(github, monkeypatch, catalog_data)
         from cwm.catalog.curation import taxonomy_context
 
         assert taxonomy_context(taxonomy, node)["node"]["content"]
-        reader.observations.append(dict(url=url, requested_url=url))
+        reader.inspected_urls.add(url)
         report = review.Report(
             evidence=[dict(paper_id=work["id"], url=url, location="abstract")],
             taxonomy=[
@@ -368,9 +400,10 @@ def test_hourly_limit_ignores_discussion_and_skipped_jobs():
     client = Mock()
     client.repo = lambda path: path
     rows = (
-        [dict(display_title="Discussion", conclusion="success")] * 30
-        + [dict(display_title="PR 8", conclusion="skipped")] * 10
-        + [dict(display_title="PR 7", conclusion="success")] * 12
+        [dict(display_title="Discussion", conclusion="skipped")] * 30
+        + [dict(display_title="Review paper changes in PR #8", conclusion="skipped")] * 10
+        + [dict(display_title="Arbitrary new title", conclusion="failure")] * 6
+        + [dict(display_title="Review paper changes in PR #7", conclusion="success")] * 6
     )
     client.pages.return_value = rows
     review.check_hourly_limit(client, "2026-01-01")
@@ -385,7 +418,7 @@ def test_hourly_limit_ignores_discussion_and_skipped_jobs():
 def test_research_and_publication(github, monkeypatch, tmp_path, enabled):
     snap = context.snapshot(github, 7)
     snap.publication_errors = []
-    snap.draft = False
+    snap.draft = github.pr["draft"] = False
     monkeypatch.setitem(automation.settings()["review"], "enabled", enabled)
     monkeypatch.setenv("GITHUB_TOKEN", "offline")
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
@@ -411,12 +444,14 @@ def test_research_and_publication(github, monkeypatch, tmp_path, enabled):
     for step in ["start", "review", "publish"]:
         review.run(step, REPOSITORY, 7, file, HEAD, None)
     assert (tmp_path / "out").read_text().strip() == f"head={HEAD}"
+    assert github.writes[0][1]["context"] == "Paper review #7"
+    assert "## Automated paper review" in github.writes[1][1]["body"]
     assert github.writes[0][1]["state"] == "pending"
     assert github.writes[1][0].endswith("/issues/7/comments")
     assert github.writes[-1] == (
         github.repo("/statuses/" + HEAD),
         dict(
-            context="cwm/research #7", state="success" if enabled else "failure", description=f"Base {BASE}"
+            context="Paper review #7", state="success" if enabled else "failure", description=f"Base {BASE}"
         ),
     )
     snap.base_sha = "a" * 40 if BASE != "a" * 40 else "b" * 40
@@ -431,7 +466,7 @@ def test_pending_pr_checks_external_identity_even_when_filename_differs(github):
     from cwm.intake.submit import pending_pr
 
     pr = {"number": 7, "head": {"sha": HEAD, "repo": {"full_name": FORK}}}
-    github.pages = lambda path, *args, **kwargs: github.files if path.endswith("/files") else [pr]
+    github.open_pulls = lambda: [pr]
     assert pending_pr(github, dict(draft_record(), id="another-title")) == pr
 
 
@@ -471,7 +506,7 @@ def test_each_changed_paper_requires_its_own_inspected_source(catalog_data, monk
 
     def offline(*args, reader, validate, taxonomy, usage=None):
         def inspect(url):
-            reader.observations.append(dict(url=url, requested_url=url))
+            reader.inspected_urls.add(url)
 
         inspect(urls[0])
         with pytest.raises(ValueError, match="missing ID"):
@@ -492,7 +527,7 @@ def test_each_changed_paper_requires_its_own_inspected_source(catalog_data, monk
 @pytest.mark.parametrize(
     "case", ["issue", "maintenance", "update", "draft", "maintenance-draft", "duplicate"]
 )
-def test_only_new_ready_proposals_dispatch_review(case, catalog_data, tmp_path, monkeypatch):
+def test_automated_pr_draft_and_duplicate_handling(case, catalog_data, tmp_path, monkeypatch):
     from cwm.intake import submit
 
     catalog, vocab = catalog_data
@@ -508,14 +543,14 @@ def test_only_new_ready_proposals_dispatch_review(case, catalog_data, tmp_path, 
         paper.get("technical_details", {}).pop(field, None)
     catalog = {**catalog, "papers": [p for p in catalog["papers"] if p["id"] != paper["id"]]}
     output = tmp_path / "output"
-    monkeypatch.setenv("GH_TOKEN", "offline")
+    monkeypatch.setenv("GITHUB_TOKEN", "offline")
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     git = Mock()
     git.check_output.side_effect = [BASE, ""]
     monkeypatch.setattr(submit, "subprocess", git)
     client = Mock()
     client.repo.side_effect = lambda path: path
-    client.pages.return_value = []
+    client.open_pulls.return_value = []
     pr = {"number": 17, "html_url": "https://example.org/pr/17"}
     client.get.side_effect = [
         {"object": {"sha": BASE}},
@@ -537,15 +572,21 @@ def test_only_new_ready_proposals_dispatch_review(case, catalog_data, tmp_path, 
     assert url == pr["html_url"]
     assert created == (case != "duplicate")
     if created:
-        action = "Update" if case == "update" else "Add"
-        assert client.post.call_args.args[1]["title"] == f"{action} {paper['title']}"
+        prefix = {
+            "issue": "bot(intake): add",
+            "draft": "bot(intake): add",
+            "maintenance": "bot(discovery): add",
+            "maintenance-draft": "bot(discovery): add",
+            "update": "bot(maintenance): update",
+        }[case]
+        expected = f"{prefix} {paper['title']}"
+        assert client.post.call_args_list[1].args[1]["message"] == expected
+        assert client.post.call_args.args[1]["title"] == expected
         assert client.post.call_args.args[1]["draft"] == case.endswith("draft")
     else:
         client.post.assert_not_called()
-    if case in {"issue", "maintenance", "update"}:
-        assert output.read_text() == "pr=17\n"
-    else:
-        assert not output.exists()
+    # CI owns review triggering. The submitter never overwrites a single PR output.
+    assert not output.exists()
 
 
 def test_review_artifact_requires_exact_revision_and_closed_fields():
@@ -564,3 +605,66 @@ def test_review_artifact_requires_exact_revision_and_closed_fields():
             review.ReviewArtifact.model_validate(invalid)
     with pytest.raises(ValueError, match="Duplicate JSON object key"):
         decode_json(b'{"report":{"blockers":["error"],"blockers":[]}}')
+
+
+def test_live_main_supersedes_cached_pr_base(github, monkeypatch):
+    github.pr["base"]["sha"] = "1" * 40
+    snap = context.snapshot(github, 7)
+    assert snap.base_sha == BASE and context.same_revision(github, snap)
+    github.main = "2" * 40
+    assert not context.same_revision(github, snap)
+    with pytest.raises(api.GitHubError, match="Trusted checkout"):
+        context.snapshot(github, 7, inspect=False)
+    monkeypatch.setattr(context, "trusted_base_matches", lambda root, sha: sha == github.main)
+    assert context.snapshot(github, 7, inspect=False).base_sha == github.main
+
+
+def test_feedback_closes_required_edits_and_limits_optional_work(github):
+    snap = context.snapshot(github, 7)
+    evidence = [dict(paper_id="worldbind", url="https://worldbind.github.io/", location="Method")]
+    first = review.Report(blockers=["Remove unsupported Blender engine attribution"], evidence=evidence)
+    previous = review.summary(snap, first)
+    assert "Changes required" in previous and "P1 1" in previous
+    followup = review.summary(snap, review.Report(evidence=evidence), previous)
+    assert "Resolved" in followup and "No required edits" in followup and "Blender" not in followup
+    optional = review.Report(
+        evidence=[dict(paper_id="holodeck", url="https://arxiv.org/html/2312.09067", location="Table 2")],
+        corrections=["Clarify the Random baseline"],
+    )
+    assert optional.verdict == "Quality passed"
+    assert "P2 1" in review.summary(snap, optional)
+    with pytest.raises(ValueError):
+        review.Report(corrections=["optional"] * 4)
+    assert review.Report(critical=["Duplicate"], evidence=evidence).verdict == "Changes required"
+    assert review.Report(incomplete=["Missing full text"], evidence=evidence).verdict == "Review incomplete"
+    assert review.Report().verdict == "Review incomplete"
+
+
+def test_duplicate_ci_review_skips_only_current_pass(github, monkeypatch, tmp_path):
+    github.pr["draft"] = False
+    snap = context.snapshot(github, 7, inspect=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "offline")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "result"))
+    monkeypatch.setattr(review, "GitHub", lambda *_: github)
+    monkeypatch.setattr(review, "snapshot", lambda *a, **kw: snap)
+    passed = dict(
+        context="Paper review #7",
+        creator=dict(login="github-actions[bot]"),
+        state="success",
+        description=f"Base {BASE}",
+    )
+    rows = [passed]
+    github.pages = lambda *_: rows
+    github.post = Mock()
+    review.run("start", REPOSITORY, 7, None, HEAD, None)
+    github.post.assert_not_called()
+    rows.insert(0, dict(passed, state="failure"))
+    review.run("start", REPOSITORY, 7, None, HEAD, None)
+    github.post.assert_called_once()
+
+
+def test_open_pull_pagination_streams_past_one_thousand():
+    client = api.GitHub(REPOSITORY, "offline")
+    client.get = Mock(side_effect=[list(range(100)) for _ in range(10)] + [[1001]])
+    assert list(client.open_pulls())[-1] == 1001
+    assert client.get.call_args.args[1] == {"page": 11, "per_page": 100, "base": "main", "state": "open"}

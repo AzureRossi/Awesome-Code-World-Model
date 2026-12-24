@@ -54,10 +54,8 @@ class Agents(Config):
 
 class Maintenance(Config):
     enabled: bool
-    monthly_budget_usd: PositiveFloat
-    daily_limit: int = Field(ge=1, le=10000)
+    daily_limit: int = Field(ge=1, le=1500)
     batch_size: int = Field(ge=1, le=40)
-    billing_day: int = Field(ge=1, le=31)
     categories: list[Annotated[str, Field(pattern=r"^[a-zA-Z.-]+$")]] = Field(min_length=1)
     lookback_days: int = Field(ge=1, le=365)
 

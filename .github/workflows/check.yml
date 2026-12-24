@@ -24,7 +24,7 @@ jobs:
       - uses: ./.github/actions/setup-cwm
         with:
           profile: all
-      - run: CWM_LIVE=1 pytest -v tests/test_live.py
+      - run: pytest --live -v tests/test_live.py
   validate:
     if: ${{ !inputs.live }}
     runs-on: ubuntu-latest
@@ -61,23 +61,8 @@ jobs:
         run: |
           args=(--check-transitions)
           if [[ "$DRAFT" == true ]]; then args+=(--allow-draft); fi
-          sources=$(git ls-tree --name-only "$BASE_SHA" -- data/papers data/papers.json)
-          if [[ "$sources" == data/papers.json && ! -e data/papers.json && -d data/papers ]]; then
-            # The first YAML import has no prior cards to compare. Surface every ID change for review.
-            git show "$BASE_SHA:data/papers.json" | jq -er '.papers[].id' | sort > "$RUNNER_TEMP/before.ids"
-            git ls-files data/papers | sed -E 's|^data/papers/||; s/\.yaml$//' | sort > "$RUNNER_TEMP/after.ids"
-            {
-              echo '## Initial catalog migration'
-              echo 'Review the ID changes and source evidence manually. Per-card transition checks start with the YAML baseline.'
-              echo '```diff'
-              comm -23 "$RUNNER_TEMP/before.ids" "$RUNNER_TEMP/after.ids" | sed 's/^/- /'
-              comm -13 "$RUNNER_TEMP/before.ids" "$RUNNER_TEMP/after.ids" | sed 's/^/+ /'
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            args=()
-          fi
           cwm review --base "$BASE_SHA" --head "$HEAD_SHA" "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Validate records, check tracked documents and build the site
+      - name: "[cwm-strict] Validate records, check tracked documents and build the site"
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
