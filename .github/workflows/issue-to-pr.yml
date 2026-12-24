@@ -17,6 +17,7 @@ jobs:
       contents: read
       issues: read
     outputs:
+      metadata_notice: ${{ steps.generate.outputs.metadata_notice }}
       failure_reason: ${{ steps.generate.outputs.failure_reason }}
       draft_available: ${{ steps.generate.outputs.draft_available }}
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
@@ -88,7 +89,8 @@ jobs:
     needs: [generate, publish]
     if: >-
       always() && !cancelled() && (needs.generate.result == 'failure' ||
-      needs.publish.result == 'failure' || needs.generate.outputs.draft_available == 'false')
+      needs.publish.result == 'failure' || needs.generate.outputs.draft_available == 'false' ||
+      needs.generate.outputs.metadata_notice != '')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -100,12 +102,15 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           GENERATION: ${{ needs.generate.result }}
           PUBLICATION: ${{ needs.publish.result }}
+          METADATA_NOTICE: ${{ needs.generate.outputs.metadata_notice }}
           REASON: ${{ needs.generate.outputs.failure_reason }}
         run: |
           if [[ "$PUBLICATION" == failure ]]; then
             message="Draft publication failed. Check the draft branch and existing PRs before retrying."
           elif [[ "$GENERATION" == failure ]]; then
             message="Draft preparation failed. ${REASON:-Check the failed step for details.}"
+          elif [[ -n "$METADATA_NOTICE" ]]; then
+            message="$METADATA_NOTICE"
           else
             message="Manual review required. No draft was generated. See the review notes before proceeding."
           fi

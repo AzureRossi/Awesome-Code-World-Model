@@ -889,6 +889,8 @@ def test_generation_reports_safe_failure(submission, monkeypatch, tmp_path, caps
     monkeypatch.setattr(issue, "get_model", lambda: "fake")
     monkeypatch.setattr(issue, "fact_check", Mock(side_effect=error))
     monkeypatch.setattr(issue, "load_catalog", lambda root: ({"papers": []}, {}))
+    # An invalid bibliography cannot be used as a fallback.
+    monkeypatch.setattr(issue, "proposal_errors", lambda *args: [Mock(message="invalid bibliography")])
     event = tmp_path / "event.json"
     event.write_text(json.dumps(submission))
     output, summary = tmp_path / "output", tmp_path / "summary"
@@ -917,3 +919,34 @@ def test_manual_intake_warns_without_failing(submission, monkeypatch, tmp_path, 
     assert "::warning::Manual review required" in capsys.readouterr().out
     assert output.read_text().strip() == "draft_available=false"
     assert not (tmp_path / "draft").exists()
+
+
+def test_usage_limit_retains_only_verified_arxiv_metadata(submission, catalog_data, monkeypatch, tmp_path):
+    from pydantic_ai.exceptions import UsageLimitExceeded
+
+    def exhaust(metadata, *args, **kwargs):
+        metadata["title"] = "unverified private content"
+        raise proposals.InvalidProposal("private response") from UsageLimitExceeded(
+            "Exceeded the input_tokens_limit of 120000 (private response)"
+        )
+
+    monkeypatch.setattr(issue, "get_model", lambda: "fake")
+    monkeypatch.setattr(issue, "fact_check", exhaust)
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps(submission))
+    output, summary = tmp_path / "output", tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    directory = tmp_path / "draft"
+    issue.generate(artifact_dir=directory, issue=event)
+    paper, notes = issue.validate_draft_artifact(directory, submission, *catalog_data)
+    assert paper_keys(paper) == ["arxiv:2610.99999"]
+    assert "tldr" not in paper and "track" not in paper
+    assert "private" not in paper["title"]
+    assert "draft_available=true" in output.read_text()
+    assert "metadata_notice=" in output.read_text()
+    for text in (notes, summary.read_text(), output.read_text()):
+        assert "input tokens" in text and "Only arXiv metadata" in text
+        assert "private response" not in text
+    with pytest.raises(ValueError):
+        proposals.validate_draft(*catalog_data, paper, None)

@@ -3,6 +3,7 @@
 import json
 import re
 import time
+from copy import deepcopy
 from pathlib import Path
 from textwrap import indent
 from typing import Annotated
@@ -74,6 +75,15 @@ def fact_check_failure(exc):
 
     cause = exc.__cause__ if isinstance(exc, InvalidProposal) else exc
     if isinstance(cause, UsageLimitExceeded):
+        for marker, label in (
+            ("input_tokens_limit", "input tokens"),
+            ("output_tokens_limit", "output tokens"),
+            ("Research output budget exhausted", "output tokens"),
+            ("tool_calls_limit", "tool calls"),
+            ("request_limit", "model requests"),
+        ):
+            if marker in str(cause):
+                return f"Research usage limit reached ({label})."
         return "Research usage limit reached before validation."
     if isinstance(cause, TimeoutError):
         return "Research timed out before validation."
@@ -152,23 +162,40 @@ def make_draft(issue, root=ROOT, model=None):
         metadata = {"url": source_url, "identifier": source_key, "source_text": source_text}
 
     if model is not None:
-        from pydantic_ai.exceptions import AgentRunError, ModelHTTPError
+        from pydantic_ai.exceptions import AgentRunError, ModelHTTPError, UsageLimitExceeded
 
         try:
-            result, paper = fact_check(metadata, form, vocabularies, model, catalog, allow_draft=True)
+            result, paper = fact_check(
+                deepcopy(metadata), form, vocabularies, model, catalog, allow_draft=True
+            )
         except ModelHTTPError as exc:
             reason = f"Model request failed ({provider_error(exc)})."
             actions.output("failure_reason", reason)
             actions.summary(reason)
             fail(f"{reason} No draft created for issue #{issue['number']}.")
         except (AgentRunError, InvalidProposal, TimeoutError) as exc:
-            return finish(None, evidence, uncertainties, failure=fact_check_failure(exc))
-        evidence.extend(result.evidence)
-        uncertainties.extend(result.uncertainties)
-        if not paper:
-            return finish(
-                None, evidence, uncertainties + ["No supported in-scope proposal. Inspect manually."]
+            reason = fact_check_failure(exc)
+            cause = exc.__cause__ if isinstance(exc, InvalidProposal) else exc
+            if not aid or not isinstance(cause, UsageLimitExceeded):
+                return finish(None, evidence, uncertainties, failure=reason)
+            # Reuse only the original Atom record, never a partially validated model patch.
+            paper = metadata
+            if errors := proposal_errors(paper, vocabularies, catalog):
+                return finish(None, evidence, uncertainties + [e.message for e in errors], failure=reason)
+            notice = (
+                f"{reason} Only arXiv metadata was retained. Verify scope and complete the draft manually."
             )
+            uncertainties.insert(0, notice)
+            actions.warning(notice)
+            actions.summary(notice)
+            actions.output("metadata_notice", notice)
+        else:
+            evidence.extend(result.evidence)
+            uncertainties.extend(result.uncertainties)
+            if not paper:
+                return finish(
+                    None, evidence, uncertainties + ["No supported in-scope proposal. Inspect manually."]
+                )
     else:
         uncertainties.append("Model unavailable; complete the missing facts manually.")
         if errors := proposal_errors(paper, vocabularies, catalog):
