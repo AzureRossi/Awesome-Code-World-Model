@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from cwm.agents.llm import api_key, collection_scope, endpoint
-from cwm.maintenance.queue import move, run_parallel, start_work
+from cwm.maintenance.queue import move, retire_older_versions, run_parallel, start_work
 from cwm.schema.common import SourceModel
 
 
@@ -94,6 +94,7 @@ def request(config, stage, rows):
 
 
 def screen(db, api, config, limit):
+    retire_older_versions(db)
     rows = db.execute(
         """SELECT * FROM work WHERE stage='initial'
            ORDER BY json_extract(source,'$.published') DESC, received DESC, id DESC LIMIT ?""",

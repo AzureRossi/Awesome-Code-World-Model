@@ -393,6 +393,7 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     assert restore["run-id"] == "${{ steps.prior.outputs.run }}"
     assert restore["name"] == "${{ steps.prior.outputs.name }}"
     assert steps[-1]["with"]["name"] == "catalog-state"
+    assert "(env.TASK != 'status' || inputs.checkpoint == 'initialize')" in steps[-1]["if"]
     first, second = tmp_path / "first", tmp_path / "second"
     env = dict(
         os.environ,
@@ -436,6 +437,14 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     shell(prior_script)
     output = tmp_path / "output"
     assert output.read_text().splitlines() == ["run=100", "name=catalog-state"]
+    # A successful read-only inspection has no artifact and skipped the paid step.
+    shell(
+        prior_script.replace(
+            '"id":101,"status":"completed","conclusion":"failure"',
+            '"id":101,"status":"completed","conclusion":"success"',
+        )
+    )
+    assert output.read_text().splitlines()[-2:] == ["run=100", "name=catalog-state"]
     shell(
         prior_script.replace(
             '{"name":"catalog-state"', '{"name":"submitted-state","expired":false},{"name":"catalog-state"'

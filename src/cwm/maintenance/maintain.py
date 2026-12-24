@@ -15,7 +15,7 @@ from cwm.catalog.identifiers import identifier_index
 from cwm.catalog.json_source import digest
 from cwm.maintenance import revisions
 from cwm.maintenance.links import filter_changes
-from cwm.maintenance.queue import connect, move, run_parallel, runtime, start_work
+from cwm.maintenance.queue import connect, move, retire_older_versions, run_parallel, runtime, start_work
 from cwm.maintenance.screen import (
     ScreeningResult,
     client,
@@ -230,6 +230,8 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
     from cwm.agents.llm import api_key, get_model
     from cwm.intake.proposals import InvalidProposal, bibliography, fact_check, validate_draft
 
+    if task != "weekly":
+        retire_older_versions(db)
     stats = {"attempted": 0, "prepared": 0}
     records = {p["id"]: p for p in catalog["papers"]}
     index = identifier_index(catalog["papers"])["by_external"]

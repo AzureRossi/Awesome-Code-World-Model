@@ -104,3 +104,24 @@ def test_research_only_for_material_differences():
     draft, research = revision(PAPER, changed)
     assert research and draft["abstract"] == PAPER["abstract"] and draft["title"] == PAPER["title"]
     assert revision(draft, dict(SOURCE, doi="10.1234/new")) == (draft, True)
+
+
+def test_journal_ref_requires_the_specific_publication():
+    paper, _ = revision(PAPER, SOURCE)
+    source = dict(SOURCE, journal="Proceedings of NeurIPS 2024")
+    paper["publications"].append({"type": "workshop", "venue": "NeurIPS", "year": 2024})
+    assert revision(paper, source) == (paper, True)
+    paper["publications"].append({"type": "conference", "venue": "NeurIPS Workshop 2024"})
+    assert revision(paper, source) == (paper, True)
+    paper["publications"].append({"type": "conference", "venue": "NeurIPS", "year": 2023})
+    assert revision(paper, source) == (paper, True)
+    paper["publications"][-1]["year"] = 2024
+    assert revision(paper, source) == (paper, False)
+    assert revision(paper, dict(SOURCE, journal="2024 IEEE/CVF Conference (CVPR)")) == (paper, False)
+    assert revision(paper, dict(SOURCE, journal="New Journal (2024)")) == (paper, True)
+
+
+def test_journal_ref_does_not_match_embedded_acronym():
+    paper, _ = revision(PAPER, SOURCE)
+    paper["publications"].append({"type": "conference", "venue": "ACL 2024"})
+    assert revision(paper, dict(SOURCE, journal="NAACL 2024")) == (paper, True)
