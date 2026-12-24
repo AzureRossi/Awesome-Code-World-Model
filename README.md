@@ -101,8 +101,8 @@ Replaying the observations is one test. Predicting a new action’s consequences
 
 ### [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) (19)
 
-What can you do with a runnable world? A planner can try an action before taking it, a
-learner can practice a task, and an evaluator can check what changed after an agent acted.
+Once a world runs as code, a planner can try an action before taking it, a learner can practice
+a task, and an evaluator can check what changed after an agent acted.
 
 - [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (1)
 - [Planning & Decision Making](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=planning-world-models) (5)
@@ -161,7 +161,16 @@ checked against its original paper.
 
 ## Citation
 
-If this collection helps your research, please cite [CITATION.cff](CITATION.cff) alongside the original papers you use.
+If this collection helps your research, please cite it alongside the original papers you use ([CITATION.cff](CITATION.cff)):
+
+```bibtex
+@misc{yang2026awesomecodeworldmodel,
+    title = {Awesome-Code-World-Model},
+    author = {Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang},
+    url = {https://github.com/AzureRossi/Awesome-Code-World-Model},
+    year = {2026},
+}
+```
 
 ## Acknowledgements
 
