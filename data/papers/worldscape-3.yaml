@@ -22,20 +22,27 @@ authors:
   - Xinlei Chen
   - Wei Wu
   - Yong Li
+institutions:
+  - Tsinghua University
+  - Manifold AI
+  - Zhongguancun Academy
+  - Harbin Institute of Technology
+  - Zhejiang University
 
 publications:
   - type: preprint
+    year: 2026
     date: '2026-12-09'
     updated: '2026-12-09'
     arxiv: '2612.15307'
+    version: v1
 published: '2026-12-09'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A versioned white-box scene IR combines scene authoring, authoritative physics, live edits and per-view
-  neural rendering. Agentic construction and state reconciliation keep structural changes and appearance
-  coherent as users navigate and manipulate a shared world.
-
+  Constructs and live-edits an executable, versioned physical scene, while a distilled geometry-conditioned
+  renderer streams per-view video and shared structured memory supports appearance consistency across
+  agents.
 abstract: >-
   Turning a real-world observation or user instruction into a persistent interactive world requires unifying
   spatial structure, physical causality, continuous editing, and real-time photorealistic synthesis around
@@ -55,90 +62,390 @@ abstract: >-
   memory preserves cross-view coherence. Validated in an end-to-end streaming runtime across unbounded-horizon
   rollouts and single-photo reconstructions, WorldScape 3.0 lays a practical foundation for interactive
   entertainment, content creation, and embodied AI.
+contributions:
+  - >-
+    Versioned scene program with physics, guarded live edits, incremental expansion and agentic construction
+    with geometric and physical verification.
+  - >-
+    Multi-source paired RGB and geometry data pipeline combining engine capture, reconstructed real videos
+    and estimated geometry from open-domain footage.
+  - >-
+    Geometry-conditioned bidirectional video renderer distilled into a causal streaming model, with per-view
+    rendering and structured multi-agent appearance memory.
+  - >-
+    Qualitative construction, manipulation and integrated interactive runtime demonstrations.
 
 track:
   primary: system
+  secondary: [method, dataset]
 tasks:
   - world_construction
   - scene_construction
   - controlled_rendering
   - visual_reconstruction
-
-domains: [general, embodied, video]
+domains: [general, embodied, video, physical]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - open-ended-world-expansion
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
 
 technical_details:
-  models:
-    - id: render-world-model
-      roles: [renderer]
-      name: Render World Model
-      causal: true
+  world_states:
+    - id: scene-state
+      scope: >-
+        Shared in-process Scene IR and dynamic state in the interactive runtime.
+      representation: [executable_program, geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics, script]
+      interaction: [editable, action]
+      writeback: none
+      note: >-
+        World program stores geometry, colliders, joints and reactive rules; simulator commits poses,
+        velocities and interactions. Neural observations can update semantic appearance descriptions,
+        but do not update the physical simulation or its topology.
       evidence:
-        source: https://arxiv.org/abs/2612.15307
-        location: Original abstract
-        checked: '2026-12-19'
-
+        - source: https://arxiv.org/html/2612.15307v1
+          location: Sections 4.1.1–4.1.3, 4.4.1 and 6; Figure 10
+          checked: '2026-12-24'
+  simulation:
+    - world_states: [scene-state]
+      mechanism: >-
+        Shared authoritative CPU world advances once per global tick on aggregated player inputs; verified
+        structural revisions are separate from physics steps.
+      contact: >-
+        Rigid and compound collision shapes, grasp bindings and contact-triggered rules.
+      joint_constraints: Hinge, slider and screw joints; grasp bindings.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1.1 and 4.4.1
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [video]
+      target: Editable white-box scene aligned to source views and frames
+      geometry: >-
+        Estimated keyframe cameras and point clouds guide static layout and independently moving subject
+        trajectories.
+      optimization: >-
+        Agent inspects source-view overlays and alternative viewpoints, edits scene or motion parameters,
+        and checks full-sequence previews before export.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 3.2.1–3.2.2 and Appendix B
+        checked: '2026-12-24'
+  models:
+    - id: bidirectional-renderer
+      name: Render World Model (bidirectional)
+      roles: [renderer, teacher]
+      architecture: >-
+        5B diffusion transformer with flow matching; frozen Wan video VAE and umT5 prompt encoder
+      paradigm: [flow_matching]
+      bidirectional_context: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.2 and 4.3.1, Figure 9
+        checked: '2026-12-24'
+    - id: render-world-model
+      name: Causal Render World Model
+      roles: [renderer, student]
+      paradigm: [flow_matching]
+      causal: true
+      streaming: true
+      autoregressive: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.3.1–4.3.3
+        checked: '2026-12-24'
+    - id: scene-planner
+      name: Multimodal scene planner
+      roles: [planner]
+      note: >-
+        The paper does not identify a specific foundation model for the scene planner.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Section 4.1.2
+        checked: '2026-12-24'
+  memory:
+    - world_states: [scene-state]
+      representation: Shared four-tier structured JSON and reference imagery
+      content: >-
+        Global scene/session, reusable multi-view asset appearance cards, persistent entities and spatial
+        bindings, plus view-specific camera and interaction dynamics.
+      retrieval: >-
+        Each view retrieves shared entity and asset records and assembles a view-specific prompt and reference
+        image.
+      update: >-
+        Engine metadata and appearance provenance including user, initial-frame, observed and planned
+        information.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Section 4.4.2, Figure 11
+        checked: '2026-12-24'
   acceleration:
     - supported: true
       techniques: [few-step distillation, adaptive KV cache]
+      models: [render-world-model]
+      video_configurations: [live-rendering]
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1.2–4.1.3, 4.3.1–4.3.3 and 5.1.2
+        checked: '2026-12-24'
       note: >-
-        The paper reports a distilled causal renderer with adaptive cache management and ongoing world
-        expansion.
-
-
+        The authors report more than 30 FPS for the causal renderer. This is not an independent speed
+        measurement or an end-to-end simulation rate.
+  proxies:
+    - id: live-geometry
+      source: engine
+      representation: >-
+        Per-view rasterized white-box depth and surface normals from shared scene snapshots
+      modalities: [depth, normals]
+      rendering: rasterization
+      world_states: [scene-state]
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1.3 and 4.4.1
+        checked: '2026-12-24'
+  conditioning:
+    - target: render-world-model
+      signal: depth
+      stages: [inference]
+      timing: online
+      proxy: live-geometry
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1.3 and 4.4.1
+        checked: '2026-12-24'
+    - target: render-world-model
+      signal: normals
+      stages: [inference]
+      timing: online
+      proxy: live-geometry
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1.3 and 4.4.1
+        checked: '2026-12-24'
+    - target: bidirectional-renderer
+      signal: depth
+      stages: [training]
+      injection: >-
+        Encoded depth and normal latents are added and passed through a trainable gated projection concatenated
+        to the noisy video latent.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Section 4.2.1
+        checked: '2026-12-24'
+    - target: bidirectional-renderer
+      signal: normals
+      stages: [training]
+      injection: >-
+        Encoded depth and normal latents are added and passed through a trainable gated projection concatenated
+        to the noisy video latent.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Section 4.2.1
+        checked: '2026-12-24'
   video_generation:
-    evidence:
-      source: https://arxiv.org/abs/2612.15307
-      location: Original abstract
-      checked: '2026-12-19'
-
     configurations:
-      - delivery: [streaming, world_expansion]
-        streaming: true
-        real_time: true
+      - id: live-rendering
         models: [render-world-model]
+        delivery: [streaming, world_expansion]
+        streaming: true
+        evidence:
+          source: https://arxiv.org/html/2612.15307v1
+          location: Sections 4.1.2–4.1.3, 4.3.1–4.3.3 and 5.1.2
+          checked: '2026-12-24'
+        note: >-
+          The runtime expands the executable scene as agents approach a boundary and streams each view
+          from that shared state.
+        real_time: true
     models: [render-world-model]
+  code_usage:
+    - id: scene-program-use
+      role: scene
+      stages: [construction, interaction]
+      origin: generated
+      world_state: scene-state
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1.1–4.1.3
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [scene-planner]
+    feedback: [visual, physical]
+    planning: >-
+      Multimodal planner builds and expands scenes from input observations and depth.
+    refinement: >-
+      Verification harness checks image alignment, object relations and physics; proposed structural edits
+      are verified before adoption.
+    evidence:
+      source: https://arxiv.org/html/2612.15307v1
+      location: Sections 4.1.1–4.1.3
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: bidirectional-training
+        models: [bidirectional-renderer]
+        kind: finetuning
+        parameter_updates_by_model:
+          - model: bidirectional-renderer
+            methods: [full]
+        data:
+          - dataset: multi-source-pairs
+        data_disclosure: partial
+        note: >-
+          Flow-matching fine-tunes full 5B backbone; Wan VAE and umT5 encoder frozen. Six conditioning
+          branches include dropped conditions.
+        evidence:
+          source: https://arxiv.org/html/2612.15307v1
+          location: Sections 3 and 4.2
+          checked: '2026-12-24'
+      - id: causal-adaptation
+        models: [render-world-model]
+        kind: adaptation
+        note: >-
+          Initialized from bidirectional renderer, then adapted to block-causal attention by conditional
+          flow matching.
+        evidence:
+          source: https://arxiv.org/html/2612.15307v1
+          location: Section 4.3.1, stage 1
+          checked: '2026-12-24'
+      - id: ode-distillation
+        models: [render-world-model]
+        methods: [distillation, step_distillation]
+        note: >-
+          A frozen stage-1 teacher generates multi-step trajectories for the student; identity of the
+          stage-1 checkpoint is distinct from the bidirectional teacher.
+        evidence:
+          source: https://arxiv.org/html/2612.15307v1
+          location: Section 4.3.1, stage 2
+          checked: '2026-12-24'
+      - id: distribution-refinement
+        models: [render-world-model]
+        note: >-
+          Distribution-matching refinement over generated histories aligns student rollouts with the teacher
+          distribution.
+        evidence:
+          source: https://arxiv.org/html/2612.15307v1
+          location: Section 4.3.1, stage 3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2612.15307v1
+      location: Sections 4.2–4.3
+      checked: '2026-12-24'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: multi-source-pairs
+      name: WorldScape 3.0 multi-source geometry and RGB training corpus
+      origin: new
+      purpose: [training]
+      modalities: [rgb, depth, normals, text]
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Sections 1 and 3, Table 2
+        checked: '2026-12-24'
+      scale_note: >-
+        Authors report tens of millions of engine frames, tens of thousands of reconstructed clips, and
+        a hundred-thousand-scale multi-source clip corpus; exact source mixture and public access are
+        not established.
+      note: >-
+        Three source types: UE capture, frame-locked reconstructed real video, and open-domain video with
+        estimated geometry.
+  evaluations:
+    - task: >-
+        Qualitative world construction, editing, rendering and end-to-end interaction
+      role: used
+      verification_scope: >-
+        Figures 12–17 show representative input-to-scene examples, expansion, portals, live editing, manipulation,
+        stylized renders and a single-photo integrated session; they do not quantify success rates.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Section 5, Figures 12–17
+        checked: '2026-12-24'
+    - task: Effect of asset reuse on video-to-white-box reconstruction
+      role: used
+      verification_scope: >-
+        Same model and three 81-frame clips, with or without reusable assets; authors report mean time
+        58.8 versus 38.5 minutes per clip and 801 versus 629 total tool calls.
+      evidence:
+        source: https://arxiv.org/html/2612.15307v1
+        location: Section 3.2.2 and Appendix B
+        checked: '2026-12-24'
   performance_note: >-
-    The source reports more than 30 FPS for its render world model; this is not an independent measurement
-    of end-to-end action-to-display latency.
+    Authors claim >30 FPS generation, but do not specify hardware, resolution, or a quantitative benchmark
+    configuration; Figure 10 labels 24 FPS first-person video, which may be a playback rate rather than
+    throughput.
 
-  code_roles: [scene, transition, proxy]
-  world_representation:
-    representations: [scene_program, state_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [physical, visual, execution]
-  interaction: [editable, action, closed_loop]
-  evaluation_targets: [visual, physical, functional, latency]
-
-resources_checked: '2026-12-19'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Primary abstract and selected full-text passages establish the executable scene representation and streaming
-  architecture. No separate official public code, data or weights were confirmed in the inspected paper.
+  No project, implementation, weights or data release link was identified in the paper or arXiv record;
+  availability and licensing remain unresolved.
 
 verification:
   basis: full_text
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2612.15307
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.15307v1
   reading_scope: >-
-    Abstract and selected text on the versioned Scene IR and in-process world construction/editing (Section
-    4.1).
+    arXiv metadata, v1 HTML text and appendices A–C and captions; no author-linked project or artifact
+    found.
 module_coverage:
-  classification:
+  bibliography:
     status: partial
-    scope: [abstract]
+    scope: [abstract, full_text]
     evidence:
       source: https://arxiv.org/abs/2612.15307
-      location: Original abstract
-      checked: '2026-12-19'
+      location: Metadata and submission history
+      checked: '2026-12-24'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15307v1
+      location: Sections 3–5
+      checked: '2026-12-24'
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2612.15307v1
+      location: Entire v1 text and references; no project or release link
+      checked: '2026-12-24'
+    status: partial
+    scope: [abstract, full_text]
   technical_details:
     status: partial
-    scope: [abstract]
+    scope: [full_text]
     evidence:
-      - source: https://arxiv.org/abs/2612.15307
-        location: Original abstract
-        checked: '2026-12-19'
-        note: technical_details (abstract)
-      - source: https://arxiv.org/abs/2612.15307
-        location: Original abstract
-        checked: '2026-12-19'
-        note: models (abstract)
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 3–5 and Appendices A–C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1 and 4.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1–4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 1 and 3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.2–4.4
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 3 and 4.2–4.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 3.2 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.15307v1
+        location: Sections 4.1.3 and 4.4.1
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.15307v1
+      location: Sections 3.2.2 and 5
+      checked: '2026-12-24'
 added: '2026-12-19'

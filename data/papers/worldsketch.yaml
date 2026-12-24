@@ -5,16 +5,23 @@ authors: [Jiaming Wang]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-10-31'
     updated: '2026-10-31'
     arxiv: '2611.00513'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2611.00513
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-10-31'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Builds and updates minimal task-relevant kinematic world models through perception and execution feedback,
-  then uses geometric planning for mobile manipulation.
-
+  A vision-language agent builds and revises an explicit task-specific kinematic world sketch from targeted
+  perception and execution feedback; geometric planning uses the sketch to control manipulation and navigation
+  in simulation.
 abstract: >-
   Most agentic robotic systems use vision-language models (VLMs) either to orchestrate predefined skills
   or to directly generate actions, constraints, and control programs. The former is limited by the available
@@ -31,30 +38,172 @@ abstract: >-
   while using 10 times fewer VLM input tokens; on LIBERO-PRO, it exceeds CaP-X by 82 percentage points.
   In navigation, it matches the success rate of step-by-step VLM agents while using 6 times fewer input
   tokens.
+contributions:
+  - >-
+    A task-specific sketch combines unlabeled collision voxels, geometrically grounded articulated entities,
+    goal states and probabilistic joint hypotheses.
+  - >-
+    A VLM requests targeted RGB-D measurements and reviews depth-tested renderings; execution outcomes
+    revise beliefs and can trigger sketch reconstruction.
+  - >-
+    A geometric planner jointly selects contacts and whole-body motion for the inferred sketch, with closed-loop
+    control and reobservation.
+  - >-
+    Simulated RoboCasa365, LIBERO-PRO and R2R-CE experiments study task success, sketch accuracy, ablations
+    and navigation.
 
 track:
   primary: method
-domains: [embodied]
+  secondary: [system]
+tasks: [visual_reconstruction, system_identification, planning]
+domains: [embodied, physical]
+taxonomy: [world-reconstruction, real-to-sim-identification, planning-world-models]
 
 technical_details:
-  code_roles: [hypothesis, transition]
-  world_representation:
-    representations: [scene_program, program_model]
-    dynamics: [script]
-  refinement_signals: [execution, trajectory]
-  interaction: [closed_loop]
-  evaluation_targets: [functional]
+  world_states:
+    - id: manipulation-sketch-state
+      scope: >-
+        Task-specific kitchen manipulation sketch maintained by the backend while planning and acting.
+      representation: [geometry, symbolic_state]
+      ownership: [program]
+      observations: [rgb, depth]
+      interaction: [editable, action, closed_loop]
+      note: >-
+        Unlabeled collision voxels and named task entities store primitives, joint type, axis, origin,
+        joint state and hypotheses; observations and execution evidence update the sketch and its belief.
+        Kinematic transforms generate planned candidate link motions; this is not a general learned physics
+        simulator.
+      evidence:
+        source: https://arxiv.org/html/2611.00513v1
+        location: Sections 3 and 4.1–4.2; Appendix B
+        checked: '2026-12-24'
+  reconstruction:
+    - world_states: [manipulation-sketch-state]
+      observations: [rgb, depth]
+      target: >-
+        Task-relevant articulated geometry, interaction site, joint mechanism and goal, with hypotheses
+        where the mechanism is uncertain.
+      geometry: >-
+        Backend lifts VLM-pointed pixels into depth and fits primitives; rendered overlays and primitive
+        depth checks guide edits.
+      parameter_estimation: >-
+        Joint type and direction are VLM-proposed; measured points supply metric sizes, axes and origins;
+        execution updates joint hypotheses and refits the hinge.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2611.00513v1
+        location: Sections 3 and 4.1–4.2; Appendices B and C
+        checked: '2026-12-24'
+  models:
+    - id: sketch-vlm-sol
+      name: GPT-6.1-Sol
+      roles: [generator]
+      note: >-
+        Medium reasoning effort in the main kitchen, tabletop and navigation experiments; proposes and
+        edits sketch structure and requests perception.
+      evidence:
+        source: https://arxiv.org/html/2611.00513v1
+        location: Sections 4.1, 5.1 and 5.5
+        checked: '2026-12-24'
+    - id: sketch-vlm-astra
+      name: GPT-6-Astra
+      roles: [generator]
+      note: >-
+        Alternative VLM for kitchen and tabletop runs and sketch accuracy analysis.
+      evidence:
+        source: https://arxiv.org/html/2611.00513v1
+        location: Section 5.1–5.3 and Tables 1, 2 and 4
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [sketch-vlm-sol, sketch-vlm-astra]
+    strategy: [single_agent]
+    feedback: [visual, physical, task]
+    planning: >-
+      The geometric planner computes contacts, collision-free approach and whole-body trajectories on
+      the sketch; it is separate from the VLM.
+    tools:
+      - RGB-D point lifting
+      - requested wrist and label views
+      - primitive fitting
+      - rendered overlays and depth checks
+      - execution outcome verifier
+    execution_environment: >-
+      Robot control in simulated RoboCasa365 and LIBERO-PRO; the navigation variant uses Habitat R2R-CE.
+    refinement: >-
+      Revises sketches using rendered depth checks, then updates hypothesis probabilities from execution
+      outcomes; when necessary the VLM edits or redraws the sketch.
+    evidence:
+      source: https://arxiv.org/html/2611.00513v1
+      location: Sections 4.1–4.3 and Appendices B–C, O
+      checked: '2026-12-24'
+  evaluations:
+    - suite: RoboCasa365
+      role: used
+      models: [sketch-vlm-sol]
+      task: Mobile manipulation of articulated fixtures and pick-and-place
+      verification_scope: >-
+        30 tasks, three episodes each, in six families; simulator end-of-episode success check with a
+        specified relaxed button withdrawal rule for zero-shot methods; first-sketch geometry also checked
+        against simulator ground truth.
+      note: >-
+        The authors report 82/90 successes (91%) with GPT-6.1-Sol, versus 30/90 for adapted CaP-Agent0.
+        All results are in simulation.
+      evidence:
+        source: https://arxiv.org/html/2611.00513v1
+        location: Section 5.1–5.3, Tables 1 and 4, Appendices A and E
+        checked: '2026-12-24'
+    - suite: LIBERO-PRO
+      role: used
+      models: [sketch-vlm-sol]
+      task: >-
+        Tabletop manipulation under object, goal and spatial position and task perturbations
+      verification_scope: >-
+        150 episodes: five tasks in each original suite, five initial states and two perturbations; final-state
+        LIBERO goal predicate.
+      note: >-
+        The authors report 146/150 successes versus 23/150 for CaP-Agent0; their analysis describes an
+        inverse-kinematics interface offset affecting the comparison.
+      evidence:
+        source: https://arxiv.org/html/2611.00513v1
+        location: Section 5.1–5.2, Table 2 and Appendices A and H
+        checked: '2026-12-24'
+    - suite: R2R-CE
+      role: used
+      models: [sketch-vlm-sol]
+      task: Instruction-following navigation in Habitat
+      verification_scope: >-
+        100 Open-Nav val-unseen episodes averaged over three runs, plus 376 episodes on paths unused in
+        development; success requires stopping within 3 m geodesic distance.
+      note: >-
+        The authors report 75.7% success on Open-Nav; 13 episodes were in development and 24 more share
+        a path with development. Paths are longer than the step-by-step comparator's.
+      evidence:
+        source: https://arxiv.org/html/2611.00513v1
+        location: Section 5.5, Table 6 and Appendix O, Table 23
+        checked: '2026-12-24'
+  performance_note: >-
+    All experiments use simulated sensing; the paper reports sensitivity to simulated depth and calibration
+    noise, one-joint rigid-part sketches, and task-specific contact strategies as limitations.
 
-resources_checked: '2026-11-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+  The arXiv record and paper do not identify an official project, repository, weights, or data release
+  for this work; availability remains unestablished.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.00513
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.00513v1
+  reading_scope: >-
+    Version 1 complete paper including appendices A–O; original PDF also inspected.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.00513
+      location: Title, abstract and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -62,5 +211,31 @@ module_coverage:
       source: https://arxiv.org/html/2611.00513v1
       location: Sections 3–5
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2611.00513v1
+      location: Full paper and appendices; no project resource link identified
+      checked: '2026-12-24'
+    status: partial
+    scope: [abstract, full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2611.00513v1
+        location: Sections 3–6 and Appendices A–O
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.00513v1
+        location: Sections 3 and 4.1–4.2; Appendices B and C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.00513v1
+        location: Sections 4.1, 5.1 and 5.3; Table 4; Appendix L
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.00513v1
+      location: Section 5; Appendices A and D–O
+      checked: '2026-12-24'
 added: '2026-11-24'

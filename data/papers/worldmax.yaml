@@ -5,17 +5,22 @@ authors: [Renhua Ding, Jingwen Zhang, Xiao Yang, Kun He, Zhengwei Fang, Kang Zha
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-16'
     updated: '2026-12-16'
     arxiv: '2612.25832'
+    version: v1
+    evidence:
+      source: https://arxiv.org/abs/2612.25832
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-12-16'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Maintains one executable 3D world across a long film, using proxy motion, appearance references and
-  text for complementary controls. Shot overlap in the shared scene determines which clips can be rendered
-  in parallel and which require a preceding frame reference.
-
+  A multi-agent filmmaking pipeline constructs a shared executable Three.js world, renders coarse shot
+  proxies and references, and schedules video generation using visibility overlap across cuts.
 abstract: >-
   Long-form video generation holds immense promise for automated filmmaking. However, existing pipelines
   propagate cross-shot state primarily through generated visual frames, struggling to maintain coherent
@@ -31,35 +36,190 @@ abstract: >-
   preceding shot's last frame serving as an appearance reference. Experiments on ViMax-Bench show that
   WorldMax outperforms existing methods in long-horizon consistency, scheduling efficiency, and video
   quality. The code will be released at https://github.com/jankinf/WorldMax
+contributions:
+  - >-
+    A shared executable scene and film-time state schedule grounds multi-shot proxy rendering, reference
+    production and shot planning.
+  - >-
+    A controlled diagnostic study divides geometric and kinematic guidance, appearance, and action semantics
+    among proxy video, reference images, and text.
+  - >-
+    A visibility-based scheduler orders entity-sharing cuts while allowing low-overlap shots to run concurrently.
 
 track:
   primary: method
+  secondary: [system, analysis]
 domains: [video]
+taxonomy: [video-planning-previsualization, proxy-conditioned-rendering]
 
 technical_details:
-  code_roles: [scene, proxy]
-  world_representation:
-    representations: [scene_program, state_program, proxy_video]
-    dynamics: [script]
-  refinement_signals: [execution]
-  interaction: [offline]
-  evaluation_targets: [visual, latency]
+  world_states:
+    - id: film-world-state
+      scope: >-
+        Shared Three.js film world across staged shots and film time, including registered scene geometry,
+        entities, cameras and scheduled switchable states and lighting.
+      representation: [geometry, executable_program]
+      ownership: [program]
+      dynamics: [script]
+      note: >-
+        Motion and scene changes are authored on the film timeline; this does not establish a physics
+        simulation or a live action interface.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1 and 3.4; Appendix A, World Continuity Skill
+        checked: '2026-12-24'
+  models:
+    - id: paper-video-generator
+      name: MiniMax-H3
+      roles: [renderer]
+      note: >-
+        Reference-to-video backbone used in the paper experiments; architecture and training details beyond
+        those claimed are not established here.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1 and 4, Table 2
+        checked: '2026-12-24'
+  proxies:
+    - id: shot-blockout
+      source: engine
+      representation: >-
+        Rendered coarse 3D blockout with real-scale character cylinders, primitive scene objects, camera
+        and scripted trajectories.
+      modalities: [video]
+      world_states: [film-world-state]
+      engine: Three.js
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1–3.2, equation 2, Table 1
+        checked: '2026-12-24'
+  conditioning:
+    - target: paper-video-generator
+      signal: proxy_video
+      stages: [inference]
+      proxy: shot-blockout
+      purpose: >-
+        Control 3D geometry, camera motion and coarse kinematics during early denoising.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1–3.2 and Table 1
+        checked: '2026-12-24'
+    - target: paper-video-generator
+      signal: reference_image
+      stages: [inference]
+      purpose: >-
+        Scale-locked repainted first frame and identity contact sheets provide appearance; ordered cuts
+        additionally use the predecessor last frame.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Section 3.1, equation 3; Section 3.3
+        checked: '2026-12-24'
+    - target: paper-video-generator
+      signal: text
+      stages: [inference]
+      purpose: >-
+        Structured prompts specify local gestures, semantic actions and the role of predecessor-frame
+        references.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1–3.3; Appendix A, Semantic Storyboard Skill
+        checked: '2026-12-24'
+  code_usage:
+    - id: world-scene-code
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      world_state: film-world-state
+      engines: [Three.js]
+      note: >-
+        The World Coder builds and repairs a shared executable scene; its renderer supplies staged shot
+        proxies and visibility queries.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1, 3.3–3.4 and Appendix A
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    planning: >-
+      Five file-communicating roles handle screenplay, world coding, storyboard, reference assets and
+      video production.
+    execution_environment: Three.js scene runtime
+    refinement: >-
+      Up to three automated repairs by default using geometric probes, an LLM code audit, and VLM keyframe
+      inspection.
+    evidence:
+      source: https://arxiv.org/html/2612.25832v1
+      location: Section 3.4 and Figure 1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: ViMax-Bench
+      task: Multi-shot narrative generation and cross-shot visual consistency
+      role: used
+      models: [paper-video-generator]
+      verification_scope: >-
+        35 narratives; ViCLIP feature similarities, human and VLM preferences, and idealized dependency-depth
+        and video-call analysis. Benchmark supplies prewritten shot lists.
+      note: >-
+        Overall global consistency is reported as 0.7021 for WorldMax and 0.5959 for the same-stack ViMax
+        variant. Scheduling comparisons use idealized unit-cost calls and unlimited concurrency, excluding
+        retries and I/O.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Section 4, Tables 2, 4 and 5; Appendix D
+        checked: '2026-12-24'
+    - task: Controlled proxy and conditioning diagnostics
+      role: used
+      verification_scope: >-
+        13 diagnostic 3D scenes and 58 clips compare no proxy, cylinders, and articulated block figures
+        for geometric, kinematic, appearance, semantic and scale-alignment behavior.
+      evidence:
+        source: https://arxiv.org/html/2612.25832v1
+        location: Section 3.2, Table 1 and Figure 2
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/jankinf/WorldMax
     provenance: https://arxiv.org/abs/2612.25832
-resources_checked: '2026-12-19'
-resources_note: >-
-  The abstract announces a forthcoming code release; the author-linked repository now contains source
-  packages, documentation and tests. Execution and video reproduction were not independently attempted.
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/jankinf/WorldMax
+      location: Repository landing page and README
+      checked: '2026-12-24'
+components:
+  - id: worldmax-inference-release
+    kind: inference
+    resource: code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      evidence:
+        source: https://github.com/jankinf/WorldMax
+        location: Public repository files and README quick start
+        checked: '2026-12-24'
+    note: >-
+      Public repository contains a pipeline; correspondence and completeness relative to the paper experiments
+      were not independently established.
+resources_checked: '2026-12-24'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-19'
-  source: https://arxiv.org/abs/2612.25832
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.25832v1
+  reading_scope: >-
+    Version 1, main text, tables, references, and appendices A–D; official repository landing page.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.25832
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -67,5 +227,37 @@ module_coverage:
       source: https://arxiv.org/html/2612.25832v1
       location: Sections 1 and 3–4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/jankinf/WorldMax
+      location: Repository landing page and README
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3–4 and Appendices A–D
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1 and 3.4; Appendix A
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1 and 4; Table 2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.25832v1
+        location: Sections 3.1–3.3; Appendix A
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.25832v1
+      location: Sections 3.2 and 4; Appendices C–D
+      checked: '2026-12-24'
 added: '2026-12-19'

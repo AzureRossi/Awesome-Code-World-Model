@@ -9,20 +9,26 @@ authors:
   - Yongming Rao
   - Qunce Xu
   - Shi-Min Hu
+institutions: [Tsinghua University, Tencent Hunyuan]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-28'
-    updated: '2026-11-28'
+    updated: '2026-12-17'
     arxiv: '2611.38444'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.38444
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-28'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A closed-loop CAD agent acts through engineer-level workflows mined from feature trees and assembly
-  relations instead of raw code or single API calls; its benchmark covers text-to-part, three-view reconstruction
-  and kinematically valid assemblies.
-
+  A closed-loop CAD agent executes mined engineer-level workflows against persistent native CAD models,
+  with a 200-task benchmark checking part geometry and assembly motion.
 abstract: >-
   Large Language Models (LLMs) are increasingly employed to automate CAD modeling, yet most Agentic CAD
   systems either generate intermediate modeling code like CadQuery or emit low-level API calls one by
@@ -40,51 +46,237 @@ abstract: >-
 
 track:
   primary: method
+  secondary: [system, benchmark, dataset]
 domains: [physical]
+taxonomy: [scene-asset-programs, world-reconstruction]
 
 technical_details:
+  world_states:
+    - id: native-cad-state
+      scope: >-
+        SolidWorks part feature tree and assembly components, transforms and mates maintained during closed-loop
+        construction.
+      representation: [geometry, constraints]
+      ownership: [external_environment]
+      interaction: [editable, action, closed_loop]
+      note: >-
+        The backend executes workflow operations, reads state, checks effects and rolls back invalid changes;
+        mechanism motion tests operate on the resulting native assembly.
+      evidence:
+        source: https://arxiv.org/html/2611.38444v2
+        location: Sections 3.3 and 4.4; Appendix F
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [native-cad-state]
+      engines: [SolidWorks 2025]
+      mechanism: >-
+        Native motion studies drive rotary input or impose prescribed poses; sampled transforms and interference
+        are measured.
+      joint_constraints: >-
+        Native mates implement revolute, slider, gear, screw and other semantic joints and couplings.
+      evidence:
+        source: https://arxiv.org/html/2611.38444v2
+        location: Sections 3.3 and 4.4; Appendices B.3 and D.3
+        checked: '2026-12-24'
+  models:
+    - id: qwen-main
+      name: Qwen3.8-Flash-Next-FP8
+      roles: [planner]
+      note: >-
+        Main-table backbone for Workflow-CAD; separate backbone comparisons change the model.
+      evidence:
+        source: https://arxiv.org/html/2611.38444v2
+        location: Section 5 and Appendix F, Agent and model configuration
+        checked: '2026-12-24'
+  code_usage:
+    - id: workflow-engine
+      role: environment
+      stages: [construction, interaction]
+      origin: authored
+      world_state: native-cad-state
+      languages: [Python, C#]
+      engines: [SolidWorks 2025]
+      note: >-
+        Typed workflows compose native CAD operations and provide state observations, checks and rollback.
+      evidence:
+        source: https://arxiv.org/html/2611.38444v2
+        location: Section 3.3; Appendix F
+        checked: '2026-12-24'
+    - id: benchmark-verifier
+      role: verifier
+      stages: [evaluation]
+      origin: authored
+      note: >-
+        Part rubrics evaluate exported geometry; assembly evaluator reads delivered mates and independently
+        drives or poses the mechanism.
+      evidence:
+        source: https://arxiv.org/html/2611.38444v2
+        location: Sections 4.2–4.5; Appendices D and F
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [qwen-main]
+    strategy: [single_agent]
+    feedback: [execution, visual, physical]
+    planning: >-
+      Separate part and assembly agents choose typed, engineer-level workflows; assembly recipes guide
+      but do not impose a global state machine.
+    execution_environment: Python agent and C# local HTTP service operate SolidWorks 2025.
+    refinement: >-
+      Input checks, geometric postconditions and rollback permit revision after errors; optional views
+      supplement structured state.
+    evidence:
+      source: https://arxiv.org/html/2611.38444v2
+      location: Sections 3.2–3.3 and Appendices B.3, F
+      checked: '2026-12-24'
+  datasets:
+    - id: workflow-bench-data
+      name: Workflow-CAD-Bench
+      origin: new
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 200
+          purpose: evaluation
+          scope: 100 text-to-part, 50 three-view and 50 assembly tasks
+          evidence:
+            source: https://arxiv.org/html/2611.38444v2
+            location: Section 4.1
+            checked: '2026-12-24'
+      purpose: [evaluation]
+      license: CC BY-NC 4.0
+      resource: benchmark-data
+      evidence:
+        - source: https://arxiv.org/html/2611.38444v2
+          location: Section 4.1
+          checked: '2026-12-24'
+        - source: https://huggingface.co/datasets/fansunqi/Workflow-CAD-Bench
+          location: Dataset card and viewer
+          checked: '2026-12-24'
+        - source: https://github.com/workflowcad/Workflow-CAD
+          location: README, repository structure and benchmark data
+          checked: '2026-12-24'
+      note: >-
+        The repository supplies prompts, rubrics and drawings; the data card distributes large reference
+        files. The actual completeness and entitlement of each file were not checked. About 50 cases were
+        authored by a mechanical-domain expert and approximately 150 produced with Claude Opus 5.5 under
+        continuous expert guidance; every finished case received expert review. GPT-6.1-Sol generated
+        text prompts. These are dataset creation uses, not evidence of parameter training.
   benchmarks:
     - id: benchmark-workflow-cad-bench
       name: Workflow-CAD-Bench
-      input: >-
-        Text prompts, three-view drawings and assembly specifications across text-to-part, reconstruction
-        and motion-aware assembly tracks
-      artifact: Native CAD parts and assemblies built through agent actions
+      input: 100 text briefs, 50 three-view drawings and 50 assembly briefs.
+      artifact: Native CAD solids or assemblies.
       checks: >-
-        Geometric correctness, physical plausibility and kinematic validity of assemblies (pass@1)
+        Track-specific geometry and drawing checks, or assembly structure and motion checks.
       caveat: >-
-        Task counts are not given in the abstract; scores mix agent design with the underlying LLM tool
-        use.
-      source: https://arxiv.org/abs/2611.38444
-
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [none]
-  refinement_signals: [execution]
-  interaction: [offline]
-  evaluation_targets: [execution, functional, physical]
+        The 200 tasks have reference workflows using the same interface. Motion tests cover 33 driven
+        cases and 17 prescribed-pose cases.
+      source: https://arxiv.org/html/2611.38444v2
+    - id: text-part-protocol
+      name: Workflow-CAD-Bench text-to-part
+      input: 100 natural-language briefs
+      artifact: Delivered CAD solid
+      checks: >-
+        Deterministic weighted geometry checks including topology, envelope, features, material distribution
+        and volume; pass requires all checks.
+      caveat: >-
+        Geometry reflects the specified checks and single autonomous run, not general manufacturing validity.
+      source: https://arxiv.org/html/2611.38444v2
+    - taxonomy: [benchmark-inverse-graphics]
+      id: three-view-protocol
+      name: Workflow-CAD-Bench three-view-to-part
+      input: 50 dimensioned orthographic drawings
+      artifact: Reconstructed CAD solid
+      checks: >-
+        Drawing-grounded requirement checks and three-axis reference projection comparison using silhouette,
+        depth and thickness.
+      caveat: >-
+        Image score handles proper axis-aligned rotations and translation but does not identify every
+        possible shape ambiguity.
+      source: https://arxiv.org/html/2611.38444v2
+    - id: assembly-protocol
+      name: Workflow-CAD-Bench motion-aware assembly
+      input: 50 mechanism briefs
+      artifact: Native CAD components and assembly with mates
+      checks: >-
+        Structure and motion: 33 rotary-input cases driven and sampled, 17 tested at three prescribed
+        poses; verify kinematics, interference and fixed-body drift.
+      caveat: >-
+        Motion is sampled or checked at prescribed poses; full physical realism is not established.
+      source: https://arxiv.org/html/2611.38444v2
+  evaluations:
+    - suite: Workflow-CAD-Bench
+      role: used
+      models: [qwen-main]
+      datasets: [workflow-bench-data]
+      verification_scope: >-
+        Delivered geometry, reference projections, native assembly constraints and sampled or prescribed
+        mechanism motion.
+      note: >-
+        Authors report pass@1 0.88 text, 0.84 three-view and 0.50 assembly; CADDesigner scores 0.28 on
+        assembly in Table 3. One run per task. The authors report that all 200 cases have oracle trajectories
+        constructed using the same workflow interface exposed to the evaluated agent (Appendix H.2.2),
+        a relevant benchmark–method alignment.
+      evidence:
+        source: https://arxiv.org/html/2611.38444v2
+        location: Sections 4–5, Table 3 and Appendix F
+        checked: '2026-12-24'
 
 resources:
   - id: code
     kind: code
     url: https://github.com/workflowcad/Workflow-CAD
     provenance: https://arxiv.org/abs/2611.38444
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/workflowcad/Workflow-CAD
+      location: README and repository tree
+      checked: '2026-12-24'
+  - id: benchmark-data
+    kind: data
+    url: https://huggingface.co/datasets/fansunqi/Workflow-CAD-Bench
+    provenance: https://github.com/workflowcad/Workflow-CAD
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/datasets/fansunqi/Workflow-CAD-Bench
+      location: Dataset card and viewer
+      checked: '2026-12-24'
   - id: project
     kind: project
     url: https://workflowcad.github.io/
     provenance: https://arxiv.org/abs/2611.38444
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://workflowcad.github.io/
+      location: Project workflow overview and benchmark descriptions
+      checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Repository given in the arXiv abstract and project page in the arXiv comments. A Hugging Face dataset
-  link appears on the project page but could not be reached for verification. No code execution or independent
-  reproduction.
+  Official project page was reachable on independent review; repository and dataset card were inspected.
+  Individual binary downloads and complete release coverage were not verified.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.38444
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.38444v2
+  reading_scope: >-
+    Sections 1–7 and appendices A–L in v2 HTML; associated repository and data card inspected; detailed
+    task tables and figures not exhaustively checked.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.38444
+      location: Abstract and submission history
+      checked: '2026-12-24'
+    note: v1 and v2 metadata checked.
   classification:
     status: partial
     scope: [full_text]
@@ -93,5 +285,52 @@ module_coverage:
       location: Sections 3–4; Appendices B and D
       checked: '2026-12-24'
     note: >-
-      Primary track only. Native editable geometry and executed mechanism checks support inclusion.
+      Native editable geometry and executed mechanism checks support inclusion.
+  resources:
+    evidence:
+      - source: https://github.com/workflowcad/Workflow-CAD
+        location: README and repository tree
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/fansunqi/Workflow-CAD-Bench
+        location: Dataset card
+        checked: '2026-12-24'
+    note: >-
+      Official project page reachable on independent review; individual downloads and release completeness
+      remain unverified.
+    status: partial
+    scope: [official_resources, data_card]
+  technical_details:
+    note: >-
+      Agent, native state, simulator, workflow code, benchmark and results. Native editable part and assembly
+      state. Main Qwen backbone only; other backbones not exhaustively modeled. Workflow operation and
+      evaluation code. Introduced evaluation set only; mining corpora not modeled here.
+    status: partial
+    scope: [full_text, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2611.38444v2
+        location: Sections 3–5; Appendices B, D and F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38444v2
+        location: Sections 3.3, 4.4 and Appendix F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38444v2
+        location: Table 3 and Appendix F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38444v2
+        location: Sections 3.3–4.4 and Appendix F
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38444v2
+        location: Section 4.1
+        checked: '2026-12-24'
+      - source: https://huggingface.co/datasets/fansunqi/Workflow-CAD-Bench
+        location: Dataset card
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38444v2
+      location: Sections 4–5 and Appendices D and F
+      checked: '2026-12-24'
+    note: Three introduced protocols and main comparison.
 added: '2026-12-08'

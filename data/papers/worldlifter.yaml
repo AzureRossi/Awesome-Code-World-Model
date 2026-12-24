@@ -21,17 +21,19 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-12-01'
     updated: '2026-12-03'
     arxiv: '2612.00969'
+    doi: 10.48550/arXiv.2612.00969
+    version: v2
 published: '2026-12-01'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Turns a single real image into action-controllable robot interaction videos: an agent reconstructs task-relevant
-  objects for a physics simulator, and a video model renders simulated states without a complete 3D scene;
-  the generated experience trains policies.
-
+  From one calibrated-through-robot image, an agent reconstructs task-relevant simulated objects and a
+  geometry-conditioned video model renders robot interactions for visual policy learning and novel views.
 abstract: >-
   Scaling robot learning requires large amounts of visual experience paired with robot actions, yet collecting
   such data in the real world is costly and difficult to scale. Physics simulators offer controllable
@@ -48,30 +50,264 @@ abstract: >-
   video generation methods. More importantly, policies trained from scratch and pretrained agents both
   benefit from WorldLifter-generated experience, achieving improved real-world performance and substantially
   outperforming conventional simulation and video generation baselines.
+contributions:
+  - >-
+    Agentic lifting uses known robot geometry for metric calibration and reconstructs only the task-relevant
+    physical scene, with image-mask feedback for edits.
+  - >-
+    A fine-tuned video model uses simulated geometry, appearance anchors, entity-local memory and cross-view
+    correspondence to render action-aligned robot videos.
+  - >-
+    The authors assess video fidelity, physical interactions and real-robot transfer of policies trained
+    on generated observations.
 
 track:
   primary: method
-domains: [embodied, video]
+  secondary: [benchmark]
+domains: [embodied, video, physical]
+taxonomy:
+  - inverse-graphics
+  - physical-scene-simulation
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+  - learning-executable-worlds
 
 technical_details:
-  code_roles: [scene, solver, proxy]
-  world_representation:
-    representations: [scene_program, proxy_video]
-    dynamics: [physics]
-  refinement_signals: [training]
-  interaction: [action]
-  evaluation_targets: [physical, visual, functional]
+  world_states:
+    - id: mujoco-scene
+      scope: >-
+        Rigid and articulated benchmark and policy scenes; robot and task-relevant objects.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      observations: [geometry, pose]
+      note: >-
+        The robot and objects are in MuJoCo; commanded joints follow targets with servos and gravity compensation.
+        Appearance memory is separate from simulated state.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Sections 3.1–3.2; Appendix B and Table S5
+        checked: '2026-12-24'
+  simulation:
+    - world_states: [mujoco-scene]
+      engines: [MuJoCo]
+      mechanism: >-
+        Robot multibody and task objects share the solver; joint positions follow recorded, scripted expert,
+        or policy targets via servos with gravity compensation.
+      contact: Grasping relies on contact and friction.
+      parameters: >-
+        Rigid-body mass from convex-hull volume and category density; uniform-density inertia.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Appendix B and Table S5
+        checked: '2026-12-24'
+    - solvers: [IPC FEM, Newton MPM, Newton VBD, PBF]
+      note: >-
+        Different showcase scenes use different solvers for deformable cable, sand, cloth and liquid respectively;
+        these are not the benchmark and policy scene solver.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Appendix B, Table S5
+        checked: '2026-12-24'
+  reconstruction:
+    - observations: [rgb]
+      target: >-
+        Task-relevant robot and objects in a calibrated metric workspace, rather than a complete scene.
+      geometry: >-
+        SAM 2 segmentation, SAM 3D meshes or fitted primitives and articulated parts; depth from MoGe-2
+        scaled using robot pixels.
+      parameter_estimation: >-
+        Known kinematic model and initial joints constrain camera focal length, pose and metric depth;
+        RANSAC fits the support plane.
+      optimization: >-
+        Powell optimization aligns robot silhouette and keypoints; an agent iteratively edits objects
+        against rendered masks.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+  models:
+    - id: video-renderer
+      name: WorldLifter video generator
+      roles: [renderer]
+      base_models: [Wan2.2-5B]
+      paradigm: [flow_matching]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.2 and Appendix C
+        checked: '2026-12-24'
+    - id: lifting-agent
+      name: Claude Opus 5.5
+      roles: [planner]
+      note: >-
+        Multimodal language model orchestrates scene lifting and repair; Qwen3-VL-8B assists region review.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.1 and Appendix A.1
+        checked: '2026-12-24'
+  memory:
+    - models: [video-renderer]
+      representation: >-
+        First-frame latent patches anchored to each entity surface in its local coordinate frame.
+      content: >-
+        Appearance features with visibility, local positions, normals and entity index.
+      read: >-
+        Embedded tokens are appended to the self-attention sequence and move with each entity.
+      persistence: >-
+        Helps retain first-frame appearance through object motion and occlusion; not simulator state.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.2, Entity-centric scene memory; Appendix C
+        checked: '2026-12-24'
+  proxies:
+    - id: rendered-geometry
+      representation: >-
+        Rendered geometry video containing inverse depth, surface normals and depth edges from simulated
+        robot and objects.
+      world_states: [mujoco-scene]
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.2, multimodal conditioning; Appendix C
+        checked: '2026-12-24'
+  conditioning:
+    - target: video-renderer
+      signal: proxy_video
+      stages: [training, inference]
+      proxy: rendered-geometry
+      injection: >-
+        VAE encodes rendered geometry video and its latent is concatenated channelwise with the noisy
+        video latent.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.2, equation 6; Appendix C
+        checked: '2026-12-24'
+    - target: video-renderer
+      signal: reference_image
+      stages: [training, inference]
+      injection: >-
+        The source frame and 3D-warped appearance-anchor video are VAE encoded and concatenated; the target-view
+        frame is blank for unobserved views.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.2, equations 6–8
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [lifting-agent]
+    strategy: [single_agent]
+    feedback: [visual, physical]
+    tools:
+      - segment
+      - fit_robot
+      - depth
+      - plane
+      - review
+      - generate_object
+      - place_object
+      - primitive
+      - background
+      - settle
+    execution_environment: Sandboxed shell with a workspace for each image.
+    refinement: >-
+      Rendered object masks and visual differences guide edits; revert a lower-IoU edit, use threshold
+      0.9 and at most four edits per object; report failures when budget runs out.
+    evidence:
+      source: https://arxiv.org/html/2612.00969v2
+      location: Appendix A.1, Table S1 and closed-loop verification
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: renderer-finetuning
+        models: [video-renderer]
+        kind: finetuning
+        data_disclosure: partial
+        parameter_updates_by_model:
+          - model: video-renderer
+            methods: [full]
+        data:
+          - dataset: droid-training
+          - dataset: simulated-training
+        note: >-
+          Joint flow-matching objective on simulation and real trajectories. Appendix C says all parameters
+          are fine-tuned and new modules add about 64M parameters; no sample ratio is provided.
+        evidence:
+          source: https://arxiv.org/html/2612.00969v2
+          location: Section 3.2, equation 12; Appendix C and Table S6
+          checked: '2026-12-24'
+  datasets:
+    - id: droid-training
+      name: DROID robot trajectories used for training
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.2; Appendix C, Training and inference
+        checked: '2026-12-24'
+      note: >-
+        Real robot trajectories with recorded depth used jointly with simulated rollouts; exact division
+        and mixture ratios not disclosed.
+    - id: simulated-training
+      name: Exact simulated training rollouts
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Appendix C, Training and inference
+        checked: '2026-12-24'
+      note: >-
+        Simulated rollouts including moving and wrist cameras; size and release are not established.
+  evaluations:
+    - task: Video fidelity and physical-interaction accuracy
+      role: used
+      models: [video-renderer]
+      split: >-
+        791 clips, 381 scenes, held out at scene level; 546 robot and 245 physical-interaction clips.
+      verification_scope: >-
+        Same-view and novel-view video fidelity, gripper contact and position; flap angle and direction,
+        billiard trajectories and collision timing against reference data.
+      note: >-
+        Some baselines did not produce every clip; Appendix E separately reports common-clip comparisons.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 4.1, Tables 1–2; Appendix D and Tables S7–S11
+        checked: '2026-12-24'
+    - task: Policy learning and zero-shot transfer to real robots
+      role: used
+      verification_scope: >-
+        Diffusion Policy trained on scripted MuJoCo demonstrations rendered with different visual methods;
+        five task settings, 50 simulation and 50 real trials each. Additional pretrained policy fine-tuning
+        is reported separately.
+      note: >-
+        Across five settings real successes for WorldLifter observations total 138/250 versus 10/250 for
+        MuJoCo renderings; no real demonstrations were used.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Section 4.2 and Table 3; Appendix F and Table S14
+        checked: '2026-12-24'
+    - task: Scene lifting accuracy
+      role: used
+      verification_scope: >-
+        Camera, robot and object reconstruction against ground truth in 14 synthetic scenes, and silhouette
+        IoU on five real image cases.
+      evidence:
+        source: https://arxiv.org/html/2612.00969v2
+        location: Appendix A.2 and Tables S2–S4
+        checked: '2026-12-24'
 
 resources_checked: '2026-12-08'
-resources_note: >-
-  No official code, data or project page found via arXiv abstract/HTML on 2026-12-08 (GitHub search skipped
-  due to API rate limit); absence here is not proof that none exists.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2612.00969
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2612.00969v2
+  reading_scope: >-
+    Main paper and appendices A–I in arXiv HTML v2; current arXiv abstract page and submission history.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.00969
+      location: Metadata and submission history; v1 and v2
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -79,5 +315,37 @@ module_coverage:
       source: https://arxiv.org/html/2612.00969v2
       location: Sections 3–4 and Appendices A–G
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/html/2612.00969v2
+      location: Main paper and Appendices A–I; linked URLs
+      checked: '2026-12-24'
+    note: >-
+      No paper-specific project, code, weights or data link identified in paper HTML; availability is
+      unresolved.
+    status: partial
+    scope: [full_text]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.00969v2
+        location: Sections 3–4 and Appendices A–G
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00969v2
+        location: Sections 3.1–3.2 and Appendix C
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00969v2
+        location: Sections 3.1–3.2 and Appendix B
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2612.00969v2
+        location: Section 3.2 and Appendix C
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.00969v2
+      location: Section 4 and Appendices A, D–G
+      checked: '2026-12-24'
 added: '2026-12-08'

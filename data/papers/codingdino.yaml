@@ -24,17 +24,23 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-30'
     updated: '2026-12-01'
     arxiv: '2611.40817'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.40817
+      location: Submission history
+      checked: '2026-12-24'
 published: '2026-11-27'
 date_basis: official_release
 
 tldr: >-
-  Trains a coding agent with multi-turn reinforcement learning to reconstruct images and videos as SVG,
-  HTML, Three.js, Blender or animation programs, rewarding executability and render consistency measured
-  with frozen DINO features and relative depth.
-
+  An agent learns to reconstruct images and videos as executable visual programs using verified teacher
+  trajectories and multi-turn reinforcement learning with render consistency rewards; generated 3D animations
+  can be edited and rerendered.
 abstract: >-
   Representations matter. Frontier LLMs increasingly solve complex tasks by writing and executing code,
   raising the question of how visual inputs can be represented in the same medium. Reconstructing images
@@ -54,53 +60,261 @@ abstract: >-
   single-pass variant CodingDINO-Single retains 85.4% of this quality on average. These results position
   code-based reconstruction as a route to learning reusable internal visual representations, extending
   DINO's representational ambition to language models that reason and act through code.
+contributions:
+  - >-
+    A shared harness executes and renders several visual program formats and returns diagnostics and images
+    for revision.
+  - >-
+    Supervised teacher trajectories followed by online multi-turn GRPO use execution validity and visual
+    consistency rewards.
+  - >-
+    Six benchmark evaluations and editable Three.js video reconstruction examples probe reconstruction
+    and intervention.
 
 track:
   primary: method
+tasks: [visual_reconstruction, scene_construction]
 domains: [video]
 taxonomy:
   - node: inverse-graphics
     reason: >-
       Uses executable programs as reconstructive hypotheses, linking render consistency with program validity.
     order: 2
+  - node: world-reconstruction
+    reason: >-
+      Recovers executable image and video reconstructions, including dynamic Three.js scenes.
 
 technical_details:
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [unknown]
-  refinement_signals: [execution, visual, training]
-  interaction: [unknown]
-  evaluation_targets: [visual, execution]
+  reconstruction:
+    - models: [policy]
+      observations: [image, video]
+      target: >-
+        Executable SVG, HTML, Three.js, Blender and animation programs reconstructing observations under
+        specified camera and timestamp conditions.
+      methods: [program_synthesis, inverse_graphics]
+      note: >-
+        Video programs use shared objects, state and temporal rules; no physical identification is demonstrated.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Sections 3.1–3.2 and Appendix 9
+        checked: '2026-12-24'
+  models:
+    - id: policy
+      name: CodingDINO
+      roles: [policy, generator]
+      base_models: [Qwen3.8-27B]
+      generates: [code]
+      note: >-
+        Paper names Qwen3.8-27B as starting policy. Repository uses Qwen3.5-27B as an SFT serving alias
+        and example initialization path; checkpoint identity and relation require clarification. Single
+        and interactive inference share RL-trained weights.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Sections 3.2–3.3, 4.1 and Appendix 6.2
+        checked: '2026-12-24'
+    - id: teacher
+      name: DeepSeek-V4.1-Flash
+      roles: [teacher]
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: dino2
+      name: DINOv2-L
+      roles: [encoder]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Appendix 7.3
+        checked: '2026-12-24'
+    - id: dino3
+      name: DINOv3-L/16
+      roles: [encoder]
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Appendix 7.3
+        checked: '2026-12-24'
+  code_usage:
+    - id: visual-programs
+      role: scene
+      stages: [training, inference]
+      origin: generated
+      model: policy
+      languages: [SVG, HTML, JavaScript, Python]
+      note: >-
+        Domain-specific generated programs are executed and rendered; the visual programs include static
+        content and temporal animations.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Sections 3.1–3.3 and Appendix 9
+        checked: '2026-12-24'
+  agentic_construction:
+    models: [policy]
+    strategy: [single_agent]
+    feedback: [execution, visual]
+    tools:
+      - list_dir
+      - grep_files
+      - read_file
+      - apply_patch
+      - shell_command
+      - render
+      - view_image
+      - finish
+    execution_environment: Isolated per-task workspace with backend selected by program type.
+    refinement: >-
+      The policy inspects execution diagnostics and target/render comparisons, edits and rerenders before
+      submission; video revision may inspect selected timestamps but final rendering covers the full sequence.
+    evidence:
+      source: https://arxiv.org/html/2611.40817v2
+      location: Section 3.2
+      checked: '2026-12-24'
+  training:
+    status: trained
+    stages:
+      - id: sft
+        models: [policy, teacher]
+        kind: finetuning
+        methods: [sft]
+        note: >-
+          Teacher trajectories whose final program passes execution and rendering checks supervise actions
+          including revisions and tool calls.
+        evidence:
+          source: https://arxiv.org/html/2611.40817v2
+          location: Sections 3.3 and 4.1; Appendix 7.2
+          checked: '2026-12-24'
+      - id: agentic-rl
+        models: [policy, dino2, dino3]
+        kind: post_training
+        methods: [reinforcement_learning]
+        parameter_updates_by_model:
+          - model: dino2
+            methods: [frozen]
+          - model: dino3
+            methods: [frozen]
+        note: >-
+          Online GRPO compares eight rollouts per target; invalid submissions get zero, valid programs
+          get DINO feature agreement and, for Three.js and Blender, relative depth agreement.
+        evidence:
+          source: https://arxiv.org/html/2611.40817v2
+          location: Sections 3.3 and 4.1; Appendix 7.2–7.3
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/html/2611.40817v2
+      location: Sections 3.3 and 4.1
+      checked: '2026-12-24'
+  evaluations:
+    - suite: 3DHarnessBench
+      role: used
+      models: [policy]
+      task: Image to Blender program
+      verification_scope: Matched-view appearance and geometry
+      note: >-
+        Authors evaluate CodingDINO and selected baselines; other baseline rows are taken from cited sources.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Section 4.1, Table 1 and Appendix 6.1
+        checked: '2026-12-24'
+    - suite: CC-HARD
+      role: used
+      models: [policy]
+      task: Image to HTML
+      verification_scope: Page appearance, structure and text
+      note: >-
+        Authors evaluate CodingDINO and selected baselines; other baseline rows are taken from cited sources.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Section 4.1, Table 2 and Appendix 6.1
+        checked: '2026-12-24'
+    - suite: VFIG-Bench
+      role: used
+      models: [policy]
+      task: Image to SVG
+      verification_scope: Visual similarity, render success and editable primitives
+      note: >-
+        Authors evaluate CodingDINO and selected baselines; other baseline rows are taken from cited sources.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Section 4.1, Table 3 and Appendix 6.1
+        checked: '2026-12-24'
+    - suite: AnimWeb-Bench
+      role: used
+      models: [policy]
+      task: Video to animated webpage
+      verification_scope: Static appearance and tracked motion
+      note: >-
+        Authors evaluate CodingDINO and selected baselines; other baseline rows are taken from cited sources.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Section 4.1, Table 4 and Appendix 6.1
+        checked: '2026-12-24'
+    - suite: Code2Video-Compass
+      role: used
+      models: [policy]
+      task: Video-to-video program reconstruction
+      verification_scope: Execution success, appearance and motion fidelity
+      note: >-
+        Authors evaluate CodingDINO and selected baselines; other baseline rows are taken from cited sources.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Section 4.1, Table 5 and Appendix 6.1
+        checked: '2026-12-24'
+    - suite: DrawAI-Bench
+      role: used
+      models: [policy]
+      task: Image to editable graphics
+      verification_scope: Image similarity, contours, text and editability
+      note: >-
+        Authors evaluate CodingDINO and selected baselines; other baseline rows are taken from cited sources.
+      evidence:
+        source: https://arxiv.org/html/2611.40817v2
+        location: Section 4.1, Table 6 and Appendix 6.1
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://skywalker-yqz.github.io/CodingDINO/
     provenance: https://arxiv.org/abs/2611.40817
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://skywalker-yqz.github.io/CodingDINO/
+      location: Project page and News
+      checked: '2026-12-24'
   - id: code
     kind: code
     url: https://github.com/Skywalker-yqz/CodingDINO
     provenance: https://arxiv.org/abs/2611.40817
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/Skywalker-yqz/CodingDINO
+      location: README, News and training instructions
+      checked: '2026-12-24'
+  - id: weights
+    kind: weights
+    url: https://huggingface.co/Skywalker0410/CodingDINO
+    provenance: https://arxiv.org/abs/2611.40817
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://huggingface.co/Skywalker0410/CodingDINO
+      location: Model card and Files
+      checked: '2026-12-24'
 resources_checked: '2026-12-08'
-resources_note: >-
-  Official project page and repository linked from the arXiv page. A Hugging Face model link on the arXiv
-  page could not be checked (host unreachable). No code execution or independent reproduction.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.40817
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.40817v2
+  reading_scope: >-
+    Version 2 main text, tables and appendices, with arXiv metadata and directly linked official resources.
 module_coverage:
-  classification:
-    status: partial
-    scope: [full_text]
-    evidence:
-      source: https://arxiv.org/html/2611.40817v2
-      location: Sections 3–4 and Appendix 9
-      checked: '2026-12-24'
-    note: >-
-      Executable reconstructions include a limited set of Three.js scene edits.
   bibliography:
     status: partial
     scope: [official_resources]
@@ -114,4 +328,50 @@ module_coverage:
     note: >-
       The authors report that the project page went live on 27 November 2026. The first arXiv submission
       was 30 November. The original page contents have not been independently archived.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.40817v2
+      location: Sections 3–4 and Appendix 9
+      checked: '2026-12-24'
+    note: >-
+      Executable reconstructions include a limited set of Three.js scene edits.
+  resources:
+    evidence:
+      source: https://github.com/Skywalker-yqz/CodingDINO
+      location: README and linked model card
+      checked: '2026-12-24'
+    note: >-
+      Inspected exact project, repository and model card; release scope not fully checked.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Selected reconstruction, model, code, training and evaluation facts. Policy, teacher and reward
+      encoders; base-name discrepancy in repository noted. Generated programs and agent workflow. SFT
+      and GRPO, including reward encoder bindings; dataset provenance incomplete.
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.40817v2
+        location: Sections 3–4 and Appendices 6–9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.40817v2
+        location: Sections 4.1 and Appendix 7.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.40817v2
+        location: Sections 3.1–3.2 and Appendix 9
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.40817v2
+        location: Sections 3.3, 4.1 and Appendix 7
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.40817v2
+      location: Section 4 and Appendix 6
+      checked: '2026-12-24'
+    note: Six benchmark uses and author-reported evaluation scope.
 added: '2026-12-08'

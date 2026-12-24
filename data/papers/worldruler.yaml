@@ -14,16 +14,23 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-18'
     updated: '2026-11-19'
     arxiv: '2611.24869'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.24869
+      location: Submission history and version comments
+      checked: '2026-12-23'
 published: '2026-11-18'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Supports configurable interactive rules with jointly saved world state and rule definitions, linking
-  their outcomes to video generation; RuleVerse supplies annotated rule-driven interactions.
-
+  WorldRuler couples an executable, persistent 3D rule graph to a video generator using dynamic object
+  binding, attribute replacement and perceptual feedback; RuleVerse supplies paired rule-enabled and disabled
+  interactions for training and evaluation.
 abstract: >-
   Rules govern how player actions change interactive worlds. Different rules create distinct gameplay
   experiences within similar scenes and action spaces. For customizable gameplay, generative world models
@@ -43,45 +50,216 @@ abstract: >-
   annotations, including cases where rules take effect before affected objects become visible. Extensive
   experiments demonstrate the effectiveness of WorldRuler in preserving rule-state consistency across
   saving and loading and accurately realizing rule outcomes on designated objects and attributes.
+contributions:
+  - >-
+    Executable 3D rule graph jointly saves rule definitions, dependencies, execution state and bindings
+    while dynamically grounding objects in generated views.
+  - >-
+    Local attribute replacement combines a frozen reader with a trained writer supervised by counterfactual
+    reconstruction and bidirectional attribute swapping.
+  - >-
+    RuleVerse pairs rule-enabled and rule-disabled interactions in Habitat and GTA-V and evaluates rule
+    and task completion.
 
 track:
   primary: method
+  secondary: [dataset, benchmark]
 domains: [games, video]
+taxonomy: [interactive-worlds, persistent-state-rules]
 
 technical_details:
+  world_states:
+    - id: rule-graph-state
+      scope: >-
+        Runtime rule graph, object attributes, event history, pending effects and bindings, jointly checkpointed
+        across save and load.
+      representation: [symbolic_state, execution_state, geometry]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action, closed_loop]
+      persistence:
+        - scope: observation_view
+          boundary: Objects outside the current camera view
+          offscreen_retained: true
+          offscreen_evolves: true
+          note: >-
+            Rules can assign effects to invisible objects; unlocalized targets remain pending until bound.
+          evidence:
+            source: https://arxiv.org/html/2611.24869v2
+            location: Sections 3.2–3.3
+            checked: '2026-12-23'
+      note: >-
+        Accepted perceptual evidence updates ordinary observable state, geometry and bindings and supplies
+        events, while prescribed rule states are kept separately from observed discrepancies.
+      evidence:
+        source: https://arxiv.org/html/2611.24869v2
+        location: Sections 3.1–3.3 and Figure 2
+        checked: '2026-12-23'
+  models:
+    - id: video-generator
+      name: MiniMax-H3 Ref2VA Turbo
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/html/2611.24869v2
+        location: Section 5.1
+        checked: '2026-12-23'
+    - id: attribute-reader
+      name: Affine attribute reader
+      note: >-
+        Fitted on annotated real training video features, then frozen for writer training.
+      evidence:
+        source: https://arxiv.org/html/2611.24869v2
+        location: Sections 3.4–3.5
+        checked: '2026-12-23'
+    - id: attribute-writer
+      name: Attribute replacement writer
+      note: >-
+        A trainable writer proposes compatible visual adjustments in the reader null space.
+      evidence:
+        source: https://arxiv.org/html/2611.24869v2
+        location: Sections 3.4–3.5
+        checked: '2026-12-23'
+  video_generation:
+    models: [video-generator]
+    configurations:
+      - id: generation-windows
+        models: [video-generator]
+        chunk_frames: 124
+        resolution: 1344 x 768
+        frame_rate: 24
+        note: >-
+          Generated in successive windows; 24 fps is playback rate, not measured generation throughput.
+        evidence:
+          source: https://arxiv.org/html/2611.24869v2
+          location: Sections 3.1 and 5.1
+          checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: fit-reader
+        models: [attribute-reader]
+        note: >-
+          Fit regularized affine reader on annotated real training video features and check identifiability.
+        evidence:
+          source: https://arxiv.org/html/2611.24869v2
+          location: Sections 3.4–3.5
+          checked: '2026-12-23'
+      - id: train-writer
+        models: [attribute-reader, attribute-writer, video-generator]
+        parameter_updates_by_model:
+          - model: attribute-reader
+            methods: [frozen]
+          - model: video-generator
+            methods: [frozen]
+          - model: attribute-writer
+            methods: [full]
+        note: >-
+          Optimize writer using paired reconstruction, difference and bidirectional swapping losses; visual
+          encoder also frozen. Unknown, invisible and padded samples are excluded.
+        evidence:
+          source: https://arxiv.org/html/2611.24869v2
+          location: Sections 3.5 and 5.1
+          checked: '2026-12-23'
   datasets:
     - id: dataset-ruleverse
       name: RuleVerse
       origin: new
-      access: unknown
-      resource: null
-
-
-      scale_note: 3,200 paired interactions; 6,400 videos
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [training]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [functional, visual]
+      scale:
+        - unit: pairs
+          qualifier: exact
+          value: 3200
+        - unit: videos
+          qualifier: exact
+          value: 6400
+      purpose: [training, evaluation]
+      annotations: ['Object identity, state, event, trigger and effect timing annotations']
+      resource: data-link
+      evidence:
+        source: https://arxiv.org/html/2611.24869v2
+        location: Sections 4.1–4.2
+        checked: '2026-12-23'
+      scale_note: >-
+        2,900 training and 300 test pairs, split by Habitat base scene or GTA-V source scene and proximity.
+  benchmarks:
+    - id: ruleverse-protocol
+      name: RuleVerse rule realization evaluation
+      input: >-
+        Initial images, rules and requested actions; reference videos and later state annotations are
+        withheld as answers.
+      artifact: Generated rule-conditioned video of the interaction.
+      checks: >-
+        Rule Success Rate checks identity, trigger, effect, timing and hold; Full Completion Rate checks
+        all stages, order and final goal.
+      caveat: >-
+        A frozen vision-language evaluator judges sampled frames; uncertain or invalid judgments receive
+        no success credit. GTA-V screen recordings and engine logs retain synchronization uncertainty.
+      source: https://arxiv.org/html/2611.24869v2
+  evaluations:
+    - suite: RuleVerse
+      role: used
+      datasets: [dataset-ruleverse]
+      protocol:
+        paper: worldruler
+        benchmark: ruleverse-protocol
+      verification_scope: >-
+        Rule realization, full task completion, first-appearance behavior, preservation and save/load
+        continuation; author-reported comparisons and ablations.
+      note: >-
+        Habitat RSR/FCR 64.99%/48.04%; GTA-V 67.42%/66.66%. Joint save/load consistency 98.17% under the
+        reported evaluator.
+      evidence:
+        source: https://arxiv.org/html/2611.24869v2
+        location: Sections 4.3, 5.2–5.3 and Tables 1, 3–4
+        checked: '2026-12-23'
+    - suite: WorldState-Bench
+      role: used
+      verification_scope: >-
+        50 official pairs, original judging protocol, one 124-frame window and up to two feedback corrections
+        before publication.
+      note: >-
+        Reported PairFollow 94% and PairStrict 92%; the comparable SWM scores are 92% and 90%.
+      evidence:
+        source: https://arxiv.org/html/2611.24869v2
+        location: Section 5.2 and Table 2
+        checked: '2026-12-23'
 
 resources:
   - id: project
     kind: project
     url: https://alaya-lab.github.io/WorldRuler/
+    provenance: https://arxiv.org/abs/2611.24869
+  - id: code-link
+    kind: code
+    url: https://github.com/AlayaLab/WorldRuler
+    provenance: https://arxiv.org/html/2611.24869v2
+  - id: data-link
+    kind: data
+    url: https://huggingface.co/datasets/AlayaLab/RuleVerse
+    provenance: https://arxiv.org/html/2611.24869v2
+  - id: weights-link
+    kind: weights
+    url: https://huggingface.co/AlayaLab/WorldRuler
     provenance: https://alaya-lab.github.io/WorldRuler/
-resources_checked: '2026-12-19'
+resources_checked: '2026-12-23'
 resources_note: >-
-  Official release checklist leaves inference code, dataset and model weights pending. 2026-12-19 recheck:
-  The author project page remains reachable and describes RuleVerse. The previously listed GitHub repository
-  returns 404; the linked data and model APIs return 401, so access remains unconfirmed.
+  The project page is accessible. The code endpoint returned HTTP 404; data and model endpoints returned
+  HTTP 401 without authentication. Links do not establish public release, access extent, or license.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.24869
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2611.24869v2
+  reading_scope: >-
+    Version 2 HTML sections 1–6, tables and references; final PDF pages checked for appendices. Project
+    page and linked artifact endpoints also checked.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.24869
+      location: Metadata and submission history
+      checked: '2026-12-23'
   classification:
     status: partial
     scope: [full_text]
@@ -89,5 +267,37 @@ module_coverage:
       source: https://arxiv.org/html/2611.24869v2
       location: Sections 1 and 3–5
       checked: '2026-12-23'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://alaya-lab.github.io/WorldRuler/
+      location: Project links and dataset section
+      checked: '2026-12-23'
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.24869v2
+        location: Sections 3–5
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.24869v2
+        location: Sections 3.1–3.3
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.24869v2
+        location: Sections 3.4–3.5 and 5.1
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.24869v2
+        location: Section 4
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.24869v2
+        location: Sections 3.5 and 5.1
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.24869v2
+      location: Sections 4.3 and 5; Tables 1–4
+      checked: '2026-12-23'
 added: '2026-11-24'

@@ -17,17 +17,19 @@ authors:
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-28'
     updated: '2026-12-06'
     arxiv: '2611.38609'
+    version: v2
 published: '2026-11-28'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  A vision-language agent writes Blender programs, calls specialist tools and revises explicit assets
-  from renders, with task-specific harnesses for mesh editing, surface emission, rig-based animation and
-  3D/4D scene generation; no task-specific agent training.
-
+  A vision-language agent writes and revises Blender programs with visual feedback to edit assets, author
+  rigged animation and reconstruct editable 3D and 4D scenes; the paper evaluates five tasks including
+  two synthetic scene benchmarks.
 abstract: >-
   Creating usable 3D and 4D content requires more than generating geometry: assets must be edited without
   damaging existing content, articulated motion must respect a rig, and objects must retain their identities
@@ -41,35 +43,252 @@ abstract: >-
   The same architecture supports five tasks spanning 3D asset editing, surface emission, rig-based animation,
   and 3D/4D scene generation. Across five tasks, our framework achieves the best reported results on key
   metrics for editing, emission generation, animation, and scene reconstruction.
+contributions:
+  - >-
+    Shared agent loop writes Blender Python, calls specialist tools and iteratively inspects renders across
+    five creation tasks.
+  - >-
+    Task-specific harnesses support protected local edits, native-rig motion, texture-atlas emission and
+    layout-first instance reconstruction.
+  - >-
+    CompoScene-3D and CompoScene-4D evaluate instance-level static and animated scene reconstruction.
 
 track:
   primary: method
+  secondary: [benchmark, dataset]
+tasks: [scene_construction, visual_reconstruction]
 domains: [general]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      Blender programs construct and edit assets and separate scene instances.
+  - node: inverse-graphics
+    reason: >-
+      The scene pipelines reconstruct editable geometry and motion from image or video observations.
 
 technical_details:
-  code_roles: [scene]
-  world_representation:
-    representations: [scene_program]
-    dynamics: [script]
-  refinement_signals: [execution, visual]
-  interaction: [editable]
-  evaluation_targets: [visual]
+  models:
+    - id: astra-agent
+      name: GPT-6 Astra
+      roles: [planner, generator]
+      note: >-
+        Agent for editing, scene reconstruction and animation; high reasoning for editing, extra-high
+        for scene reconstruction and animation.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Section 4.1
+        checked: '2026-12-24'
+    - id: sol-agent
+      name: GPT-6.1 Sol
+      roles: [planner, generator]
+      note: Agent for surface emission.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Section 4.1
+        checked: '2026-12-24'
+  code_usage:
+    - id: blender-authoring
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        Agent-written programs edit assets, construct layouts and keyframe rigs; execution and rendered
+        previews support iterative revision.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Sections 3–3.5
+        checked: '2026-12-24'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [visual, execution]
+    execution_environment: Shared Blender workspace containing task inputs and tool outputs.
+    tools: [SAM 2, SAM 3, TRELLIS.2, SkinTokens, Puppeteer, gpt-image-2, BiRefNet]
+    refinement: >-
+      Edit issues are bound to current renders and protected geometry is checked. For animation an independent
+      agentic reviewer compares saved candidate pairs blind; the author decides which advice to follow.
+      Scene meshes are fitted to a low-poly layout and reviewed.
+    evidence:
+      source: https://arxiv.org/html/2611.38609v2
+      location: Sections 3.1–3.5 and 4.1
+      checked: '2026-12-24'
+  training:
+    status: training_free
+    note: >-
+      The agent framework uses existing models without task-specific agent training; this does not imply
+      its pretrained specialist models were never trained.
+    evidence:
+      source: https://arxiv.org/html/2611.38609v2
+      location: Sections 3 and 4.1
+      checked: '2026-12-24'
+  datasets:
+    - id: composcene-3d-data
+      name: CompoScene-3D
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 120
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Section 4.2, Evaluation datasets
+        checked: '2026-12-24'
+      note: >-
+        Synthetic scenes of 3–5 objects with instance meshes and ground-truth cameras.
+    - id: composcene-4d-data
+      name: CompoScene-4D
+      origin: new
+      scale:
+        - unit: scenes
+          qualifier: exact
+          value: 120
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Section 4.2, Evaluation datasets
+        checked: '2026-12-24'
+      note: >-
+        Extends CompoScene-3D scenes with Motion-80 animated characters and supplies per-frame character
+        vertices.
+  benchmarks:
+    - taxonomy: [benchmark-inverse-graphics]
+      id: composcene-3d-protocol
+      name: CompoScene-3D
+      input: One image and ground-truth camera of a synthetic multi-object scene.
+      artifact: Reconstructed foreground scene with individual object instances.
+      checks: Scene and matched object box IoU, photometric loss and N-CLIP.
+      caveat: Synthetic scenes; background reconstruction is not evaluated.
+      source: https://arxiv.org/html/2611.38609v2
+    - taxonomy: [benchmark-inverse-graphics]
+      id: composcene-4d-protocol
+      name: CompoScene-4D
+      input: >-
+        Monocular video and ground-truth camera of a synthetic scene with one deformable character.
+      artifact: Reconstructed instance-level animated scene.
+      checks: >-
+        Scene and object box IoU and appearance at three frames; local and world character Chamfer distance
+        and F-score over frames.
+      caveat: >-
+        Synthetic scenes; failed scenes count zero for IoU and F-score; background reconstruction is not
+        evaluated.
+      source: https://arxiv.org/html/2611.38609v2
+  evaluations:
+    - suite: EditHero
+      role: used
+      task: Multi-turn asset editing
+      verification_scope: >-
+        457 self-rollout chains and 2,755 edits measure instruction following, geometry and edited/unedited
+        appearance.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Sections 4.2–4.3 and Table 1
+        checked: '2026-12-24'
+    - suite: LightGenBench
+      role: used
+      task: Surface emission
+      split: 200 test shapes
+      verification_scope: >-
+        Emission localization and color against ground truth, including IoU, MAE and PSNR.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Sections 4.2–4.3 and Table 2
+        checked: '2026-12-24'
+    - suite: Motion-80
+      role: used
+      task: Rig-based animation from monocular video
+      verification_scope: >-
+        All methods receive the rest mesh, native skeleton and skinning weights; geometry and appearance
+        are compared on completed subjects.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Sections 4.2–4.3, Table 3 and Appendix E
+        checked: '2026-12-24'
+    - suite: CompoScene-3D
+      role: used
+      datasets: [composcene-3d-data]
+      task: Single-image scene reconstruction
+      note: >-
+        Author-reported object AABB IoU 0.459 versus 0.399 for the same-model direct agent; shared ground-truth
+        camera.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Section 4.2 and Table 4; Appendix B.3 camera parameters
+        checked: '2026-12-24'
+    - suite: CompoScene-4D
+      role: used
+      datasets: [composcene-4d-data]
+      task: Video-to-animated scene reconstruction
+      note: >-
+        Author-reported object AABB IoU 0.340 versus OVOW 0.115; tracking or rigging failure falls back
+        to static reconstruction. Of 120 benchmark scenes, 117 static reconstructions and 106 animated
+        assemblies were produced.
+      evidence:
+        source: https://arxiv.org/html/2611.38609v2
+        location: Sections 3.5 and 4.2; Table 5 and Appendix B.3
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://gkgo14.github.io/worldsmith/
     provenance: https://arxiv.org/abs/2611.38609
-resources_checked: '2026-12-08'
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://gkgo14.github.io/worldsmith/
+      location: >-
+        Project page header; arXiv abstract Comments identifies this URL as project page
+      checked: '2026-12-24'
+  - id: preview-repository
+    kind: code
+    url: https://github.com/gkgo14/worldsmith
+    provenance: https://gkgo14.github.io/worldsmith/
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://github.com/gkgo14/worldsmith
+      location: README, Important and What is in this release
+      checked: '2026-12-24'
+components:
+  - id: preview-code-component
+    kind: inference
+    resource: preview-repository
+    note: >-
+      Numerical components and checks run; task pipelines are outlines or pseudocode without model backends.
+    release:
+      released: true
+      coverage: partial
+      access: public
+      plan: announced
+      resource: preview-repository
+      evidence:
+        source: https://github.com/gkgo14/worldsmith
+        location: README, Important and What is in this release
+        checked: '2026-12-24'
+resources_checked: '2026-12-24'
 resources_note: >-
-  Official project page linked from the arXiv page; no code repository linked from it. No code execution
-  or independent reproduction.
+  Project links to a public preview repository; the full system, benchmark loaders and evaluation code
+  are not present. Dataset availability was not established.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.38609
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/html/2611.38609v2
+  reading_scope: >-
+    Main text, experiments, appendices A–H and official project and repository overview; v1 abstract and
+    submission history also checked.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.38609
+      location: Metadata and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -77,5 +296,37 @@ module_coverage:
       source: https://arxiv.org/html/2611.38609v2
       location: Sections 1, 3 and 4
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/gkgo14/worldsmith
+      location: README, Important and release inventory
+      checked: '2026-12-24'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2611.38609v2
+        location: Sections 3–4 and Appendices A–H
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38609v2
+        location: Section 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38609v2
+        location: Sections 3–3.5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38609v2
+        location: Sections 3 and 4.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/html/2611.38609v2
+        location: Section 4.2
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.38609v2
+      location: Section 4, Tables 1–5 and Appendices A–E
+      checked: '2026-12-24'
 added: '2026-12-08'

@@ -8,13 +8,17 @@ publications:
     date: '2026-10-29'
     updated: '2026-11-17'
     arxiv: '2610.40339'
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2610.40339
+      location: Submission history and author list
+      checked: '2026-12-23'
 published: '2026-10-29'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Combines agentic game-state control with skeleton and geometry proxies for customizable gameplay, including
-  a two-step real-time rendering variant evaluated on WBench.
-
+  An agent maintains editable geometry, character and combat state and renders skeleton-and-geometry proxies
+  for a distilled video generator, with spatial memory and reference-aware character control.
 abstract: >-
   Recent advances in video world models have enabled increasingly realistic and interactive virtual environments,
   opening new possibilities for player-customizable gameplay. Agentic frameworks further advance this
@@ -35,45 +39,305 @@ abstract: >-
 
 track:
   primary: method
+  secondary: [dataset]
+tasks: [world_construction, state_execution, controlled_rendering]
 domains: [games, video]
+taxonomy:
+  - persistent-state-rules
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
 
 technical_details:
+  world_states:
+    - id: combat-state
+      scope: >-
+        Runtime shared character positions, poses, health, action phases and cooldowns; rule-based combat
+        simulation and behavior planning.
+      representation: [program_variables]
+      ownership: [simulator]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Section 4.1, State-Aware Combat Control
+        checked: '2026-12-23'
+    - id: scene-cache
+      scope: >-
+        Persistent scene geometry and exploration cache, including generated keyframes lifted into 3D;
+        world agent edits geometry and rerenders it.
+      representation: [geometry]
+      ownership: [program]
+      writeback: direct
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Section 4.1, Scene Manipulation and Real-Time Generation; Appendix B.3
+        checked: '2026-12-23'
+  models:
+    - id: bidirectional-generator
+      name: Wizard bidirectional generator
+      roles: [renderer, teacher]
+      base_models: [Wan2.2-TI2V-5B]
+      bidirectional_context: true
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Sections 4.2 and 5.1, Appendix B.1 and B.4
+        checked: '2026-12-23'
+    - id: causal-generator
+      name: Wizard causal generator
+      roles: [renderer, student]
+      base_models: [Wan2.2-TI2V-5B]
+      causal: true
+      autoregressive: true
+      streaming: true
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Section 5.1; Appendix B.4
+        checked: '2026-12-23'
+  memory:
+    - models: [causal-generator]
+      world_states: [scene-cache]
+      content: >-
+        Earlier generated scene frames and associated world coordinates; characters hidden in memory frames.
+      retrieval: >-
+        Greedily select up to three earlier frames maximizing newly covered visible scene region for each
+        four-latent-frame chunk.
+      update: >-
+        Lift generated keyframes with MapAnything and fuse into scene cache asynchronously.
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Section 4.1, Real-Time Generation; Appendix B.2–B.3
+        checked: '2026-12-23'
   acceleration:
     - supported: null
       note: >-
         Source establishes delivery mode; acceleration is not established by streaming alone.
-
+  proxies:
+    - id: geometry-skeleton-proxy
+      source: program
+      representation: >-
+        View-dependent RGB-coded geometry and articulated skeleton video: height and depth in red and
+        blue, character slot/orientation or geometry tier in green.
+      world_states: [combat-state, scene-cache]
+      engine: OpenGL
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Sections 3 and 4.1; Appendix A.2
+        checked: '2026-12-23'
+  conditioning:
+    - target: causal-generator
+      signal: proxy_video
+      stages: [inference]
+      timing: online
+      injection_methods: [concatenation]
+      proxy: geometry-skeleton-proxy
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Sections 4.1–4.2; Appendix B.3
+        checked: '2026-12-23'
   video_generation:
+    models: [causal-generator]
     configurations:
-      - delivery: [streaming]
+      - id: causal-realtime
+        models: [causal-generator]
+        streaming: true
+        real_time: true
+        generation_throughput: 20
+        context: >-
+          20 latent frames plus first-frame sink; 2 denoising steps; spatial reconstruction runs asynchronously.
+        evidence:
+          source: https://arxiv.org/html/2610.40339v2
+          location: Sections 1 and 4.1; Appendix B.3–B.4
+          checked: '2026-12-23'
+        delivery: [streaming]
+  code_usage:
+    - id: scene-edit-program
+      role: scene
+      stages: [interaction]
+      origin: generated
+      world_state: scene-cache
+      note: >-
+        Qwen3-VL-8B translates user instructions to executable compositions of predefined geometry operators.
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Section 4.1, Scene Manipulation
+        checked: '2026-12-23'
+  training:
+    status: trained
+    stages:
+      - id: bidirectional-finetuning
+        models: [bidirectional-generator]
+        kind: finetuning
+        data:
+          - dataset: wizard-training-data
+        note: >-
+          35K steps; VAE and text encoder frozen, DiT and new conditioning modules trained.
+        evidence:
+          source: https://arxiv.org/html/2610.40339v2
+          location: Section 5.1 and Appendix B.1
+          checked: '2026-12-23'
+      - id: causal-adaptation
+        models: [causal-generator]
+        kind: adaptation
+        note: >-
+          11K teacher-forcing steps; history corruption for memory-requiring clips.
+        evidence:
+          source: https://arxiv.org/html/2610.40339v2
+          location: Appendix B.4
+          checked: '2026-12-23'
+      - id: consistency-distillation
+        models: [causal-generator]
+        kind: post_training
+        note: 10K steps with a guided causal teacher and EMA student targets.
+        evidence:
+          source: https://arxiv.org/html/2610.40339v2
+          location: Appendix B.4
+          checked: '2026-12-23'
+      - id: distribution-matching
+        models: [bidirectional-generator, causal-generator]
+        kind: post_training
+        parameter_updates_by_model:
+          - model: bidirectional-generator
+            methods: [frozen]
+            evidence:
+              source: https://arxiv.org/html/2610.40339v2
+              location: Appendix B.4, Training Stages
+              checked: '2026-12-24'
+        note: >-
+          480 steps reported in paper, with student rollouts, frozen bidirectional model and a trained
+          critic; model card identifies a later 400-of-500-step recommended checkpoint.
+        evidence:
+          - source: https://arxiv.org/html/2610.40339v2
+            location: Appendix B.4
+            checked: '2026-12-23'
+          - source: https://huggingface.co/YeyingLab/Wizard
+            location: Model Zoo
+            checked: '2026-12-23'
+  datasets:
+    - taxonomy: [generation-paired-data]
+      id: wizard-training-data
+      name: Wizard training dataset
+      origin: new
+      access: public
+      coverage: partial
+      purpose: [training]
+      resource: wizard-data-resource
+      evidence:
+        - source: https://arxiv.org/html/2610.40339v2
+          location: Section 3 and Appendix A.1, Table 3
+          checked: '2026-12-23'
+        - source: https://huggingface.co/datasets/YeyingLab/wizard
+          location: Data sources
+          checked: '2026-12-23'
+      scale_note: >-
+        Paper v2: 50,115 clips, 56.1 hours, 805 scenes, 178 characters; 121 frames per clip. The dataset
+        card reports 26,444 redistributable original windows plus 3,606 later look-back windows; WildWorld
+        windows are excluded. The card lists 405 world-edit windows versus the paper's 422.
   benchmarks:
     - id: benchmark-wbench
       name: WBench
-      input: Gameplay and controllable world-generation tasks
-      artifact: Interactive generated observations
-      checks: Gameplay fidelity, video quality and temporal consistency
+      input: 158 navigation cases in the comparison reported by Wizard.
+      artifact: Generated video observations along the specified navigation sequence.
+      checks: Visual and spatiotemporal metrics for the navigation protocol.
       caveat: >-
-        Reported real-time variant uses two-step rendering; setup-specific speed is not universal latency.
+        The 50 scripted combat clips and their interaction and mechanics scores belong to the separate
+        Gameplay comparison, not WBench. Some navigation results come from the leaderboard.
+      source: https://arxiv.org/html/2610.40339v2
+  evaluations:
+    - suite: WBench and Gameplay
+      role: used
+      models: [bidirectional-generator, causal-generator]
+      verification_scope: >-
+        158 WBench navigation cases; 50 scripted combat clips, engine state as ground truth and GPT-5.5
+        multiple-choice visual judge. Only Wizard receives reference images; some WBench baseline results
+        are from the leaderboard.
+      note: >-
+        Table 1 reports bidirectional Wizard interaction adherence 86.7 and mechanics consistency 96.1;
+        causal 81.3 and 96.3. CWM scores 81.3 and 96.7.
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Sections 5.1–5.2 and Table 1; Appendices C–E
+        checked: '2026-12-23'
+    - suite: Entry & Revisit and held-out revisit
+      role: used
+      verification_scope: >-
+        69 cases for identity binding and revisits, plus 100 windows from three held-out SceneFly scenes
+        for coordinate ablation.
+      note: >-
+        Adding world coordinates lowers reported revisit error 29.43 to 27.44 and copy bias 6.61 to 2.84.
+      evidence:
+        source: https://arxiv.org/html/2610.40339v2
+        location: Section 5.3, Table 2; Appendices C.4–C.5 and D.3
+        checked: '2026-12-23'
+
+resources:
+  - id: wizard-project
+    kind: project
+    url: https://wyzardwu.github.io/wizard/
+    provenance: https://arxiv.org/abs/2610.40339
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
       source: https://arxiv.org/abs/2610.40339
-
-  code_roles: [transition, proxy]
-  world_representation:
-    representations: [state_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [training]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [visual, latency]
-
-resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
+      location: 'Comments: project page'
+      checked: '2026-12-23'
+  - id: wizard-code-resource
+    kind: code
+    url: https://github.com/YeyingLab/Wizard
+    provenance: https://wyzardwu.github.io/wizard/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://github.com/YeyingLab/Wizard
+      location: 'README: Method and release scope'
+      checked: '2026-12-23'
+    note: >-
+      Generator training and inference with online world maintenance; proxy-building agents, rigging,
+      motion retargeting, combat simulation, world agent and interactive frontend are excluded.
+  - id: wizard-weights-resource
+    kind: weights
+    url: https://huggingface.co/YeyingLab/Wizard
+    provenance: https://wyzardwu.github.io/wizard/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/YeyingLab/Wizard
+      location: 'Model card: Model Zoo and Repository Contents'
+      checked: '2026-12-23'
+    note: >-
+      Recommended stage-4 DMD student is step 400 of a later 500-step run; paper reports a different 480-step
+      DMD run.
+  - id: wizard-data-resource
+    kind: data
+    url: https://huggingface.co/datasets/YeyingLab/wizard
+    provenance: https://wyzardwu.github.io/wizard/
+    role: official
+    reachability: reachable
+    checked: '2026-12-23'
+    evidence:
+      source: https://huggingface.co/datasets/YeyingLab/wizard
+      location: 'Dataset card: Data sources and Licence and attribution'
+      checked: '2026-12-23'
+    note: >-
+      Redistributable portion of paper training windows plus later look-back windows; WildWorld data excluded.
+resources_checked: '2026-12-23'
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2610.40339
+  basis: full_text
+  checked: '2026-12-23'
+  source: https://arxiv.org/html/2610.40339v2
+  reading_scope: >-
+    Version 2 full text and appendices A–G, version 1 abstract and submission history, official project,
+    code repository and model and dataset cards.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2610.40339
+      location: Authors and submission history
+      checked: '2026-12-23'
   classification:
     status: partial
     scope: [full_text]
@@ -81,5 +345,46 @@ module_coverage:
       source: https://arxiv.org/html/2610.40339v2
       location: Sections 3–5
       checked: '2026-12-23'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://github.com/YeyingLab/Wizard
+      location: README and linked release cards
+      checked: '2026-12-23'
+    status: partial
+    scope: [official_resources, model_card, data_card]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources, model_card, data_card]
+    evidence:
+      - source: https://arxiv.org/html/2610.40339v2
+        location: Sections 3–5 and Appendices A–G
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.40339v2
+        location: Section 4.1 and Appendix B.3
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.40339v2
+        location: Sections 4.2–5.1 and Appendix B
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.40339v2
+        location: Sections 3–4 and Appendix A.2
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.40339v2
+        location: Section 4.2 and Appendix B.2–B.3
+        checked: '2026-12-23'
+      - source: https://github.com/YeyingLab/Wizard
+        location: 'README: Method'
+        checked: '2026-12-23'
+      - source: https://huggingface.co/datasets/YeyingLab/wizard
+        location: Data sources
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2610.40339v2
+        location: Section 5.1 and Appendix B
+        checked: '2026-12-23'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2610.40339v2
+      location: Section 5 and Appendices C–F
+      checked: '2026-12-23'
 added: '2026-11-24'

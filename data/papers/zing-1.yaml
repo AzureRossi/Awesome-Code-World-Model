@@ -32,19 +32,27 @@ authors:
   - Diying Chen
   - Yinglun Chai
   - Yiwen Cai
+institutions: [SeedLeap.ai]
 
 publications:
   - type: preprint
+    venue: arXiv
+    year: 2026
     date: '2026-11-20'
     updated: '2026-11-23'
     arxiv: '2611.27336'
+    doi: 10.48550/arXiv.2611.27336
+    version: v2
+    evidence:
+      source: https://arxiv.org/abs/2611.27336
+      location: Submission history and citation
+      checked: '2026-12-24'
 published: '2026-11-20'
 date_basis: arxiv_first_submission
 
 tldr: >-
-  Integrates WorldKit authoring, a causal video renderer and an interaction runtime into a playable-world
-  system, with support for player actions and appearance updates during play.
-
+  A coding agent builds executable WorldKit worlds whose engine-controlled state produces live proxy video
+  for a separately conditioned streaming renderer and player-facing interaction runtime.
 abstract: >-
   We present Zing-1.0, a Playable World System built on Controllable Rendering. An executable engine resolves
   player actions under the world's rules and produces proxy video from the updated state. A streaming
@@ -68,42 +76,284 @@ abstract: >-
 
 track:
   primary: system
+tasks:
+  - world_construction
+  - state_execution
+  - observation_rendering
+  - controlled_rendering
 domains: [games, video]
+taxonomy:
+  - interactive-worlds
+  - persistent-state-rules
+  - code-guided-visual-generation
+  - proxy-conditioned-rendering
+  - appearance-persistence-revisits
+  - game-authoring-playability
 
 technical_details:
+  world_states:
+    - id: worldkit-state
+      scope: >-
+        Online playable WorldKit world, including entity state, rules, collision, camera and example harvest-cell
+        state.
+      representation: [program_variables, geometry]
+      ownership: [simulator]
+      dynamics: [script, physics]
+      observations: [rgb]
+      writeback: none
+      interaction: [action, closed_loop]
+      note: >-
+        WorldKit advances at 60 Hz; the harvest example retains cut cells and scores. Generated images
+        affect future state only indirectly through player decisions.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.2.2 and 5.1.3; Figure 14
+        checked: '2026-12-24'
+  models:
+    - id: zing-renderer
+      name: Zing-1.0 streaming renderer
+      roles: [renderer]
+      architecture: >-
+        Block-causal diffusion transformer with separate streaming VAE decoder; adapted from H3-Base-Ref2VA.
+      base_models: [MiniMax-H3 H3-Base-Ref2VA]
+      paradigm: [flow_matching]
+      autoregressive: true
+      causal: true
+      streaming: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.3.1 and 3.3.3; Figures 4 and 8
+        checked: '2026-12-24'
+    - id: streaming-decoder
+      name: Adapted H3 streaming decoder
+      roles: [decoder]
+      base_models: [LynnReal-Omni lightweight H3 VAE decoder]
+      streaming: true
+      causal: true
+      generates: [rgb]
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Section 3.3.4 and Figure 10
+        checked: '2026-12-24'
   acceleration:
     - supported: null
       note: >-
         Source establishes delivery mode; acceleration is not established by streaming alone.
-
-
-
+  proxies:
+    - id: worldkit-proxy
+      source: engine
+      representation: >-
+        Live simplified RGB proxy video with scene geometry and consistent subject colors.
+      modalities: [rgb, video]
+      world_states: [worldkit-state]
+      engine: WorldKit
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.2.2 and 3.3.1
+        checked: '2026-12-24'
+  conditioning:
+    - target: zing-renderer
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: online
+      proxy: worldkit-proxy
+      injection: >-
+        VAE encodes incoming RGB proxy blocks; proxy latents precede aligned target blocks in block-causal
+        DiT attention.
+      purpose: >-
+        Constrain visible geometry, motion and camera view to executed world state.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Section 3.3.1; Figure 4
+        checked: '2026-12-24'
+    - target: zing-renderer
+      signal: reference_image
+      role: input
+      stages: [inference]
+      purpose: Specify scene and subject appearance separately.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.3.1 and 4.4
+        checked: '2026-12-24'
+    - target: zing-renderer
+      signal: text
+      role: input
+      stages: [inference]
+      purpose: >-
+        Specify rendering goal and connect references to scene elements; prompt updates alter visual synthesis,
+        not engine state.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.2.2, 3.3.1 and 4.4
+        checked: '2026-12-24'
   video_generation:
+    models: [zing-renderer, streaming-decoder]
     configurations:
-      - delivery: [streaming]
-  code_roles: [scene, transition, proxy]
-  world_representation:
-    representations: [scene_program, state_program, proxy_video]
-    dynamics: [hybrid]
-  refinement_signals: [visual, execution, training]
-  interaction: [closed_loop, editable]
-  evaluation_targets: [visual, functional, latency]
+      - id: short-serving
+        models: [zing-renderer, streaming-decoder]
+        streaming: true
+        delivery: [streaming_generation, streaming_decoding, streaming_transport]
+        resolution: 832 × 480
+        generation_throughput: 23.82
+        context: >-
+          Warmed short-sequence full-stack serving workload, 403 frames, two references, 24 FPS proxy;
+          one H200 DiT and one H100 each for encoder and decoder. Post-first-frame throughput; gateway
+          timing excludes transport and browser presentation.
+        granularity: >-
+          Alternating three- and two-latent blocks, two denoising steps; incremental single-latent decoding.
+        evidence:
+          source: https://arxiv.org/pdf/2611.27336
+          location: Section 5.3 and Table 6, scenario 1
+          checked: '2026-12-24'
+  code_usage:
+    - id: worldkit-program
+      role: environment
+      stages: [construction, interaction]
+      origin: generated
+      world_state: worldkit-state
+      proxy: worldkit-proxy
+      languages: [TypeScript]
+      engines: [WorldKit, Three.js, Rapier]
+      note: >-
+        Coding agent authors world rules and scene; engine executes sealed package during play.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.2.1–3.2.2 and 5.1.2
+        checked: '2026-12-24'
+  agentic_construction:
+    tools: [WorldKit Creator MCP, WorldKit Creator JSON CLI]
+    feedback: [execution, visual, trajectory]
+    refinement: >-
+      Agent inspects compilation diagnostics and preview images and runs scripted-input playtests before
+      packaging.
+    evidence:
+      source: https://arxiv.org/pdf/2611.27336
+      location: Sections 3.2.1 and 5.1.2; Figure 13
+      checked: '2026-12-24'
+  training:
+    status: trained
+    note: >-
+      Four described data categories are general generation, paired editing, reference conditioning and
+      proxy-target pairs. Sources include games, film, television, gameplay and targeted footage; some
+      proxy-target pairs use WorldKit. No complete mixture, sampling ratios or released training corpus
+      established.
+    stages:
+      - id: ar-adaptation
+        models: [zing-renderer]
+        kind: adaptation
+        note: >-
+          Flow matching with inverse CFG and resampling forcing; target history and multiple data categories
+          used.
+        evidence:
+          source: https://arxiv.org/pdf/2611.27336
+          location: Sections 3.3.2–3.3.3 and Figure 8
+          checked: '2026-12-24'
+      - id: endpoint-init
+        models: [zing-renderer]
+        kind: post_training
+        note: >-
+          Student predicts frozen causal AR teacher multi-step endpoints with an auxiliary ground-truth
+          latent reconstruction loss.
+        evidence:
+          source: https://arxiv.org/pdf/2611.27336
+          location: Section 3.3.3, ODE endpoint initialization
+          checked: '2026-12-24'
+      - id: dmd
+        models: [zing-renderer]
+        kind: post_training
+        methods: [distillation, step_distillation]
+        note: >-
+          Student self-rollouts, frozen real scorer, separately trained fake scorer, decoupled DMD and
+          causal replay.
+        evidence:
+          source: https://arxiv.org/pdf/2611.27336
+          location: Section 3.3.3, Distribution matching distillation
+          checked: '2026-12-24'
+      - id: decoder-adaptation
+        models: [streaming-decoder]
+        kind: adaptation
+        note: >-
+          Independent branch adapts pretrained decoder using frozen encoder latents and RGB reconstruction
+          plus temporal losses.
+        evidence:
+          source: https://arxiv.org/pdf/2611.27336
+          location: Sections 3.3.3–3.3.4; Figure 8
+          checked: '2026-12-24'
+    evidence:
+      source: https://arxiv.org/pdf/2611.27336
+      location: Sections 3.3.2–3.3.4
+      checked: '2026-12-24'
+  evaluations:
+    - task: WorldKit execution, agent authoring and gameplay
+      role: used
+      verification_scope: >-
+        Offline fixed-input repetition, collision and camera checks; one agent-built eight-region collection
+        course and harvest race.
+      note: >-
+        Examples document specific behaviors, not a broad standardized playability benchmark.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Sections 5.1.1–5.1.3; Figures 11–14
+        checked: '2026-12-24'
+    - suite: OpenVE-Bench and LongV2VBench
+      role: used
+      models: [zing-renderer]
+      verification_scope: >-
+        Fixed-instruction editing, 308 short videos and 229 long editing tasks, Gemini 2.5 Pro judging,
+        480p, nine-block window.
+      note: >-
+        Overall scores 3.90 and 3.44; listed baselines and their resolutions taken from JoyAI-Video-Edit
+        rather than remeasured.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Section 5.2.1 and Tables 3–4
+        checked: '2026-12-24'
+    - suite: StreamEval
+      role: used
+      models: [zing-renderer]
+      verification_scope: >-
+        60 cases per instruction and reference editing track, three runs per case, equally weighted duration
+        tiers; includes online multimodal instruction rewriting and reference updating.
+      note: >-
+        57.86 and 54.06 are self-reported provisional lower bounds awaiting official verification; baselines
+        taken from leaderboard.
+      evidence:
+        source: https://arxiv.org/pdf/2611.27336
+        location: Section 5.2.2 and Table 5
+        checked: '2026-12-24'
 
 resources:
   - id: project
     kind: project
     url: https://zing.loopit.me/
-    provenance: https://arxiv.org/abs/2611.27336
+    provenance: https://arxiv.org/pdf/2611.27336
+    role: official
+    reachability: reachable
+    checked: '2026-12-24'
+    evidence:
+      source: https://zing.loopit.me/
+      location: Page title returned; body unavailable
+      checked: '2026-12-24'
+    note: >-
+      Project page returned a title but no extractable body; no code or weights release established.
 resources_checked: '2026-11-24'
-resources_note: >-
-  Official resources checked against primary abstract/project/repository. No code execution or independent
-  reproduction. No linked resource means none confirmed in this pass, not proof that none exists.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-11-24'
-  source: https://arxiv.org/abs/2611.27336
+  basis: full_text
+  checked: '2026-12-24'
+  source: https://arxiv.org/pdf/2611.27336
+  reading_scope: >-
+    Version 2, all 34 pages, including discussion and references; arXiv v1 and v2 metadata also checked.
 module_coverage:
+  bibliography:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/abs/2611.27336
+      location: Title, authors and submission history
+      checked: '2026-12-24'
   classification:
     status: partial
     scope: [full_text]
@@ -111,5 +361,44 @@ module_coverage:
       source: https://arxiv.org/pdf/2611.27336
       location: Sections 3 and 5
       checked: '2026-12-24'
-    note: Primary track only.
+  resources:
+    evidence:
+      source: https://arxiv.org/pdf/2611.27336
+      location: p. 1 project link
+      checked: '2026-12-24'
+    note: Project body did not expose extractable resources.
+    status: partial
+    scope: [full_text, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3–5
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.27336
+        location: Section 3.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.2 and 5.1.3
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.2.2 and 3.3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.27336
+        location: Section 3.3.1
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.2 and 5.1.2
+        checked: '2026-12-24'
+      - source: https://arxiv.org/pdf/2611.27336
+        location: Sections 3.3.2–3.3.4
+        checked: '2026-12-24'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.27336
+      location: Section 5, Tables 3–7
+      checked: '2026-12-24'
 added: '2026-11-24'
