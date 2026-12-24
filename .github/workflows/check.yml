@@ -26,6 +26,8 @@ jobs:
           profile: all
       - run: pytest --live -v tests/test_live.py
   validate:
+    outputs:
+      readme_blob: ${{ steps.catalog.outputs.readme_blob }}
     # GitHub's jobs API exposes this name to the approval check.
     env:
       DRAFT: ${{ github.event.pull_request.draft || false }}
@@ -67,14 +69,19 @@ jobs:
           cwm internal check-transitions "${args[@]}"
           cwm review --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Validate catalog and build site
+        id: catalog
         if: env.DRAFT != 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then BASE_SHA=$(git rev-parse HEAD^); fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then cwm sync-readme; fi
           cwm internal validate --base "$BASE_SHA"
-          # Data-only changes may defer README updates. Exercise the CLI on a current copy.
-          cwm sync-readme
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "readme_blob=$(git hash-object README.md)" >> "$GITHUB_OUTPUT"
+          else
+            cwm sync-readme
+          fi
       - run: ruff check
       - run: ruff format --check
       - run: pytest -v --reuse-site
@@ -105,11 +112,49 @@ jobs:
         run: |
           gh workflow run paper-review.yml --repo "$GITHUB_REPOSITORY" --ref main \
             -f pr="$PR_NUMBER" -f approved_ci="$GITHUB_RUN_ID"
-  publish:
+  readme:
     needs: validate
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.sync.outputs.revision }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-cwm
+        if: github.event_name == 'push'
+      - name: Synchronize the validated README on main
+        id: sync
+        env:
+          VALIDATED_README: ${{ needs.validate.outputs.readme_blob }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then exit 0; fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            cwm sync-readme
+            if [[ "$(git hash-object README.md)" != "$VALIDATED_README" ]]; then
+              echo "::error::README differs from the version that passed validation."
+              exit 1
+            fi
+            if ! git diff --quiet -- README.md; then
+              git -c user.name='github-actions[bot]' \
+                  -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                  commit -m 'bot(docs): synchronize README' --only -- README.md
+              git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
+            fi
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: readme
+    if: needs.readme.outputs.revision != ''
     permissions:
       contents: read
       pages: write
       id-token: write
     uses: ./.github/workflows/publish.yml
+    with:
+      revision: ${{ needs.readme.outputs.revision }}
