@@ -70,7 +70,16 @@ You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=qu
 {% endfor %}
 ## Citation
 
-If this collection helps your research, please cite [CITATION.cff](CITATION.cff) alongside the original papers you use.
+If this collection helps your research, please cite it alongside the original papers you use ([CITATION.cff](CITATION.cff)):
+
+```bibtex
+@misc{ {{- citation.authors[0]['family-names']|lower }}{{ year }}{{ citation.title|replace('-', '')|lower }},
+    title = { {{- citation.title -}} },
+    author = { {{- authors -}} },
+    url = { {{- UPSTREAM_GITHUB -}} },
+    year = { {{- year -}} },
+}
+```
 
 ## Acknowledgements
 
