@@ -230,6 +230,7 @@ def test_review_research_permissions_and_trusted_comment_publication():
     assert set(workflow["on"]) == {"workflow_run", "issue_comment", "workflow_dispatch"}
     assert workflow["on"]["workflow_run"] == {"workflows": ["Validate collection"], "types": ["completed"]}
     guard = workflow["jobs"]["pending"]["if"]
+    assert "workflow_run.pull_requests[0].base.sha == github.sha" in guard
     assert "workflow_run.event == 'pull_request'" in guard and "workflow_run.conclusion == 'success'" in guard
     jobs = workflow["jobs"]
     assert all(value == "read" for value in jobs["research"]["permissions"].values())

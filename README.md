@@ -87,9 +87,8 @@ the world to be specified in code.
 
 ### [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) (29)
 
-Understanding goes in the opposite direction from generation: starting from observations,
-trajectories, or stated rules, the goal is to recover an executable explanation and test it
-through reconstruction, prediction, and intervention.
+Given an image, a video or an interaction trace, what executable model could explain it?
+Replaying the observations is one test. Predicting a new action’s consequences is another.
 
 - [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (19)
   - [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (10)
@@ -102,9 +101,8 @@ through reconstruction, prediction, and intervention.
 
 ### [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) (31)
 
-Here, world models are put to work on a downstream task: answering questions, choosing actions,
-training agents, or checking other systems. Building or validating the world model itself sits
-under Generation and Understanding.
+What can you do with a runnable world? A planner can try an action before taking it, a
+learner can practice a task, and an evaluator can check what changed after an agent acted.
 
 - [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (2)
 - [Planning & Decision Making](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=planning-world-models) (7)
@@ -116,8 +114,9 @@ under Generation and Understanding.
 
 ### [Benchmarks](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks) (40)
 
-Benchmarks are grouped by what they take as input, what they ask a system to produce, and how
-they score success. One paper can define several protocols that test different capabilities.
+A game can compile and still ignore player input. A reconstructed room might look
+convincing yet fail when an agent tries to open a drawer. To interpret a score, start with
+what the evaluator actually does to the artifact and what it observes afterward.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-generation) (23)
   - [Playable Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-game-interaction) (5)
@@ -130,8 +129,9 @@ they score success. One paper can define several protocols that test different c
 
 ### [Datasets](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets) (42)
 
-Datasets are organized by how each corpus or subset is actually used and what part of it is
-released. A public evaluation split does not mean the full training corpus is publicly available.
+Each entry describes a particular collection or split. When checking whether you can
+reproduce a training run, look for the training data itself. A public evaluation split
+alone leaves the availability of the training corpus open.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=datasets-generation) (25)
   - [Paired Proxy and Observation Data](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=generation-paired-data) (14)

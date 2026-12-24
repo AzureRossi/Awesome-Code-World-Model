@@ -34,7 +34,8 @@ jobs:
         github.event.workflow_run.path == '.github/workflows/check.yml' &&
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.run_attempt == 1 &&
-        github.event.workflow_run.pull_requests[0].number)) &&
+        github.event.workflow_run.pull_requests[0].number &&
+        github.event.workflow_run.pull_requests[0].base.sha == github.sha)) &&
       (github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/review' &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
     runs-on: ubuntu-latest
@@ -57,12 +58,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           APPROVED_CI: ${{ inputs.approved_ci }}
-          CI_BASE: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
           CI_HEAD: ${{ github.event.workflow_run.head_sha }}
         run: |
           args=()
           if [[ "$EVENT" == workflow_run ]]; then
-            [[ "$CI_BASE" == "$GITHUB_SHA" ]] || { echo "::error::Stale CI base. Update the PR before review."; exit 1; }
             args+=(--head "$CI_HEAD")
           fi
           if [[ "$EVENT" == issue_comment || "$EVENT" == workflow_dispatch ]]; then args+=(--actor "$ACTOR"); fi

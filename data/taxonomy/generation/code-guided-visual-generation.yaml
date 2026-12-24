@@ -2,34 +2,35 @@ nodes:
   - id: code-guided-visual-generation
     title: Code-Guided Visual Generation
     content: |
-      Programs can lay out executable video plans, feed structured conditions into a learned
-      renderer, or index memory for camera revisits. Each piece tackles a different bottleneck:
-      planning, faithful rendering, and appearance retention. Streaming changes how frames are
-      delivered, separately from what controls world state.
+      A program can specify where a camera moves, which objects enter the frame and when events
+      occur. A learned renderer can use those instructions through a visual proxy. When reading a
+      method, trace which details reach the renderer and which it has to supply.
     children:
       - id: video-planning-previsualization
         title: Video Planning & Previsualization
         content: |
-          An executable plan lets you inspect camera motion, layout, and scripted object actions
-          before running expensive video synthesis. When the final clip drops a planned action, it
-          helps to separate whether the plan left it out or the renderer ignored it. See also
-          [Proxy-conditioned Rendering](topic:proxy-conditioned-rendering).
+          [VideoCoCo](paper:videococo) and [PrevisWorld](paper:previsworld) use executable Blender
+          scenes to produce drafts before video synthesis. If an event is missing from the final
+          clip, inspect the draft first. Was the event visible there? That comparison helps narrow
+          down where information was lost during [rendering](topic:proxy-conditioned-rendering).
       - id: proxy-conditioned-rendering
         title: Proxy-conditioned Rendering
         content: |
-          A proxy feeds controllable structure into a learned renderer, and how it is generated
-          shapes what can be controlled at runtime. [Code World Model](paper:code-world-model)
-          uses prerecorded proxy sequences compiled from programs, while [FastCWM](paper:fastcwm)
-          generates proxies on the fly at chunk boundaries. That timing difference matters for
-          interactivity, separately from raw visual quality.
+          [Code World Model](paper:code-world-model) compiles frame-by-frame constraints into a proxy
+          video that guides a learned renderer. [FastCWM](paper:fastcwm) synchronizes code updates
+          with short chunks of video, so an edit can change the next chunk without rendering the
+          entire history again.
       - id: appearance-persistence-revisits
         title: Appearance Persistence & Revisits
         content: |
-          When a camera returns to a room, the renderer can use earlier views indexed by
-          geometry to recover the texture of a door. Whether the door is still open depends
-          on [how the world tracks state](topic:persistent-state-rules).
+          Suppose the camera returns to a door. A renderer can use earlier views to recover its
+          texture, as illustrated by the geometry-based memory in [MemCWM](paper:memcwm). To tell
+          whether the door should still be open, look at [how the world tracks
+          state](topic:persistent-state-rules).
       - id: programmatic-video-editing
         title: Programmatic Video Editing
         content: |
-          Papers here use programs to edit an existing video sequence, such as changing object
-          motion or camera trajectories, as distinct from authoring a plan for a brand-new clip.
+          What has to be represented in code to change a motion in existing footage? [Agentic Video
+          Motion Editing](paper:agentic-video-motion-editing) writes edits over measured point
+          tracks. [ProxyEditor](paper:proxyeditor) builds a 3D proxy of the geometry and motion
+          relevant to the edit, then uses it to guide video generation.

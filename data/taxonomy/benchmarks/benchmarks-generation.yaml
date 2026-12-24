@@ -2,26 +2,29 @@ nodes:
   - id: benchmarks-generation
     title: Generation
     content: |
-      These protocols are grouped by the kind of world artifact a system has to build: a scene, an
-      executable simulator, an interactive environment, or a controlled render. Whether the output
-      runs, looks right, and behaves as intended are three separate checks.
+      What does the system have to build, and how is the result tested? A game evaluator can try
+      the controls, a solver benchmark can compare numerical outputs, and a video evaluator can
+      check whether a planned event appears on screen.
     direction: generation
     children:
       - id: benchmark-game-interaction
         title: Playable Worlds
         content: |
-          Playable-world benchmarks feed real inputs into the generated environment and check how
-          it responds. [WorldCoder-Bench](paper:worldcoder-bench), for instance, tests hidden
-          runtime contracts and state transitions that a simple build check would miss.
+          A game launches, but can the player finish a level? [CEGame-Bench](paper:cegame-bench) uses
+          gameplay inputs to test completion and persistence. [3D GameDev
+          Arena](paper:3d-gamedev-arena) combines tests on game code with agent playtesting and human
+          preferences. These measures answer different questions about the same game.
       - id: benchmark-rendering
         title: Proxy-guided Video and Revisits
         content: |
-          These benchmarks test how faithfully generated video follows a given proxy and keeps
-          appearance consistent when the camera revisits a place, separately from whether the
-          underlying world dynamics are physically valid.
+          [PrevisWorld](paper:previsworld) and [VibePrevisBench](paper:vibeprevisbench) ask whether a
+          requirement is present in the executable scene and whether viewers can see it in the
+          rendered clip. [Eidetic Code World Model / Paintress](paper:eidetic-cwm) asks a different
+          question. Does the same place look consistent when the camera returns?
       - id: benchmark-solver-construction
         title: Physical and Numerical Construction
         content: |
-          Protocols here run submitted simulation code against specified physical or numerical
-          criteria. Implementing a given equation correctly is a different task from inferring the
-          law out of raw observations.
+          Generating simulation code from known equations brings its own trade-off between speed,
+          domain constraints, and numerical correctness. [GPUPhysBench](paper:gpuphysbench) scores
+          both accuracy and runtime on GPU kernels, while [WorldSolver](paper:worldsolver) tests
+          numerical implementations inside a frozen scaffold.

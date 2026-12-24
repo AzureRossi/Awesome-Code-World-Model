@@ -2,19 +2,22 @@ nodes:
   - id: model-reliability
     title: Model Validation & Reliability
     content: |
-      Once a world model has been inferred, how far can you trust it beyond the transitions it was
-      fitted on? Work here probes the model's own validity, whereas using a model to test an
-      external system sits under Applications.
+      A validation test can miss a discrepancy that matters to a planner. It can also miss one
+      that the planner will never encounter. This section separates what a test can detect from
+      what an error costs in use.
     children:
       - id: identifiability-coverage
         title: Identifiability & Coverage
         content: |
-          Two different programs can match the same logged observations and still diverge on unseen
-          states or rare transitions. Telling them apart depends on which observations and
-          interventions can separate the competing mechanisms.
+          Two programs can agree on every observed transition and differ elsewhere. In [Omitted Modes
+          in Continuous CWMs](paper:cwm-omitted-mode), a sampling test can miss a rule that matters
+          to a planner. [Topology Relative to Reach](paper:cwm-topology-reach) gives a useful
+          counterexample to the idea that every discrepancy matters. In its closed ring example, the
+          model is wrong about an interior the player cannot reach, so the error has no cost in play.
       - id: planning-adequacy
         title: Behavioral & Planning Adequacy
         content: |
-          A model can score well on offline trajectories and still break once a planner starts
-          exploiting its blind spots. Papers here test whether predictions hold up under the actions
-          a planner actually chooses.
+          How much does a missed transition matter? In a game studied in [Play-Adequacy vs
+          Prediction-Accuracy](paper:cwm-play-adequacy), a synthesized model passed every sampled
+          transition check but omitted a rule that affected which moves won. Average accuracy gives
+          little indication of how much that particular error costs in play.

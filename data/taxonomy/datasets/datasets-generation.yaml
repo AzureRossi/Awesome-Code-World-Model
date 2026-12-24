@@ -2,35 +2,40 @@ nodes:
   - id: datasets-generation
     title: Generation
     content: |
-      These corpora provide programs, control signals, and observations for building worlds. Access
-      status reflects what is actually released, and paired proxy-video data for rendering is
-      tracked separately from reverse reconstruction datasets.
+      A renderer can learn from two views of the same event, such as a rough proxy and a finished
+      video. A model learning to write scene code can instead study the programs that built the
+      scenes. This section also covers data reserved for evaluation.
     direction: generation
     children:
       - id: generation-paired-data
         title: Paired Proxy and Observation Data
         content: |
-          These datasets align upstream control signals with target visual observations, keeping
-          full training corpora, auxiliary condition modalities, and evaluation splits separate.
+          What lines up across a training pair? [Code World Model](paper:code-world-model) pairs
+          proxy sequences with video. [AnyGameRenderer](paper:anygamerenderer) includes rough and
+          finished renders of the same gameplay. An entity’s position and timing can match even when
+          its appearance changes.
         children:
           - id: worldrender-main-training-data
             title: Main Proxy–Video Training Corpus
             content: |
-              The main WorldRender corpus pairs program-built rendering proxies with video
-              observations, tracked separately from its auxiliary resources and evaluation subsets.
+              [WorldRender](paper:worldrender) pairs RGB video with colored and white-box proxies at
+              three levels of detail. Its trajectories include local revisits and long traversals, so
+              readers can examine how much structure a proxy supplies when the camera returns.
           - id: paired-multiview-data
             title: Paired Multi-view Observations
             content: |
-              Simultaneous multi-view pairs support cross-view alignment, with training purpose and
-              release scope recorded per resource.
+              [CoCode-World](paper:cocode-world) pairs proxies and target clips across two synchronized
+              views. With both views available, one can ask whether the same player looks consistent from
+              different positions at the same instant.
       - id: generation-rendering-evaluation-data
         title: Rendering Evaluation Data
         content: |
-          Datasets here are used at test time to measure rendering fidelity or appearance
-          persistence. Having an evaluation set online does not imply the training set is public.
+          A return visit gives the evaluator two views of a place at different times. The evaluation
+          data in [WorldRender](paper:worldrender) and [MemCWM](paper:memcwm) support checks of
+          appearance consistency across such visits.
       - id: generation-executable-corpora
         title: Executable Program Corpora
         content: |
-          Collections of reusable executable programs for building and editing scenes or assets.
-          Unique program counts and program-condition pair counts are tracked separately since they
-          measure different things.
+          What can you run or edit in each example? [3DCodeVerse](paper:3dcodeverse) collects
+          executable 3D programs and uses them to train coding models. [ArtiLogic](paper:artilogic)
+          pairs the physical parts of appliances with executable control logic.
