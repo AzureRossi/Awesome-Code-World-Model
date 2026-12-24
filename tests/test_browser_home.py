@@ -29,6 +29,21 @@ def contrast(a, b):
     return (high + 0.05) / (low + 0.05)
 
 
+def test_paper_types_fit_toolbar(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto(server_url + "/papers.html")
+        segments = page.locator("#type-segments")
+        expect(segments.locator("button").first).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        for width in (1272, 1024, 768, 390, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            assert segments.evaluate("el => el.scrollWidth <= el.clientWidth"), width
+            assert page.locator(".type-row").evaluate("el => el.scrollWidth <= el.clientWidth"), width
+        browser.close()
+
+
 def test_command_home(server_url, tmp_path):
     errors = []
     with sync_playwright() as p:
