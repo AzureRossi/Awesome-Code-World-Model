@@ -86,7 +86,8 @@ NESTED_ORDER = {
 
 def yaml_engine():
     engine = YAML(typ="rt")
-    engine.preserve_quotes = True
+    # Normalize quoted keys and values while retaining round-trip comments.
+    engine.preserve_quotes = False
     engine.width = WIDTH
     engine.indent(mapping=2, sequence=4, offset=2)
     return engine

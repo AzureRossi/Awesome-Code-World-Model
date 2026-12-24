@@ -6,6 +6,19 @@
 
 The static site uses `cwm build --repository owner/name`, then `GITHUB_REPOSITORY`, then the upstream repository. This controls deployment URLs, feeds and contribution links. Local Git remotes have no effect.
 
+## Automated titles
+
+Use `bot(scope): action target` for bot-created issues, pull requests and commit subjects. Use the same title for a pull request and its commit, including drafts.
+
+| Source | Title |
+| --- | --- |
+| Newly discovered paper | `bot(discovery): add <title>` |
+| Existing paper update | `bot(maintenance): update <title>` |
+| Paper proposal from a Quick Issue | `bot(intake): add <title>` |
+| Community metrics update | `bot(metrics): refresh community statistics` |
+
+Human submissions through the Quick paper suggestion form keep `[Suggestion]`.
+
 ## Submit with your agent
 
 Give the [add-paper skill](.agents/skills/add-paper/SKILL.md) one primary link. Confirm the proposed facts, sources, open questions and optional reading suggestions. Submit the reviewed diff from your fork. Use a draft PR for incomplete records. A complete proposal can start ready for review. Corrections preserve the permanent ID, first publication and existing evidence.
@@ -23,10 +36,14 @@ arXiv metadata can seed a draft without a model. Other sources can require model
 
 ## Automatic review and human approval
 
-1. All three sources (author PR, Quick Issue and maintenance) use the same CI and independent review. The trusted reviewer reads bounded data blobs, fetches sources independently and updates one comment for the head and base. Automated proposals contain one paper. In a multi-paper PR, every paper needs its own inspected primary citation, including paper ID, URL and location. After successful PR validation, the reviewer runs from trusted main for the matching head. If GitHub omits the PR association (for example on a fork), a maintainer can request `/review` on the ready PR. Actions posts a `cwm/research #N` commit status on the reviewed head. The comment names the head and trusted base.
+1. All three sources (author PR, Quick Issue and maintenance) use the same CI and **Automated paper review** workflow. The AI reviewer checks proposed changes against primary sources and reports unsupported claims. The trusted reviewer reads bounded data blobs, fetches sources independently and updates one comment for the head and base. Automated proposals contain one paper. In a multi-paper PR, every paper needs its own inspected primary citation, including paper ID, URL and location. After successful PR validation, the reviewer runs from trusted main for the matching head. If GitHub omits the PR association (for example on a fork), a maintainer can request `/review` on the ready PR. Actions posts a `Paper review #N` commit status on the reviewed head. The comment names the head and trusted base.
 2. Fix errors and mark a complete PR ready. For optional reading suggestions include stable node IDs in the paper or exact object's `taxonomy` field, with a reason when useful. The reviewer can agree, disagree or propose a strong additional match. Apply accepted edits to the same PR before final approval. A suggestion alone never edits a file or blocks inclusion.
-3. An independent maintainer checks primary evidence, the module list and the final diff, then selects **Approve** after the current research check completes. A configured owner or maintainer needs live write permission. The PR author and original issue author are excluded. A changed revision needs fresh review. Disabled, incomplete or unsupported research blocks paper approval. Draft PRs wait for readiness. Ordinary discussion does not consume the hourly research quota.
-4. On a review decision, a read-only job checks the research status and the latest human reviews for that revision. Wait for validation, research and independent approval, then merge manually. For owner-authored proposals or an organization repository, configure an independent human with write access in `review.maintainers`. Keep PRs within `review.max_papers` and set provider spending limits for reviews separately from the maintenance budget. After a fresh review, approve again. No workflow approves or merges papers. Keep unrelated engineering changes separate.
+3. An independent maintainer checks primary evidence, the module list and the final diff, then selects **Approve** after the automated paper review passes. A configured owner or maintainer needs live write permission. The PR author and original issue author are excluded. A changed revision needs fresh review. Approval requires an enabled, completed review with supporting evidence. Draft PRs wait for readiness. Ordinary discussion does not consume the hourly review quota.
+4. On a review decision, a read-only job checks the automated paper review status and the latest human reviews for that revision. Wait for validation, automated paper review and independent human approval, then merge manually. For owner-authored proposals or an organization repository, configure an independent human with write access in `review.maintainers`. Keep PRs within `review.max_papers`. After a fresh review, approve again. No workflow approves or merges papers. Keep unrelated engineering changes separate.
+
+**Changes required** lists P0 issues (identity, eligibility or loss of facts) and P1 issues (material factual or evidence errors). Fix those before approval. P2 suggestions are optional and limited to three. **Review incomplete** means verification could not finish. Check the failed source or job and request a fresh review. **Quality passed** ends the required contributor edits.
+
+The approval job reports **Ready to merge manually** for the displayed head and live main revision only. It checks the latest associated PR validation, including the strict build step. If GitHub omits the PR association or main advances, the job cannot confirm readiness. Update the branch and obtain fresh checks and approval. Recheck the displayed revisions before merging.
 
 ### Confirm technical modules
 
@@ -46,13 +63,14 @@ Use `uv run cwm identify SOURCE --title TITLE` before allocating IDs. Format the
 
 ### Scheduled maintenance
 
-Catalog maintenance runs daily for incremental arXiv updates and weekly for publication and release leads across the entire due catalog. Failed lookups remain eligible for the next run. Changes to access flags for exact Hugging Face model and dataset IDs are research leads only. An unavailable card does not prove a change. It resumes overlapping category windows, screens candidates once in synchronous groups, prepares one proposal per scheduled run and submits at most one ready proposal. Local preparation accepts an explicit limit up to three. Unavailable sources are inconclusive. Use `cwm audit` for link checks and `cwm enrich` for coverage gaps. Open-ended searches use [discover-papers](.agents/skills/discover-papers/SKILL.md) and the same submission process.
+Daily scans overlapping arXiv windows, screens up to 1,500 new candidates in publication order and passes revisions of existing papers to Weekly. Weekly checks due records for publication and release changes. Failed reads stay eligible. A Hub access flag alone cannot establish a release. An update must address a detected change. The PR lists applied and unresolved leads, with unresolved work saved for manual follow-up.
 
-1. Review [automation policy](config/automation.yaml) and [model settings](config/agents.yaml). Confirm pricing and model availability first. The HTTPS endpoint must support the APIs used by its tasks. Keep credentials in Secrets. Screening, intake and review use the Responses API. Intake and review also require function tools. Run **Catalog maintenance** manually with task `status` and checkpoint `initialize` only for a new queue. Use a separate repository per deployment.
-2. Set `maintenance.enabled` in `config/automation.yaml` to run the full Daily and Weekly workflows, including manual dispatch. Supply `LLM_API_KEY` and allow Actions to create PRs. Daily screens the newest publications first, up to `daily_limit`. Weekly investigates changes to catalog entries. Each run prepares at most one proposal. A separate job submits validated proposals. New records with incomplete coverage open as draft PRs. Checkpoints, status and recovery remain available when disabled.
-   The monthly budget covers estimated maintenance spend and outstanding reservations. Issue intake and independent review are billed separately. Set an account spending limit with your provider. Local research requires `--paid` and local submission requires an explicit repository.
-3. Each run restores a trusted main checkpoint and saves a SQLite artifact for 30 days, including outstanding cost reservations. No daemon or state branch is required. Artifacts on a public repository may be public. Process public sources only. Inspect failed windows and manual cases in job logs. After a timeout, inspect outstanding calls. Dispatch `reconcile` with the call ID to retain the full reservation before using `retry` for retryable candidates. Recovery skips missing artifacts only when Actions confirms the paid step was skipped. If a paid step may have run, stop paid jobs, reconcile provider usage and dispatch with the last valid run ID after accounting for any missing charges. Never reset a live budget to recover from a failed run. Keep an external backup before extended pauses.
-4. For offline troubleshooting, point `CWM_RUNTIME` outside Git at a copy containing `maintenance.sqlite3`. Use `uv run cwm maintain status --candidate ID` for a stored proposal and its evidence, `uv run cwm maintain daily --dry-run` or `uv run cwm maintain --help`. Local paid processing and submission require separate authorization. A changed paper or existing PR may require manual reconciliation.
+Each task processes its own queue. Every validated proposal gets a separate PR after a fresh duplicate check. Incomplete new records can open as drafts. Updates require strict validation. Each successful submission is saved separately. After interruption, the next run for that task submits any remaining prepared batch before starting new paid work. There is no local spending or PR count cap.
+
+1. Review [automation policy](config/automation.yaml) and [model settings](config/agents.yaml). Verify the provider's enforced spending limit before enabling paid work. The repository records reported token usage and estimates cost from configured rates. Check actual charges with the provider. Screening, intake and review require the Responses API. Intake and review also require function tools.
+2. Use a separate repository per deployment. Initialize a new queue once with **Catalog maintenance**, task `status`, checkpoint `initialize`. Supply `LLM_API_KEY`, allow Actions to create PRs and set `maintenance.enabled` to run Daily and Weekly. This also enables paid manual dispatches. Local paid work requires `--paid`. Obtain authorization before paid operations and submissions.
+3. The workflow saves SQLite checkpoints for 30 days. Use public data only. Keep an external backup before extended pauses. A provider refusal stops processing. Inspect the logs and provider usage before dispatching `retry`, which requeues failed or interrupted candidates, including legacy `waiting` records. Manual cases require individual review. If a checkpoint is missing, automatic recovery can skip that run only when the step marked `[cwm-paid]` was skipped. Otherwise inspect prior work before selecting the last valid run ID. Keep the `[cwm-paid]` and `[cwm-strict]` markers when renaming steps.
+4. Point `CWM_RUNTIME` outside Git at an offline copy containing `maintenance.sqlite3`. Use `uv run cwm maintain status --candidate ID` to inspect a proposal and its source, or `uv run cwm maintain weekly --dry-run` to inspect the backlog. Use `cwm audit` for link checks and `cwm enrich` for coverage gaps.
 
 ## Incremental technical facts
 
@@ -96,11 +114,13 @@ for file in site/*.js site/query.cjs; do node --check "$file" || exit 1; done
 node --test --test-concurrency=1 tests/home.test.cjs tests/query-editor.test.mjs
 ```
 
-The default test suite runs offline. Use `CWM_LIVE=1 uv run --all-groups pytest -vs tests/test_live.py` to check arXiv, PDF extraction, GitHub and Hugging Face. The **Validate collection** manual run with **live** selected runs only these public checks and skips deployment. For billable screening, intake and independent review of one sample, also set `CWM_LIVE_PAID=1` locally and supply `LLM_API_KEY` through the environment. These tests never submit a proposal or update the catalog.
+Research downloads honor `https_proxy` and `no_proxy` (lowercase takes precedence over uppercase). Without an HTTPS proxy they connect directly. Use a trusted HTTP or HTTPS proxy that accepts CONNECT to public IP addresses. The isolated reader does not accept proxy credentials.
+
+The default test suite runs offline. Use `uv run --all-groups pytest --live -vs tests/test_live.py` to check arXiv, PDF extraction, GitHub and Hugging Face. The **Validate collection** manual run with **live** selected runs only these public checks and skips deployment. For billable screening, intake and independent review of one sample, supply `LLM_API_KEY` locally and run `uv run --all-groups pytest --live --paid -vs tests/test_live.py` with explicit authorization. These tests never submit a proposal or update the catalog.
 
 The CI command `cwm internal validate` validates the schema and records, compares generated documents and builds `dist/` from the same revision. Use `--reuse-site` only immediately after that build. Standalone pytest builds a fresh site.
 
-Use `uv run cwm --help` to list commands. Use `uv run --no-dev cwm check` for a minimal installation and `uv run --group agent cwm internal issue --help` for issue intake. Run `uv run ruff check` and `uv run ruff format --check` before submission. The Python suite includes browser tests. Use `uv run --all-groups pytest -v tests/test_browser_home.py` to target the library's browser behavior, and set `CWM_TEST_RESULTS` to an external directory when saving screenshots.
+Use `uv run cwm --help` to list commands. Use `uv run --no-dev cwm check` for a minimal installation and `uv run --group agent cwm internal issue --help` for issue intake. Run `uv run ruff check` and `uv run ruff format --check` before submission. The Python suite includes browser tests. Use `uv run --all-groups pytest -v tests/test_browser_home.py` to target the library's browser behavior. Screenshots go to pytest’s per-test temporary directory.
 
 For automation, use `cwm check --format json` for validation diagnostics and `cwm query --ids` for selection results. A nonzero exit indicates failure. For `check`, `build` and `sync-readme`, `--format json` returns one final diagnostic array. An empty array and exit status zero indicate success. README drift and operational failures produce diagnostics and a nonzero exit. Invalid arguments can fail before any JSON output. Read warnings on stderr. `cwm review --base BASE_SHA` produces a local diff checklist without contacting a model.
 
@@ -108,7 +128,7 @@ For automation, use `cwm check --format json` for validation diagnostics and `cw
 
 Run `uv run cwm preview` and open http://127.0.0.1:8000. Use `uv run cwm preview --mock` for a temporary site with sample metrics and a working Trending calendar. Both commands run offline and leave `data/metrics.json` and `dist/` untouched.
 
-- `uv run cwm metrics` refreshes [data/metrics.json](data/metrics.json) locally. Set a read-only `GITHUB_TOKEN` or `GH_TOKEN` for stars. Without it, only Hugging Face is refreshed. The command never submits changes.
+- `uv run cwm metrics` refreshes [data/metrics.json](data/metrics.json) locally. Set a read-only `GITHUB_TOKEN` for stars. Without it, only Hugging Face is refreshed. The command never submits changes.
 - `uv run cwm build` builds `dist/` offline. Open `dist/index.html` directly or run `uv run cwm serve`. The old `papers.html` link forwards queries to the index.
 
 ## Maintenance
@@ -130,7 +150,7 @@ Use this single file for public announcements. Each entry has a date, a complete
 The static frontend builds with Python, Jinja2, ruamel.yaml and Pydantic. Use `uv run cwm format --write` to format cards and `--check` for a read-only check, optionally followed by specific filenames. Programmatic changes use `read_paper` and `write_paper` from `src/cwm/catalog/format_papers.py` to preserve comments and values. Python builds publish the tracked frontend bundles and need no npm compilation, database or model API. After changing frontend JavaScript or CSS, run `npm --prefix frontend ci` and `npm --prefix frontend run build`. Frontend CI rebuilds the bundles and license notices and checks that they match.
 
 - `src/cwm/catalog/` loads, parses, validates and resolves source identities, controlled vocabularies, module coverage and editorial curation; `src/cwm/publishing/` owns machine projections and rendering.
-- `src/cwm/intake/` handles proposal preparation, submission, audit and enrichment. `src/cwm/maintenance/` discovers candidates and updates, manages queues and budgets, and invokes single-paper intake. `src/cwm/agents/` shares read-only tools and bounded Pydantic AI calls; `src/cwm/review/` owns independent review and human approval checks. Run maintenance commands with `uv run cwm` from the root.
+- `src/cwm/intake/` handles proposal preparation, submission, audit and enrichment. `src/cwm/maintenance/` discovers candidates and updates, tracks queues and usage, and invokes single-paper intake. `src/cwm/agents/` shares read-only tools and bounded Pydantic AI calls; `src/cwm/review/` owns independent review and human approval checks. Run maintenance commands with `uv run cwm` from the root.
 - `site/identity.js` resolves identities and preferred publications; `site/query.js` contains the shared selector and sorting API, using the restricted parser in `site/expression.js`; `site/query-export.js` produces data exports; `site/search-ui.js` holds presentation presets, URL and search UI settings.
 - `site/views.js` renders record, detail and comparison views; `site/app.js` manages interactions, history and display settings.
 - `site/style.css` and `site/home.css` provide shared and library styles. Preserve the navy, white and pink identity, accessible status labels, keyboard operation and responsive layout.
@@ -140,13 +160,13 @@ Preserve permanent paper URLs, display preferences and independent query/display
 
 ## GitHub Actions and permissions
 
-Use the built-in `GITHUB_TOKEN`. Jobs request their own permissions. Keep the repository default read-only and enable **Allow GitHub Actions to create and approve pull requests** for automated submissions and the metrics fallback. Workflows only create PRs. Keep fork runs read-only and never send them secrets.
+Python and the GitHub CLI share the built-in `GITHUB_TOKEN` in the steps that need it. Jobs request their own permissions. Keep the repository default read-only and enable **Allow GitHub Actions to create and approve pull requests** for automated submissions and the metrics fallback. Workflows only create PRs. Keep fork runs read-only and never send them secrets.
 
-Set one Actions secret, `LLM_API_KEY`, for model-backed intake and independent review. Check model availability, prices and provider spending limits before enabling runs. Review is enabled in `config/automation.yaml`. The repository owner is eligible on personal repositories. List additional maintainers in that file. Research uses a fresh session, a trusted main checkout and read-only tools. Only the separate publisher can write the report. The hourly limit counts non-skipped PR review runs, including failures.
+Set one Actions secret, `LLM_API_KEY`, for model-backed intake and independent review. Check model availability, prices and provider spending limits before enabling runs. Review is enabled in `config/automation.yaml`. The repository owner is eligible on personal repositories. List additional maintainers in that file. Research uses a fresh session, a trusted main checkout and read-only tools. Only the separate publisher can write the report. The hourly abuse limit counts non-skipped review runs, including failures. If a large batch reaches the limit, request fresh reviews for incomplete PRs after the window clears.
 
-Ready automated proposals dispatch **Automated paper review** on main. GitHub can require **Approve workflows to run** for [CI on Actions-created PRs](https://docs.github.com/en/actions/concepts/security/github_token). This starts tests and does not approve the paper. For recovery, use `/review` or dispatch a new review on main with the PR number. Re-running an old job cannot initiate paid research.
+Each successful ready PR validation triggers **Automated paper review** from main. Main pushes never trigger paid reviews of open PRs. A stale CI base requires a fresh validation. GitHub can require **Approve workflows to run** for [CI on Actions-created PRs](https://docs.github.com/en/actions/concepts/security/github_token). This starts tests and does not approve the paper. For recovery, use `/review` or dispatch a new review on main with the PR number. Re-running an old job cannot initiate a paid paper review.
 
-Without branch rules, approval checks provide feedback and anyone with write access can bypass review. Require pull requests and dismiss stale approvals in GitHub settings if server-side enforcement is needed. The approval check also binds independent research to the current head and base revisions. Review changes to workflows, tooling and policy before merging.
+Without branch rules, approval checks provide feedback and anyone with write access can bypass review. Require pull requests and dismiss stale approvals in GitHub settings if server-side enforcement is needed. The approval check also binds the automated paper review to the current head and base revisions. Review changes to workflows, tooling and policy before merging.
 
 ## GitHub Pages deployment
 

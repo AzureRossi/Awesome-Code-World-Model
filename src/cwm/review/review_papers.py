@@ -9,6 +9,7 @@ from cwm import ROOT
 from cwm.catalog.core import decode_paper_yaml, load_catalog
 from cwm.catalog.curation import placements
 from cwm.catalog.facts import affected_evaluations
+from cwm.catalog.format_papers import same_values
 from cwm.catalog.yaml_source import read_bytes
 
 
@@ -76,6 +77,14 @@ def changes(base, names):
         yield path.stem, before, after
 
 
+def changed_fields(before, after):
+    return {
+        k
+        for k in before.keys() | after.keys()
+        if k not in before or k not in after or not same_values(before[k], after[k])
+    }
+
+
 def checklist(rows, context=(), *, papers=()):
     yield "## Paper review"
     yield "Structural checks only. Run the review-paper skill from the trusted base in a fresh session."
@@ -85,11 +94,7 @@ def checklist(rows, context=(), *, papers=()):
         if not after:
             yield "- Removal. Check permanent IDs, citations and incoming links."
             continue
-        fields = sorted(
-            k
-            for k in before.keys() | after.keys()
-            if k not in before or k not in after or before[k] != after[k]
-        )
+        fields = sorted(changed_fields(before, after))
         # Only schema field names, never free text, enter the workflow summary.
         safe = [f"`{k}`" for k in fields if re.fullmatch("[a-z_]+", k)]
         yield "- Changed fields: " + (", ".join(safe) or "format only")
@@ -101,11 +106,7 @@ def checklist(rows, context=(), *, papers=()):
             yield "- Correction. Recheck changed facts against the previous verified record."
         before_details = before.get("technical_details", {})
         after_details = after.get("technical_details", {})
-        changed_modules = {
-            key
-            for key in before_details.keys() | after_details.keys()
-            if before_details.get(key) != after_details.get(key)
-        }
+        changed_modules = changed_fields(before_details, after_details)
         changed = set(fields) | changed_modules
         if changed & {"resources", "datasets", "components", "training"}:
             yield "- Verify component and subset access separately. Check actual training use and release claims."

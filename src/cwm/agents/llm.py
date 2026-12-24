@@ -48,6 +48,16 @@ def api_key():
     return os.getenv("LLM_API_KEY", "").strip()
 
 
+def provider_error(exc):
+    """Report the HTTP status without leaking request data or credentials."""
+    status = getattr(exc, "status_code", None)
+    if not status:
+        return type(exc).__name__
+    body = getattr(exc, "body", None)
+    code = body.get("code") if isinstance(body, dict) else None
+    return f"HTTP {status}" + (", provider credits exhausted" if code == "credit_balance_exhausted" else "")
+
+
 def get_model(task="intake"):
     key = api_key()
     if not key:

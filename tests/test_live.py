@@ -1,7 +1,6 @@
 """Read-only integrations. Paid calls require a second explicit opt-in."""
 
 import json
-import os
 import time
 from contextlib import closing
 from types import SimpleNamespace
@@ -17,8 +16,7 @@ from cwm.intake.proposals import bibliography, fact_check
 from cwm.maintenance import queue, screen
 from cwm.review.pr_review import assess
 
-pytestmark = [pytest.mark.live, pytest.mark.skipif(os.getenv("CWM_LIVE") != "1", reason="Set CWM_LIVE=1")]
-paid = pytest.mark.skipif(os.getenv("CWM_LIVE_PAID") != "1", reason="Set CWM_LIVE_PAID=1 for model calls")
+pytestmark = pytest.mark.live
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +31,7 @@ def test_arxiv(worldbind):
     assert worldbind["verification"]["source"] == "https://arxiv.org/abs/2612.11686"
 
 
-@paid
+@pytest.mark.paid
 def test_intake(worldbind):
     catalog, vocab = load_catalog()
     usage = RunUsage()
@@ -45,7 +43,7 @@ def test_intake(worldbind):
     assert result.evidence and usage.tool_calls
 
 
-@paid
+@pytest.mark.paid
 def test_screen(worldbind):
     with closing(queue.connect(":memory:")) as db, screen.client() as api:
         queue.enqueue(db, worldbind["id"], worldbind, "initial")
@@ -55,7 +53,7 @@ def test_screen(worldbind):
         assert db.execute("SELECT stage FROM work").fetchone()[0] == "research"
 
 
-@paid
+@pytest.mark.paid
 def test_review(worldbind):
     snap = SimpleNamespace(
         proposals=[dict(before=None, after=worldbind, paper_id=worldbind["id"])],

@@ -1,17 +1,18 @@
-"""One synchronous, budgeted screening pass."""
+"""One synchronous screening pass."""
 
 import json
-from calendar import monthrange
-from datetime import UTC, datetime, timedelta
 from itertools import batched
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from cwm import automation
 from cwm.agents.llm import api_key, collection_scope, endpoint
-from cwm.maintenance.queue import move
+from cwm.maintenance.queue import move, start_work
 from cwm.schema.common import SourceModel
+
+
+class ProviderRejected(RuntimeError):
+    """The provider returned an explicit failure instead of a decision."""
 
 
 class Decision(SourceModel):
@@ -30,25 +31,27 @@ class TokenUsage(BaseModel):
     output_tokens: int = Field(ge=0)
 
 
-def cycle(today=None):
-    today = today or datetime.now(UTC).date()
-    day = automation.settings()["maintenance"]["billing_day"]
-    if today.day < min(day, monthrange(today.year, today.month)[1]):
-        today = today.replace(day=1) - timedelta(days=1)
-    return today.strftime("%Y-%m")
-
-
-def usage(db):
+def usage(db, since=0):
+    """Summarize reported tokens only. Old checkpoints may contain unfinished calls."""
     return [
         dict(r)
         for r in db.execute(
-            """SELECT stage,model,count(*) requests,
-        sum(coalesce(cost,0)) spent,sum(case when cost is null then reserved else 0 end) held,
-        sum(json_extract(tokens,'$[0]')) input_tokens, sum(json_extract(tokens,'$[1]')) output_tokens
-        FROM calls WHERE cycle=? OR cost IS NULL GROUP BY stage,model""",
-            (cycle(),),
+            """SELECT stage,model,count(*) requests,sum(cost) spent,
+               sum(json_extract(tokens,'$[0]')) input_tokens, sum(json_extract(tokens,'$[1]')) output_tokens
+               FROM calls WHERE id>? AND tokens IS NOT NULL GROUP BY stage,model""",
+            (since,),
         )
     ]
+
+
+def record_usage(db, config, stage, counts):
+    model = config["models"]["intake" if stage == "research" else stage]
+    tokens = [counts.input_tokens, counts.output_tokens]
+    cost = price((model["input"], model["output"]), *tokens)
+    db.execute(
+        "INSERT INTO calls(stage,model,cost,tokens) VALUES (?,?,?,?)",
+        (stage, model["name"], cost, json.dumps(tokens)),
+    )
 
 
 def price(rates, inputs, outputs):
@@ -65,50 +68,6 @@ def client():
     if not key:
         raise ValueError("Set LLM_API_KEY for paid operations")
     return OpenAI(api_key=key, base_url=endpoint(), timeout=120, max_retries=0)
-
-
-def reserve(db, config, stage, body, rows):
-    """Reserve before sending. Ambiguous network failures retain their full reservation."""
-    model = config["models"]["intake" if stage == "research" else stage]
-    rates = [model[k] for k in ("input", "output")]
-    # UTF-8 bytes bound text tokens conservatively, including schema and protocol overhead.
-    amount = price(
-        rates,
-        body.get("input_limit") or len(json.dumps(body, ensure_ascii=False).encode()) + 1024,
-        body["max_output_tokens"],
-    )
-    cap = config["monthly_budget_usd"]
-    targets = {r["id"]: r["fingerprint"] for r in rows}
-    with db:
-        db.execute("BEGIN IMMEDIATE")
-        if sum(r["spent"] + r["held"] for r in usage(db)) + amount > cap:
-            return None
-        for key, fp in targets.items():
-            row = db.execute("SELECT stage,fingerprint FROM work WHERE id=?", (key,)).fetchone()
-            if tuple(row) != (stage, fp):
-                raise ValueError("Candidate changed during submission")
-            move(db, key, "waiting", stage)
-        return db.execute(
-            """INSERT INTO calls(cycle,stage,model,prices,targets,reserved)
-            VALUES (?,?,?,?,?,?)""",
-            (
-                cycle(),
-                stage,
-                model["name"],
-                json.dumps(rates),
-                json.dumps(targets),
-                amount,
-            ),
-        ).lastrowid
-
-
-def settle(db, call, response):
-    usage = TokenUsage.model_validate(response["usage"])
-    tokens = [usage.input_tokens, usage.output_tokens]
-    cost = price(json.loads(call["prices"]), *tokens)
-    db.execute(
-        "UPDATE calls SET cost=?,tokens=?,cycle=? WHERE id=?", (cost, json.dumps(tokens), cycle(), call["id"])
-    )
 
 
 def request(config, stage, rows):
@@ -134,40 +93,32 @@ def request(config, stage, rows):
     }
 
 
-def finish(db, call, response):
-    stage = call["stage"]
-    targets = json.loads(call["targets"])
-    with db:
-        settle(db, call, {"usage": response.usage.model_dump()})
+def screen(db, api, config, limit):
+    rows = db.execute(
+        """SELECT * FROM work WHERE stage='initial'
+           ORDER BY json_extract(source,'$.published') DESC, received DESC, id DESC LIMIT ?""",
+        (limit,),
+    ).fetchall()
+    for group in batched(rows, config["batch_size"]):
+        body = request(config, "initial", group)
+        start_work(db, group, "initial")
+        response = api.responses.parse(**body, text_format=ScreeningResult)
+        if response.usage is not None:
+            with db:
+                record_usage(db, config, "initial", TokenUsage.model_validate(response.usage.model_dump()))
+        if response.status == "failed":
+            raise ProviderRejected("Provider rejected screening")
         parsed = response.output_parsed if response.status == "completed" else None
         items = parsed.items if parsed else []
         decisions = {item.id: item.decision for item in items}
-        if len(items) != len(targets) or targets.keys() != decisions.keys():
+        if len(items) != len(group) or decisions.keys() != {r["id"] for r in group}:
             decisions = {}
-        for key, fp in targets.items():
-            if not db.execute(
-                "SELECT 1 FROM work WHERE id=? AND fingerprint=? AND stage='waiting' AND reason=?",
-                (key, fp, stage),
-            ).fetchone():
-                continue
-            if not decisions:
-                move(db, key, "retry", stage)
-                continue
-            label = decisions[key]
-            move(db, key, "rejected" if label == "unrelated" else "research", label)
-
-
-def screen(db, api, config, limit):
-    rows = list(
-        db.execute(
-            "SELECT * FROM work WHERE stage='initial' ORDER BY json_extract(source,'$.published') DESC, received DESC, id DESC LIMIT ?",
-            (limit,),
-        )
-    )
-    for group in batched(rows, config["batch_size"]):
-        body = request(config, "initial", group)
-        cid = reserve(db, config, "initial", body, group)
-        if cid is None:
-            break
-        call = db.execute("SELECT * FROM calls WHERE id=?", (cid,)).fetchone()
-        finish(db, call, api.responses.parse(**body, text_format=ScreeningResult))
+        with db:
+            for row in group:
+                key = row["id"]
+                if not decisions:
+                    move(db, key, "retry", "initial")
+                else:
+                    label = decisions[key]
+                    move(db, key, "rejected" if label == "unrelated" else "research", label)
+    return len(rows)

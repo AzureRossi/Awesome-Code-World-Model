@@ -3,12 +3,8 @@
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  function createViews(query, queryExports, searchUI, {papers, vocabularies, curation, state, display, selected, queryTerms, columnWidths={}}) {
+  function createViews(query, queryExports, searchUI, {papers, vocabularies, curation, topicsById, state, display, selected, queryTerms, columnWidths={}}) {
     const fieldCatalog=vocabularies.fields;
-    const workPaths={code_role:'reported_code_roles',representation:'technical_details.world_representation.representations',
-      dynamics:'technical_details.world_representation.dynamics',feedback:'technical_details.refinement_signals',
-      interaction:'technical_details.interaction',evaluation:'technical_details.evaluation_targets',domain:'domains'};
-    const labels=(p,id)=>query.valuesAt(fieldCatalog[workPaths[id]].derived?query.project(p,curation,null,papers):p,workPaths[id]).map(v=>vocabLabel(fieldCatalog[workPaths[id]].vocabulary,v));
     function date(p) { return p.published || 'Date unconfirmed'; }
     function resourceLabel(r) {if(r.kind==='paper' && /^https:\/\/(www\.)?arxiv\.org\//.test(r.url)) return 'arXiv'; return {paper:'Paper',code:'Code',project:'Project',data:'Data',weights:'Weights',hf_paper:'HF Paper',demo:'Demo',blog:'Blog',docs:'Docs',source:'Source'}[r.kind]||r.kind;}
     function compareButton(p) {return `<button class="compare-toggle" data-compare="${esc(p.id)}" aria-pressed="${selected.has(p.id)}" aria-label="${selected.has(p.id)?'Remove':'Add'} ${esc(p.short_title)} ${selected.has(p.id)?'from':'to'} comparison">${selected.has(p.id)?'✓ Selected':'+ Compare'}</button>`;}
@@ -139,7 +135,7 @@
         full_text: 'Relevant full-text sections + metadata reviewed'
       };
       const memberships=(curation.reverse?.[p.id]||[]).map(m=>{
-        const node=query.nodeEntries(curation).find(n=>n.id===m.node);
+        const node=topicsById.get(m.node);
         if(!node)return '';
         const object=m.dataset?query.technical(p).datasets?.find(d=>d.id===m.dataset)?.name:m.benchmark?query.technical(p).benchmarks?.find(b=>b.id===m.benchmark)?.name:null;
         return `<a href="index.html?mode=taxonomy&amp;tab=${esc(m.tab)}&amp;node=${esc(m.node)}">${esc(node.title)}</a>${object?` (${esc(object)})`:''}`;
@@ -348,11 +344,9 @@
     function badges(p,compactView=false) {
       return trackChip(p)+venueBadge(p)+metricBadges(p,compactView);
     }
-    let topicsById;
     function curatedMark(p) {
       const memberships=curation.reverse?.[p.id]||[];
       if(!memberships.length)return '';
-      topicsById??=new Map(query.nodeEntries(curation).map(node=>[node.id,node]));
       const list=[...new Set(memberships.map(m=>m.node))].map(id=>topicsById.get(id)).filter(Boolean);
       if(!list.length)return '';
       const [first,...more]=list;
@@ -502,9 +496,14 @@
     function fieldHtml(p,field) {
       const list=(values,fmt=v=>esc(v))=>values.filter(v=>v!=null&&v!=='').map(v=>`<div>${fmt(v)}</div>`).join('');
       const tick=kind=>{const value=query.project(p,curation,null,papers)[kind].linked;return value===true?'<span class="cmp-yes">✓</span>':value===false?'No link recorded':'';};
-      const placements=[...new Set((curation.reverse?.[p.id]||[]).map(m=>query.nodeEntries(curation).find(n=>n.id===m.node)?.title).filter(Boolean))];
-      if(Object.hasOwn(workPaths,field))return esc(labels(p,field).join(' · '));
+      const path=searchUI.displayFields[field]?.path||field;
       switch(field) {
+        case 'code_role': case 'representation': case 'dynamics': case 'feedback':
+        case 'interaction': case 'evaluation': case 'domain': {
+          const {derived,vocabulary}=fieldCatalog[path];
+          const record=derived?query.project(p,curation,null,papers):p;
+          return esc(query.valuesAt(record,path).map(v=>vocabLabel(vocabulary,v)).join(' · '));
+        }
         case 'track': return p.track?.primary?`<span class="track-chip primary" data-track="${esc(p.track.primary)}">${esc(vocabLabel('track',p.track.primary))}</span>`:'';
         case 'secondary_track': return esc((p.track?.secondary||[]).map(v=>vocabLabel('track',v)).join(' · '));
         case 'contributions': return (p.contributions||[]).length?`<ol class="cell-list">${p.contributions.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>`:'';
@@ -513,7 +512,10 @@
         case 'github_stars': {const value=query.starCount(p);return value==null?'':esc(value.toLocaleString('en-US'));}
         case 'hf_upvotes': return p.hf_upvotes?.upvotes==null?'':esc(p.hf_upvotes.upvotes.toLocaleString('en-US'));
         case 'authors': return esc(query.identity.preferredAuthors(p).join(', '));
-        case 'taxonomy': return esc(placements.join(' · '));
+        case 'taxonomy': {
+          const titles=(curation.reverse?.[p.id]||[]).map(m=>topicsById.get(m.node)?.title).filter(Boolean);
+          return esc([...new Set(titles)].join(' · '));
+        }
         case 'tldr': return esc(p.tldr||'');
         case 'abstract': return esc(p.abstract||'');
         case 'tasks': return esc((p.tasks||[]).map(t=>vocabLabel('task',t)).join(' · '));
@@ -521,19 +523,12 @@
         case 'code': return tick('code');
         case 'data_link': return tick('data');
         case 'weights': return tick('weights');
-        case 'code_release': return boundField(p,'code.released');
-        case 'weights_release': return boundField(p,'weights.released');
         case 'components': return list((p.components||[]).filter(c=>c.release),c=>`${esc(vocabLabel('component_kind',c.kind))} ${releaseBadge(c.release)}`);
         case 'resource_status': return p.resource_status?.status?esc(vocabLabel('resource_status',p.resource_status.status).replaceAll('_',' ')):'';
         case 'delivery': return esc(query.deliveryModes(p).map(v=>vocabLabel('delivery',v)).join(' · '));
-        case 'base_models': return boundField(p,'base_models');
-        case 'training_methods': return boundField(p,'technical_details.training.reported_methods')+boundField(p,'technical_details.training.stages.methods');
-        case 'engines': return boundField(p,'technical_details.simulation.engines');
-        case 'acceleration': return boundField(p,'technical_details.acceleration');
+        case 'training_methods': return boundField(p,'technical_details.training.reported_methods')+boundField(p,path);
         case 'model_roles': return list(query.technical(p).models||[],m=>`${esc(m.name||m.id)} · ${esc((m.roles||[]).map(role=>vocabLabel('model_role',role)).join(', '))}`);
         case 'training_stages': return list(query.technical(p).training?.stages||[],t=>`${esc(t.name||t.id)} · ${esc((t.methods||[]).map(v=>vocabLabel('training_method',v)).join(', '))}`);
-        case 'conditioning': return boundField(p,'technical_details.conditioning');
-        case 'world_states': return boundField(p,'technical_details.world_states');
         case 'data': return list(query.technical(p).datasets||[],d=>`<strong>${esc(d.name)}</strong> ${accessBadge(d.access)}`);
         case 'scale': return list(query.technical(p).datasets||[],d=>esc(datasetScale(d)));
         case 'dataset_purpose': return list(query.technical(p).datasets||[],d=>esc(d.purpose?.map(v=>vocabLabel('dataset_purpose',v)).join(', ')||''));
@@ -541,13 +536,11 @@
         case 'benchmark_input': return list((query.technical(p).benchmarks||[]).map(b=>b.input));
         case 'benchmark_artifact': return list((query.technical(p).benchmarks||[]).map(b=>b.artifact));
         case 'benchmark_evidence': return list((query.technical(p).benchmarks||[]).map(b=>b.checks));
-        case 'evaluated_on': return boundField(p,'evaluated_benchmarks');
-        case 'compared_against': return boundField(p,'baselines');
         case 'runtime': return esc(query.technical(p).performance_note||'');
         case 'verified': return p.verification?esc(`${p.verification.checked} · ${String(p.verification.basis||'').replaceAll('_',' ')}`):'';
         case 'added': return esc(p.added||'');
       }
-      return boundField(p,field);
+      return boundField(p,path);
     }
     function tagValues(p,field){
       const paths=field==='training_methods'?['technical_details.training.reported_methods','technical_details.training.stages.methods']:

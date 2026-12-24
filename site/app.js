@@ -21,14 +21,14 @@
   const facetDefinitions=new Map(filterDefinitions.filter(field=>field.path&&!['search_text','author_text'].includes(field.path)).map(field=>[field.path,field]));
   const facetOptionValue=(field,value)=>JSON.stringify(field.type==='boolean'?({yes:true,no:false,unknown:null}[value]):['integer','number'].includes(field.type)?Number(value):value);
   const facetFieldLabel=field=>/^(technical_details|dataset_scales|dataset_releases|training_data_uses|evaluation_comparisons|world_observability|world_persistence|world_feedback|training_model_updates)\./.test(field.path)?field.path:field.label;
-  const topicTitles=new Map(nodes.map(node=>[node.id,node.title]));
+  const topicsById=new Map(nodes.map(node=>[node.id,node]));
   function facetCaption(field,value){
     if(value==='missing')return 'Not recorded';
     if(value==='exists')return 'Recorded';
     const raw=JSON.parse(value);
     if(raw===null)return 'Unknown';
     if(typeof raw==='boolean')return raw?'Yes':'No';
-    if(field.path==='taxonomy')return topicTitles.get(raw)||String(raw);
+    if(field.path==='taxonomy')return topicsById.get(raw)?.title||String(raw);
     return field.options?.find(option=>facetOptionValue(field,option.value)===value)?.label||String(raw);
   }
   const displayKey='cwm-display', widthKey='cwm-column-widths';
@@ -81,7 +81,7 @@
       tab:tabs.some(tab=>tab.id===params.get('tab'))?params.get('tab'):defaults.tab,
       focusNode:activeNode
     };
-    if(state.focusNode){const moved=nodes.find(n=>n.id===state.focusNode);if(moved)state.tab=moved.tab;else state.focusNode='';}
+    if(state.focusNode){const moved=topicsById.get(state.focusNode);if(moved)state.tab=moved.tab;else state.focusNode='';}
     state.sort=query.sortOptions.some(o=>o.value===params.get('sort'))?params.get('sort'):'curation';
     if(!params.has('select')&&!params.has('compare')){selected.clear();try{for(const id of JSON.parse(sessionStorage.getItem('cwm-selection')||'[]'))if(byId.has(id))selected.add(id);}catch{}}
   }
@@ -331,7 +331,7 @@
   }
   const bibtex = queryExports.bibtex;
   function views() {
-    return window.CWM_VIEWS.createViews(query, queryExports, searchUI, {papers, vocabularies, curation, state, display, selected, queryTerms:parsedQuery.terms,columnWidths});
+    return window.CWM_VIEWS.createViews(query, queryExports, searchUI, {papers, vocabularies, curation, topicsById, state, display, selected, queryTerms:parsedQuery.terms,columnWidths});
   }
   // Focus the dialog, not its first button, so nothing is highlighted on open.
   function openDialog(dialog) {
@@ -1726,7 +1726,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
     $('#taxonomy-mobile').onchange=event=>{
       const value=event.target.value;
       if(value.startsWith('tab:'))goToTopic(value.slice(4));
-      else {const n=nodes.find(n=>n.id===value);goToTopic(n?.tab||state.tab,value);}
+      else {const n=topicsById.get(value);goToTopic(n?.tab||state.tab,value);}
     };
     $('#compare-open').onclick=compare;
     $('#compare-clear').onclick=()=>{selected.clear();render();remember();};
@@ -1782,7 +1782,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
       if(b.hasAttribute('data-return-node')){
         const depth=history.state?.returnDepth;
         if(Number.isInteger(depth)&&depth>0)history.go(-depth);
-        else {const n=nodes.find(n=>n.id===b.dataset.returnNode);if(n)update({mode:'taxonomy',tab:n.tab,focusNode:n.id});}
+        else {const n=topicsById.get(b.dataset.returnNode);if(n)update({mode:'taxonomy',tab:n.tab,focusNode:n.id});}
       }
       if(b.hasAttribute('data-home-remove')){
         commitDraft();if(queryErrors.length){toast('Correct the query before changing filters, or clear it.');return;}
@@ -1905,7 +1905,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
     const initial=new URLSearchParams(location.search);
     const node=location.hash.match(/^#node-([a-z0-9-]+)$/);
     const work=location.hash.match(/^#paper-([a-z0-9-]+)$/);
-    if(node){const entry=nodes.find(n=>n.id===node[1]);if(entry){initial.set('tab',entry.tab);initial.set('node',entry.id);}}
+    if(node){const entry=topicsById.get(node[1]);if(entry){initial.set('tab',entry.tab);initial.set('node',entry.id);}}
     if(work&&byId.has(work[1]))initial.set('paper',work[1]);
     if(node||work)history.replaceState(history.state,'',location.pathname+'?'+initial);
     initializeControls();

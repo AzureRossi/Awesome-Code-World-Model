@@ -24,7 +24,7 @@ def compare_width(page):
     )
 
 
-def test_card_and_table_customize_preferences(server_url):
+def test_card_and_table_customize_preferences(server_url, catalog_data):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 1440, "height": 950})
@@ -51,8 +51,10 @@ def test_card_and_table_customize_preferences(server_url):
         )
         assert defaults == ["domain", "code_role"]
         domain = page.locator('[data-picker-leaf="domain"]')
-        total = page.locator(".paper-card").count()
-        expect(domain.locator(".picker-count")).to_have_text(f"{total}/{total}")
+        papers = catalog_data[0]["papers"]
+        covered = sum(bool(p.get("domains")) for p in papers)
+        expect(page.locator(".paper-card")).to_have_count(len(papers))
+        expect(domain.locator(".picker-count")).to_have_text(f"{covered}/{len(papers)}")
         group = domain.locator("xpath=ancestor::section[contains(@class,'picker-branch')][1]")
         select_all = group.locator(":scope > .picker-group-row [data-picker-group]")
         assert select_all.evaluate("e=>e.indeterminate")

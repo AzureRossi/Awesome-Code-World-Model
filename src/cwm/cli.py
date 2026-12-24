@@ -110,7 +110,7 @@ def metrics():
     from cwm.build import load
     from cwm.publishing.metrics import refresh
 
-    token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN")
+    token = os.getenv("GITHUB_TOKEN")
     if not token:
         print("No GitHub token. Refreshing Hugging Face only.", file=sys.stderr)
     refresh(load().public_catalog["papers"], token)

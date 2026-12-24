@@ -539,8 +539,8 @@ def test_yaml_12_round_trip_types_and_quotes(tmp_path):
     from cwm.catalog.format_papers import format_paper, read_paper, same_values
     from cwm.catalog.yaml_source import decode_yaml
 
-    raw = b"""id: example
-title: "Quoted title" # Keep
+    raw = b"""'id': "example"
+"title": "Quoted title" # Keep
 authors: ['Alice', "Bob"]
 values: [yes, no, on, off, y, n, true, false, null, ~, 'null', 012, 0o12, 1e3, '012', 2026-12-19, '2026-12-19']
 """
@@ -567,8 +567,9 @@ values: [yes, no, on, off, y, n, true, false, null, ~, 'null', 012, 0o12, 1e3, '
     path.write_bytes(raw)
     assert same_values(decode_yaml(raw)[1]["values"], values)
     content = format_paper(read_paper(path))
-    assert 'title: "Quoted title" # Keep' in content
-    assert """authors: ['Alice', "Bob"]""" in content
+    assert content.startswith("id: example\n")
+    assert " ".join(content.splitlines()[1].split()) == "title: Quoted title # Keep"
+    assert "authors: [Alice, Bob]" in content
     assert same_values(decode_yaml(content.encode())[1]["values"], values)
     path.write_text(content)
     assert format_paper(read_paper(path)) == content

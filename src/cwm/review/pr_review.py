@@ -1,4 +1,4 @@
-"""One independent research result per revision. Only trusted jobs can publish it."""
+"""One automated paper review per revision. Only trusted jobs can publish it."""
 
 import os
 import re
@@ -15,7 +15,14 @@ from cwm.catalog.curation import parse_curation, taxonomy_navigation
 from cwm.catalog.identifiers import identifier_key, paper_keys, publication_links
 from cwm.catalog.json_source import decode_json
 from cwm.github import GitHub, GitHubError
-from cwm.review.pr_context import ReviewRevision, authorize, snapshot
+from cwm.review.pr_context import (
+    ReviewRevision,
+    authorize,
+    current_review,
+    review_status_context,
+    same_revision,
+    snapshot,
+)
 from cwm.schema.common import HttpsUrl, LocalId, PaperId, SourceModel, Text
 
 MARKER = "<!-- cwm-review -->"
@@ -36,12 +43,21 @@ class ReviewCitation(SourceModel):
 
 
 class Report(SourceModel):
-    blockers: list[str] = Field(default_factory=list, max_length=12)
-    questions: list[str] = Field(default_factory=list, max_length=12)
-    corrections: list[str] = Field(default_factory=list, max_length=12)
+    critical: list[Text] = Field(default_factory=list, max_length=12)
+    blockers: list[Text] = Field(default_factory=list, max_length=12)
+    incomplete: list[Text] = Field(default_factory=list, max_length=3)
+    corrections: list[Text] = Field(default_factory=list, max_length=3)
     evidence: list[ReviewCitation] = Field(default_factory=list, max_length=24)
     limitations: list[str] = Field(default_factory=list, max_length=12)
     taxonomy: list[Nomination] = Field(default_factory=list, max_length=12)
+
+    @property
+    def verdict(self):
+        if self.critical or self.blockers:
+            return "Changes required"
+        if self.incomplete or not self.evidence:
+            return "Review incomplete"
+        return "Quality passed"
 
 
 class ReviewArtifact(SourceModel):
@@ -77,7 +93,9 @@ def assess(snap, *, usage=None):
             )[:12]
         )
     if not config["enabled"]:
-        return Report(blockers=["Independent review disabled. Enable research on trusted main and rerun."])
+        return Report(
+            incomplete=["Automated paper review disabled. Enable it on main and request a fresh review."]
+        )
     if len(snap.proposals) > config["max_papers"]:
         return Report(blockers=["Split this proposal into smaller reviews."])
     tree, errors = parse_curation(ROOT)
@@ -97,13 +115,13 @@ def assess(snap, *, usage=None):
     )
     model = get_model("review")
     if not model:
-        raise GitHubError("Missing independent research credentials")
+        raise GitHubError("Missing credentials for automated paper review")
 
     def validate(report):
-        inspected = {o[k] for o in reader.observations for k in ("url", "requested_url")}
-        if any(e.url not in inspected for e in report.evidence):
+        if any(e.url not in reader.inspected_urls for e in report.evidence):
             raise ValueError("Cite only exact URLs inspected with fetch_url.")
-        check_coverage(snap, report)
+        if not report.incomplete:
+            check_coverage(snap, report)
 
     report = research(
         model,
@@ -128,8 +146,22 @@ def safe(value):
     return "`" + " ".join(str(value).split()).replace("`", "ˋ").replace("@", "＠")[:700] + "`"
 
 
-def summary(snap, report):
-    lines = [MARKER, "## Independent paper review", f"Head `{snap.head_sha}` · base `{snap.base_sha}`"]
+def summary(snap, report, previous=""):
+    verdict = report.verdict
+    guidance = {
+        "Changes required": "Fix P0 and P1 items before approval.",
+        "Review incomplete": "Verification is incomplete. Request a fresh review before approval.",
+        "Quality passed": "No required edits. Strict CI and independent approval are still required.",
+    }
+    lines = [
+        MARKER,
+        "## Automated paper review",
+        f"**{verdict}** · P0 {len(report.critical)} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
+        guidance[verdict],
+        f"Head `{snap.head_sha}` · base `{snap.base_sha}`",
+    ]
+    if verdict == "Quality passed" and "\n\n**Changes required**" in previous:
+        lines.append("**Resolved** — no prior blocking findings remain on this revision.")
     requests = []
     for p in [] if snap.invalid else snap.proposals:
         old = (p["before"] or {}).get("module_coverage", {})
@@ -137,10 +169,11 @@ def summary(snap, report):
             if isinstance(module, dict) and module.get("status") == "reviewed" and old.get(name) != module:
                 requests.append(f"{p['paper_id']} / {name} — {module.get('scope')}")
     for label, items in [
-        ("Blocking issues", report.blockers),
+        ("P0 · Critical", report.critical),
+        ("P1 · Required fixes", report.blockers),
+        ("Verification gaps", report.incomplete),
         ("Confirm before approval", requests),
-        ("Questions", report.questions),
-        ("Suggested corrections", report.corrections),
+        ("P2 · Optional suggestions", report.corrections),
         ("Evidence", [f"{e.paper_id} — {e.url} — {e.location}" for e in report.evidence]),
         ("Limitations", report.limitations),
     ]:
@@ -167,7 +200,9 @@ def check_hourly_limit(client, since):
         {"created": ">=" + since, "exclude_pull_requests": "true"},
         key="workflow_runs",
     )
-    if sum(r["conclusion"] != "skipped" and r["display_title"].startswith("PR ") for r in runs) > limit:
+    # The workflow guard skips ordinary comments before any job runs.
+    # Count failures and in-flight runs regardless of their display names.
+    if sum(r["conclusion"] != "skipped" for r in runs) > limit:
         raise GitHubError("Hourly review limit exceeded")
 
 
@@ -182,12 +217,15 @@ def run(command, repository, pr, file, head, actor):
     def status(state):
         client.post(
             client.repo("/statuses/" + snap.head_sha),
-            dict(context=f"cwm/research #{pr}", state=state, description=f"Base {snap.base_sha}"),
+            dict(context=review_status_context(pr), state=state, description=f"Base {snap.base_sha}"),
         )
 
     if command == "start":
         if head is not None and head != snap.head_sha:
             raise GitHubError("PR changed after CI")
+        if head is not None and current_review(client, snap):
+            print("This head and base already passed automated review.")
+            return
         status("pending")
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             print("head=" + snap.head_sha, file=out)
@@ -210,11 +248,10 @@ def run(command, repository, pr, file, head, actor):
         if payload.revision != snap.context:
             raise GitHubError("Review result no longer matches the current PR")
         report = payload.report
-        if not report.blockers:
+        if report.verdict == "Quality passed":
             check_coverage(snap, report)
     else:
-        report = Report(blockers=["Review unavailable. Request a fresh review."])
-    text = summary(snap, report)
+        report = Report(incomplete=["Review unavailable. Check the research job log."])
     comment = next(
         (
             c
@@ -223,12 +260,17 @@ def run(command, repository, pr, file, head, actor):
         ),
         None,
     )
+    text = summary(snap, report, comment["body"] if comment else "")
+    if not same_revision(client, snap):
+        raise GitHubError("PR changed before publishing review")
     if comment:
         client.patch(client.repo(f"/issues/comments/{comment['id']}"), {"body": text})
     else:
         client.post(client.repo(f"/issues/{pr}/comments"), {"body": text})
+    if not same_revision(client, snap):
+        raise GitHubError("PR changed while publishing review")
     status(
         "success"
-        if report.evidence and not report.blockers and automation.settings()["review"]["enabled"]
+        if report.verdict == "Quality passed" and automation.settings()["review"]["enabled"]
         else "failure"
     )

@@ -65,9 +65,8 @@ def fact_check(
     def validate(result):
         if not result.facts.present_fields:
             return
-        if not inspected_evidence(result.evidence, reader.observations):
+        if not inspected_evidence(result.evidence, reader.inspected_urls):
             raise ValueError("Cite exact URLs inspected with fetch_url, one per evidence line.")
-        observed = {s[k] for s in reader.observations for k in ("url", "requested_url")}
         result._draft = apply_proposal(
             metadata,
             result.facts,
@@ -75,7 +74,7 @@ def fact_check(
             vocabularies,
             before=before,
             allow_draft=allow_draft,
-            observed=observed,
+            observed=reader.inspected_urls,
         )
 
     try:

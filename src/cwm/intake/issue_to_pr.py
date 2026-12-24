@@ -13,7 +13,7 @@ from xml.etree.ElementTree import ParseError
 from pydantic import Field
 
 from cwm import ROOT
-from cwm.agents.llm import get_model
+from cwm.agents.llm import get_model, provider_error
 from cwm.agents.source_tools import MAX_RESPONSE_BYTES, SourceReader
 from cwm.catalog.core import load_catalog, validate_catalog
 from cwm.catalog.format_papers import write_paper
@@ -143,10 +143,9 @@ def make_draft(issue, root=ROOT, model=None, review_context=None):
         try:
             result = fact_check(metadata, form, vocabularies, model, catalog, allow_draft=True)
         except ModelHTTPError as exc:
-            reason = f"HTTP {exc.status_code}"
-            if isinstance(exc.body, dict) and exc.body.get("code") == "credit_balance_exhausted":
-                reason += ", provider credits exhausted"
-            fail(f"Model request failed ({reason}). No draft created for issue #{issue['number']}.")
+            fail(
+                f"Model request failed ({provider_error(exc)}). No draft created for issue #{issue['number']}."
+            )
         except Exception as exc:
             uncertainties.append(f"Automated fact check failed ({type(exc).__name__}); inspect manually.")
             return finish(None, evidence, uncertainties)
@@ -262,9 +261,7 @@ def run(
             fail("Issue event exceeds the input size limit")
         issue = json.loads(event.read_bytes()).get("issue")
     else:
-        if not os.getenv("ISSUE_JSON"):
-            fail("Supply --issue or a GitHub issue event.")
-        issue = json.loads(os.environ["ISSUE_JSON"])
+        fail("Supply --issue or a GitHub issue event.")
     if (
         not isinstance(issue, dict)
         or type(issue.get("number")) is not int
@@ -296,10 +293,11 @@ def run(
         print("Created" if created else "Already proposed", url)
         return
     review_path = pr_body
-    if review_path is None:
+    if review_path is None and artifact_dir is None:
         with tempfile.NamedTemporaryFile(prefix="cwm-paper-review-", suffix=".md", delete=False) as file:
             review_path = Path(file.name)
-    review_path.write_text(notes)
+    if review_path is not None:
+        review_path.write_text(notes)
     if paper:
         if artifact_dir is not None:
             write_draft_artifact(artifact_dir, paper, context)
@@ -314,4 +312,5 @@ def run(
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write(f"draft_available={str(bool(paper)).lower()}\n")
-    print(f"Review checklist: {review_path}")
+    if review_path is not None:
+        print(f"Review checklist: {review_path}")

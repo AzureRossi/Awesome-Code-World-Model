@@ -83,9 +83,7 @@ def test_fact_check_testmodel(submission, catalog_data, monkeypatch):
     calls = []
 
     def fetch_url(self, url: str) -> str:
-        self.observations.append(
-            dict(url="https://arxiv.org/html/2610.99999", requested_url=source_evidence()["source"])
-        )
+        self.inspected_urls.update({"https://arxiv.org/html/2610.99999", source_evidence()["source"]})
         calls.append("url")
         return "page text"
 
@@ -230,7 +228,7 @@ def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corr
     base = proposals.bibliography("2610.99999", set())
     source = source_evidence()
     reader = SourceReader(max_calls=1, max_bytes=4096, deadline=time.monotonic() + 30)
-    reader.observations.append(dict(url=source["source"], requested_url="https://arxiv.org/html/2610.99999"))
+    reader.inspected_urls.update({source["source"], "https://arxiv.org/html/2610.99999"})
     attempts = []
 
     def respond(messages, info):

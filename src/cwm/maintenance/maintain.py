@@ -2,29 +2,29 @@
 
 import json
 import sqlite3
+import sys
 import time
 from contextlib import closing
 from typing import Literal
 from xml.etree.ElementTree import ParseError
 
 from cwm import automation
+from cwm.agents.llm import provider_error
 from cwm.catalog.core import load_catalog, validate_catalog
 from cwm.catalog.identifiers import identifier_index
 from cwm.catalog.json_source import digest
-from cwm.maintenance.queue import connect, move, runtime
+from cwm.maintenance.queue import connect, move, runtime, start_work
 from cwm.maintenance.screen import (
     ScreeningResult,
     client,
-    cycle,
     price,
+    record_usage,
     request,
-    reserve,
     screen,
-    settle,
     usage,
 )
 from cwm.maintenance.sync import sync
-from cwm.maintenance.updates import updates
+from cwm.maintenance.updates import lead_disposition, preserve_followup, updates
 
 Action = Literal[
     "daily",
@@ -33,11 +33,11 @@ Action = Literal[
     "screen",
     "updates",
     "prepare",
+    "process",
     "submit",
     "status",
     "retry",
     "initialize",
-    "reconcile",
 ]
 
 
@@ -55,7 +55,19 @@ def estimate(config, n):
     }
 
 
-def summary(db, config, stage, limit):
+TASK_FILTER = "(? IS NULL OR (json_extract(source, '$.paper') IS NOT NULL) = ?)"
+
+
+def backlog(db, task):
+    return dict(
+        db.execute(
+            f"SELECT stage,count(*) FROM work WHERE {TASK_FILTER} AND stage IN ('ready','research','initial','manual','waiting','retry') GROUP BY stage",
+            (task, task == "weekly"),
+        )
+    )
+
+
+def summary(db, stage, limit):
     records = [
         dict(r)
         for r in db.execute(
@@ -65,49 +77,34 @@ def summary(db, config, stage, limit):
             (stage, stage, limit),
         )
     ]
-    costs = usage(db)
-    committed = sum(r["spent"] + r["held"] for r in costs)
     return {
-        "cycle": cycle(),
-        "committed_usd": round(committed, 6),
+        "backlog": {name: backlog(db, name) for name in ("daily", "weekly")},
+        "usage": usage(db),
         "sync_through": {
             r[0]: json.loads(r[1])
             for r in db.execute("SELECT key,value FROM state WHERE key LIKE 'through:%'")
         },
-        "budget_usd": config["monthly_budget_usd"],
-        "usage": costs,
         "counts": dict(db.execute("SELECT stage,count(*) FROM work GROUP BY stage")),
-        "pending_calls": [
-            dict(r) for r in db.execute("SELECT id,stage,reserved FROM calls WHERE cost IS NULL")
-        ],
         "recent": records,
     }
 
 
-def recover(db, key, call_id):
+def recover(db, key=None):
+    """Resume failed batches and legacy waiting rows only on explicit retry."""
     with db:
-        if call_id is not None:
-            # Keep the full cost on ambiguous outcomes. Never assume a failed connection was free.
-            call = db.execute("SELECT * FROM calls WHERE id=? AND cost IS NULL", (call_id,)).fetchone()
-            if not call:
-                raise ValueError("Only unresolved calls can be reconciled")
-            db.execute("UPDATE calls SET cost=reserved,cycle=? WHERE id=?", (cycle(), call_id))
-            for target, fp in json.loads(call["targets"]).items():
-                if db.execute(
-                    "SELECT 1 FROM work WHERE id=? AND fingerprint=? AND stage='waiting' AND reason=?",
-                    (target, fp, call["stage"]),
-                ).fetchone():
-                    move(db, target, "retry", call["stage"])
+        if key:
+            row = db.execute("SELECT * FROM work WHERE id=?", (key,)).fetchone()
+            if not row or row["stage"] not in ("retry", "waiting", "manual", "rejected") or row["pr"]:
+                raise ValueError("Specify an unsubmitted waiting, manual, retry or rejected candidate")
+            stage = (
+                row["reason"]
+                if row["reason"] in ("initial", "research")
+                else ("research" if "paper" in json.loads(row["source"]) else "initial")
+            )
+            move(db, key, stage, "Explicit retry")
         else:
-            if key:
-                row = db.execute("SELECT * FROM work WHERE id=?", (key,)).fetchone()
-                if not row or row["stage"] not in ("retry", "manual", "rejected") or row["pr"]:
-                    raise ValueError("Specify an unsubmitted manual, retry or rejected candidate")
-                stage = "research" if "paper" in json.loads(row["source"]) else "initial"
-                move(db, key, stage, "Explicit rescreen")
-            else:
-                for row in list(db.execute("SELECT id,reason FROM work WHERE stage='retry'")):
-                    move(db, row["id"], row["reason"])
+            db.execute("""UPDATE work SET stage=reason, reason='Explicit retry'
+                          WHERE stage IN ('waiting','retry') AND reason IN ('initial','research') AND pr IS NULL""")
 
 
 def run(
@@ -118,38 +115,48 @@ def run(
     limit: int | None = None,
     stage: str | None = None,
     candidate: str | None = None,
-    call: int | None = None,
     open_pr: str | None = None,
     dry_run: bool = False,
     task: Literal["daily", "weekly"] | None = None,
 ):
     """Run an explicit maintenance operation. Submission requires --open-pr."""
     config = automation.settings()["maintenance"]
-    if (limit is not None and not 1 <= limit <= (100000 if dry_run else 10000)) or (
-        days is not None and not 1 <= days <= 365
-    ):
-        raise ValueError("Use limit 1..10000 (100000 for estimates) and days 1..365")
+    if limit is not None and limit < 1 or days is not None and not 1 <= days <= 365:
+        raise ValueError("Use a positive limit and days 1..365")
+    if action in ("process", "submit") and (not task or limit is not None):
+        raise ValueError("Specify --task daily or weekly without --limit")
+    if action in ("daily", "screen") and limit and limit > config["daily_limit"] and not dry_run:
+        raise ValueError("Screening limit exceeds daily_limit")
+    if action in ("daily", "weekly"):
+        task = action
     if bool(open_pr) != (action == "submit"):
         raise ValueError("Use submit with --open-pr OWNER/REPO")
-    if action == "reconcile" and not call:
-        raise ValueError("Specify --call after checking the provider")
     folder = runtime()
     path = folder / "maintenance.sqlite3"
-    report = {"runtime": str(folder), "action": action, "categories": config["categories"]}
+    report = {"runtime": str(folder), "action": action, "task": task, "categories": config["categories"]}
     if dry_run or action == "status":
         with closing(
             sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) if path.exists() else connect(":memory:")
         ) as db:
             db.row_factory = sqlite3.Row
-            report.update(summary(db, config, stage, limit or 20))
+            report.update(summary(db, stage, limit or 20))
             count = report["counts"].get("initial", 0)
             if action == "daily":
                 count = config["daily_limit"]
-            report.update(estimate(config, limit or count))
+            if task == "weekly":
+                queued = report["backlog"]["weekly"]
+                report.update(
+                    scan_limit=limit or "all due papers",
+                    queued_research=queued.get("research", 0),
+                    ready=queued.get("ready", 0),
+                )
+            else:
+                report.update(estimate(config, limit or count))
             if candidate:
-                row = db.execute("SELECT result FROM work WHERE id=?", (candidate,)).fetchone()
+                row = db.execute("SELECT result,source FROM work WHERE id=?", (candidate,)).fetchone()
                 if not row:
                     raise ValueError("Unknown candidate")
+                report["source"] = json.loads(row["source"])
                 report["result"] = json.loads(row["result"]) if row["result"] else None
         print(json.dumps(report, indent=2))
         return 0
@@ -162,83 +169,79 @@ def run(
         if errors := validate_catalog(catalog, vocab):
             raise ValueError("Use a valid formal checkout: " + errors[0].message)
         papers = catalog["papers"]
-        if action in ("retry", "reconcile"):
-            recover(db, candidate, call if action == "reconcile" else None)
+        if action == "retry":
+            recover(db, candidate)
         if action in ("daily", "sync"):
             report["sync"] = sync(db, papers, config, days)
         if action in ("weekly", "updates"):
             report["updates"] = updates(db, papers, limit or len(papers))
-        if action in ("daily", "screen", "prepare", "weekly"):
-            if paid:
+        if action in ("daily", "screen", "prepare", "weekly", "process"):
+            if action == "process" and backlog(db, task).get("ready"):
+                # Drain proposals checkpointed by an interrupted run before paying for more.
+                report["resume"] = "Submit the prepared batch"
+            elif paid:
                 try:
-                    if action in ("daily", "screen"):
+                    first_call = db.execute("SELECT coalesce(max(id),0) FROM calls").fetchone()[0]
+                    if action == "screen" or (task == "daily" and action != "prepare"):
                         with client() as api:
-                            screen(db, api, config, limit or config["daily_limit"])
+                            report["screened"] = screen(db, api, config, limit or config["daily_limit"])
                     if action != "screen":
-                        prepare(
-                            db,
-                            config,
-                            catalog,
-                            vocab,
-                            min(limit or 1, 3) if action == "prepare" else 1,
-                            task=action if action in ("daily", "weekly") else task,
+                        report["research"] = prepare(
+                            db, config, catalog, vocab, limit if action == "prepare" else None, task=task
                         )
                 except Exception as exc:
+                    detail = provider_error(exc)
                     raise ValueError(
-                        f"Processing stopped ({type(exc).__name__}). Inspect status and outstanding reservations."
+                        f"Processing stopped ({detail}). Check provider access, quota and waiting candidates before retry."
                     ) from None
+                report["run_usage"] = usage(db, first_call)
             else:
                 report["openai"] = "Disabled. Use --paid for model processing."
         if open_pr:
-            report["created"] = submit_ready(db, catalog, vocab, open_pr, min(limit or 1, 3))
-        report.update(summary(db, config, stage, 20))
+            report["created"] = submit_ready(db, catalog, vocab, open_pr, task=task)
+        report.update(summary(db, stage, 20))
     print(json.dumps(report, indent=2))
     return int(any("error" in row for row in report.get("sync", {}).values()))
 
 
-def prepare(db, config, catalog, vocab, limit, *, task=None):
-    available = limit - db.execute("SELECT count(*) FROM work WHERE stage='ready'").fetchone()[0]
-    if available <= 0:
-        return
-
+def prepare(db, config, catalog, vocab, limit=None, *, task=None):
     from pydantic_ai.usage import RunUsage
 
-    from cwm.agents.llm import INPUT_LIMIT, OUTPUT_LIMIT, api_key, get_model
+    from cwm.agents.llm import api_key, get_model
     from cwm.intake.proposals import FactCheckResult, InvalidProposal, PaperFacts, bibliography, fact_check
 
+    stats = {"attempted": 0, "prepared": 0}
     records = {p["id"]: p for p in catalog["papers"]}
     index = identifier_index(catalog["papers"])["by_external"]
     rows = list(
         db.execute(
-            """SELECT * FROM work WHERE stage='research'
-               AND (? IS NULL OR (json_extract(source, '$.paper') IS NOT NULL) = ?)
+            f"""SELECT * FROM work WHERE stage='research' AND {TASK_FILTER}
                ORDER BY (reason='relevant') DESC, (json_extract(source, '$.changes.publication') IS NOT NULL) DESC,
                         received DESC, json_extract(source, '$.published') DESC, id LIMIT ?""",
-            (task, task == "weekly", available),
+            (task, task == "weekly", limit if limit is not None else -1),
         )
     )
     for row in rows:
+        stats["attempted"] += 1
         key = row["id"]
         source = json.loads(row["source"])
+        aid = source.get("arxiv", key)
         before = records.get(source.get("paper"))
-        if not before and ("arxiv:" + key in index or "paper" in source):
+        if not before and ("arxiv:" + aid in index or "paper" in source):
             with db:
                 move(db, key, "manual", "Reconcile changed identity")
             continue
         try:
             if not before:
                 time.sleep(3.2)
-            base = before or bibliography(key, set(records))
+            base = before or bibliography(aid, set(records))
         except (ValueError, OSError, ParseError) as exc:
             with db:
                 move(db, key, "retry", "research", {"error": str(exc)})
             continue
-        body = dict(max_output_tokens=OUTPUT_LIMIT, input_limit=INPUT_LIMIT + 40000)
         if not api_key():
             raise ValueError("Set LLM_API_KEY before paid research")
-        cid = reserve(db, config, "research", body, [row])
-        if not cid:
-            break
+        start_work(db, [row], "research")
         usage = RunUsage()
         try:
             proposal = fact_check(
@@ -253,12 +256,21 @@ def prepare(db, config, catalog, vocab, limit, *, task=None):
             )
         except InvalidProposal as exc:
             proposal = FactCheckResult[PaperFacts](facts={}, uncertainties=[str(exc)])
-        response = {"usage": {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}}
-        call = db.execute("SELECT * FROM calls WHERE id=?", (cid,)).fetchone()
+        except Exception:
+            if usage.input_tokens or usage.output_tokens:
+                with db:
+                    record_usage(db, config, "research", usage)
+            raise
         with db:
-            settle(db, call, response)
+            record_usage(db, config, "research", usage)
             draft = proposal._draft
             result = proposal.model_dump(exclude={"facts"})
+            if before and ("changes" in source or "arxiv" in source):
+                leads = lead_disposition(source, before, draft or base)
+                result["leads"] = leads
+                if not leads["applied"]:
+                    move(db, key, "manual", "No detected change addressed", result)
+                    continue
             if not draft or draft == base:
                 move(
                     db,
@@ -270,9 +282,11 @@ def prepare(db, config, catalog, vocab, limit, *, task=None):
                 continue
             result.update(draft=draft, source_digest=digest(base) if before else None)
             move(db, key, "ready", "Independent review required", result)
+            stats["prepared"] += 1
+    return stats
 
 
-def open_pr(db, row, catalog, vocab, repo):
+def open_pr(db, row, catalog, vocab, repo, cache=None):
     from cwm.intake.submit import InvalidProposal, submit_paper
 
     result = json.loads(row["result"])
@@ -282,15 +296,32 @@ def open_pr(db, row, catalog, vocab, repo):
         with db:
             move(db, row["id"], "manual", "Formal record changed; reconcile before submission", result)
         return False
-    notes = json.dumps({k: result[k] for k in ("evidence", "uncertainties")}, ensure_ascii=True)
+    source = json.loads(row["source"])
+    notes = "Automated proposal. Inspect evidence and scope."
+    if before and ("changes" in source or "arxiv" in source):
+        leads = lead_disposition(source, before, draft)
+        result["leads"] = leads
+        if not leads["applied"]:
+            with db:
+                move(db, row["id"], "manual", "No detected change addressed", result)
+            return False
+        notes += "\n\n### Detected changes and disposition\n"
+        for label in ("applied", "unresolved"):
+            notes += f"\n{label.capitalize()}\n\n    " + json.dumps(leads[label]) + "\n"
+        if len(notes) > 12000:
+            with db:
+                move(db, row["id"], "manual", "Too many changes for one review", result)
+            return False
+    notes += "\n\n    " + json.dumps({k: result[k] for k in ("evidence", "uncertainties")})[:12000]
     try:
         url, created = submit_paper(
             repo,
             draft,
             catalog,
             vocab,
-            "Automated proposal. Inspect evidence and scope.\n\n    " + notes[:12000],
+            notes,
             before=before,
+            cache=cache,
         )
     except InvalidProposal as exc:
         with db:
@@ -299,16 +330,17 @@ def open_pr(db, row, catalog, vocab, repo):
     with db:
         if created:
             db.execute("UPDATE work SET pr=? WHERE id=?", (url, row["id"]))
+            preserve_followup(db, row["id"], source, result, url)
         move(db, row["id"], "submitted" if created else "manual", url, result)
+    if created:
+        print(f"Created {url}", file=sys.stderr, flush=True)
     return created
 
 
-def submit_ready(db, catalog, vocab, repo, limit):
-    """Count actual PRs. A conflicting proposal must not strand later work."""
-    created = 0
-    for row in db.execute("SELECT * FROM work WHERE stage='ready' ORDER BY received,id").fetchall():
-        if open_pr(db, row, catalog, vocab, repo):
-            created += 1
-            if created >= limit:
-                break
-    return created
+def submit_ready(db, catalog, vocab, repo, *, task):
+    rows = db.execute(
+        f"SELECT * FROM work WHERE stage='ready' AND {TASK_FILTER} ORDER BY received,id",
+        (task, task == "weekly"),
+    ).fetchall()
+    cache = {}
+    return sum(open_pr(db, row, catalog, vocab, repo, cache) for row in rows)

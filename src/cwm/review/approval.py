@@ -4,7 +4,7 @@ import os
 from datetime import datetime
 
 from cwm.github import GitHub, GitHubError
-from cwm.review.pr_context import authorize, same_revision, snapshot
+from cwm.review.pr_context import authorize, current_review, same_revision, snapshot
 
 
 def independent_approval(client, snap, since):
@@ -28,22 +28,67 @@ def independent_approval(client, snap, since):
     return approved
 
 
-def run(*, repository: str, pr: int):
-    client = GitHub(repository, os.environ["GITHUB_TOKEN"])
+def strict_ci_passed(client, snap):
+    runs = client.pages(
+        client.repo("/actions/workflows/check.yml/runs"),
+        {"event": "pull_request", "head_sha": snap.head_sha},
+        key="workflow_runs",
+    )
+    # Never fall back to an older green run after a failed or pending validation.
+    run = next((r for r in runs if any(p["number"] == snap.number for p in r["pull_requests"])), None)
+    if (
+        not run
+        or run["conclusion"] != "success"
+        or not any(
+            p["number"] == snap.number
+            and p["head"]["sha"] == snap.head_sha
+            and p["base"]["sha"] == snap.base_sha
+            for p in run["pull_requests"]
+        )
+    ):
+        return False
+    jobs = client.pages(client.repo(f"/actions/runs/{run['id']}/jobs"), key="jobs")
+    return any(
+        job["conclusion"] == "success"
+        and any(
+            step["name"].startswith("[cwm-strict] ") and step["conclusion"] == "success"
+            for step in job["steps"]
+        )
+        for job in jobs
+    )
+
+
+def readiness(client, pr):
     snap = snapshot(client, pr, inspect=False)
     if not snap.paper_paths:
         return
-    statuses = client.pages(client.repo(f"/commits/{snap.head_sha}/statuses"))
-    research = next((s for s in statuses if s["context"] == f"cwm/research #{pr}"), None)
-    if (
-        snap.draft
-        or not research
-        or research["creator"]["login"] != "github-actions[bot]"
-        or research["state"] != "success"
-        or research.get("description") != f"Base {snap.base_sha}"
-    ):
-        raise GitHubError("Complete the independent review on the current revision before approval")
-    if not snap.contributor or not independent_approval(client, snap, research["created_at"]):
-        raise GitHubError("An independent maintainer must approve the current revision after research")
-    if not same_revision(client, snap):
+    review_status = current_review(client, snap)
+    if snap.draft or not review_status:
+        raise GitHubError("Complete the automated paper review on the current revision before approval")
+    if not snap.contributor or not independent_approval(client, snap, review_status["created_at"]):
+        raise GitHubError(
+            "An independent maintainer must approve the current revision after automated paper review"
+        )
+    if not strict_ci_passed(client, snap):
+        raise GitHubError("Strict PR validation must pass for this head and current main before merging")
+    if not same_revision(client, snap) or current_review(client, snap) != review_status:
         raise GitHubError("PR changed while its approval was checked")
+    return f"Ready to merge manually at head `{snap.head_sha}` and base `{snap.base_sha}`."
+
+
+def report(verdict):
+    print(verdict)
+    if path := os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(path, "a") as out:
+            print("### " + verdict, file=out)
+
+
+def run(*, repository: str, pr: int):
+    client = GitHub(repository, os.environ["GITHUB_TOKEN"])
+    try:
+        verdict = readiness(client, pr)
+    except GitHubError as exc:
+        report(f"Not ready to merge — {exc}")
+        raise
+    if verdict:
+        report(verdict)

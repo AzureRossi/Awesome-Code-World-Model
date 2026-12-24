@@ -8,7 +8,7 @@ from datetime import date
 from urllib.parse import urldefrag, urlsplit
 
 from cwm.agents.source_tools import SourceReader
-from cwm.catalog.identifiers import paper_keys
+from cwm.catalog.identifiers import identifier_key, paper_keys
 from cwm.intake.sources import normalized_title
 from cwm.maintenance.queue import enqueue, save, state
 
@@ -132,7 +132,34 @@ def inspect_paper(job):
     return paper["id"], current, changes, failed
 
 
+def preserve_followup(db, key, source, result, pr):
+    """Keep an independently retryable manual task without disturbing a submitted PR."""
+    if "paper" not in source or not ("changes" in source or "arxiv" in source):
+        return False
+    leads = result.get("leads")
+    if leads is None:
+        # Legacy checkpoints stored the trigger and draft but no disposition.
+        leads = lead_disposition(source, {}, result.get("draft", {}))
+    if not leads["unresolved"]:
+        return False
+    followup = "followup:" + key
+    if db.execute("SELECT 1 FROM work WHERE id=?", (followup,)).fetchone():
+        return False
+    enqueue(db, followup, source, "manual", "Unresolved maintenance leads")
+    db.execute(
+        "UPDATE work SET result=? WHERE id=?", (json.dumps({"leads": leads, "prior_pr": pr}), followup)
+    )
+    return True
+
+
 def updates(db, papers, limit, make_reader=None):
+    with db:
+        for row in db.execute(
+            "SELECT id,source,result,pr FROM work WHERE stage='submitted' AND json_extract(source,'$.paper') IS NOT NULL AND json_extract(result,'$.leads') IS NULL"
+        ).fetchall():
+            preserve_followup(
+                db, row["id"], json.loads(row["source"]), json.loads(row["result"] or "{}"), row["pr"]
+            )
     today = date.today()
     jobs = []
     for paper in papers:
@@ -158,3 +185,48 @@ def updates(db, papers, limit, make_reader=None):
                 if not errors:
                     save(db, "checked:" + pid, today.isoformat())
     return {"checked": min(limit, len(jobs)), "queued": queued, "inconclusive_sources": failed}
+
+
+def lead_disposition(source, before, draft):
+    """Account for the observed signals using actual field changes, never the model verdict."""
+    applied, unresolved = [], []
+
+    def record(label, changed):
+        (applied if changed else unresolved).append(label)
+
+    keys = set(paper_keys(draft)) - set(paper_keys(before))
+    links = {resource_key(r["url"]) for r in draft.get("resources", [])} - {
+        resource_key(r["url"]) for r in before.get("resources", [])
+    }
+    for origin, values in source.get("changes", {}).items():
+        if origin.startswith("access:"):
+            # A Hub access flag alone cannot establish a release.
+            record(f"{origin} {json.dumps(values, sort_keys=True)}", False)
+            continue
+        for url in values:
+            if origin == "publication":
+                record(url, identifier_key(url) in keys)
+            else:
+                record(f"{origin} → {url}", resource_key(url) in links)
+    if aid := source.get("arxiv"):
+
+        def preprint(paper):
+            return next((p for p in paper.get("publications", []) if p.get("arxiv") == aid), {})
+
+        prior, proposed = preprint(before), preprint(draft)
+        version = str(source["version"])
+        if int(version) > 1 and str(prior.get("version", "1")).removeprefix("v") != version:
+            record(f"arXiv:{aid}v{version}", str(proposed.get("version", "")).removeprefix("v") == version)
+        if source.get("doi") and (doi := identifier_key(source["doi"], "doi")) not in paper_keys(before):
+            record(source["doi"], doi in keys)
+        if source.get("journal") and not any(p["type"] != "preprint" for p in before.get("publications", [])):
+            record(
+                source["journal"],
+                any(
+                    p["type"] != "preprint"
+                    and p.get("venue")
+                    and p["venue"].casefold() in source["journal"].casefold()
+                    for p in draft.get("publications", [])
+                ),
+            )
+    return {"applied": applied, "unresolved": unresolved}

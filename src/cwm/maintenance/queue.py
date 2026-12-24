@@ -28,8 +28,8 @@ def connect(path):
       stage TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', received TEXT NOT NULL,
       result TEXT, pr TEXT);
     CREATE TABLE IF NOT EXISTS calls (
-      id INTEGER PRIMARY KEY, cycle TEXT, stage TEXT, model TEXT, prices TEXT,
-      targets TEXT, reserved REAL, cost REAL, tokens TEXT, stamp TEXT DEFAULT CURRENT_TIMESTAMP);
+      id INTEGER PRIMARY KEY, stage TEXT, model TEXT, cost REAL, tokens TEXT,
+      stamp TEXT DEFAULT CURRENT_TIMESTAMP);
     """)
     return db
 
@@ -54,11 +54,18 @@ def enqueue(db, key, source, stage, reason=""):
     fingerprint = digest(source)
     old = db.execute("SELECT * FROM work WHERE id=?", (key,)).fetchone()
     if old:
-        if old["fingerprint"] == fingerprint:
+        if (
+            old["fingerprint"] == fingerprint
+            or db.execute("SELECT 1 FROM work WHERE id=?", (f"{key}:{fingerprint}",)).fetchone()
+        ):
             return False
         previous = json.loads(old["source"])
         if int(source.get("version", 0)) < int(previous.get("version", 0)):
             return False
+        # Existing-paper signals have their own lifetime, independent of the
+        # observed links baseline. Never replace a reservation, result or PR.
+        if "paper" in source or old["stage"] in {"waiting", "ready", "submitted", "retry", "manual"}:
+            key = f"{key}:{fingerprint}"
     db.execute(
         """INSERT INTO work(id,fingerprint,source,stage,received) VALUES (?,?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET fingerprint=excluded.fingerprint,source=excluded.source,
@@ -67,3 +74,15 @@ def enqueue(db, key, source, stage, reason=""):
     )
     move(db, key, stage, reason)
     return True
+
+
+def start_work(db, rows, stage):
+    """Commit in-flight candidates before network I/O. Retry interrupted work explicitly."""
+    with db:
+        for row in rows:
+            changed = db.execute(
+                "UPDATE work SET stage='waiting', reason=? WHERE id=? AND fingerprint=? AND stage=?",
+                (stage, row["id"], row["fingerprint"], stage),
+            )
+            if not changed.rowcount:
+                raise ValueError("Candidate changed during processing")

@@ -6,7 +6,6 @@ model or GitHub credentials.
 """
 
 import base64
-import hashlib
 import ipaddress
 import json
 import re
@@ -20,6 +19,7 @@ from io import BytesIO
 from pathlib import Path
 from threading import Lock
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.request import getproxies_environment, proxy_bypass_environment
 
 import urllib3
 
@@ -148,14 +148,37 @@ class PageText(HTMLParser):
             self.parts.append(data)
 
 
+def source_proxies():
+    """Read only the HTTPS proxy and bypass list, without passing credentials to workers."""
+    proxies = getproxies_environment()
+    proxy = proxies.get("https")
+    if not proxy:
+        return {}
+    parsed = urlsplit(proxy)
+    if (
+        parsed.scheme not in ("http", "https")
+        or not parsed.hostname
+        or parsed.port == 0
+        or parsed.username is not None
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError("Expected a credential-free HTTP or HTTPS proxy")
+    return {key: proxies[key] for key in ("https", "no") if key in proxies}
+
+
 @contextmanager
 def public_response(url, method="GET", headers=None):
     """Connect only to a verified IP. Keep TLS checks and Host bound to the original name."""
     parsed, port, address = public_address(url)
-    with urllib3.HTTPSConnectionPool(
-        address, port, server_hostname=parsed.hostname, assert_hostname=parsed.hostname, timeout=10
-    ) as pool:
-        target = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
+    proxies = source_proxies()
+    proxy = None if proxy_bypass_environment(parsed.netloc, proxies) else proxies.get("https")
+    tls = dict(server_hostname=parsed.hostname, assert_hostname=parsed.hostname, timeout=10)
+    # Tunnel to the checked IP so a proxy cannot resolve the source hostname a second time.
+    host = f"[{address}]" if ":" in address else address
+    target = urlunsplit(("https", f"{host}:{port}", parsed.path or "/", parsed.query, ""))
+    with urllib3.ProxyManager(proxy, **tls) if proxy else urllib3.PoolManager(**tls) as pool:
         with closing(
             pool.request(
                 method,
@@ -245,7 +268,6 @@ def worker(request):
         "requested_url": url,
         "url": final_url,
         "bytes": len(data),
-        "sha256": hashlib.sha256(data).hexdigest(),
         "limited": truncated,
     }
     if operation == "atom":
@@ -295,6 +317,8 @@ def worker(request):
 
 def run_child(request, timeout):
     """Kill the trusted read worker on DNS, network or parser timeout."""
+    env = {"LANG": "C.UTF-8"}
+    env.update({f"{key}_proxy": value for key, value in source_proxies().items()})
     result = subprocess.run(
         [sys.executable, "-I", str(Path(__file__).resolve()), "--worker"],
         input=json.dumps(request),
@@ -302,7 +326,7 @@ def run_child(request, timeout):
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         timeout=timeout,
-        env={"LANG": "C.UTF-8"},
+        env=env,
         check=True,
     )
     return json.loads(result.stdout)
@@ -316,15 +340,17 @@ def fetch_arxiv_atom(url):
     try:
         result = run_child({"operation": "atom", "url": url, "limit": MAX_TEXT_BYTES}, 20)
         if result["status"] != "ok":
-            raise ValueError("arXiv metadata unavailable")
+            reason = result.get("reason", "source unavailable")
+            raise ValueError(f"arXiv metadata unavailable ({reason})")
         return base64.b64decode(result["data"], validate=True)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("arXiv metadata unavailable (timeout)") from exc
     except (KeyError, TypeError, subprocess.SubprocessError) as exc:
         raise ValueError("arXiv metadata unavailable") from exc
 
 
-def inspected_evidence(lines, observations):
+def inspected_evidence(lines, urls):
     """Each citation must name an exact source observed in this session."""
-    urls = {s[k] for s in observations for k in ("url", "requested_url")}
     return bool(lines) and all(
         (links := re.findall(r"https://[^\s<>]+", line)) and all(link.rstrip(".,;") in urls for link in links)
         for line in lines
@@ -339,9 +365,8 @@ class SourceReader:
         self.remaining_bytes = max_bytes
         self.deadline = deadline
         self.calls = 0
-        self.observations = []
+        self.inspected_urls = set()
         self.failures = 0
-        self.limited = False
         self._transport = transport or run_child
         self._lock = Lock()
 
@@ -383,41 +408,34 @@ class SourceReader:
                 self.failures += 1
                 return {"status": "unavailable", "reason": "Source unavailable, blocked or too large"}
             self.remaining_bytes += limit - result["bytes"]
-            self.limited |= bool(result.get("limited"))
             if operation == "inspect":
-                self.observations.append(
-                    {key: result[key] for key in ("requested_url", "url", "sha256", "location", "limited")}
-                )
+                self.inspected_urls.update((parameters["url"], result["url"]))
             return result
 
     def fetch_url(self, url: str, find: str = "", offset: int = 0) -> str:
         """Read untrusted HTTPS text near a term. Continue with next_offset and the same URL and find."""
         if not 0 <= offset <= MAX_TEXT_BYTES:
             return "Invalid offset"
-        result = self._call("inspect", url=url, find=find, offset=offset)
-        return json.dumps(
-            {k: v for k, v in result.items() if k not in ("bytes", "sha256", "requested_url")},
-            ensure_ascii=False,
-        )
+        return self._tool("inspect", url=url, find=find, offset=offset)
 
     def search_github(self, query: str) -> str:
         """Search up to five public repository candidates; inspect the actual repository afterward."""
-        return self._search("search_github", query)
+        return self._tool("search_github", query=query)
 
     def search_publications(self, title: str) -> str:
         """Find publication candidates from Crossref; inspect the actual publisher afterward."""
-        return self._search("search_publications", title)
+        return self._tool("search_publications", query=title)
 
     def search_huggingface(self, query: str, kind: str) -> str:
         """Search model or dataset cards, then inspect each relevant card."""
         if kind not in ("models", "datasets"):
             return "Use models or datasets as the search kind."
-        return self._search("search_" + kind, query)
+        return self._tool("search_" + kind, query=query)
 
-    def _search(self, operation, query):
-        result = self._call(operation, query=query)
+    def _tool(self, operation, **parameters):
+        result = self._call(operation, **parameters)
         return json.dumps(
-            {k: v for k, v in result.items() if k not in ("bytes", "sha256", "requested_url")},
+            {k: v for k, v in result.items() if k not in ("bytes", "requested_url")},
             ensure_ascii=False,
         )
 
@@ -435,9 +453,14 @@ def worker_main():
     try:
         request = json.loads(sys.stdin.read(10_000))
         print(json.dumps(worker(request), ensure_ascii=False))
-    except Exception:
+    except Exception as exc:
         # Never return arbitrary exception text or private process details.
-        print('{"status":"unavailable"}')
+        reason = "source unavailable"
+        if isinstance(exc, (TimeoutError, urllib3.exceptions.TimeoutError)):
+            reason = "timeout"
+        elif isinstance(exc, ValueError) and re.fullmatch(r"HTTP [0-9]{3}", str(exc)):
+            reason = str(exc)
+        print(json.dumps({"status": "unavailable", "reason": reason}))
 
 
 if __name__ == "__main__":
