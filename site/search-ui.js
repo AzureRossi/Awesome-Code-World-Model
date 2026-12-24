@@ -91,7 +91,6 @@
   function fieldName(id){
     const field=displayFields[id],path=(field.path||id).split('.');
     if(field.path==='domains')return 'Domains';
-    const label=segment=>segment.replaceAll('_',' ').replace(/^./,s=>s.toUpperCase());
     const peers=Object.entries(displayFields).filter(([key,other])=>key!==id&&other.title===field.title);
     if(peers.length&&path.length>1){
       for(let size=2;size<=path.length;size++){
