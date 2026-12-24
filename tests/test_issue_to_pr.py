@@ -739,3 +739,77 @@ def test_patch_allows_checked_resource_and_evidenced_release_updates():
             ],
             "components",
         )
+
+
+def test_revision_uses_verified_text_and_preserves_existing_experiments(catalog_data):
+    from cwm.maintenance.revisions import revision
+
+    catalog, vocab = catalog_data
+    paper = copy.deepcopy(next(p for p in catalog["papers"] if p["id"] == "object-anchor"))
+    old = dict(suite="Original suite", evidence=source_evidence())
+    paper["technical_details"]["evaluations"] = [old]
+    paper.setdefault("module_coverage", {})["evaluations"] = dict(
+        status="partial", scope=["full_text"], evidence=old["evidence"]
+    )
+    source = dict(
+        arxiv="2612.14777",
+        published=paper["published"],
+        version=2,
+        updated="2026-12-16",
+        title="Revised Object Anchor",
+        abstract="The revised abstract.",
+    )
+    base, needs_check = revision(paper, source, received="2026-12-20")
+    assert needs_check
+    url = "https://arxiv.org/abs/2612.14777v2"
+    tests_url = "https://arxiv.org/html/2612.14777v2"
+    new = dict(suite="New suite", evidence=dict(source=tests_url, location="Table 1", checked="2026-12-20"))
+
+    def inspect(result, observed):
+        reader = issue.SourceReader(max_calls=1, max_bytes=1000, deadline=0)
+        reader.inspected_urls.update(observed)
+        model = TestModel(call_tools=[], custom_output_text=json.dumps(result))
+        return proposals.fact_check(base, source, vocab, model, catalog, before=paper, reader=reader)._draft
+
+    assert inspect({"facts": {}, "uncertainties": ["Title conflict"]}, []) is None
+    result = dict(confirm_revision=True, facts={}, evidence=[f"{url} — title and abstract"])
+    with pytest.raises(proposals.InvalidProposal):
+        inspect(result, [tests_url])
+    with pytest.raises(proposals.InvalidProposal):
+        inspect(dict(result, evidence=[tests_url]), [tests_url, url])
+    draft = inspect(result, [url])
+    assert draft == dict(base, title=source["title"], abstract=source["abstract"])
+    assert draft["id"] == paper["id"] and draft["published"] == paper["published"]
+    result["facts"] = {"technical_details": {"evaluations": [old, new]}}
+    draft = inspect(result, [url, tests_url])
+    assert draft["technical_details"]["evaluations"] == [old, new]
+    assert paper["technical_details"]["evaluations"] == [old]
+    with pytest.raises(ValidationError):
+        proposals.RevisionResult.model_validate(dict(result, facts={"title": "Unverified title"}))
+
+
+def test_conference_only_proposal_is_scoped_to_publications(catalog_data):
+    catalog, vocab = catalog_data
+    paper = next(p for p in catalog["papers"] if p["id"] == "object-anchor")
+    conference = {
+        "type": "conference",
+        "venue": "Example Conference",
+        "source": "https://example.org/paper",
+        "evidence": dict(source="https://example.org/paper", location="Title", checked="2026-12-20"),
+    }
+    facts = dict(publications=[conference, *paper["publications"]])
+    reader = issue.SourceReader(max_calls=1, max_bytes=1000, deadline=0)
+    reader.inspected_urls.add(conference["source"])
+    result = dict(facts=facts, evidence=["https://example.org/paper — title"])
+    model = TestModel(call_tools=[], custom_output_text=json.dumps(result))
+    checked = proposals.fact_check(
+        paper,
+        {"changes": {"conference": ["Example 2026"]}},
+        vocab,
+        model,
+        catalog,
+        before=paper,
+        reader=reader,
+    )
+    assert isinstance(checked.facts, proposals.PublicationFacts)
+    assert checked._draft == dict(paper, **facts)

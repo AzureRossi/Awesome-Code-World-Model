@@ -4,7 +4,7 @@ import time
 from datetime import date
 from urllib.parse import urlencode
 
-from pydantic import Field, PrivateAttr
+from pydantic import MISSING, Field, PrivateAttr
 
 from cwm.agents.source_tools import SourceReader, fetch_arxiv_atom, inspected_evidence
 from cwm.catalog.core import ValidationError, paper_file, validate_catalog
@@ -14,20 +14,35 @@ from cwm.catalog.facts import technical
 from cwm.catalog.identifiers import new_paper_id, paper_keys
 from cwm.intake.sources import parse_atom
 from cwm.schema import PaperFacts, PaperPatch
-from cwm.schema.common import SourceModel
+from cwm.schema.common import SourceModel, Unique
+from cwm.schema.identity import PublicationRecord
 
 
 class InvalidProposal(ValueError):
     """A proposal failed deterministic validation or exhausted its research limits."""
 
 
-class FactCheckResult[FactsT: PaperFacts](SourceModel):
+class PublicationFacts(SourceModel):
+    """A publication lead needs only the complete proposed citation history."""
+
+    publications: Unique[PublicationRecord] | MISSING = MISSING
+
+
+class FactCheckResult[FactsT: SourceModel](SourceModel):
     """One proposal containing only the writable facts selected for its source."""
 
     _draft: dict | None = PrivateAttr(default=None)
     facts: FactsT
     evidence: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
+
+
+class RevisionResult(FactCheckResult[PaperFacts]):
+    confirm_revision: bool = Field(
+        default=False,
+        description="Confirm only after inspecting and citing revision_url and checking the incoming title "
+        "and abstract. The verified fields are copied directly from arXiv.",
+    )
 
 
 def patch_model(metadata):
@@ -44,8 +59,25 @@ def fact_check(
     from cwm.agents.llm import research
 
     curation = catalog.get("curation", {})
-    taxonomy = taxonomy_navigation(curation)
     output = FactCheckResult[patch_model(metadata)]
+    context = dict(source=metadata, context=form)
+    if not before:
+        context["taxonomy"] = taxonomy_navigation(curation)
+    elif form.get("arxiv"):
+        from cwm.maintenance.revisions import changed_text
+
+        changes = changed_text(before, form)
+        if changes:
+            output = RevisionResult
+            context["revision_url"] = f"https://arxiv.org/abs/{form['arxiv']}v{form['version']}"
+            context["changed_fields"] = sorted(changes)
+    elif form.get("changes") and form["changes"].keys() <= {"conference", "publication"}:
+        output = FactCheckResult[PublicationFacts]
+        context["source"] = {
+            k: metadata[k]
+            for k in ("title", "authors", "published", "publications", "identifiers", "resources")
+            if k in metadata
+        }
 
     def lookup_objects(name: str) -> list[dict]:
         """Find catalog benchmark and dataset IDs by a nonempty name fragment for cross-paper references."""
@@ -63,13 +95,31 @@ def fact_check(
     reader = reader or SourceReader(max_calls=12, max_bytes=30 * 1024 * 1024, deadline=time.monotonic() + 180)
 
     def validate(result):
-        if not result.facts.present_fields:
+        base = metadata
+        if isinstance(result, RevisionResult):
+            if not result.confirm_revision:
+                if result.facts.present_fields:
+                    raise ValueError(
+                        "Confirm the revision first or return empty facts and explain the conflict."
+                    )
+                return
+            url = context["revision_url"]
+            if not any(inspected_evidence([line], {url}) for line in result.evidence):
+                raise ValueError(f"Inspect and cite the matching revision {url}.")
+            if not any(
+                p.get("arxiv") == form["arxiv"]
+                and str(p.get("version", "")).removeprefix("v") == str(form["version"])
+                for p in metadata["publications"]
+            ):
+                raise ValueError("Revision does not match the verified preprint.")
+            base = {**metadata, **{field: form[field] for field in changes}}
+        elif not result.facts.present_fields:
             return
         if not inspected_evidence(result.evidence, reader.inspected_urls):
             raise ValueError("Cite exact URLs inspected with fetch_url, one per evidence line.")
         result._draft = apply_proposal(
-            metadata,
-            result.facts,
+            base,
+            result.facts.model_dump(),
             catalog,
             vocabularies,
             before=before,
@@ -81,7 +131,7 @@ def fact_check(
         return research(
             model,
             "classify",
-            dict(source=metadata, context=form, taxonomy=taxonomy),
+            context,
             PromptedOutput(output),
             tools=(lookup_objects,),
             usage=usage,
@@ -89,8 +139,12 @@ def fact_check(
             validate=validate,
             taxonomy=curation,
         )
-    except (UnexpectedModelBehavior, UsageLimitExceeded) as exc:
-        raise InvalidProposal("No validated output within the research limits. Inspect manually.") from exc
+    except UsageLimitExceeded as exc:
+        raise InvalidProposal(f"Research limit reached: {exc}") from exc
+    except TimeoutError as exc:
+        raise InvalidProposal("Research timed out before validation.") from exc
+    except UnexpectedModelBehavior as exc:
+        raise InvalidProposal("No validated proposal after model retries.") from exc
 
 
 def evidence_sources(value):

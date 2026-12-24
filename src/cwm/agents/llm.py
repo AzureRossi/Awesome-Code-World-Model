@@ -52,6 +52,9 @@ def provider_error(exc):
     """Report the HTTP status without leaking request data or credentials."""
     status = getattr(exc, "status_code", None)
     if not status:
+        cause = exc.__cause__
+        if cause and type(cause).__name__ in {"APITimeoutError", "APIConnectionError"}:
+            return type(cause).__name__
         return type(exc).__name__
     body = getattr(exc, "body", None)
     code = body.get("code") if isinstance(body, dict) else None

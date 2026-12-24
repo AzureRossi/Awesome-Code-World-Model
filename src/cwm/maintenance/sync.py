@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 from cwm.catalog.identifiers import identifier_index
 from cwm.intake.sources import canonical_arxiv, fetch, normalized_title
 from cwm.maintenance.queue import enqueue, save, state
+from cwm.maintenance.revisions import revision
 
 
 def raw_page(data):
@@ -56,6 +57,7 @@ def raw_page(data):
                 abstract=field("abstract"),
                 doi=field("doi"),
                 journal=field("journal-ref"),
+                comments=field("comments"),
             )
         )
     if not rows and not page.findall("{*}record"):
@@ -109,23 +111,14 @@ def sync(db, papers, config, days=None, reader=harvest):
                         pid = index.get("arxiv:" + aid)
                         if pid:
                             paper = records[pid]
-                            pub = next(
-                                (v for v in paper.get("publications", []) if v.get("arxiv") == aid), {}
-                            )
-                            version = re.fullmatch(r"v?([0-9]+)", str(pub.get("version", "")))
-                            previous = int(version[1]) if version else 1
-                            if (
-                                row["version"] > previous
-                                or row["doi"]
-                                and "doi:" + row["doi"].casefold() not in index
-                                or row["journal"]
-                                and not any(
-                                    v.get("type") != "preprint" for v in paper.get("publications", [])
-                                )
-                            ):
-                                count += enqueue(
-                                    db, "revision:" + aid, {**row, "paper": pid}, "research", "arXiv change"
-                                )
+                            signal = {**row, "paper": pid}
+                            try:
+                                base, research = revision(paper, signal, received=today.isoformat())
+                            except ValueError as exc:
+                                count += enqueue(db, "revision:" + aid, signal, "manual", str(exc))
+                                continue
+                            if base != paper or research:
+                                count += enqueue(db, "revision:" + aid, signal, "research", "arXiv change")
                             continue
                         if (
                             not row["abstract"]

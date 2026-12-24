@@ -51,7 +51,8 @@ def move(db, key, stage, reason="", result=None):
 
 
 def enqueue(db, key, source, stage, reason=""):
-    fingerprint = digest(source)
+    # arXiv comments provide context. Adding them must not requeue previously screened records.
+    fingerprint = digest({k: v for k, v in source.items() if k != "comments"})
     old = db.execute("SELECT * FROM work WHERE id=?", (key,)).fetchone()
     if old:
         if (

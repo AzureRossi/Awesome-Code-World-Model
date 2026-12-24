@@ -13,6 +13,8 @@ from cwm.agents.llm import provider_error
 from cwm.catalog.core import load_catalog, validate_catalog
 from cwm.catalog.identifiers import identifier_index
 from cwm.catalog.json_source import digest
+from cwm.maintenance import revisions
+from cwm.maintenance.links import filter_changes
 from cwm.maintenance.queue import connect, move, runtime, start_work
 from cwm.maintenance.screen import (
     ScreeningResult,
@@ -208,7 +210,7 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
     from pydantic_ai.usage import RunUsage
 
     from cwm.agents.llm import api_key, get_model
-    from cwm.intake.proposals import FactCheckResult, InvalidProposal, PaperFacts, bibliography, fact_check
+    from cwm.intake.proposals import InvalidProposal, bibliography, fact_check, validate_draft
 
     stats = {"attempted": 0, "prepared": 0}
     records = {p["id"]: p for p in catalog["papers"]}
@@ -216,7 +218,8 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
     rows = list(
         db.execute(
             f"""SELECT * FROM work WHERE stage='research' AND {TASK_FILTER}
-               ORDER BY (reason='relevant') DESC, (json_extract(source, '$.changes.publication') IS NOT NULL) DESC,
+               ORDER BY (reason='relevant') DESC, (json_extract(source, '$.changes.publication') IS NOT NULL
+                       OR json_extract(source, '$.changes.conference') IS NOT NULL) DESC,
                         received DESC, json_extract(source, '$.published') DESC, id LIMIT ?""",
             (task, task == "weekly", limit if limit is not None else -1),
         )
@@ -231,6 +234,14 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
             with db:
                 move(db, key, "manual", "Reconcile changed identity")
             continue
+        if before and "changes" in source:
+            source["changes"] = filter_changes(before, source["changes"])
+            if not source["changes"] and not source.get("arxiv"):
+                with db:
+                    db.execute(
+                        "UPDATE work SET stage='rejected', reason='No new resource leads' WHERE id=?", (key,)
+                    )
+                continue
         try:
             if not before:
                 time.sleep(3.2)
@@ -239,6 +250,31 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
             with db:
                 move(db, key, "retry", "research", {"error": str(exc)})
             continue
+        is_revision = before is not None and "arxiv" in source
+        if is_revision:
+            try:
+                base, research = revisions.revision(before, source, received=row["received"])
+                if not research and not source.get("changes"):
+                    if base == before:
+                        with db:
+                            move(db, key, "rejected", "Already current")
+                        continue
+                    validate_draft(catalog, vocab, base, before)
+                    result = dict(
+                        draft=base,
+                        source_digest=digest(before),
+                        leads=lead_disposition(source, before, base),
+                        evidence=[revisions.evidence(source)],
+                        uncertainties=[],
+                    )
+                    with db:
+                        move(db, key, "ready", "Verified arXiv metadata", result)
+                    stats["prepared"] += 1
+                    continue
+            except ValueError as exc:
+                with db:
+                    move(db, key, "manual", "Revision conflict", {"error": str(exc)})
+                continue
         if not api_key():
             raise ValueError("Set LLM_API_KEY before paid research")
         start_work(db, [row], "research")
@@ -255,7 +291,10 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
                 allow_draft=before is None,
             )
         except InvalidProposal as exc:
-            proposal = FactCheckResult[PaperFacts](facts={}, uncertainties=[str(exc)])
+            with db:
+                record_usage(db, config, "research", usage)
+                move(db, key, "manual", str(exc), {"uncertainties": [str(exc)]})
+            continue
         except Exception:
             if usage.input_tokens or usage.output_tokens:
                 with db:
@@ -266,12 +305,15 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
             draft = proposal._draft
             result = proposal.model_dump(exclude={"facts"})
             if before and ("changes" in source or "arxiv" in source):
-                leads = lead_disposition(source, before, draft or base)
+                if is_revision and base != before:
+                    result["evidence"].append(revisions.evidence(source))
+                leads = lead_disposition(source, before, draft or before)
                 result["leads"] = leads
                 if not leads["applied"]:
-                    move(db, key, "manual", "No detected change addressed", result)
+                    stage = "manual" if leads["unresolved"] else "rejected"
+                    move(db, key, stage, "No detected change addressed", result)
                     continue
-            if not draft or draft == base:
+            if not draft or draft == before:
                 move(
                     db,
                     key,
@@ -280,7 +322,7 @@ def prepare(db, config, catalog, vocab, limit=None, *, task=None):
                     result,
                 )
                 continue
-            result.update(draft=draft, source_digest=digest(base) if before else None)
+            result.update(draft=draft, source_digest=digest(before) if before else None)
             move(db, key, "ready", "Independent review required", result)
             stats["prepared"] += 1
     return stats
@@ -299,6 +341,8 @@ def open_pr(db, row, catalog, vocab, repo, cache=None):
     source = json.loads(row["source"])
     notes = "Automated proposal. Inspect evidence and scope."
     if before and ("changes" in source or "arxiv" in source):
+        if "changes" in source:
+            source["changes"] = filter_changes(before, source["changes"])
         leads = lead_disposition(source, before, draft)
         result["leads"] = leads
         if not leads["applied"]:

@@ -109,6 +109,8 @@ jobs:
           cwm internal maintenance status --limit 1
       - name: Collect public sources
         timeout-minutes: 145
+        env:
+          GITHUB_TOKEN: ${{ env.TASK == 'weekly' && github.token || '' }}
         if: steps.ready.outcome == 'success' && env.TASK != 'status'
         run: |
           case "$TASK" in
@@ -130,7 +132,6 @@ jobs:
           name: catalog-state
           path: ${{ env.CWM_RUNTIME }}/maintenance.sqlite3
           if-no-files-found: error
-          retention-days: 30
   submit:
     needs: maintain
     if: needs.maintain.outputs.submit == 'true'
@@ -161,4 +162,3 @@ jobs:
           name: submitted-state
           path: ${{ runner.temp }}/maintenance/maintenance.sqlite3
           if-no-files-found: error
-          retention-days: 30

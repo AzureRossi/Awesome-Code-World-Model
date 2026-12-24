@@ -8,5 +8,7 @@ Independently assess the proposed changes against original public sources. Ident
 - Use `incomplete` when a failed source read or tool limit prevents a material check. Explain what could not be verified. An accessible source that fails to support a claimed fact calls for P1.
 - If the evidence supports the changes, return empty finding lists. Do not invent work for the contributor.
 
+For a GitHub release asset, check the public release and its asset listing at https://github.com/OWNER/REPO/releases/expanded_assets/TAG. Verify the exact file and any access restrictions. A matching public listing supports availability without downloading large binaries. It cannot establish the file contents or license.
+
 Check the primary track against the central claim and distinguish additional outputs from resources used. Verify optional contribution statements, tasks and domains against the paper. Check exact bindings and evidence using the common technical modules guide.
 For taxonomy, agree or disagree with nominated existing node IDs and suggest only strong additional matches. Explain each briefly. Omit unrelated nodes.
