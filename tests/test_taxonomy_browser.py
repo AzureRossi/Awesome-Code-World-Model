@@ -142,3 +142,35 @@ def test_continuous_taxonomy_navigation(server_url):
         expect(page.locator("#node-worldrender-main-training-data > header")).to_be_in_viewport()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         browser.close()
+
+
+def test_fast_taxonomy_scroll_keeps_member_cards_rendered(server_url):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1320, "height": 880})
+        page.goto(server_url + "/?mode=taxonomy")
+        section = page.locator("#node-physical-scene-simulation")
+        title = section.locator(".member-card .detail-link").first
+        expect(title).to_be_attached()
+        page.evaluate("document.fonts.ready")
+        page.evaluate("""async () => {
+            for (const id of ['chapter-datasets', 'chapter-generation', 'chapter-benchmarks',
+                              'node-simulation', 'chapter-understanding', 'node-physical-scene-simulation']) {
+                document.getElementById(id).scrollIntoView({behavior: 'instant'});
+                await new Promise(requestAnimationFrame);
+            }
+        }""")
+        expect(title).to_be_in_viewport()
+        expect(page.locator('[data-taxonomy-node="physical-scene-simulation"]')).to_have_attribute(
+            "aria-current", "location"
+        )
+        cards = page.locator("#taxonomy-content .member-card")
+        assert cards.count() >= 30
+        assert cards.evaluate_all("""cards => cards.every(card =>
+            getComputedStyle(card).contentVisibility === 'visible' && !card.style.containIntrinsicHeight
+        )""")
+        page.locator('[data-mode-link="paper-index"]').click()
+        expect(page.locator("#paper-list.defer-cards .paper-card").first).to_have_css(
+            "content-visibility", "auto"
+        )
+        browser.close()
