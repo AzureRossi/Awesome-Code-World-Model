@@ -1,6 +1,10 @@
 name: Publish research website
 on:
   workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
 permissions: {}
 concurrency: pages
 jobs:
@@ -15,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ inputs.revision }}
           persist-credentials: false
       - name: Check whether this revision is still current
         id: tip
@@ -22,7 +27,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
-          if [[ "$tip" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+          if [[ "$tip" == "$(git rev-parse HEAD)" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
       - uses: ./.github/actions/setup-cwm
         if: steps.tip.outputs.current
       - name: Build offline from the validated snapshot
@@ -36,6 +41,7 @@ jobs:
           path: dist
   deploy:
     permissions:
+      contents: read
       pages: write
       id-token: write
     needs: build
@@ -45,5 +51,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Recheck main after the build and environment approval
+        id: current
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          if [[ "$tip" == "$REVISION" ]]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        if: steps.current.outputs.deploy == 'true'
         id: deployment

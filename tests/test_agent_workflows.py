@@ -337,8 +337,19 @@ def test_native_workflow_handoffs():
     assert checks["jobs"]["sources"]["steps"][-1]["run"] == "pytest --live -v tests/test_live.py"
     assert "workflow_dispatch" in checks["on"]
     publish = checks["jobs"]["publish"]
-    assert publish["needs"] == "validate"
-    assert "refs/heads/main" in publish["if"] and "!= 'pull_request'" in publish["if"]
+    readme = checks["jobs"]["readme"]
+    assert readme["needs"] == "validate"
+    assert "refs/heads/main" in readme["if"] and "!= 'pull_request'" in readme["if"]
+    assert readme["permissions"] == {"contents": "write"}
+    assert publish["needs"] == "readme"
+    assert publish["if"] == "needs.readme.outputs.revision != ''"
+    assert publish["with"]["revision"] == "${{ needs.readme.outputs.revision }}"
+    build = read_workflow("publish.yml")["jobs"]["build"]
+    assert build["steps"][0]["with"]["ref"] == "${{ inputs.revision }}"
+    assert "git rev-parse HEAD" in build["steps"][1]["run"]
+    deploy = read_workflow("publish.yml")["jobs"]["deploy"]["steps"]
+    assert deploy[0]["env"]["REVISION"] == "${{ inputs.revision }}"
+    assert deploy[-1]["if"] == "steps.current.outputs.deploy == 'true'"
     assert set(read_workflow("publish.yml")["on"]) == {"workflow_call"}
 
 
@@ -402,7 +413,11 @@ def test_model_dependencies_are_confined_to_research_and_generation():
     assert "env.DRAFT == 'true' && 'dev' || 'all'" in setup["with"]["profile"]
     deployment = read_workflow("publish.yml")
     assert deployment["permissions"] == {}
-    assert deployment["jobs"]["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
+    assert deployment["jobs"]["deploy"]["permissions"] == {
+        "contents": "read",
+        "pages": "write",
+        "id-token": "write",
+    }
     assert "id-token" not in deployment["jobs"]["build"]["permissions"]
 
 
@@ -603,3 +618,73 @@ def test_issue_feedback_reports_failures_without_running_issue_text():
         )
         assert "repos/test/repo/issues/42/comments" in result.stdout
         assert expected in result.stdout and "https://github.com/test/repo/actions/runs/123" in result.stdout
+
+
+def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
+    import os
+
+    script = read_workflow("check.yml")["jobs"]["readme"]["steps"][-1]["run"]
+    remote = tmp_path / "remote.git"
+    repo = tmp_path / "checkout"
+    repo.mkdir()
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+    git("init", "--bare", str(remote))
+    git("init", "-b", "main")
+    git("remote", "add", "origin", str(remote))
+    (repo / "README.md").write_text("old")
+    git("add", "README.md")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "initial")
+    git("push", "origin", "main")
+    git("checkout", "--detach")
+    initial = git("rev-parse", "HEAD")
+    output = tmp_path / "output"
+
+    expected = tmp_path / "validated"
+    expected.write_text("new\n")
+    blob = git("hash-object", str(expected))
+
+    def run(event, sha, validated=blob):
+        output.write_text("")
+        subprocess.run(
+            [
+                "bash",
+                "-eo",
+                "pipefail",
+                "-c",
+                """
+            gh() { git rev-parse refs/remotes/origin/main; }
+            cwm() { echo new > README.md; touch unrelated; git add unrelated; }
+            """
+                + script,
+            ],
+            cwd=repo,
+            env=dict(
+                os.environ,
+                GITHUB_EVENT_NAME=event,
+                GITHUB_SHA=sha,
+                GITHUB_OUTPUT=str(output),
+                VALIDATED_README=validated,
+            ),
+            check=True,
+        )
+        return output.read_text().strip()
+
+    assert run("workflow_dispatch", initial) == f"revision={initial}"
+    assert (repo / "README.md").read_text() == "old"
+    import pytest
+
+    with pytest.raises(subprocess.CalledProcessError):
+        run("push", initial, validated="different")
+    assert git("rev-parse", "origin/main") == initial
+    assert not output.read_text()
+    result = run("push", initial)
+    updated = git("rev-parse", "origin/main")
+    assert updated != initial and result == f"revision={updated}"
+    assert git("diff", "--name-only", initial, updated) == "README.md"
+    assert git("show", "origin/main:README.md") == "new"
+    assert run("push", initial) == ""
+    assert run("push", updated) == result
+    assert git("rev-parse", "origin/main") == updated
