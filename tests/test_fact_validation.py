@@ -507,9 +507,8 @@ def test_work_level_delivery_does_not_assert_inference_acceleration(catalog_data
     catalog, _ = catalog_data
     by_id = {paper["id"]: paper for paper in catalog["papers"]}
     streaming = by_id["streaming-cwm"]["technical_details"]
-    assert streaming["video_generation"]["configurations"][0]["delivery"] == ["streaming"]
-    assert streaming["acceleration"][0]["supported"] is None
-    assert "techniques" not in streaming["acceleration"][0]
+    assert streaming["video_generation"]["configurations"][0]["streaming"] is True
+    assert "acceleration" not in streaming
     accelerated = by_id["worldscape-3"]["technical_details"]
     assert accelerated["video_generation"]["configurations"][0]["delivery"] == [
         "streaming",

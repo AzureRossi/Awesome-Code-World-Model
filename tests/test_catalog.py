@@ -113,10 +113,9 @@ def test_streaming_delivery_does_not_imply_interaction(catalog_data):
     ] == ["streaming"]
     assert records["h3-streaming-vae"]["technical_details"]["acceleration"][0]["supported"] is None
     assert "techniques" not in records["h3-streaming-vae"]["technical_details"]["acceleration"][0]
-    assert records["streaming-cwm"]["technical_details"]["interaction"] == ["unknown"]
-    assert records["streaming-cwm"]["technical_details"]["video_generation"]["configurations"][0][
-        "delivery"
-    ] == ["streaming"]
+    streaming = records["streaming-cwm"]["technical_details"]
+    assert streaming["video_generation"]["configurations"][0]["streaming"] is True
+    assert "interaction" not in streaming
     assert all("delivery" not in p.get("technical_details", {}) for p in records.values())
     assert all("collections" not in p for p in records.values())
     assert all(
