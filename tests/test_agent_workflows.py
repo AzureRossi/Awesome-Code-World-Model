@@ -583,6 +583,7 @@ def test_issue_feedback_reports_failures_without_running_issue_text():
         ("failure", "skipped", "Research timed out"),
         ("success", "failure", "publication failed"),
         ("success", "skipped", "Manual review required"),
+        ("success", "success", "Only arXiv metadata"),
     ]:
         result = subprocess.run(
             ["bash", "-eu", "-c", 'gh() { printf "%s\\n" "$@"; }\n' + step["run"]],
@@ -590,6 +591,7 @@ def test_issue_feedback_reports_failures_without_running_issue_text():
                 "GENERATION": generation,
                 "PUBLICATION": publication,
                 "REASON": "Research timed out.",
+                "METADATA_NOTICE": "Only arXiv metadata" if publication == "success" else "",
                 "ISSUE_NUMBER": "42",
                 "GITHUB_SERVER_URL": "https://github.com",
                 "GITHUB_REPOSITORY": "test/repo",
