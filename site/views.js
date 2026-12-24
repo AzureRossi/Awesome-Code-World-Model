@@ -605,7 +605,7 @@
 
 
     function results(items, sort, hasErrors) {
-      if(!items.length)return `<div class="empty-state"><h3>${hasErrors?'Finish or correct the command.':'No matching records'}</h3><p>Use fewer words or remove a filter. Missing metadata can limit the results.</p><button data-reset class="button primary">Clear query</button></div>`;
+      if(!items.length)return `<div class="empty-state"><h3>${hasErrors?'Finish or correct the query.':'No matching records'}</h3><p>Use fewer words or remove a filter. Missing metadata can limit the results.</p><button data-reset class="button primary">Clear query</button></div>`;
       if(state.view==='table')return matrix(items);
       // Group headings follow the sort, so the timeline and the list share anchors.
       const groups=new Map();
