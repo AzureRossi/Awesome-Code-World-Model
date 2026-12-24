@@ -2,18 +2,19 @@ nodes:
   - id: code-guided-visual-generation
     title: Code-Guided Visual Generation
     content: |
-      Programs can lay out executable video plans, feed structured conditions into a learned
-      renderer, or index memory for camera revisits. Each piece tackles a different bottleneck:
-      planning, faithful rendering, and appearance retention. Streaming changes how frames are
-      delivered, separately from what controls world state.
+      Video diffusion models excel at texture and lighting, but struggle to hold geometry, timing,
+      and object permanence steady over long horizons. Putting code upstream splits the job:
+      programs plan camera and object motion, feed controllable proxies into a learned renderer, or
+      index geometry-grounded memory for revisits.
     children:
       - id: video-planning-previsualization
         title: Video Planning & Previsualization
         content: |
-          An executable plan lets you inspect camera motion, layout, and scripted object actions
-          before running expensive video synthesis. When the final clip drops a planned action, it
-          helps to separate whether the plan left it out or the renderer ignored it. See also
-          [Proxy-conditioned Rendering](topic:proxy-conditioned-rendering).
+          Authoring an executable 3D blockout first lets you check camera paths, layout, and timing
+          before paying for full video synthesis, as in [VideoCoCo](paper:videococo) and
+          [PrevisWorld](paper:previsworld). When the final clip drops a planned event, separating
+          previs from rendering tells you whether the plan missed it or the renderer ignored it.
+          See also [Proxy-conditioned Rendering](topic:proxy-conditioned-rendering).
       - id: proxy-conditioned-rendering
         title: Proxy-conditioned Rendering
         content: |
@@ -31,5 +32,7 @@ nodes:
       - id: programmatic-video-editing
         title: Programmatic Video Editing
         content: |
-          Papers here use programs to edit an existing video sequence, such as changing object
-          motion or camera trajectories, as distinct from authoring a plan for a brand-new clip.
+          Editing existing footage with code avoids rebuilding the whole world from scratch.
+          [Agentic Video Motion Editing](paper:agentic-video-motion-editing) writes executable
+          edits over measured point tracks, while [ProxyEditor](paper:proxyeditor) compiles only
+          edit-local 3D geometry and motion into a proxy for a pretrained video generator.

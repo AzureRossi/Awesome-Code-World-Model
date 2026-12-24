@@ -2,19 +2,22 @@ nodes:
   - id: simulation
     title: Simulation
     content: |
-      Executable simulation covers both physical scenes with contact and joints and scientific or
-      engineering solvers that need numerical accuracy. Motion that merely looks plausible, code
-      that runs in an engine, and numerically verified results are three different bars.
+      Making a scene move convincingly in a video is much easier than making it obey physics or
+      pass numerical checks. Executable simulation splits into two worlds: articulated physical
+      scenes built for engines, and scientific or engineering solvers where numerical accuracy is
+      the primary bar.
     children:
       - id: physical-scene-simulation
         title: Physical Scene Simulation
         content: |
-          Papers here test whether an authored scene can actually run with physical mechanics like
-          collisions and articulated joints. Motion that looks convincing on screen can still have
-          broken contacts or invalid joint constraints underneath.
+          A 3D scene can look completely fine in a static render and still explode on frame one of
+          a physics engine because of intersecting meshes or broken joint limits. Systems like
+          [SimWorlds](paper:simworlds) and [WorldAgent](paper:worldagent) inspect runtime physics
+          directly so failed contacts and geometry can drive targeted code repairs.
       - id: scientific-engineering-simulation
         title: Scientific & Engineering Simulation
         content: |
-          Here the target is runnable simulation code that passes domain-specific numerical checks.
-          Building a solver from known equations is separate from inferring physical laws out of
-          observations.
+          In scientific computing, the equations are often known in advance, and the bottleneck is
+          turning them into fast, numerically sound code. Benchmarks and workflows like
+          [GPUPhysBench](paper:gpuphysbench) and [ACEMD Engine](paper:acemd-engine) separate raw
+          runtime speed from verified numerical fidelity.

@@ -87,9 +87,9 @@ the world to be specified in code.
 
 ### [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) (15)
 
-Understanding goes in the opposite direction from generation: starting from observations,
-trajectories, or stated rules, the goal is to recover an executable explanation and test it
-through reconstruction, prediction, and intervention.
+Generation writes code to produce a world; understanding runs the arrow backward. Given
+images, videos, or interaction traces, the goal is to recover an executable model that explains
+what happened and still holds up when you extrapolate or intervene.
 
 - [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (6)
   - [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (3)
@@ -102,9 +102,9 @@ through reconstruction, prediction, and intervention.
 
 ### [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) (19)
 
-Here, world models are put to work on a downstream task: answering questions, choosing actions,
-training agents, or checking other systems. Building or validating the world model itself sits
-under Generation and Understanding.
+Once a world exists as runnable code, it stops being the end product and becomes a tool.
+Systems can execute it to reason about counterfactuals, search over candidate actions, train
+policies inside generated curricula, or audit other agents and benchmarks.
 
 - [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (1)
 - [Planning & Decision Making](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=planning-world-models) (5)
@@ -116,8 +116,10 @@ under Generation and Understanding.
 
 ### [Benchmarks](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks) (20)
 
-Benchmarks are grouped by what they take as input, what they ask a system to produce, and how
-they score success. One paper can define several protocols that test different capabilities.
+Evaluating executable worlds is tricky because a single score rarely tells the whole story: code
+can compile without being playable, video can look sharp while violating physics, and a model
+can ace offline transitions yet fail in closed-loop play. One paper often introduces several
+protocols to pry those failure modes apart.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmarks-generation) (10)
   - [Playable Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=benchmarks&node=benchmark-game-interaction) (2)
@@ -130,8 +132,10 @@ they score success. One paper can define several protocols that test different c
 
 ### [Datasets](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets) (11)
 
-Datasets are organized by how each corpus or subset is actually used and what part of it is
-released. A public evaluation split does not mean the full training corpus is publicly available.
+Data is often the quiet bottleneck behind code world models: training a proxy-conditioned
+renderer needs aligned proxy and RGB trajectories, while training code generators needs
+verified, editable scene programs. One recurring catch in the literature is access: a public
+evaluation split does not mean the full training corpus is downloadable.
 
 - [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=datasets-generation) (5)
   - [Paired Proxy and Observation Data](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=datasets&node=generation-paired-data) (2)

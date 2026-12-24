@@ -165,6 +165,27 @@ def test_draft_and_strict_checks_are_separated():
     assert "--allow-draft" not in (ROOT / ".github/workflows/publish.yml").read_text()
 
 
+def test_approved_bot_ci_dispatch_is_isolated():
+    dispatch = read_workflow("check.yml")["jobs"]["request-review"]
+    assert dispatch["needs"] == "validate" and dispatch["permissions"] == {"actions": "write"}
+    for guard in (
+        "github.run_attempt == 2",
+        "github.actor == 'github-actions[bot]'",
+        "github.event.pull_request.user.login == 'github-actions[bot]'",
+        "github.event.pull_request.head.repo.full_name == github.repository",
+        "!github.event.pull_request.draft",
+    ):
+        assert guard in dispatch["if"]
+    (step,) = dispatch["steps"]
+    assert "uses" not in step and "secrets." not in str(step)
+    assert "gh workflow run paper-review.yml" in step["run"] and "--ref main" in step["run"]
+    assert 'approved_ci="$GITHUB_RUN_ID"' in step["run"]
+    pending = read_workflow("paper-review.yml")["jobs"]["pending"]
+    assert pending["permissions"]["actions"] == "read"
+    assert "github.event.workflow_run.run_attempt == 1" in pending["if"]
+    assert pending["steps"][-1]["env"]["APPROVED_CI"] == "${{ inputs.approved_ci }}"
+
+
 def test_issue_generation_and_publication_have_separate_permissions():
     workflow = read_workflow("issue-to-pr.yml")
     assert workflow["permissions"] == {}
@@ -209,6 +230,7 @@ def test_review_research_permissions_and_trusted_comment_publication():
     assert set(workflow["on"]) == {"workflow_run", "issue_comment", "workflow_dispatch"}
     assert workflow["on"]["workflow_run"] == {"workflows": ["Validate collection"], "types": ["completed"]}
     guard = workflow["jobs"]["pending"]["if"]
+    assert "workflow_run.pull_requests[0].base.sha == github.sha" in guard
     assert "workflow_run.event == 'pull_request'" in guard and "workflow_run.conclusion == 'success'" in guard
     jobs = workflow["jobs"]
     assert all(value == "read" for value in jobs["research"]["permissions"].values())

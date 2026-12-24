@@ -82,6 +82,25 @@ jobs:
             node --check "$file" || exit 1
           done
           node --test --test-concurrency=1 tests/home.test.cjs tests/query-editor.test.mjs
+  # Approving a GITHUB_TOKEN-created PR starts attempt 2 without a workflow_run handoff.
+  request-review:
+    needs: validate
+    if: >-
+      github.event_name == 'pull_request' && github.run_attempt == 2 &&
+      github.actor == 'github-actions[bot]' && !github.event.pull_request.draft &&
+      github.event.pull_request.user.login == 'github-actions[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh workflow run paper-review.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f pr="$PR_NUMBER" -f approved_ci="$GITHUB_RUN_ID"
   publish:
     needs: validate
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

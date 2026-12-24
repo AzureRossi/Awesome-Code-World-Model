@@ -2,21 +2,21 @@ nodes:
   - id: benchmarks-understanding
     title: Understanding
     content: |
-      Protocols here ask a system to recover an executable explanation from observations or rules.
-      Each benchmark is placed by what the protocol itself requires, even if its parent paper also
-      covers generation or applications.
+      Understanding benchmarks invert the pipeline: given images, video, or traces, can a model
+      recover an executable program that still works when edited or rolled forward? Each protocol
+      isolates a specific recovery skill, even when its parent paper also evaluates generation.
     direction: understanding
     children:
       - id: benchmark-inverse-graphics
         title: Observation Reconstruction
         content: |
-          These protocols test whether a system can recover an editable scene from observations
-          while keeping its structure intact. Checking object behavior can catch reconstruction
-          mistakes, even when the benchmark does not ask for exact physical parameters.
+          Reconstructing a scene as code is only useful if the recovered structure stays editable
+          and faithful to spatial layout. [BVB / Blender-VideoBench](paper:bvb) scores whether
+          reconstructed animations keep spatiotemporal facts intact, while [MAVE](paper:mave)
+          checks camera motion and character blocking recovered from film shots.
       - id: benchmark-physical-identification
         title: Physical Identification
         content: |
-          Benchmarks like [PhySimCode](paper:physimcode) ask models to infer physical laws and
-          parameters from video and output runnable simulations. Getting parameters right,
-          extrapolating into the future, and succeeding on downstream embodied tasks each measure
-          something different.
+          Benchmarks like [PhySimCode](paper:physimcode) and [MPMWorlds](paper:mpmworlds) separate
+          visual fit from physical fidelity: a model has to infer underlying laws and parameters
+          from video and output a runnable simulation that extrapolates beyond the observed clip.

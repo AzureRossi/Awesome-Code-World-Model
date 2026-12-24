@@ -39,18 +39,22 @@ def review_status_context(pr: int) -> str:
     return f"Paper review #{pr}"
 
 
-def current_review(client, snap):
-    """Only the newest status in this PR's context can establish a pass."""
+def revision_status(client, snap):
+    """Only the newest status in this PR's context can speak for this revision."""
     statuses = client.pages(client.repo(f"/commits/{snap.head_sha}/statuses"))
     latest = next((s for s in statuses if s["context"] == review_status_context(snap.number)), None)
     if (
         latest
         and latest["creator"]["login"] == "github-actions[bot]"
-        and latest["state"] == "success"
         and latest.get("description") == f"Base {snap.base_sha}"
     ):
         return latest
     return None
+
+
+def current_review(client, snap):
+    status = revision_status(client, snap)
+    return status if status and status["state"] == "success" else None
 
 
 def authorize(client, login, pr_author=None, allowlist=None):
