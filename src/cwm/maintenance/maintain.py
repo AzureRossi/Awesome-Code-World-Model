@@ -241,7 +241,16 @@ def prepare(db, config, catalog, vocab, limit, *, task=None):
             break
         usage = RunUsage()
         try:
-            proposal = fact_check(base, source, vocab, get_model(), catalog, usage=usage, before=before)
+            proposal = fact_check(
+                base,
+                source if before else {},
+                vocab,
+                get_model(),
+                catalog,
+                usage=usage,
+                before=before,
+                allow_draft=before is None,
+            )
         except InvalidProposal as exc:
             proposal = FactCheckResult[PaperFacts](facts={}, uncertainties=[str(exc)])
         response = {"usage": {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}}

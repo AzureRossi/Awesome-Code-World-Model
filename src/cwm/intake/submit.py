@@ -38,7 +38,7 @@ def submit_paper(repo, paper, catalog, vocab, notes, *, issue=None, before=None)
     if issue is not None and (type(issue) is not int or issue <= 0 or before):
         raise ValueError("Quick Issues can propose only new papers")
     draft = bool(
-        issue
+        before is None
         and (
             validate_catalog({**catalog, "papers": [*catalog["papers"], paper]}, vocab)
             or transition_errors(before, paper)
