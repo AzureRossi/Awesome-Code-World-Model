@@ -1301,9 +1301,8 @@ Answer from these records, cite paper IDs and their source links, and say when a
         event.preventDefault();
         return;
       }
-      if (event.key === 'Escape' && trending.close()) {
+      if (event.key === 'Escape' && trending.close(true)) {
         event.preventDefault();
-        $('[data-trend-open]')?.focus();
         return;
       }
       const editing = event.target.closest('input,textarea,select,[contenteditable="true"]');

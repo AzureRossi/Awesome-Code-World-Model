@@ -26,7 +26,7 @@ export function createTrending({ byId }, metrics, views, replaceView) {
   ];
   const TREND_TOP = 10,
     TREND_WEIGHTS = { hf: 0.6, stars: 0.4 };
-  const trend = { open: false, draft: null };
+  const trend = { open: false, help: false, draft: null };
   let renderedTrend;
   const metricDays = new Set(),
     metricMonths = new Set();
@@ -50,45 +50,27 @@ export function createTrending({ byId }, metrics, views, replaceView) {
     const estimated = series.estimate?.daily?.find(([d]) => d === day);
     return estimated ? { day, value: estimated[1], estimated: true } : null;
   }
-  function gain(series, from, to, paper) {
+  function gain(series, from, to) {
     const end = valueAt(series, to);
     if (!end) return null;
-    let start = valueAt(series, shiftDate(from, -1)),
-      partial = false;
-    if (!start) {
-      const created = series.estimate?.created_at?.slice(0, 10);
-      if (created && created >= from && created <= to && series.estimate.daily?.[0]?.[0] === created) {
-        // The repository did not exist before its verified creation date.
-        start = { day: created, value: 0, estimated: true };
-      } else if (paper.published && paper.published >= from && paper.published <= to) {
-        const first = series.observed_days[0];
-        if (first >= from && first <= to) {
-          start = valueAt(series, first);
-          partial = true;
-        }
-      }
-    }
-    if (!start) return null;
+    const start = valueAt(series, shiftDate(from, -1));
+    const created = series.created_on;
+    const createdInPeriod = created >= from && created <= to && created <= series.observed_days[0];
+    if (!start && !createdInPeriod) return null;
     return {
-      value: Math.max(0, end.value - start.value),
-      from: start.day,
-      to: end.day,
-      estimated: start.estimated || end.estimated,
-      partial,
+      value: Math.max(0, end.value - (start?.value ?? 0)),
+      baselineSource: start ? null : (series.repository ? 'repository creation' : 'first arXiv submission'),
+      starHistory: start?.estimated || end.estimated,
     };
   }
-  // Only valid endpoint pairs enter a metric's percentile distribution. Zero gain contributes zero.
+  // Rank positive gains independently. Ties share the average one-based rank.
   function percentiles(rows, key) {
-    const values = rows
-      .filter((r) => r[key] != null)
-      .map((r) => r[key].value)
-      .sort((a, b) => a - b);
+    const values = rows.map((row) => row[key]?.value).filter((value) => value > 0);
     return (gain) => {
       if (!gain?.value) return 0;
-      const x = gain.value,
-        below = values.filter((y) => y < x).length,
-        equal = values.filter((y) => y === x).length;
-      return values.length < 2 ? 1 : (below + (equal - 1) / 2) / (values.length - 1);
+      const below = values.filter((value) => value < gain.value).length;
+      const equal = values.filter((value) => value === gain.value).length;
+      return (below + (equal + 1) / 2) / values.length;
     };
   }
   function trendRanking(from, to) {
@@ -97,8 +79,8 @@ export function createTrending({ byId }, metrics, views, replaceView) {
       .filter(([id]) => byId.has(id))
       .map(([id, entry]) => ({
         id,
-        hf: gain(entry.hf, from, end, byId.get(id)),
-        stars: gain(entry.stars, from, end, byId.get(id)),
+        hf: gain(entry.hf, from, end),
+        stars: gain(entry.stars, from, end),
       }))
       .filter((r) => (r.hf?.value || 0) + (r.stars?.value || 0) > 0);
     const pct = { hf: percentiles(rows, 'hf'), stars: percentiles(rows, 'stars') };
@@ -187,6 +169,17 @@ export function createTrending({ byId }, metrics, views, replaceView) {
     const next = $('#trend-popover').querySelector('[' + selector + '="' + CSS.escape(value) + '"]:enabled');
     (next || $('[data-trend-open]'))?.focus({ preventScroll: true });
   }
+  function helpPopover() {
+    return `<div class="trend-help-popover" id="trend-help-popover" role="dialog" aria-label="Trending ranking">
+      <p class="trend-help-title">How Trending is ranked</p>
+      <code class="trend-help-formula">score = 0.6 × pct(▲) + 0.4 × pct(★)</code>
+      <dl class="trend-help-weights">
+        <div><dt><span class="trend-mark" aria-hidden="true">▲</span> Hugging Face upvotes</dt><dd>60%</dd></div>
+        <div><dt><span class="trend-mark" aria-hidden="true">★</span> GitHub stars</dt><dd>40%</dd></div>
+      </dl>
+      <p class="trend-help-note">Ranks positive period gains as percentiles within each signal (ties average; missing or zero gains score 0). Ties break by ▲ then ★.</p>
+    </div>`;
+  }
   function renderHighlights() {
     if (!metrics?.last) return;
     renderedTrend = trendParam();
@@ -206,15 +199,23 @@ export function createTrending({ byId }, metrics, views, replaceView) {
         .filter(Boolean)
         .join(' · ');
       const cell = (gain, mark, label) => {
-        if (!gain?.value) return '<span class="trend-gain"></span>';
-        return `<span class="trend-gain" title="${esc(label)}">+${esc(gain.value)} ${mark}</span>`;
+        const notes = [label];
+        if (!gain) notes.push('Period data unavailable');
+        else if (!gain.value) notes.push('No positive net growth');
+        if (gain?.baselineSource) notes.push(`Zero baseline at ${gain.baselineSource}`);
+        if (gain?.starHistory) notes.push('Estimated from GitHub star history');
+        const prefix = gain?.value ? '+' : '';
+        const amount = gain ? prefix + gain.value : '—';
+        const classes = gain?.value ? 'trend-gain' : 'trend-gain muted';
+        return `<span class="${classes}" title="${esc(notes.join(' · '))}">${amount} ${mark}</span>`;
       };
       return `<li><button type="button" data-detail="${esc(p.id)}" title="${esc(title(p) + (totals ? ' — total ' + totals : ''))}"><span class="trend-rank">${i + 1}</span><time>${esc(p.published || '')}</time><span class="shelf-title">${esc(title(p))}</span><span class="badge-line">${renderer.trackChip(p, false)}${renderer.rankBadge(renderer.bestRanking(p))}</span>${cell(r.hf, '▲', 'Hugging Face upvotes')}${cell(r.stars, '★', repository ? 'GitHub stars · ' + repository : 'GitHub stars')}</button></li>`;
     };
     const modes = `<div class="trend-spans" role="group" aria-label="Trending period">${trendModes.map(([id, text]) => `<button type="button" data-trend-mode="${id}" aria-pressed="${trend.mode === id}">${text}</button>`).join('')}</div>`;
-    const picker = `<div class="trend-picker"><div class="trend-step"><button type="button" data-trend-step="-1" aria-label="Previous period"${from <= metrics.first ? ' disabled' : ''}>‹</button><button type="button" class="trend-label" data-trend-open aria-haspopup="dialog" aria-expanded="${trend.open}">${esc(describe(trend.mode, from, to))}<span aria-hidden="true">▾</span></button><button type="button" data-trend-step="1" aria-label="Next period"${to >= metrics.last ? ' disabled' : ''}>›</button></div>${trend.open ? popover() : ''}</div>`;
+    const picker = `<div class="trend-picker"><div class="trend-step"><button type="button" data-trend-step="-1" aria-label="Previous period"${from <= metrics.first ? ' disabled' : ''}>‹</button><button type="button" class="trend-label" data-trend-open aria-haspopup="dialog" aria-expanded="${trend.open}">${esc(describe(trend.mode, from, to))}</button><button type="button" data-trend-step="1" aria-label="Next period"${to >= metrics.last ? ' disabled' : ''}>›</button></div>${trend.open ? popover() : ''}</div>`;
+    const heading = `<div class="trend-heading"><h2>Trending</h2><button type="button" class="trend-help" data-trend-help aria-label="How Trending is ranked" aria-haspopup="dialog" aria-expanded="${trend.help}" aria-controls="trend-help-popover">?</button>${trend.help ? helpPopover() : ''}</div>`;
     $('#highlights').innerHTML =
-      `<section class="shelf-rail"><header><h2 title="Growth in Hugging Face upvotes and GitHub stars over the selected period">Trending</h2>
+      `<section class="shelf-rail"><header>${heading}
       <div class="trend-controls">${modes}${picker}</div></header>
       ${list.length ? `<ol>${list.map(row).join('')}</ol>` : '<p class="trend-empty">No gains recorded in this period.</p>'}</section>`;
 
@@ -246,17 +247,24 @@ export function createTrending({ byId }, metrics, views, replaceView) {
       mode = 'week';
       [from, to] = period(mode, metrics.last);
     }
-    Object.assign(trend, { mode, from, to, open: false, draft: null, view: to.slice(0, 7) });
+    Object.assign(trend, { mode, from, to, open: false, help: false, draft: null, view: to.slice(0, 7) });
   }
 
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('.trend-picker')) close();
+    if (!event.target.closest('.trend-picker')) closePicker();
+    if (!event.target.closest('.trend-heading')) closeHelp();
   }, true);
   $('#highlights').addEventListener('click', (event) => {
     const b = event.target.closest('button');
     if (!b) return;
-    if (b.hasAttribute('data-trend-mode')) {
+    if (b.hasAttribute('data-trend-help')) {
+      trend.help = !trend.help;
+      if (trend.help) closePicker();
+      renderHighlights();
+      $('[data-trend-help]')?.focus();
+    } else if (b.hasAttribute('data-trend-mode')) {
       const mode = b.dataset.trendMode;
+      trend.help = false;
       if (mode === 'any') {
         trend.open = true;
         trend.draft = { mode, from: trend.from, to: trend.to, pending: false };
@@ -267,6 +275,7 @@ export function createTrending({ byId }, metrics, views, replaceView) {
       }
       renderHighlights();
     } else if (b.hasAttribute('data-trend-open')) {
+      trend.help = false;
       trend.open = !trend.open;
       trend.draft = trend.open ? { mode: trend.mode, from: trend.from, to: trend.to, pending: false } : null;
       trend.view = trend.to > metrics.last ? metrics.last.slice(0, 7) : trend.to.slice(0, 7);
@@ -292,7 +301,7 @@ export function createTrending({ byId }, metrics, views, replaceView) {
       renderHighlights();
       $('[data-trend-open]')?.focus();
     } else if (b.hasAttribute('data-trend-cancel')) {
-      close();
+      closePicker();
     } else if (b.hasAttribute('data-trend-step')) {
       const dir = Number(b.dataset.trendStep);
       let range;
@@ -302,11 +311,11 @@ export function createTrending({ byId }, metrics, views, replaceView) {
         range = [shiftDate(trend.from, n), shiftDate(trend.to, n)];
       } else range = period(trend.mode, shiftDate(trend.from, dir * (trend.mode === 'week' ? 7 : 1)));
       [trend.from, trend.to] = range;
-      Object.assign(trend, { open: false, draft: null });
+      Object.assign(trend, { open: false, help: false, draft: null });
       renderHighlights();
     }
   });
-  function close() {
+  function closePicker() {
     if (!trend.open) return false;
     trend.open = false;
     trend.draft = null;
@@ -314,8 +323,29 @@ export function createTrending({ byId }, metrics, views, replaceView) {
     $('[data-trend-open]')?.setAttribute('aria-expanded', 'false');
     return true;
   }
+  function closeHelp() {
+    if (!trend.help) return false;
+    trend.help = false;
+    $('#trend-help-popover')?.remove();
+    $('[data-trend-help]')?.setAttribute('aria-expanded', 'false');
+    return true;
+  }
+  function close(restoreFocus = false) {
+    const hadPicker = closePicker();
+    const hadHelp = closeHelp();
+    if (restoreFocus) {
+      if (hadHelp) $('[data-trend-help]')?.focus();
+      else if (hadPicker) $('[data-trend-open]')?.focus();
+    }
+    return hadPicker || hadHelp;
+  }
   function refresh() {
-    if (renderedTrend !== trendParam() || (!trend.open && $('#trend-popover'))) renderHighlights();
+    if (
+      renderedTrend !== trendParam() ||
+      (!trend.open && $('#trend-popover')) ||
+      (!trend.help && $('#trend-help-popover'))
+    )
+      renderHighlights();
   }
   return { refresh, close, trendParam, applyTrendParam };
 }

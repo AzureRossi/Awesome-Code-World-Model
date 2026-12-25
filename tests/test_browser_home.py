@@ -1,6 +1,7 @@
 """Browser acceptance tests for the library and generated documents."""
 
 import json
+import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -805,6 +806,31 @@ def test_trending_from_metrics_history(tmp_path, catalog_data, monkeypatch):
         rail = page.locator("#highlights")
         expect(rail).to_be_visible()
         expect(rail.locator('[data-trend-mode="week"]')).to_have_attribute("aria-pressed", "true")
+        help_btn = rail.locator("[data-trend-help]")
+        expect(help_btn).to_have_attribute("aria-expanded", "false")
+        help_btn.click()
+        help_pop = rail.locator("#trend-help-popover")
+        expect(help_pop).to_be_visible()
+        expect(help_btn).to_have_attribute("aria-expanded", "true")
+        expect(help_pop).to_contain_text("0.6")
+        expect(help_pop).to_contain_text("0.4")
+        expect(help_pop).to_contain_text("60%")
+        expect(help_pop).to_contain_text("40%")
+        for width in (320, 420, 768, 1360):
+            page.set_viewport_size({"width": width, "height": 850})
+            box = help_pop.bounding_box()
+            assert box["x"] >= 0 and box["x"] + box["width"] <= width
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.keyboard.press("Escape")
+        expect(help_pop).to_have_count(0)
+        expect(help_btn).to_have_attribute("aria-expanded", "false")
+        expect(help_btn).to_be_focused()
+        help_btn.click()
+        expect(help_pop).to_be_visible()
+        rail.locator("h2").click()
+        expect(help_pop).to_be_visible()
+        page.locator("body").click(position={"x": 4, "y": 4})
+        expect(help_pop).to_have_count(0)
         expect(rail.locator("li")).to_have_count(1)
         expect(rail).to_contain_text("+4 ▲")
         expect(rail).to_contain_text("+7 ★")
@@ -895,9 +921,58 @@ def test_trending_excludes_unobserved_endpoints_and_uses_estimates(tmp_path, cat
         expect(rail.locator("ol li")).to_have_count(2)
         expect(rail.locator("li button").first).to_have_attribute("data-detail", measured[0]["id"])
         expect(rail).to_contain_text("+6 ★")
+        expect(rail.get_by_text("+6 ★")).to_have_attribute("title", re.compile("GitHub star history"))
+        expect(rail).to_contain_text("— ★")
         expect(rail.locator(".trend-note")).to_have_count(0)
         expect(rail.locator(f'li button[data-detail="{sparse[0]["id"]}"]')).to_have_count(0)
         expect(rail.locator(f'li button[data-detail="{hf_only[0]["id"]}"]')).to_contain_text("+1 ▲")
+        browser.close()
+
+
+def test_trending_source_dates_and_positive_ranks(tmp_path, catalog_data):
+    from copy import deepcopy
+
+    from cwm.publishing import metrics
+    from cwm.publishing.render import build_site
+
+    catalog, vocab = catalog_data
+    catalog = deepcopy(catalog)
+    papers = catalog["papers"][:4]
+    data = {"github": {}, "hf": {}}
+    # HF +40 and stars +2 beats HF +1 and stars +9 only when the HF zero is excluded.
+    for index, (paper, votes, stars) in enumerate(zip(papers, [40, 1, 0, 8], [2, 9, 3, 50], strict=True)):
+        aid = f"2501.{index:05d}"
+        repo = f"example/repo{index}"
+        paper["published"] = "2024-12-10" if index == 0 else "2025-01-06"
+        paper["publications"] = [{"type": "preprint", "arxiv": aid, "date": "2025-01-06"}]
+        paper["resources"] = [{"kind": "code", "role": "official", "url": f"https://github.com/{repo}"}]
+        at = "2025-01-07T12:00:00Z"
+        data["hf"][aid] = {"checked_at": at, "changes": [["2025-01-07", votes]]}
+        data["github"][repo] = {
+            "checked_at": at,
+            "repository_id": index + 1,
+            "created_at": "2025-01-06T00:00:00Z",
+            "changes": [["2025-01-07", stars]],
+        }
+    data["hf"]["2501.00002"]["changes"] = [["2025-01-05", 0]]
+    # A mid-period observation cannot stand in for a missing repository baseline.
+    sparse = data["github"]["example/repo3"]
+    del sparse["created_at"]
+    sparse["changes"].insert(0, ["2025-01-06", 1])
+    data["hf"]["2501.00003"]["changes"] = [["2025-01-05", 8]]
+    enhanced = metrics.project(catalog, metrics.Metrics.model_validate_json(json.dumps(data)))
+    out = tmp_path / "site"
+    build_site(enhanced, vocab, "example/library", out)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto((out / "index.html").as_uri())
+        rail = page.locator("#highlights")
+        expect(rail.locator("li button").first).to_have_attribute("data-detail", papers[0]["id"])
+        expect(rail).to_contain_text("+40 ▲")
+        expect(rail).to_contain_text("+2 ★")
+        expect(rail.get_by_text("0 ▲", exact=True)).to_be_visible()
+        expect(rail.locator("li")).to_have_count(3)
         browser.close()
 
 
