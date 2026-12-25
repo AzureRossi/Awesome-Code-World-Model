@@ -6,6 +6,10 @@ on:
         description: Test public research sources only (no models or deployment)
         type: boolean
         default: false
+      sync_readme:
+        description: Synchronize and commit README.md on main after validation
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -73,11 +77,12 @@ jobs:
         if: env.DRAFT != 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SYNC_README: ${{ inputs.sync_readme || false }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then BASE_SHA=$(git rev-parse HEAD^); fi
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then cwm sync-readme; fi
+          if [[ "$GITHUB_EVENT_NAME" == push || "$SYNC_README" == true ]]; then cwm sync-readme; fi
           cwm internal validate --base "$BASE_SHA"
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push || "$SYNC_README" == true ]]; then
             echo "readme_blob=$(git hash-object README.md)" >> "$GITHUB_OUTPUT"
           else
             cwm sync-readme
@@ -125,16 +130,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-cwm
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.sync_readme
       - name: Synchronize the validated README on main
         id: sync
         env:
           VALIDATED_README: ${{ needs.validate.outputs.readme_blob }}
+          SYNC_README: ${{ inputs.sync_readme || false }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
           if [[ "$tip" != "$GITHUB_SHA" ]]; then exit 0; fi
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push || "$SYNC_README" == true ]]; then
             cwm sync-readme
             if [[ "$(git hash-object README.md)" != "$VALIDATED_README" ]]; then
               echo "::error::README differs from the version that passed validation."

@@ -646,7 +646,7 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
     expected.write_text("new\n")
     blob = git("hash-object", str(expected))
 
-    def run(event, sha, validated=blob):
+    def run(event, sha, validated=blob, sync_readme="false"):
         output.write_text("")
         subprocess.run(
             [
@@ -667,6 +667,7 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
                 GITHUB_SHA=sha,
                 GITHUB_OUTPUT=str(output),
                 VALIDATED_README=validated,
+                SYNC_README=sync_readme,
             ),
             check=True,
         )
@@ -677,10 +678,13 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
     import pytest
 
     with pytest.raises(subprocess.CalledProcessError):
+        run("workflow_dispatch", initial, validated="different", sync_readme="true")
+    assert git("rev-parse", "origin/main") == initial
+    with pytest.raises(subprocess.CalledProcessError):
         run("push", initial, validated="different")
     assert git("rev-parse", "origin/main") == initial
     assert not output.read_text()
-    result = run("push", initial)
+    result = run("workflow_dispatch", initial, sync_readme="true")
     updated = git("rev-parse", "origin/main")
     assert updated != initial and result == f"revision={updated}"
     assert git("diff", "--name-only", initial, updated) == "README.md"
