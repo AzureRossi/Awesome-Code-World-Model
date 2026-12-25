@@ -1,14 +1,14 @@
 <div align="center">
-<h1>Awesome Code World Model</h1>
+<h1>Awesome Code World&nbsp;Model</h1>
 <p><b>Research on building, understanding and using executable worlds.</b></p>
-<img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification).">
-<p><a href="{{ SITE_URL }}"><img src="site/browse.svg" width="248" height="40" alt="Open the research library"></a></p>
-<p><b>{{ PAPERS }} Papers &amp; Projects</b><br>
+<p><a href="{{ SITE_URL }}"><img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification)."></a></p>
+<p align="center"><a href="{{ SITE_URL }}"><img src="site/browse.svg" width="272" height="44" alt="Browse interactive list"></a></p>
+<p><b>{{ PAPERS }} Papers &amp; Projects</b> · Updated&nbsp;{{ UPDATED }}<br>
 {% for key, label, count in tracks %}
-<a href="{{ SITE_URL }}?track={{ key|urlencode }}">{{ count }} {{ label|e }}</a>{{ " · " if not loop.last else "" -}}
+<a href="{{ SITE_URL }}?track={{ key|urlencode }}">{{ count }}&nbsp;{{ label|e }}</a>{{ " · " if not loop.last else "" -}}
 {% endfor %}
-<br>Collection updated {{ UPDATED }}</p>
-<p><a href="{{ SITE_URL }}">Paper Index</a> · <a href="{{ SITE_URL }}?mode=taxonomy">Taxonomy</a></p>
+</p>
+<p><b><a href="{{ SITE_URL }}">Paper Index</a> · <a href="{{ SITE_URL }}?mode=taxonomy">Taxonomy</a></b></p>
 </div>
 
 Awesome Code World Model tracks papers, benchmarks, and datasets where code builds, simulates, or explains worlds. Every entry lives as a structured YAML record in this repository and is published to the [web library]({{ SITE_URL }}).
@@ -18,7 +18,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 [RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [Collection news (JSON)]({{ SITE_URL }}news.json)
 
 {% for n in news[:5] %}
-{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
+{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} {{ n|news_links(SITE_URL) }}{% endif %}
 
 
 {% endfor %}
@@ -27,7 +27,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 <summary>Earlier updates ({{ news|length - 5 }})</summary>
 
 {% for n in news[5:] %}
-{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
+{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} {{ n|news_links(SITE_URL) }}{% endif %}
 
 {% endfor %}
 </details>
@@ -171,3 +171,7 @@ If this collection helps your research, please cite it alongside the original pa
 ## 📜 License
 
 [MITNC-1.0](LICENSE) covers the code and original editorial content. Papers and external resources belong to their authors and providers.
+
+{% for _, (ref, url) in badge_refs.items() %}
+[{{ ref }}]: {{ url }}
+{% endfor %}

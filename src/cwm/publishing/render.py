@@ -133,17 +133,33 @@ def paper_links(paper):
     return links
 
 
+BADGE_REFS = {
+    "Paper": ("b-paper", "https://img.shields.io/badge/Paper-b31b1b?style=flat-square"),
+    "Code": ("b-code", "https://img.shields.io/badge/Code-181717?style=flat-square"),
+    "Project": ("b-project", "https://img.shields.io/badge/Project-2563eb?style=flat-square"),
+    "Data": ("b-data", "https://img.shields.io/badge/Data-0d9488?style=flat-square"),
+    "Weights": ("b-weights", "https://img.shields.io/badge/Weights-d97706?style=flat-square"),
+    "Demo": ("b-demo", "https://img.shields.io/badge/Demo-7c3aed?style=flat-square"),
+    "Blog": ("b-blog", "https://img.shields.io/badge/Blog-475569?style=flat-square"),
+    "Docs": ("b-docs", "https://img.shields.io/badge/Docs-475569?style=flat-square"),
+    "Index": ("b-index", "https://img.shields.io/badge/Index-ff3d8b?style=flat-square"),
+}
+
+
 def readme_paper_item(paper, site_url, *, full_date=False):
     if paper.get("published"):
         raw = str(paper["published"])
         date_str = raw[:10] if full_date else raw[:7]
     else:
         date_str = "Date TBC"
-    title = " ".join(paper["title"].split()).replace("[", r"\[").replace("]", r"\]")
-    parts = [f"`[{date_str}]` **[{title}]({site_url}?paper={paper['id']})**"]
-    for label, url in paper_links(paper):
-        parts.append(f"[{label}]({url})")
-    return "- " + " · ".join(parts)
+    title = " ".join(paper["title"].split())
+    badges = [
+        f"[![{label}][{BADGE_REFS[label][0]}]]({url})"
+        for label, url in paper_links(paper)
+        if label in BADGE_REFS
+    ]
+    badges.append(f"[![Index][{BADGE_REFS['Index'][0]}]]({site_url}?paper={paper['id']})")
+    return f"- `[{date_str}]` {title} " + " ".join(badges)
 
 
 def upstream_repository(citation):
@@ -205,6 +221,7 @@ def render_readme(view):
             recent_window=recent_paper_window(view["papers"], days=7, min_visible=6),
             node_papers=node_papers,
             readme_paper_item=readme_paper_item,
+            badge_refs=BADGE_REFS,
         )
     )
 
@@ -258,17 +275,38 @@ def build_site(catalog, vocabularies, repository, out, *, citation=None):
             raise
 
 
+NEWS_BADGE_COLORS = {
+    "arxiv": "b31b1b",
+    "paper": "b31b1b",
+    "code": "181717",
+    "project": "2563eb",
+    "data": "0d9488",
+    "weights": "d97706",
+    "hf": "d97706",
+    "blog": "475569",
+    "video": "7c3aed",
+    "docs": "475569",
+}
+
+
 def news_links(entry, site_url):
-    """Markdown link badges for README news lines."""
+    """Flat-square shield badges for README news lines."""
     rows = []
     for row in entry.get("links", []):
         if "paper" in row:
-            rows.append(f"[Paper]({site_url}?paper={row['paper']})")
+            rows.append(f"[![Paper][{BADGE_REFS['Paper'][0]}]]({site_url}?paper={row['paper']})")
         else:
-            rows.append(
-                f"[{row.get('label') or NEWS_LINK_LABELS[row['kind']]}]({urljoin(site_url, row['url'])})"
-            )
-    return " · ".join(rows)
+            kind = row["kind"]
+            label = row.get("label") or NEWS_LINK_LABELS[kind]
+            url = urljoin(site_url, row["url"])
+            if label in BADGE_REFS:
+                rows.append(f"[![{label}][{BADGE_REFS[label][0]}]]({url})")
+            else:
+                color = NEWS_BADGE_COLORS.get(kind, "475569")
+                badge_label = label.replace("-", "--").replace("_", "__").replace(" ", "%20")
+                badge_url = f"https://img.shields.io/badge/{badge_label}-{color}?style=flat-square"
+                rows.append(f"[![{label}]({badge_url})]({url})")
+    return " ".join(rows)
 
 
 def news_markdown(text, site_url):

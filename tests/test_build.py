@@ -125,7 +125,7 @@ def test_readme_links_every_topic(catalog_data):
     tracks = [p.get("track", {}).get("primary", "missing") for p in view["papers"]]
     assert f"<b>{len(tracks)} Papers &amp; Projects</b>" in header
     assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', header) == [
-        (f"{site}?track={key}", f"{tracks.count(key)} {label}")
+        (f"{site}?track={key}", f"{tracks.count(key)}&nbsp;{label}")
         for key, label in {**labels, "missing": "Unclassified"}.items()
         if key in tracks
     ] + [(site, "Paper Index"), (f"{site}?mode=taxonomy", "Taxonomy")]
