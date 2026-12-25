@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from cwm import ROOT
 from cwm.catalog.format_papers import atomic_write
-from cwm.catalog.identifiers import preferred_identifier
+from cwm.catalog.identifiers import preferred_identifier, reference_keys
 from cwm.catalog.json_source import decode_json
 from cwm.errors import CwmError
 from cwm.publishing import stars
@@ -54,6 +54,7 @@ class Series(BaseModel):
         default_factory=lambda data: sorted({day for day, _ in data["changes"]} | {data["checked_at"].date()})
     )
     repository_id: Annotated[int, Field(gt=0)] | None = None
+    created_at: datetime | None = None
     estimate: StarHistoryEstimate | None = None
 
     @model_validator(mode="after")
@@ -66,6 +67,14 @@ class Series(BaseModel):
             raise ValueError("Invalid metric date or change point")
         if self.estimate and self.repository_id != self.estimate.repository_id:
             raise ValueError("GitHub estimate does not match the observed repository identity")
+        if self.created_at and (
+            not self.repository_id
+            or self.created_at.utcoffset() != timedelta(0)
+            or self.created_at > self.checked_at
+            or self.created_at.date() > self.changes[0][0]
+            or (self.estimate and self.estimate.created_at != self.created_at)
+        ):
+            raise ValueError("Invalid repository creation date")
         change_days = {day for day, _ in self.changes}
         if (
             not self.observed_days
@@ -98,7 +107,7 @@ class Metrics(BaseModel):
     def unique_repositories(self):
         if len({key.lower() for key in self.github}) != len(self.github):
             raise ValueError("Duplicate GitHub repository")
-        if any(series.estimate or series.repository_id for series in self.hf.values()):
+        if any(series.estimate or series.repository_id or series.created_at for series in self.hf.values()):
             raise ValueError("GitHub repository metadata cannot be attached to HF papers")
         return self
 
@@ -138,6 +147,7 @@ def refresh(papers, token, path=PATH):
     def update(rows, key, row, field):
         at = datetime.fromisoformat(row["checked_at"])
         repository_id = row.get("repository_id")
+        created_at = datetime.fromisoformat(row["created_at"]) if row.get("created_at") else None
         previous = rows.get(key)
         if previous and at < previous.checked_at:
             return
@@ -146,10 +156,17 @@ def refresh(papers, token, path=PATH):
         ):
             if repository_id:
                 previous.repository_id = repository_id
+            if created_at and created_at.date() <= previous.changes[0][0]:
+                previous.created_at = created_at
             previous.observe(at, row[field])
         else:
             # An identical repository name may have been recycled after a transfer or deletion.
-            rows[key] = Series(checked_at=at, changes=[(at.date(), row[field])], repository_id=repository_id)
+            rows[key] = Series(
+                checked_at=at,
+                changes=[(at.date(), row[field])],
+                repository_id=repository_id,
+                created_at=created_at,
+            )
 
     for repo, row in github.items():
         name = names.get("/".join(repo))
@@ -181,6 +198,18 @@ def mock_metrics(papers):
 
     repos = sorted({"/".join(repo) for p in papers for repo in stars.repositories(p)})
     return Metrics(github={k: sample() for k in repos}, hf={k: sample() for k in stars.hf_ids(papers)})
+
+
+def arxiv_submission_date(paper, aid):
+    """A project's first release can predate the arXiv paper that receives HF votes."""
+    dates = [
+        record["date"]
+        for record in paper.get("publications", [])
+        if record.get("type") == "preprint"
+        and record.get("date")
+        and f"arxiv:{aid}" in reference_keys(record)
+    ]
+    return min(dates, default=None)
 
 
 def project(catalog, data, *, history=True):
@@ -241,8 +270,9 @@ def project(catalog, data, *, history=True):
         for paper in papers:
             entry = {}
             repository = trend_repositories[paper["id"]]
+            aid = preferred_identifier(paper, "arxiv")
             for kind, series in (
-                ("hf", data.hf.get(preferred_identifier(paper, "arxiv"))),
+                ("hf", data.hf.get(aid)),
                 ("stars", data.github.get(names.get(repository)) if repository not in shared else None),
             ):
                 if series:
@@ -252,6 +282,11 @@ def project(catalog, data, *, history=True):
                     }
                     if kind == "stars":
                         row["repository"] = names[repository]
+                        created = series.created_at or (series.estimate and series.estimate.created_at)
+                        if created:
+                            row["created_on"] = created.date().isoformat()
+                    elif submitted := arxiv_submission_date(paper, aid):
+                        row["created_on"] = submitted
                     if series.estimate:
                         row["estimate"] = series.estimate.model_dump(mode="json")
                         first = min(first, series.estimate.daily[0][0])

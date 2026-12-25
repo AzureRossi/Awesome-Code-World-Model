@@ -38,6 +38,8 @@ def test_batch_request_deduplicates_and_preserves_unknown(monkeypatch, tmp_path)
             "r0": None,
             "r1": {
                 "nameWithOwner": "Owner/Repo",
+                "databaseId": 15,
+                "createdAt": "2024-02-01T01:00:00Z",
                 "url": "https://github.com/Owner/Repo",
                 "stargazerCount": 0,
                 "isPrivate": False,
@@ -58,6 +60,9 @@ def test_batch_request_deduplicates_and_preserves_unknown(monkeypatch, tmp_path)
     assert not opener.call_args.kwargs["redirect"]
     query = opener.call_args.kwargs["json"]["query"]
     assert query.count("repository(") == 3
+    assert "createdAt" in query
+    saved = metrics.load(tmp_path / "metrics.json").github["Owner/Repo"]
+    assert saved.created_at == datetime(2024, 2, 1, 1, tzinfo=UTC)
     row = enriched["papers"][0]["github_stars"][0]
     assert row == {
         "repository": "Owner/Repo",
@@ -315,6 +320,7 @@ def test_estimate_is_separate_and_repository_identity_change_discards_old_histor
     history = before["metrics_history"]["papers"]["example"]["stars"]
     assert history["observed_days"] == ["2025-01-04", "2025-01-07"]
     assert history["estimate"]["method"] == "github_surviving_stars"
+    assert history["created_on"] == "2024-12-01"
     assert history["estimate"]["daily"][0] == ["2025-01-05", 12]
     monkeypatch.setattr(stars, "fetch_upvotes", lambda *_: {})
     monkeypatch.setattr(

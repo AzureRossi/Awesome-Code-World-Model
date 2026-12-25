@@ -83,7 +83,7 @@ def fetch_star_batch(repos, client):
     aliases = [f"r{i}" for i in range(len(repos))]
     fields = [
         f"{alias}:repository(owner:{json.dumps(owner)},name:{json.dumps(name)})"
-        "{databaseId nameWithOwner url stargazerCount isPrivate}"
+        "{databaseId nameWithOwner url stargazerCount isPrivate createdAt}"
         for alias, (owner, name) in zip(aliases, repos)
     ]
     try:
@@ -127,6 +127,8 @@ def fetch_star_batch(repos, client):
             }
             if type(row.get("databaseId")) is int and row["databaseId"] > 0:
                 result[repo]["repository_id"] = row["databaseId"]
+                if isinstance(row.get("createdAt"), str):
+                    result[repo]["created_at"] = row["createdAt"]
     print(
         f"GitHub stars: {sum(row is not None for row in result.values())}/{len(repos)} repositories resolved.",
         file=sys.stderr,
