@@ -3,7 +3,8 @@
 <p><b>Research on building, understanding and using executable worlds.</b></p>
 <img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification).">
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="248" height="40" alt="Open the research library"></a></p>
-<p><b>313 papers &amp; projects</b> · <b>176 benchmark protocols</b> · <b>328 datasets</b><br>Collection updated 2026-12-24</p>
+<p><b>313 Papers &amp; Projects</b><br>
+<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">195 Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">58 Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4 Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">42 System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">6 Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8 Survey</a><br>Collection updated 2026-12-24</p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></p>
 </div>
 

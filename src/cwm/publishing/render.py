@@ -4,6 +4,7 @@ import html
 import json
 import shutil
 import tempfile
+from collections import Counter
 from datetime import date, timedelta
 from functools import cache
 from pathlib import Path
@@ -178,7 +179,6 @@ def view_model(catalog, vocabularies, repository, *, citation=None):
         BENCHMARKS=benchmarks,
         DATASETS=datasets,
         UPDATED=catalog["curated_at"],
-        STATS=f"<b>{len(papers)} papers &amp; projects</b> · <b>{benchmarks} benchmark protocols</b> · <b>{datasets} datasets</b><br>Collection updated {catalog['curated_at']}",
     )
 
 
@@ -186,11 +186,20 @@ def render_readme(view):
     """The tracked README always belongs to the upstream project, even on fork CI."""
     view = {**view, "SITE_URL": pages_url(view["UPSTREAM"]), "GITHUB": view["UPSTREAM_GITHUB"]}
     papers_by_id = {p["id"]: p for p in view["papers"]}
+    # Match the unfiltered Paper Index segments, including papers without a primary track.
+    labels = view["vocabularies"]["vocabularies"]["track"]["values"]
+    counts = Counter(paper.get("track", {}).get("primary", "missing") for paper in view["papers"])
+    tracks = [
+        (key, label, counts[key])
+        for key, label in {**labels, "missing": "Unclassified"}.items()
+        if counts[key]
+    ]
     return (
         templates()
         .get_template("README.md.j2")
         .render(
             **view,
+            tracks=tracks,
             papers_by_id=papers_by_id,
             topic_nodes=topic_nodes,
             recent_window=recent_paper_window(view["papers"], days=7, min_visible=6),

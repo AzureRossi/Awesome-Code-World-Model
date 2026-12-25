@@ -121,7 +121,14 @@ def test_readme_links_every_topic(catalog_data):
     html = MarkdownIt().render(rendered)
     site = view["SITE_URL"]
     header = rendered.split("</div>", 1)[0]
-    assert re.findall(r"<a [^>]+>([^<]+)</a>", header) == ["Paper Index", "Taxonomy"]
+    labels = view["vocabularies"]["vocabularies"]["track"]["values"]
+    tracks = [p.get("track", {}).get("primary", "missing") for p in view["papers"]]
+    assert f"<b>{len(tracks)} Papers &amp; Projects</b>" in header
+    assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', header) == [
+        (f"{site}?track={key}", f"{tracks.count(key)} {label}")
+        for key, label in {**labels, "missing": "Unclassified"}.items()
+        if key in tracks
+    ] + [(site, "Paper Index"), (f"{site}?mode=taxonomy", "Taxonomy")]
     taxonomy = catalog_data[0]["taxonomy"]
     for tab in taxonomy["tabs"]:
         url = f"{site}?mode=taxonomy&tab={tab['id']}"
