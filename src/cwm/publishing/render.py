@@ -37,6 +37,7 @@ NEWS_LINK_LABELS = {
 }
 
 
+MONTH_LABELS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 RESOURCE_LINK_ORDER = (
     ("code", "Code"),
     ("project", "Project"),
@@ -133,18 +134,37 @@ def paper_links(paper):
     return links
 
 
-def readme_paper_item(paper, site_url, *, full_date=False):
-    if paper.get("published"):
-        raw = str(paper["published"])
-        date_str = raw[:10] if full_date else raw[:7]
-    else:
-        date_str = "Date TBC"
+def readme_paper_item(paper, site_url, *, recent=False):
+    published = paper.get("published")
     title = " ".join(paper["title"].split())
-    parts = [f"`[{date_str}]` {title}"]
-    for label, url in paper_links(paper):
-        parts.append(f"[{label}]({url})")
-    parts.append(f"[Index]({site_url}?paper={paper['id']})")
-    return "- " + " · ".join(parts)
+    index = f"{site_url}?paper={paper['id']}"
+    links = dict(paper_links(paper))
+    if recent:
+        parts = [f"`[{published or 'Date TBC'}]` {title}"]
+        links["Index"] = index
+        parts.extend(f"[{label}]({url})" for label, url in links.items())
+        return "- " + " · ".join(parts)
+
+    # Keep the reading line separate from the date and resource controls.
+    primary = links.pop("Paper", None)
+    title = html.escape(title, quote=False).replace("[", r"\[").replace("]", r"\]")
+    name, separator, subtitle = title.partition(": ")
+    if separator:
+        name = f"**{name}**"
+    heading = f"[{name}]({primary or index}){separator}{subtitle}"
+    stamp = "Date TBC"
+    if published:
+        day = date.fromisoformat(str(published))
+        stamp = f"{MONTH_LABELS[day.month - 1]} {day.year}"
+    metadata = f"<kbd>{stamp}</kbd>"
+    if primary:
+        metadata = f'[{metadata}]({index} "Paper Index · {published or stamp}")'
+    if links:
+        badges = " ".join(
+            f"[![{label}][badge-{label.lower()}]]({url})" for label, url in links.items()
+        )
+        metadata = f"<sup>{metadata}</sup> &nbsp;<sub>{badges}</sub>"
+    return f"- {heading}<br>\n  {metadata}"
 
 
 def upstream_repository(citation):
@@ -201,6 +221,7 @@ def render_readme(view):
         .render(
             **view,
             tracks=tracks,
+            resource_badges=RESOURCE_LINK_ORDER,
             papers_by_id=papers_by_id,
             topic_nodes=topic_nodes,
             recent_window=recent_paper_window(view["papers"], days=7, min_visible=6),

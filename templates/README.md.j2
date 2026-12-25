@@ -36,7 +36,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 ## 🔥 Recent paper updates
 
 {% for paper in recent_window.visible %}
-{{ readme_paper_item(paper, SITE_URL, full_date=True) }}
+{{ readme_paper_item(paper, SITE_URL, recent=True) }}
 {% endfor %}
 {% if recent_window.more %}
 
@@ -44,7 +44,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 <summary>📄 And {{ recent_window.more|length }} more from the same {{ recent_window.days }}-day window ({{ recent_window.start }} – {{ recent_window.end }})</summary>
 
 {% for paper in recent_window.more %}
-{{ readme_paper_item(paper, SITE_URL, full_date=True) }}
+{{ readme_paper_item(paper, SITE_URL, recent=True) }}
 {% endfor %}
 
 </details>
@@ -83,66 +83,57 @@ You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=qu
 
 ## 🗺️ Taxonomy
 
-> [!NOTE]
-> Papers can belong to multiple topics, and each count includes its subtopics (counting papers in most tabs, and individual protocols or datasets under Benchmarks and Datasets). Every collapsible list below is deduplicated to papers and ordered newest first.
-
 {% set icons = {
     'generation': '🎨', 'understanding': '🔍', 'applications': '🚀',
-    'benchmarks': '🏆', 'datasets': '📦', 'surveys': '📚'
+    'benchmarks': '🏆', 'datasets': '📦', 'surveys': '📚',
+    'interactive-worlds': '🎮', 'code-guided-visual-generation': '🎬',
+    'simulation': '⚙️', 'scene-asset-programs': '🏗️',
+    'world-reconstruction': '🧩', 'rule-induction': '🧠', 'model-reliability': '🛡️',
+    'executable-reasoning': '💡', 'planning-world-models': '🧭',
+    'learning-executable-worlds': '🎓', 'executable-verification': '✅'
 } %}
 {% set jump_links = [] %}
 {% for tab in catalog.taxonomy.tabs %}
-{% set key = 'objects' if tab.id in ['benchmarks', 'datasets'] else 'papers' %}
-{% set _ = jump_links.append(icons.get(tab.id, '📖') ~ ' [' ~ tab.title ~ '](#taxonomy-' ~ tab.id ~ ') (' ~ tab.counts[key] ~ ')') %}
+{% set _ = jump_links.append(icons.get(tab.id, '📖') ~ ' [' ~ tab.title ~ '](#taxonomy-' ~ tab.id ~ ')') %}
 {% endfor %}
 {{ jump_links|join(' · ') }}
 
+{% for kind, _ in resource_badges %}
+[badge-{{ kind }}]: .github/badges/{{ kind }}.svg
+{% endfor %}
+
+Open a topic to browse papers, newest first. Select a paper name to read it or a linked date for its index entry.
+
+{% macro counts(item, unit) -%}
+{% if unit %}{{ item.counts.objects }} {{ unit }}{{ 's' if item.counts.objects != 1 }} · {% endif %}{{ item.counts.papers }} paper{{ 's' if item.counts.papers != 1 }}
+{%- endmacro %}
 {% for tab in catalog.taxonomy.tabs %}
 {% set url = SITE_URL ~ '?mode=taxonomy&tab=' ~ tab.id %}
-{% set key = 'objects' if tab.id in ['benchmarks', 'datasets'] else 'papers' %}
-<a id="taxonomy-{{ tab.id }}"></a>
+{% set unit = {'benchmarks': 'protocol', 'datasets': 'dataset'}.get(tab.id) %}
+{% set key = 'objects' if unit else 'papers' %}
+### <a id="taxonomy-{{ tab.id }}"></a>{{ icons.get(tab.id, '📖') }} [{{ tab.title }}]({{ url }}) `{{ counts(tab, unit) }}`
 
-### {{ icons.get(tab.id, '📖') }} [{{ tab.title }}]({{ url }}) ({{ tab.counts[key] }})
-
-{% if tab.get('content') %}
-{{ tab.content.split('\n\n', 1)[0]|trim }}
-
-{% endif %}
-{% if tab.id == 'surveys' %}
-{% set survey_topics = [] %}
-{% for node, _ in topic_nodes(tab.nodes) %}
-{% set _ = survey_topics.append('[' ~ node.title ~ '](' ~ url ~ '&node=' ~ node.id ~ ') (' ~ node.counts[key] ~ ')') %}
-{% endfor %}
-Topics: {{ survey_topics|join(' · ') }}
-
-{% for paper in node_papers(tab, papers_by_id) %}
-{{ readme_paper_item(paper, SITE_URL) }}
-{% endfor %}
-
-{% else %}
-{% for node in tab.nodes %}
-#### [{{ node.title }}]({{ url }}&node={{ node.id }}) ({{ node.counts[key] }})
-
-{% if node.children %}
-{% set sub_links = [] %}
-{% for sub, _ in topic_nodes(node.children) %}
-{% set _ = sub_links.append('[' ~ sub.title ~ '](' ~ url ~ '&node=' ~ sub.id ~ ') (' ~ sub.counts[key] ~ ')') %}
-{% endfor %}
-Subtopics: {{ sub_links|join(' · ') }}
-
-{% endif %}
-{% set items = node_papers(node, papers_by_id) %}
+{# Survey topics each cover a single paper, so keep them together in one folder. #}
+{% set surveys = tab.id == 'surveys' %}
+{% for node in ([tab] if surveys else tab.nodes) %}
+{% set icon = '📖' if surveys else icons.get(node.id, icons.get(node.get('direction'), '📁')) %}
+{% set topics = tab.nodes if surveys else [node] %}
 <details>
-<summary>📄 View all {{ items|length }} papers</summary>
+<summary>{{ icon }} <strong>{{ 'Survey Papers' if surveys else node.title|e }}</strong> &nbsp;<code>{{ counts(node, unit) }}</code></summary>
 
-{% for paper in items %}
+{% set links = [] %}
+{% for topic, _ in topic_nodes(topics) %}
+{% set _ = links.append('[' ~ topic.title ~ '](' ~ url ~ '&node=' ~ topic.id ~ ') (' ~ topic.counts[key] ~ ')') %}
+{% endfor %}
+> **Explore:** {{ links|join(' · ') }}
+
+{% for paper in node_papers(node, papers_by_id) %}
 {{ readme_paper_item(paper, SITE_URL) }}
 {% endfor %}
 
 </details>
 
 {% endfor %}
-{% endif %}
 {% endfor %}
 ## 🌐 Browsing the library
 
