@@ -3,8 +3,8 @@
 <p><b>Research on building, understanding and using executable worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification)."></a></p>
 <p align="center"><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="272" height="44" alt="Browse interactive list"></a></p>
-<p><b>313 Papers &amp; Projects</b> · Updated&nbsp;2026-12-24<br>
-<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">195&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">58&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">42&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">6&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
+<p><b>314 Papers &amp; Projects</b> · Updated&nbsp;2026-12-25<br>
+<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">196&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">58&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">42&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">6&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
 <p><b><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></b></p>
 </div>
 
@@ -24,6 +24,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 
 ## 🔥 Recent paper updates
 
+- `[2026-12-22]` VoxWM: A Self-Evolving Voxel World Model · [Paper](https://arxiv.org/abs/2612.37697) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm)
 - `[2026-12-17]` DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language · [Paper](https://arxiv.org/abs/2612.29442) · [Code](https://github.com/H-EmbodVis/DriveMirror) · [Project](https://h-embodvis.github.io/DriveMirror/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror)
 - `[2026-12-16]` 3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds? · [Paper](https://arxiv.org/abs/2612.25847) · [Code](https://github.com/PranaLabs/3DSceneBench) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Data](https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=3dscenebench)
 - `[2026-12-16]` AuraWorld: An Agent Harness for Self-Evolving Code to World · [Paper](https://arxiv.org/abs/2612.26709) · [Code](https://github.com/NoizAI/AuraWorld) · [Project](https://auraworld-project.github.io/) · [Weights](https://huggingface.co/NoizAI/AuraWorld) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld)
@@ -31,26 +32,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 - `[2026-12-16]` Narcissus: Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution · [Paper](https://arxiv.org/abs/2612.26114) · [Code](https://github.com/robota-ai/robota) · [Project](https://jin-cao-tma.github.io/narcissus/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=narcissus)
 - `[2026-12-16]` WorldMax: Agentic Long Video Generation from a Code World · [Paper](https://arxiv.org/abs/2612.25832) · [Code](https://github.com/jankinf/WorldMax) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=worldmax)
 
-<details>
-<summary>📄 And 13 more from the same 7-day window (2026-12-11 – 2026-12-17)</summary>
-
-- `[2026-12-15]` CSVR: Code as a World Simulator, Video Models as Real-Time Renderers · [Paper](https://arxiv.org/abs/2612.25010) · [Code](https://github.com/yisuanwang/CSVR) · [Project](https://yisuanwang.github.io/CSVR/) · [Weights](https://huggingface.co/yisuanwang/CSVR) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=csvr)
-- `[2026-12-15]` Design2Real: Programmable Indoor Walkthrough Video Generation from Floor Plans · [Paper](https://arxiv.org/abs/2612.24569) · [Code](https://github.com/Westlake-AGI-Lab/Design2Real) · [Project](https://chenxi-song.github.io/design2real/) · [Weights](https://huggingface.co/Chenxis27/Design2Real) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=design2real)
-- `[2026-12-15]` Film World Model: Films as Observations of Executable Worlds · [Paper](https://arxiv.org/abs/2612.24488) · [Project](https://filmworldmodel.github.io/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=film-world-model)
-- `[2026-12-15]` FoamRSI: Dual-level Harness Evolution for Agentic CFD Simulation in OpenFOAM · [Paper](https://arxiv.org/abs/2612.23954) · [Code](https://github.com/XLearning-SCU/FoamRSI) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=foamrsi)
-- `[2026-12-15]` RehearseBot: Specification-Grounded Rehearsal in Physical Sandboxes for Agentic Manipulation · [Paper](https://arxiv.org/abs/2612.24939) · [Project](https://rehearsebot.github.io/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=rehearsebot)
-- `[2026-12-14]` 4DCodeArena: Benchmarking Coding Agents for Executable 4D World Modeling · [Paper](https://arxiv.org/abs/2612.22564) · [Project](https://4dcodearena.github.io/) · [Data](https://huggingface.co/datasets/jz24/4DCodeArena) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=4dcodearena)
-- `[2026-12-14]` HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable, and Interactive Worlds · [Paper](https://arxiv.org/abs/2612.22396) · [Code](https://github.com/HiDream-ai/API-World) · [Data](https://raw.githubusercontent.com/HiDream-ai/API-World/main/bench/benchmark/public.json) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=hidream-video)
-- `[2026-12-14]` InSpatio-R2S2R: An Open-Source Real-to-Sim-to-Real System for Learning Robot Manipulation from Simulation · [Paper](https://arxiv.org/abs/2612.21930) · [Code](https://github.com/inspatio/InSpatio-R2S2R) · [Project](https://r2s2r.inspatio.com) · [Data](https://huggingface.co/datasets/inspatio/R2S2R) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=inspatio-r2s2r)
-- `[2026-12-14]` Just-in-Time Worlds: An Agentic World Model That Grows Where You Go · [Paper](https://arxiv.org/abs/2612.22951) · [Code](https://github.com/TencentARC/JiT-World) · [Project](https://volcverse.github.io/JiT-World/) · [Weights](https://huggingface.co/TencentARC/JiT-World) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=jit-world)
-- `[2026-12-14]` PhysAgentGym: Physical-Law Verifiers for Training Small Code-Reasoning Agents · [Paper](https://arxiv.org/abs/2612.23406) · [Code](https://github.com/lamawmouk/PhysAgentGym) · [Project](https://lamawmouk.github.io/PhysAgentGym/) · [Data](https://raw.githubusercontent.com/lamawmouk/PhysAgentGym/main/data/sft/all_dense.jsonl) · [Weights](https://huggingface.co/lamamkh/PhysAgentGym-Qwen2.5-Coder-1.5B) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=physagentgym)
-- `[2026-12-13]` ArtiLogic: Manual-Grounded Generation of 3D Appliances with Physically Executable Logic · [Paper](https://arxiv.org/abs/2612.20635) · [Code](https://github.com/JZ-Wu/ArtiLogic) · [Project](https://jz-wu.github.io/artilogic/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=artilogic)
-- `[2026-12-13]` EvolveWM: Sustaining Continuous World State Evolution in World Models · [Paper](https://arxiv.org/abs/2612.20739) · [Project](https://sanity2023.github.io/EvolveWM_Webpage/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=evolvewm)
-- `[2026-12-12]` CAESR-Bench: Benchmarking Coding Agents for Executable Scene Replication · [Paper](https://arxiv.org/abs/2612.19738) · [Code](https://github.com/lzhangbj/CAESR-Bench) · [Project](https://caesr-bench.github.io/) · [Data](https://huggingface.co/datasets/Linz99/CAESR-Bench) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=caesr-bench)
-
-</details>
-
-Browse all 313 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
+Browse all 314 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
 
 ## 🤖 Using with an agent
 
@@ -93,23 +75,24 @@ You can also [suggest a paper with one link](https://github.com/AzureRossi/Aweso
 > [!NOTE]
 > Papers can belong to multiple topics, and each count includes its subtopics (counting papers in most tabs, and individual protocols or datasets under Benchmarks and Datasets). Every collapsible list below is deduplicated to papers and ordered newest first.
 
-🎨 [Generation](#taxonomy-generation) (198) · 🔍 [Understanding](#taxonomy-understanding) (100) · 🚀 [Applications](#taxonomy-applications) (114) · 🏆 [Benchmarks](#taxonomy-benchmarks) (120) · 📦 [Datasets](#taxonomy-datasets) (93) · 📚 [Surveys](#taxonomy-surveys) (8)
+🎨 [Generation](#taxonomy-generation) (199) · 🔍 [Understanding](#taxonomy-understanding) (100) · 🚀 [Applications](#taxonomy-applications) (114) · 🏆 [Benchmarks](#taxonomy-benchmarks) (120) · 📦 [Datasets](#taxonomy-datasets) (93) · 📚 [Surveys](#taxonomy-surveys) (8)
 
 <a id="taxonomy-generation"></a>
 
-### 🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) (198)
+### 🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) (199)
 
 The same description of a room can guide a video renderer, define a scene for a physics
 simulator or become a game a player can explore. Each use calls for different parts of
 the world to be specified in code.
 
-#### [Interactive Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=interactive-worlds) (72)
+#### [Interactive Worlds](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=interactive-worlds) (73)
 
-Subtopics: [Persistent State & Rules](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=persistent-state-rules) (28) · [Game Authoring & Playability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=game-authoring-playability) (19) · [Agent Environment Construction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=agent-environment-construction) (28)
+Subtopics: [Persistent State & Rules](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=persistent-state-rules) (29) · [Game Authoring & Playability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=game-authoring-playability) (19) · [Agent Environment Construction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=agent-environment-construction) (28)
 
 <details>
-<summary>📄 View all 72 papers</summary>
+<summary>📄 View all 73 papers</summary>
 
+- `[2026-12]` VoxWM: A Self-Evolving Voxel World Model · [Paper](https://arxiv.org/abs/2612.37697) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm)
 - `[2026-12]` AuraWorld: An Agent Harness for Self-Evolving Code to World · [Paper](https://arxiv.org/abs/2612.26709) · [Code](https://github.com/NoizAI/AuraWorld) · [Project](https://auraworld-project.github.io/) · [Weights](https://huggingface.co/NoizAI/AuraWorld) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld)
 - `[2026-12]` Narcissus: Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution · [Paper](https://arxiv.org/abs/2612.26114) · [Code](https://github.com/robota-ai/robota) · [Project](https://jin-cao-tma.github.io/narcissus/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=narcissus)
 - `[2026-12]` CSVR: Code as a World Simulator, Video Models as Real-Time Renderers · [Paper](https://arxiv.org/abs/2612.25010) · [Code](https://github.com/yisuanwang/CSVR) · [Project](https://yisuanwang.github.io/CSVR/) · [Weights](https://huggingface.co/yisuanwang/CSVR) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=csvr)
@@ -357,13 +340,14 @@ Subtopics: [Physical Scene Simulation](https://azurerossi.github.io/Awesome-Code
 
 </details>
 
-#### [Scene & Asset Programs](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scene-asset-programs) (57)
+#### [Scene & Asset Programs](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scene-asset-programs) (58)
 
-Subtopics: [Open-ended World Expansion](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=open-ended-world-expansion) (4)
+Subtopics: [Open-ended World Expansion](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=open-ended-world-expansion) (5)
 
 <details>
-<summary>📄 View all 57 papers</summary>
+<summary>📄 View all 58 papers</summary>
 
+- `[2026-12]` VoxWM: A Self-Evolving Voxel World Model · [Paper](https://arxiv.org/abs/2612.37697) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm)
 - `[2026-12]` DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language · [Paper](https://arxiv.org/abs/2612.29442) · [Code](https://github.com/H-EmbodVis/DriveMirror) · [Project](https://h-embodvis.github.io/DriveMirror/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror)
 - `[2026-12]` AuraWorld: An Agent Harness for Self-Evolving Code to World · [Paper](https://arxiv.org/abs/2612.26709) · [Code](https://github.com/NoizAI/AuraWorld) · [Project](https://auraworld-project.github.io/) · [Weights](https://huggingface.co/NoizAI/AuraWorld) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld)
 - `[2026-12]` Image to Code to Image: Bridging the Photorealism Gap with Coding Agent Harness · [Paper](https://arxiv.org/abs/2612.27210) · [Code](https://github.com/Jiacheng8/CEVR) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=cevr)
