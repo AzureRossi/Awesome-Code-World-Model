@@ -1,7 +1,7 @@
 <div align="center">
 <h1>Awesome Code World Model</h1>
 <p><b>Research on building, understanding and using executable worlds.</b></p>
-<img src="site/banner.png" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification).">
+<img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification).">
 <p><a href="{{ SITE_URL }}"><img src="site/browse.svg" width="248" height="40" alt="Open the research library"></a></p>
 <p>{{ STATS }}</p>
 <p><a href="{{ SITE_URL }}">Paper Index</a> · <a href="{{ SITE_URL }}?mode=taxonomy">Taxonomy</a></p>
@@ -9,29 +9,52 @@
 
 Awesome Code World Model tracks papers, benchmarks, and datasets where code builds, simulates, or explains worlds. Every entry lives as a structured YAML record in this repository and is published to the [web library]({{ SITE_URL }}).
 
-## Browsing the library
-
-The site has two views of the collection.
-
-The **[Paper Index]({{ SITE_URL }})** holds every indexed paper and project. It is the main workspace for searching, filtering, and comparing work: you can switch between list and table layouts, jump along the publication timeline, or check the Trending rail for papers gaining GitHub stars and Hugging Face upvotes over a chosen window. Search accepts plain text, arXiv IDs, and links alongside structured queries with autocomplete (`Ctrl+Space`), boolean logic (`and`, `or`, `not`), and field checks (`exists(...)`, `missing(...)`). If you prefer clicking over writing expressions, the filter dialog covers tracks, domains, linked code/data/weights, and recorded technical details. From any result set you can customize visible fields, add papers to the comparison tray to inspect them side by side (with a differences-only toggle), copy a shareable link or Markdown summary, or export BibTeX, CSV, and JSON.
-
-The **[Taxonomy]({{ SITE_URL }}?mode=taxonomy)** is a reading guide. It groups papers, benchmark protocols, and datasets by research question across six tabs (Generation, Understanding, Applications, Benchmarks, Datasets, and Surveys), pairing each topic with short editorial notes so you can get your bearings in a subfield before reading individual records.
-
-## News & updates
+## 📣 News & updates
 
 [RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [Collection news (JSON)]({{ SITE_URL }}news.json)
 
-{% for n in news %}
+{% for n in news[:5] %}
 {{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
 
 
 {% endfor %}
-## Using with an agent
+{% if news|length > 5 %}
+<details>
+<summary>Earlier updates ({{ news|length - 5 }})</summary>
+
+{% for n in news[5:] %}
+{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
+
+{% endfor %}
+</details>
+
+{% endif %}
+## 🔥 Recent paper updates
+
+{% for paper in recent_window.visible %}
+{{ readme_paper_item(paper, SITE_URL, full_date=True) }}
+{% endfor %}
+{% if recent_window.more %}
+
+<details>
+<summary>📄 And {{ recent_window.more|length }} more from the same {{ recent_window.days }}-day window ({{ recent_window.start }} – {{ recent_window.end }})</summary>
+
+{% for paper in recent_window.more %}
+{{ readme_paper_item(paper, SITE_URL, full_date=True) }}
+{% endfor %}
+
+</details>
+{% endif %}
+
+Browse all {{ PAPERS }} papers chronologically in the [Paper Index]({{ SITE_URL }}).
+
+## 🤖 Using with an agent
 
 > [!TIP]
-> The site publishes machine-readable endpoints so coding and research agents can query the same catalog you see in the browser: [Agent guide]({{ SITE_URL }}llms.txt) · [Data index]({{ SITE_URL }}index.json) · [Full catalog]({{ SITE_URL }}papers.json) · [Query examples](.agents/skills/query-papers/SKILL.md).
+> Machine-readable endpoints let coding and research agents query the same catalog you see in the browser: [Agent guide]({{ SITE_URL }}llms.txt) · [Data index]({{ SITE_URL }}index.json) · [Full catalog]({{ SITE_URL }}papers.json) · [Query examples](.agents/skills/query-papers/SKILL.md).
 
-To have an agent search and verify papers, point it at `llms.txt`:
+<details>
+<summary>Prompt: Search and verify papers with an agent</summary>
 
 ```text
 Read {{ SITE_URL }}llms.txt.
@@ -41,34 +64,90 @@ Check whether the linked code implements the evaluation protocol. Return
 paper and protocol IDs, source links and any gaps in the evidence.
 ```
 
-To add a paper or fix an existing record, use the [add-paper skill](.agents/skills/add-paper/SKILL.md) with your agent:
+</details>
+
+<details>
+<summary>Prompt: Add or update a paper using the add-paper skill</summary>
 
 ```text
 {% include 'contribute.txt.j2' %}
 ```
 
-You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=quick.yml), read the [independent review workflow](.agents/skills/review-paper/SKILL.md), or check the [contribution guide](CONTRIBUTING.md).
+</details>
 
-## Taxonomy
+You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=quick.yml), follow the [add-paper skill](.agents/skills/add-paper/SKILL.md), read the [independent review workflow](.agents/skills/review-paper/SKILL.md), or check the [contribution guide](CONTRIBUTING.md).
+
+## 🗺️ Taxonomy
 
 > [!NOTE]
-> Papers can belong to multiple topics, and each count includes its subtopics (counting papers in most tabs, and individual protocols or datasets under Benchmarks and Datasets).
+> Papers can belong to multiple topics, and each count includes its subtopics (counting papers in most tabs, and individual protocols or datasets under Benchmarks and Datasets). Every collapsible list below is deduplicated to papers and ordered newest first.
+
+{% set icons = {
+    'generation': '🎨', 'understanding': '🔍', 'applications': '🚀',
+    'benchmarks': '🏆', 'datasets': '📦', 'surveys': '📚'
+} %}
+{% set jump_links = [] %}
+{% for tab in catalog.taxonomy.tabs %}
+{% set key = 'objects' if tab.id in ['benchmarks', 'datasets'] else 'papers' %}
+{% set _ = jump_links.append(icons.get(tab.id, '📖') ~ ' [' ~ tab.title ~ '](#taxonomy-' ~ tab.id ~ ') (' ~ tab.counts[key] ~ ')') %}
+{% endfor %}
+{{ jump_links|join(' · ') }}
 
 {% for tab in catalog.taxonomy.tabs %}
 {% set url = SITE_URL ~ '?mode=taxonomy&tab=' ~ tab.id %}
 {% set key = 'objects' if tab.id in ['benchmarks', 'datasets'] else 'papers' %}
-### [{{ tab.title }}]({{ url }}) ({{ tab.counts[key] }})
+<a id="taxonomy-{{ tab.id }}"></a>
+
+### {{ icons.get(tab.id, '📖') }} [{{ tab.title }}]({{ url }}) ({{ tab.counts[key] }})
 
 {% if tab.get('content') %}
 {{ tab.content.split('\n\n', 1)[0]|trim }}
 
 {% endif %}
-{% for node, depth in topic_nodes(tab.nodes) %}
-{{ '  ' * depth }}- [{{ node.title }}]({{ url }}&node={{ node.id }}) ({{ node.counts[key] }})
+{% if tab.id == 'surveys' %}
+{% set survey_topics = [] %}
+{% for node, _ in topic_nodes(tab.nodes) %}
+{% set _ = survey_topics.append('[' ~ node.title ~ '](' ~ url ~ '&node=' ~ node.id ~ ') (' ~ node.counts[key] ~ ')') %}
+{% endfor %}
+Topics: {{ survey_topics|join(' · ') }}
+
+{% for paper in node_papers(tab, papers_by_id) %}
+{{ readme_paper_item(paper, SITE_URL) }}
 {% endfor %}
 
+{% else %}
+{% for node in tab.nodes %}
+#### [{{ node.title }}]({{ url }}&node={{ node.id }}) ({{ node.counts[key] }})
+
+{% if node.children %}
+{% set sub_links = [] %}
+{% for sub, _ in topic_nodes(node.children) %}
+{% set _ = sub_links.append('[' ~ sub.title ~ '](' ~ url ~ '&node=' ~ sub.id ~ ') (' ~ sub.counts[key] ~ ')') %}
 {% endfor %}
-## Citation
+Subtopics: {{ sub_links|join(' · ') }}
+
+{% endif %}
+{% set items = node_papers(node, papers_by_id) %}
+<details>
+<summary>📄 View all {{ items|length }} papers</summary>
+
+{% for paper in items %}
+{{ readme_paper_item(paper, SITE_URL) }}
+{% endfor %}
+
+</details>
+
+{% endfor %}
+{% endif %}
+{% endfor %}
+## 🌐 Browsing the library
+
+The [web library]({{ SITE_URL }}) provides two views over the same YAML catalog:
+
+- **[Paper Index]({{ SITE_URL }})**: search by plain text, arXiv ID, link, or structured query (`Ctrl+Space` autocomplete, boolean logic, `exists(...)` / `missing(...)`), switch between list and table layouts, track **Trending** works by GitHub stars and Hugging Face upvotes, compare papers side by side, and export BibTeX, CSV, or JSON.
+- **[Taxonomy]({{ SITE_URL }}?mode=taxonomy)**: a reading guide across six tabs pairing each research topic with editorial notes and evidence-linked records.
+
+## 📝 Citation
 
 If this collection helps your research, please cite it alongside the original papers you use ([CITATION.cff](CITATION.cff)):
 
@@ -81,10 +160,10 @@ If this collection helps your research, please cite it alongside the original pa
 }
 ```
 
-## Acknowledgements
+## 🙏 Acknowledgements
 
 [Awesome Interactive World Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model) inspired the design of this collection.
 
-## License
+## 📜 License
 
 [MITNC-1.0](LICENSE) covers the code and original editorial content. Papers and external resources belong to their authors and providers.

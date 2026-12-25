@@ -13,6 +13,7 @@ from cwm.publishing.render import (
     build_site,
     news_markdown,
     pages_url,
+    recent_paper_window,
     render_readme,
     templates,
     topic_nodes,
@@ -99,7 +100,20 @@ def test_generated_navigation_and_current_page(built_site):
     assert "mock_metrics" not in (built_site / "catalog.js").read_text()
 
 
-def test_readme_links_every_topic_without_duplicating_the_catalog(catalog_data):
+def test_recent_window_includes_seven_dates_and_keeps_same_day_together():
+    papers = [
+        {"id": name, "title": name, "published": day}
+        for name, day in zip(
+            "abcde", ["2026-01-08", "2026-01-08", "2026-01-02", "2026-01-01", None], strict=True
+        )
+    ]
+    window = recent_paper_window(papers, min_visible=1)
+    assert window["start"] == "2026-01-02"
+    assert window["visible"] == papers[:2]
+    assert window["more"] == papers[2:3]
+
+
+def test_readme_links_every_topic(catalog_data):
     view = view_model(*catalog_data, upstream_repository(load_citation()))
     rendered = render_readme(view)
     assert "## Paper Index" not in rendered and "## Recent papers" not in rendered
@@ -264,7 +278,8 @@ def test_project_attribution_is_independent_of_deployment(monkeypatch, catalog_d
         assert "(CITATION.cff)" in rendered and "@misc{yang2026awesomecodeworldmodel," in rendered
         assert f"url = {{{original}}}" in rendered and "year = {2026}" in rendered
         home = templates().get_template("index.html.j2").render(**view)
-        assert "Zihao Yang and Cheng Kai and Chaofan Luo and Shifeng Liu and Shaofeng Zhang" in home
+        authors = "Zihao Yang and Chaofan Luo and Cheng Kai and Ruiqi Wu and Shifeng Liu and Shaofeng Zhang"
+        assert authors in home and authors in rendered
         assert f"url = {{{original}}}" in home and "year = {2026}" in home
         assert "journal =" not in home
         assert f'id="github-star-link" class="hero-cta" href="{original}"' in home

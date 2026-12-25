@@ -4,6 +4,7 @@ import html
 import json
 import shutil
 import tempfile
+from datetime import date, timedelta
 from functools import cache
 from pathlib import Path
 from urllib.parse import urljoin
@@ -11,6 +12,7 @@ from urllib.parse import urljoin
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from cwm import ROOT
+from cwm.catalog.identifiers import identifier_url, preferred_identifier
 from cwm.catalog.loader import load_citation
 from cwm.catalog.records import technical
 from cwm.catalog.taxonomy_markdown import rendered_content
@@ -34,10 +36,113 @@ NEWS_LINK_LABELS = {
 }
 
 
+RESOURCE_LINK_ORDER = (
+    ("code", "Code"),
+    ("project", "Project"),
+    ("data", "Data"),
+    ("weights", "Weights"),
+    ("demo", "Demo"),
+    ("blog", "Blog"),
+    ("docs", "Docs"),
+)
+
+
 def topic_nodes(nodes, depth=0):
     for node in nodes:
         yield node, depth
         yield from topic_nodes(node["children"], depth + 1)
+
+
+def sort_papers_desc(papers):
+    dated = [p for p in papers if p.get("published")]
+    undated = [p for p in papers if not p.get("published")]
+    dated.sort(key=lambda p: (p["title"].lower(), p["id"]))
+    dated.sort(key=lambda p: str(p["published"]), reverse=True)
+    undated.sort(key=lambda p: (p["title"].lower(), p["id"]))
+    return dated + undated
+
+
+def recent_paper_window(papers, days=7, min_visible=6):
+    """Split papers within `days` of the latest published date without cutting a day in half."""
+    dated = sort_papers_desc([p for p in papers if p.get("published")])
+    if not dated:
+        return {"visible": [], "more": [], "start": "", "end": "", "days": days}
+    latest = date.fromisoformat(str(dated[0]["published"])[:10])
+    cutoff = latest - timedelta(days=days - 1)
+    window = [p for p in dated if date.fromisoformat(str(p["published"])[:10]) >= cutoff]
+    visible = []
+    idx = 0
+    while idx < len(window) and len(visible) < min_visible:
+        day = str(window[idx]["published"])[:10]
+        while idx < len(window) and str(window[idx]["published"])[:10] == day:
+            visible.append(window[idx])
+            idx += 1
+    return {
+        "visible": visible,
+        "more": window[idx:],
+        "start": cutoff.isoformat(),
+        "end": latest.isoformat(),
+        "days": days,
+    }
+
+
+def node_papers(node, papers_by_id):
+    seen = set()
+    items = []
+    for member in node.get("all_members", []):
+        paper_id = member["paper"]
+        if paper_id not in seen and paper_id in papers_by_id:
+            seen.add(paper_id)
+            items.append(papers_by_id[paper_id])
+    return sort_papers_desc(items)
+
+
+def paper_primary_url(paper):
+    publications = paper.get("publications") or []
+    for field in ("arxiv", "doi", "openreview"):
+        if value := preferred_identifier(paper, field):
+            return identifier_url(f"{field}:{value}")
+    for pub in publications:
+        source = pub.get("source")
+        if isinstance(source, str) and source.startswith(("https://", "http://")):
+            return source
+    return None
+
+
+def paper_links(paper):
+    links = []
+    seen_urls = set()
+    primary = paper_primary_url(paper)
+    if primary:
+        links.append(("Paper", primary))
+        seen_urls.add(primary)
+    resources = paper.get("resources") or []
+    # Prefer official resources when multiple entries share a kind.
+    ordered_resources = sorted(resources, key=lambda r: 0 if r.get("role") == "official" else 1)
+    by_kind = {}
+    for res in ordered_resources:
+        kind = res.get("kind")
+        url = res.get("url")
+        if kind and url and kind not in by_kind and url not in seen_urls:
+            by_kind[kind] = url
+            seen_urls.add(url)
+    for kind, label in RESOURCE_LINK_ORDER:
+        if kind in by_kind:
+            links.append((label, by_kind[kind]))
+    return links
+
+
+def readme_paper_item(paper, site_url, *, full_date=False):
+    if paper.get("published"):
+        raw = str(paper["published"])
+        date_str = raw[:10] if full_date else raw[:7]
+    else:
+        date_str = "Date TBC"
+    title = " ".join(paper["title"].split()).replace("[", r"\[").replace("]", r"\]")
+    parts = [f"`[{date_str}]` **[{title}]({site_url}?paper={paper['id']})**"]
+    for label, url in paper_links(paper):
+        parts.append(f"[{label}]({url})")
+    return "- " + " · ".join(parts)
 
 
 def upstream_repository(citation):
@@ -80,7 +185,19 @@ def view_model(catalog, vocabularies, repository, *, citation=None):
 def render_readme(view):
     """The tracked README always belongs to the upstream project, even on fork CI."""
     view = {**view, "SITE_URL": pages_url(view["UPSTREAM"]), "GITHUB": view["UPSTREAM_GITHUB"]}
-    return templates().get_template("README.md.j2").render(**view, topic_nodes=topic_nodes)
+    papers_by_id = {p["id"]: p for p in view["papers"]}
+    return (
+        templates()
+        .get_template("README.md.j2")
+        .render(
+            **view,
+            papers_by_id=papers_by_id,
+            topic_nodes=topic_nodes,
+            recent_window=recent_paper_window(view["papers"], days=7, min_visible=6),
+            node_papers=node_papers,
+            readme_paper_item=readme_paper_item,
+        )
+    )
 
 
 def build_site(catalog, vocabularies, repository, out, *, citation=None):
