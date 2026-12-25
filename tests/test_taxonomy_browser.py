@@ -144,6 +144,45 @@ def test_continuous_taxonomy_navigation(server_url):
         browser.close()
 
 
+def test_taxonomy_chapter_transition_and_rapid_reselection(server_url):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1365, "height": 740}, reduced_motion="no-preference")
+        page.goto(server_url + "/?tab=generation")
+        page.evaluate("document.fonts.ready")
+        # Sample the actual accordion at its midpoint without relying on frame timing.
+        heights = page.evaluate("""() => {
+            const old = document.querySelector('#toc-generation');
+            const next = document.querySelector('#toc-applications');
+            const before = old.offsetHeight;
+            document.querySelector('[data-taxonomy-tab="applications"]').click();
+            const folds = [old, next].flatMap(el => el.getAnimations())
+                .filter(a => a.transitionProperty === 'grid-template-rows');
+            for (const a of folds) {
+                a.pause();
+                a.currentTime = a.effect.getTiming().duration / 2;
+            }
+            const middle = [old.offsetHeight, next.offsetHeight];
+            for (const a of folds) a.finish();
+            return [before, ...middle, next.offsetHeight];
+        }""")
+        assert 0 < heights[1] < heights[0]
+        assert 0 < heights[2] < heights[3]
+        page.evaluate("""() => {
+            for (const tab of ['datasets', 'generation', 'understanding'])
+                document.querySelector('[data-taxonomy-tab="' + tab + '"]').click();
+        }""")
+        expect(page.locator(".toc-fold:not([inert])")).to_have_attribute("id", "toc-understanding")
+        expect(page.locator("#chapter-understanding")).to_be_in_viewport()
+        expect(page.locator(".toc-nodes:visible")).to_have_count(1)
+        expect(page.locator("#taxonomy-mobile")).to_have_value("tab:understanding")
+        page.emulate_media(reduced_motion="reduce")
+        page.locator('[data-taxonomy-tab="applications"]').click()
+        expect(page.locator("#chapter-applications")).to_be_in_viewport()
+        assert page.locator("#taxonomy-tree").evaluate("tree => !tree.getAnimations({subtree:true}).length")
+        browser.close()
+
+
 def test_fast_taxonomy_scroll_keeps_member_cards_rendered(server_url):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()

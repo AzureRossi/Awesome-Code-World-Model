@@ -30,7 +30,11 @@ function makeResizable(container, tableSelector, widths, key) {
       localStorage.setItem(key, JSON.stringify(widths));
     } catch {}
   }
-  let resizing = null;
+  let resizing = null, resizeFrame = 0;
+  function flushResize() {
+    resizeFrame = 0;
+    setWidth(resizing.field, Math.max(72, resizing.width + resizing.latest - resizing.x));
+  }
   const colFor = (field) => container.querySelector(`col[data-col="${CSS.escape(field)}"]`);
   const setWidth = (field, width) => {
     const col = colFor(field),
@@ -47,21 +51,28 @@ function makeResizable(container, tableSelector, widths, key) {
   };
   container.addEventListener('pointerdown', (event) => {
     const handle = event.target.closest('[data-resize]');
-    if (!handle) return;
+    if (!handle || resizing) return;
     event.preventDefault();
     handle.setPointerCapture(event.pointerId);
     resizing = {
+      pointer: event.pointerId,
       field: handle.dataset.resize,
       x: event.clientX,
       width: colFor(handle.dataset.resize).getBoundingClientRect().width,
     };
   });
   container.addEventListener('pointermove', (event) => {
-    if (resizing) setWidth(resizing.field, Math.max(72, resizing.width + event.clientX - resizing.x));
+    if (!resizing || event.pointerId !== resizing.pointer) return;
+    resizing.latest = event.clientX;
+    if (!resizeFrame) resizeFrame = requestAnimationFrame(flushResize);
   });
   for (const type of ['pointerup', 'pointercancel'])
-    container.addEventListener(type, () => {
-      if (resizing) {
+    container.addEventListener(type, (event) => {
+      if (resizing && event.pointerId === resizing.pointer) {
+        if (resizeFrame) {
+          cancelAnimationFrame(resizeFrame);
+          flushResize();
+        }
         resizing = null;
         save();
       }

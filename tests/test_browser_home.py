@@ -76,6 +76,26 @@ def test_paper_action_alignment(server_url):
         browser.close()
 
 
+def test_detail_history_preserves_underlying_results(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        for route, selector in (("/", ".paper-card"), ("/?tab=understanding", ".member-card")):
+            page.goto(server_url + route)
+            card = page.locator(selector).first
+            toggle = card.locator(".compare-toggle")
+            toggle.click()
+            pressed = toggle.get_attribute("aria-pressed")
+            original = card.element_handle()
+            card.locator("[data-detail]").first.click()
+            expect(page.locator("#detail-dialog")).to_be_visible()
+            page.go_back()
+            expect(page.locator("#detail-dialog")).to_be_hidden()
+            assert original.evaluate("card => card.isConnected")
+            expect(toggle).to_have_attribute("aria-pressed", pressed)
+        browser.close()
+
+
 def test_detail_reading_and_section_navigation(server_url):
     with sync_playwright() as p:
         browser = p.chromium.launch()

@@ -25,15 +25,26 @@ function scrollToResult(el) {
     behavior: 'instant',
   });
 }
+// Ordered section starts let scroll handlers read only a handful of rectangles.
+function sectionAt(rows, threshold, element) {
+  let low = 0, high = rows.length;
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (element(rows[mid]).getBoundingClientRect().top <= threshold) low = mid;
+    else high = mid;
+  }
+  return rows[low];
+}
+
 // Timeline links and headings use the same groups, including in table view.
 function bindTimeline() {
   const yearExpansion = new Map();
   let distributionRows = [],
-    groupJump;
+    activeRow, groupJump;
   function render(entries, sort) {
     const labels = { title: 'Title', stars: 'Stars', upvotes: 'Upvotes', topic: 'Topic order' };
     $('#distribution-label').textContent = labels[sort.replace(/-asc$/, '')] || 'Published';
-    groupJump = null;
+    activeRow = groupJump = null;
     distributionRows = entries.map((entry) => ({ ...entry, el: document.getElementById(entry.id) }));
     const dated = ['newest', 'oldest'].includes(sort);
     const isMonth = (e) => dated && /^\d{4}-\d{2}$/.test(e.key);
@@ -68,7 +79,7 @@ function bindTimeline() {
           return `<div class="tl-year${open ? ' open' : ''}" data-year="${year}">
           <button type="button" class="tl-year-head" data-year-toggle aria-controls="months-${year}" aria-expanded="${open}"><span class="tl-label">${year}</span><span class="tl-count">${total}</span></button>
           <div class="tl-histogram" style="--peak:${peak}">${bars.join('')}</div>
-          <div class="tl-months" id="months-${year}">${list.map(month).join('')}</div></div>`;
+          <div class="tl-fold" id="months-${year}"${open ? '' : ' inert'}><div class="tl-months">${list.map(month).join('')}</div></div></div>`;
         })
         .join('');
     }
@@ -89,12 +100,13 @@ function bindTimeline() {
       groupJump?.entry ||
       (atEnd
         ? distributionRows.at(-1)
-        : distributionRows.findLast((entry) => entry.el.getBoundingClientRect().top <= threshold) ||
-          distributionRows[0]);
+        : sectionAt(distributionRows, threshold, (entry) => entry.el));
+    if (reveal && activeRow === active) return;
+    activeRow = active;
     const key = CSS.escape(active.key);
     const row = $(`#month-nav [data-month-link="${key}"]`);
     const bar = $(`#month-nav [data-month-bar="${key}"]`);
-    const current = row?.getClientRects().length ? row : bar;
+    const current = row?.closest('[inert]') ? bar : row;
     if (!current || current.hasAttribute('aria-current')) return;
     $('#month-nav [aria-current]')?.removeAttribute('aria-current');
     $('#month-nav .is-current')?.classList.remove('is-current');
@@ -121,8 +133,10 @@ function bindTimeline() {
     if (toggle || link.hasAttribute('data-month-bar')) {
       const open = !toggle || !group.classList.contains('open');
       group.classList.toggle('open', open);
+      group.querySelector('.tl-fold').inert = !open;
       group.querySelector('[data-year-toggle]').setAttribute('aria-expanded', String(open));
       yearExpansion.set(group.dataset.year, open);
+      activeRow = null;
     }
     if (toggle) {
       updateDistribution(false);
@@ -165,20 +179,19 @@ function bindPaperReader(content) {
     button.onclick = () => choose(page);
     return { page, button, option };
   });
+  let visible, activePage = null;
   function syncContents() {
-    const visible = controls.filter(({ page }) => !page.hidden);
     const threshold = body.getBoundingClientRect().top + 56;
     const atEnd = body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
-    const current = atEnd ? visible.at(-1) :
-      visible.findLast(({ page }) => page.getBoundingClientRect().top <= threshold) || visible[0];
-    for (const item of controls) {
-      if (item === current) {
-        item.button.setAttribute('aria-current', 'location');
-        item.option.selected = true;
-      } else item.button.removeAttribute('aria-current');
-    }
+    const current = atEnd ? visible.at(-1) : sectionAt(visible, threshold, (item) => item.page);
+    if (current === activePage && (!current || current.option.selected)) return;
+    activePage?.button.removeAttribute('aria-current');
+    activePage = current;
     select.disabled = !current;
-    if (!current) select.selectedIndex = -1;
+    if (current) {
+      current.button.setAttribute('aria-current', 'location');
+      current.option.selected = true;
+    } else select.selectedIndex = -1;
     if (current && nav.offsetHeight) {
       const link = current.button.getBoundingClientRect();
       const rail = nav.parentElement;
@@ -231,6 +244,7 @@ function bindPaperReader(content) {
         }
       }
     }
+    visible = controls.filter(({ page }) => !page.hidden);
     const tech = body.querySelector('#paper-technical');
     if (tech) tech.hidden = !tech.querySelector('[data-page]:not([hidden])');
     status.textContent = !term ? '' : matches ? matches + (matches === 1 ? ' matching section' : ' matching sections') : 'No matches in this paper.';
@@ -298,7 +312,7 @@ function start(catalog, metrics) {
   let applied;
   let draft = { text: '', errors: [] };
   let toastTimer, commandTimer, queryEditor, closeQueryHelp;
-  let renderer;
+  let renderer, resultKey;
 
   function loadState() {
     const params = new URLSearchParams(location.search);
@@ -385,6 +399,7 @@ function start(catalog, metrics) {
     applied = { text, parsed, result, ids: new Set(result.papers.map((paper) => paper.id)) };
   }
   function render() {
+    cancelTopicScroll();
     renderer = createViews({
       explanation: controls.explanation,
       ...library,
@@ -410,13 +425,17 @@ function start(catalog, metrics) {
     }
     $('#news').hidden = taxonomyMode || !$('#news').childElementCount;
     $('#highlights').hidden = taxonomyMode || !$('#highlights').childElementCount;
-    document.body.dataset.mode = state.mode;
+    if (document.body.dataset.mode !== state.mode) document.body.dataset.mode = state.mode;
     document.querySelectorAll('.view-tabs a[data-mode-link]').forEach((anchor) => {
       if (state.mode === anchor.dataset.modeLink) anchor.setAttribute('aria-current', 'page');
       else anchor.removeAttribute('aria-current');
     });
     if (taxonomyMode) {
-      renderTaxonomy(library, renderer);
+      // The article is static. Selection changes update its buttons in place.
+      if (!headings) {
+        renderTaxonomy(library, renderer);
+        headings = $('#taxonomy-content').querySelectorAll('.taxonomy-title,.taxonomy-node');
+      }
       syncTaxonomyToc();
     } else renderCommandResults(applied.result.papers);
     syncCompareTray();
@@ -518,7 +537,7 @@ function start(catalog, metrics) {
     $('#column-status').hidden = !table;
     $('#column-count').textContent = countLabel(display.fields.length + 1, 'columns');
     $('#reset-columns').hidden = display.fields.join(',') === searchUI.tableDefaults.join(',') && !Object.keys(columnWidths).length;
-    document.body.dataset.layout = state.view;
+    if (document.body.dataset.layout !== state.view) document.body.dataset.layout = state.view;
     const sort = $('#result-sort');
     sort.querySelector('[value="topic"]').hidden = !query.membership(applied.parsed.state, topicTree);
     sort.value = currentSort();
@@ -556,8 +575,12 @@ function start(catalog, metrics) {
         ids = JSON.parse(sessionStorage.getItem('cwm-selection') || '[]');
       } catch {}
     }
+    const previous = new Set(selected);
     selected.clear();
     if (Array.isArray(ids)) for (const id of ids) if (byId.has(id)) selected.add(id);
+    for (const id of new Set([...previous, ...selected])) {
+      if (previous.has(id) !== selected.has(id)) syncSelection(id);
+    }
   }
   function commitDraft() {
     if (queryEditor.composing() || queryEditor.text() === draft.text) return;
@@ -735,8 +758,13 @@ function start(catalog, metrics) {
     rail.addEventListener('input', () => {
       scroller.scrollLeft = Number(rail.value);
     });
-    scroller.addEventListener('scroll', syncRail);
-    scroller.addEventListener('scroll', scheduleScrollSync);
+    let left = scroller.scrollLeft, top = scroller.scrollTop;
+    scroller.addEventListener('scroll', () => {
+      if (left !== scroller.scrollLeft) syncRail();
+      if (top !== scroller.scrollTop) scheduleScrollSync();
+      left = scroller.scrollLeft;
+      top = scroller.scrollTop;
+    });
     tableScrollObserver = new ResizeObserver(updateRail);
     tableScrollObserver.observe(scroller);
     tableScrollObserver.observe(scroller.querySelector('table'));
@@ -766,7 +794,7 @@ function start(catalog, metrics) {
     $('#result-count').textContent = countLabel(items.length, 'papers');
     const sort = currentSort();
     queryStatus(query.sortNotice(papers, items, sort));
-    document.body.dataset.density = display.density;
+    if (document.body.dataset.density !== display.density) document.body.dataset.density = display.density;
     $('#filter-done').textContent = 'Show ' + countLabel(items.length, 'papers');
     $('#active-filters').innerHTML = applied.parsed.tokens
       .map((token, index) => {
@@ -790,6 +818,9 @@ function start(catalog, metrics) {
     $('#result-context').innerHTML = node
       ? `<div><h2>${esc(node.title)}</h2><p>${applied.parsed.state.node_direct !== 'all' ? 'Direct members' : 'Includes descendants'}</p></div><button data-return-node="${esc(node.id)}">Taxonomy ↗</button>`
       : '';
+    // History navigation through paper details leaves the underlying results intact.
+    const key = JSON.stringify([applied.text, sort, state.view, display.tags, display.fields, display.density]);
+    if (resultKey === key) return;
     const previousLeft = $('.research-table-scroll')?.scrollLeft || 0;
     const { html, groups } = renderer.results(items, sort);
     $('#paper-list').classList.remove('defer-cards');
@@ -797,6 +828,7 @@ function start(catalog, metrics) {
     connectTableScroll(previousLeft);
     scheduleTagFit();
     timeline.render(groups, sort);
+    resultKey = key;
   }
   // Type counts keep the other active conditions, like status counts in a task queue.
   // Primary tracks partition the catalog, so the counts add up to All.
@@ -826,22 +858,26 @@ function start(catalog, metrics) {
   function changeSelection(id) {
     if (!id) selected.clear();
     else if (!selected.delete(id)) selected.add(id);
+    syncSelection(id);
+    syncCompareTray();
+    remember();
+    if ($('#compare-dialog').open) compare();
+    else if (new URLSearchParams(location.search).has('select')) replaceView();
+  }
+  function syncSelection(id) {
     const selector = id
       ? '.compare-toggle[data-compare="' + CSS.escape(id) + '"]'
       : '.compare-toggle[aria-pressed=true]';
     document
       .querySelectorAll(selector)
       .forEach((button) => button.setAttribute('aria-pressed', String(selected.has(id))));
-    syncCompareTray();
-    remember();
-    if ($('#compare-dialog').open) compare();
-    else if (new URLSearchParams(location.search).has('select')) replaceView();
   }
   function syncCompareTray() {
     try {
       sessionStorage.setItem('cwm-selection', JSON.stringify([...selected]));
     } catch {}
     $('#compare-tray').hidden = selected.size === 0;
+    $('#back-to-top').classList.toggle('above-tray', selected.size > 0);
     $('#compare-chips').innerHTML =
       [...selected]
         .map((id) => {
@@ -863,33 +899,96 @@ function start(catalog, metrics) {
         else timeline.update();
       });
   }
-  function syncTaxonomyToc() {
+  function syncTaxonomyToc(animate = false) {
     const tree = $('#taxonomy-tree');
-    for (const button of tree.querySelectorAll('[data-taxonomy-tab]')) {
-      const active = button.dataset.taxonomyTab === state.tab;
-      button.setAttribute('aria-current', active ? 'page' : 'false');
-      button.nextElementSibling.hidden = !active;
+    const previous = tree.querySelector('[aria-current=page]');
+    const chapter = tree.querySelector(`[data-taxonomy-tab="${CSS.escape(state.tab)}"]`);
+    if (previous !== chapter) {
+      tree.classList.toggle('switching', animate);
+      if (previous) {
+        previous.setAttribute('aria-current', 'false');
+        previous.setAttribute('aria-expanded', 'false');
+        previous.nextElementSibling.inert = true;
+      }
+      if (chapter) {
+        chapter.setAttribute('aria-current', 'page');
+        chapter.setAttribute('aria-expanded', 'true');
+        chapter.nextElementSibling.inert = false;
+      }
     }
-    for (const button of tree.querySelectorAll('[data-taxonomy-node]')) {
-      button.setAttribute(
-        'aria-current',
-        button.dataset.taxonomyNode === state.focusNode ? 'location' : 'false',
-      );
+    const oldNode = tree.querySelector('[aria-current=location]');
+    const node = state.focusNode && tree.querySelector(`[data-taxonomy-node="${CSS.escape(state.focusNode)}"]`);
+    if (oldNode !== node) {
+      oldNode?.setAttribute('aria-current', 'false');
+      if (node) node.setAttribute('aria-current', 'location');
     }
     $('#taxonomy-mobile').value = state.focusNode || 'tab:' + state.tab;
-    const current =
-      tree.querySelector('[aria-current=location]') || tree.querySelector('[aria-current=page]');
+    const current = node || chapter;
     const box = tree.parentElement;
     if (current && box.clientHeight) {
       const delta = current.getBoundingClientRect().top - box.getBoundingClientRect().top;
       if (delta < 0 || delta + current.offsetHeight > box.clientHeight) box.scrollTop += delta - 24;
     }
   }
-  let pendingTopic;
-  function scrollToTopic() {
+  const topicThreshold = 110;
+  let headings, pendingTopic;
+  let topicFrame = 0;
+  function cancelTopicScroll() {
+    cancelAnimationFrame(topicFrame);
+    topicFrame = 0;
+    pendingTopic = null;
+  }
+  function scrollToTopic(animate = false) {
+    cancelTopicScroll();
     const id = state.focusNode ? 'node-' + state.focusNode : 'chapter-' + state.tab;
     const target = document.getElementById(id);
     if (!target) return;
+    if (animate && $('#taxonomy-mobile').getClientRects().length) {
+      // A pending viewport resize can restore the old scroll anchor after selection.
+      // Re-align once before letting scroll tracking update the URL again.
+      pendingTopic = target;
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      topicFrame = requestAnimationFrame(() => scrollToTopic());
+      return;
+    }
+    if (animate && document.fonts.status === 'loaded' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
+        + parseFloat(getComputedStyle(target).scrollMarginTop);
+      const delta = target.getBoundingClientRect().top - inset;
+      if (Math.abs(delta) > 8) {
+        // For distant sections, animate only the last few lines near the destination.
+        const end = window.scrollY + delta;
+        const far = Math.abs(delta) > innerHeight * 0.85;
+        if (far) {
+          // Stay inside the scroll tracker's active band, even on a mid-jump reload.
+          const approach = Math.min(44, Math.max(0, topicThreshold - inset - 6));
+          window.scrollTo({ top: end - Math.sign(delta) * approach, behavior: 'instant' });
+        }
+        const start = window.scrollY;
+        const distance = end - start;
+        pendingTopic = target;
+        const began = performance.now();
+        let last = start;
+        function step(now) {
+          // Yield to manual scrolling and keep intermediate headings out of history.
+          if (Math.abs(window.scrollY - last) > 1) {
+            cancelTopicScroll();
+            scheduleScrollSync();
+            return;
+          }
+          const progress = Math.min(1, Math.max(0, now - began) / 160);
+          window.scrollTo({ top: start + distance * (1 - (1 - progress) ** 3), behavior: 'instant' });
+          last = window.scrollY;
+          if (progress < 1) topicFrame = requestAnimationFrame(step);
+          else {
+            cancelTopicScroll();
+            scheduleScrollSync();
+          }
+        }
+        topicFrame = requestAnimationFrame(step);
+        return;
+      }
+    }
     // Text reflow above a deep link can move it by several lines on first load.
     target.scrollIntoView({ block: 'start', behavior: 'instant' });
     if (document.fonts.status === 'loading') {
@@ -915,7 +1014,7 @@ function start(catalog, metrics) {
     } else history.replaceState(history.state, '', url);
     state.tab = tab;
     state.focusNode = node;
-    syncTaxonomyToc();
+    syncTaxonomyToc(push);
   }
   function goToTopic(tab, node = '') {
     if (state.mode !== 'taxonomy') {
@@ -923,16 +1022,11 @@ function start(catalog, metrics) {
       return;
     }
     setReadingPosition(tab, node, true);
-    scrollToTopic();
+    scrollToTopic(true);
   }
   function updateTaxonomyToc() {
     if (state.mode !== 'taxonomy' || !tabs.length || pendingTopic || $('#detail-dialog').open) return;
-    const headings = $('#taxonomy-content').querySelectorAll('.taxonomy-title,.taxonomy-node');
-    let current = headings[0];
-    for (const heading of headings) {
-      if (heading.getBoundingClientRect().top > 110) break;
-      current = heading;
-    }
+    let current = sectionAt(headings, topicThreshold, (heading) => heading);
     if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
       const chosen = state.focusNode && document.getElementById('node-' + state.focusNode);
       current = chosen && chosen.getBoundingClientRect().top >= 0 ? chosen : headings[headings.length - 1];
@@ -1122,10 +1216,11 @@ Answer from these records, cite paper IDs and their source links, and say when a
   function bindBackToTop() {
     const button = $('#back-to-top');
     const sync = () => {
-      button.hidden = window.scrollY < innerHeight;
+      const hidden = window.scrollY < innerHeight;
+      if (button.hidden !== hidden) button.hidden = hidden;
     };
     window.addEventListener('scroll', sync, { passive: true });
-    button.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    button.onclick = () => window.scrollTo({ top: 0 });
     sync();
   }
   function bindInteractions(hideSuggestions) {
@@ -1339,7 +1434,6 @@ Answer from these records, cite paper IDs and their source links, and say when a
       }
     });
     cardResize.observe($('#paper-list'));
-    cardResize.observe($('#taxonomy-content'));
     window.addEventListener('resize', scheduleScrollSync);
     document.fonts.ready.then(scheduleTagFit);
     new ResizeObserver(() => {
@@ -1413,6 +1507,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
           collapsedCompare.clear();
           compare();
         } else {
+          resultKey = null; // A reset can change widths without changing the fields.
           navigate({ push: false, scroll: false });
           if (added) revealTableColumn(added);
         }

@@ -797,13 +797,14 @@ export function createViews({
     const head = `<tr><th class="cmp-corner" scope="col">Field${handle('_label')}</th>${items.map((p) => `<th scope="col" data-cmp-paper="${esc(p.id)}">${detailTitle(p, esc(p.short_title))}<button class="cmp-remove" data-compare="${esc(p.id)}" aria-label="Remove ${esc(p.short_title)} from comparison">×</button><span class="cmp-context">${comparisonContext(p)}</span>${handle(p.id)}</th>`).join('')}</tr>`;
     return `<div class="table-scroll cmp-scroll" tabindex="0" aria-label="Selected paper comparison"><table class="cmp-table" style="width:100%;min-width:${minWidth}">${colgroup}<thead>${head}</thead><tbody>${body || `<tr><td colspan="${items.length + 1}" class="cmp-empty">${empty}</td></tr>`}</tbody></table></div>`;
   }
+  const terms = (queryTerms || []).filter(Boolean).sort((a, b) => b.length - a.length);
+  const pattern = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const highlightPattern = pattern && new RegExp(`(${pattern})`, 'gi');
   function highlighted(value) {
     const text = String(value || '');
-    const terms = queryTerms.filter(Boolean).sort((a, b) => b.length - a.length);
-    if (!terms.length) return esc(text);
-    const pattern = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    if (!highlightPattern) return esc(text);
     return text
-      .split(new RegExp(`(${pattern})`, 'gi'))
+      .split(highlightPattern)
       .map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)))
       .join('');
   }
