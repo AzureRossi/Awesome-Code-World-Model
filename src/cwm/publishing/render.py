@@ -134,17 +134,11 @@ def paper_links(paper):
     return links
 
 
-def readme_paper_item(paper, site_url, *, recent=False):
+def readme_paper_item(paper, site_url):
     published = paper.get("published")
     title = " ".join(paper["title"].split())
     index = f"{site_url}?paper={paper['id']}"
     links = dict(paper_links(paper))
-    if recent:
-        parts = [f"`[{published or 'Date TBC'}]` {title}"]
-        links["Index"] = index
-        parts.extend(f"[{label}]({url})" for label, url in links.items())
-        return "- " + " · ".join(parts)
-
     # Keep the reading line separate from the date and resource controls.
     primary = links.pop("Paper", None)
     title = html.escape(title, quote=False).replace("[", r"\[").replace("]", r"\]")
@@ -159,11 +153,8 @@ def readme_paper_item(paper, site_url, *, recent=False):
     metadata = f"<kbd>{stamp}</kbd>"
     if primary:
         metadata = f'[{metadata}]({index} "Paper Index · {published or stamp}")'
-    if links:
-        badges = " ".join(
-            f"[![{label}][badge-{label.lower()}]]({url})" for label, url in links.items()
-        )
-        metadata = f"<sup>{metadata}</sup> &nbsp;<sub>{badges}</sub>"
+    resources = " ".join(resource_link(label, url) for label, url in links.items())
+    metadata = readme_metadata(metadata, resources)
     return f"- {heading}<br>\n  {metadata}"
 
 
@@ -221,7 +212,7 @@ def render_readme(view):
         .render(
             **view,
             tracks=tracks,
-            resource_badges=RESOURCE_LINK_ORDER,
+            resource_badges=RESOURCE_BADGES.values(),
             papers_by_id=papers_by_id,
             topic_nodes=topic_nodes,
             recent_window=recent_paper_window(view["papers"], days=7, min_visible=6),
@@ -280,17 +271,35 @@ def build_site(catalog, vocabularies, repository, out, *, citation=None):
             raise
 
 
+RESOURCE_BADGES = {
+    **{label: kind for kind, label in RESOURCE_LINK_ORDER},
+    "GitHub": "github",
+    "arXiv": "arxiv",
+    "HF paper": "hf",
+}
+
+
+def resource_link(label, url):
+    badge = RESOURCE_BADGES.get(label)
+    text = f"![{label}][badge-{badge}]" if badge else label
+    return f"[{text}]({url})"
+
+
+def readme_metadata(date_label, resources):
+    if not resources:
+        return date_label
+    return f"<sup>{date_label}</sup> &nbsp;<sub>{resources}</sub>"
+
+
 def news_links(entry, site_url):
-    """Markdown link badges for README news lines."""
     rows = []
     for row in entry.get("links", []):
         if "paper" in row:
             rows.append(f"[Paper]({site_url}?paper={row['paper']})")
         else:
-            rows.append(
-                f"[{row.get('label') or NEWS_LINK_LABELS[row['kind']]}]({urljoin(site_url, row['url'])})"
-            )
-    return " · ".join(rows)
+            label = row.get("label") or NEWS_LINK_LABELS[row["kind"]]
+            rows.append(resource_link(label, urljoin(site_url, row["url"])))
+    return " ".join(rows)
 
 
 def news_markdown(text, site_url):
@@ -309,6 +318,7 @@ def templates():
     )
     env.filters["news_markdown"] = news_markdown
     env.filters["news_links"] = news_links
+    env.filters["readme_metadata"] = readme_metadata
     return env
 
 

@@ -14,23 +14,38 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 
 [RSS](https://azurerossi.github.io/Awesome-Code-World-Model/feed.xml) · [JSON Feed](https://azurerossi.github.io/Awesome-Code-World-Model/feed.json) · [Collection news (JSON)](https://azurerossi.github.io/Awesome-Code-World-Model/news.json)
 
-🧭 **[2026-12-21]** We updated the **Paper Index** so you and your agent can use the same queries to filter and compare papers.
+🧭 We updated the **Paper Index** so you and your agent can use the same queries to filter and compare papers.<br>
+<kbd>2026-12-21</kbd>
 
-📚 **[2026-12-08]** We launched **Awesome Code World Model**, a collection of papers on executable world models. · [GitHub](https://github.com/AzureRossi/Awesome-Code-World-Model)
 
-🌍 **[2026-12-07]** We released [WorldRender](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=worldrender), a multimodal, **multi-fidelity** proxy dataset with local revisit trajectories for training proxy-conditioned world model **memory**. · [arXiv](https://arxiv.org/abs/2612.11702) · [HF paper](https://huggingface.co/papers/2612.11702) · [GitHub](https://github.com/TencentARC/WorldRender) · [Project](https://luocfprime.github.io/WorldRender/) · [Data](https://www.modelscope.cn/datasets/WorldRender-team/WorldRender)
+📚 We launched **Awesome Code World Model**, a collection of papers on executable world models.<br>
+<sup><kbd>2026-12-08</kbd></sup> &nbsp;<sub>[![GitHub][badge-github]](https://github.com/AzureRossi/Awesome-Code-World-Model)</sub>
 
-🎬 **[2026-12-01]** We released [PrevisWorld](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=previsworld), a benchmark for agentic video creation through **multi-level 3D previsualization**. · [arXiv](https://arxiv.org/abs/2612.02018) · [HF paper](https://huggingface.co/papers/2612.02018) · [GitHub](https://github.com/PrevisWorld/PrevisWorld) · [Project](https://previsworld.github.io/) · [Data](https://github.com/PrevisWorld/PrevisWorld/tree/main/data)
+
+🌍 We released [WorldRender](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=worldrender), a multimodal, **multi-fidelity** proxy dataset with local revisit trajectories for training proxy-conditioned world model **memory**.<br>
+<sup><kbd>2026-12-07</kbd></sup> &nbsp;<sub>[![arXiv][badge-arxiv]](https://arxiv.org/abs/2612.11702) [![HF paper][badge-hf]](https://huggingface.co/papers/2612.11702) [![GitHub][badge-github]](https://github.com/TencentARC/WorldRender) [![Project][badge-project]](https://luocfprime.github.io/WorldRender/) [![Data][badge-data]](https://www.modelscope.cn/datasets/WorldRender-team/WorldRender)</sub>
+
+
+🎬 We released [PrevisWorld](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=previsworld), a benchmark for agentic video creation through **multi-level 3D previsualization**.<br>
+<sup><kbd>2026-12-01</kbd></sup> &nbsp;<sub>[![arXiv][badge-arxiv]](https://arxiv.org/abs/2612.02018) [![HF paper][badge-hf]](https://huggingface.co/papers/2612.02018) [![GitHub][badge-github]](https://github.com/PrevisWorld/PrevisWorld) [![Project][badge-project]](https://previsworld.github.io/) [![Data][badge-data]](https://github.com/PrevisWorld/PrevisWorld/tree/main/data)</sub>
+
 
 ## 🔥 Recent paper updates
 
-- `[2026-12-22]` VoxWM: A Self-Evolving Voxel World Model · [Paper](https://arxiv.org/abs/2612.37697) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm)
-- `[2026-12-17]` DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language · [Paper](https://arxiv.org/abs/2612.29442) · [Code](https://github.com/H-EmbodVis/DriveMirror) · [Project](https://h-embodvis.github.io/DriveMirror/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror)
-- `[2026-12-16]` 3DSceneBench: Can Coding Agents Build Functional and Versatile 3D Worlds? · [Paper](https://arxiv.org/abs/2612.25847) · [Code](https://github.com/PranaLabs/3DSceneBench) · [Project](https://pranalabs.github.io/3DSceneBench/) · [Data](https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=3dscenebench)
-- `[2026-12-16]` AuraWorld: An Agent Harness for Self-Evolving Code to World · [Paper](https://arxiv.org/abs/2612.26709) · [Code](https://github.com/NoizAI/AuraWorld) · [Project](https://auraworld-project.github.io/) · [Weights](https://huggingface.co/NoizAI/AuraWorld) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld)
-- `[2026-12-16]` Image to Code to Image: Bridging the Photorealism Gap with Coding Agent Harness · [Paper](https://arxiv.org/abs/2612.27210) · [Code](https://github.com/Jiacheng8/CEVR) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=cevr)
-- `[2026-12-16]` Narcissus: Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution · [Paper](https://arxiv.org/abs/2612.26114) · [Code](https://github.com/robota-ai/robota) · [Project](https://jin-cao-tma.github.io/narcissus/) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=narcissus)
-- `[2026-12-16]` WorldMax: Agentic Long Video Generation from a Code World · [Paper](https://arxiv.org/abs/2612.25832) · [Code](https://github.com/jankinf/WorldMax) · [Index](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=worldmax)
+- [**VoxWM**](https://arxiv.org/abs/2612.37697): A Self-Evolving Voxel World Model<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm "Paper Index · 2026-12-22")
+- [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
+- [**3DSceneBench**](https://arxiv.org/abs/2612.25847): Can Coding Agents Build Functional and Versatile 3D Worlds?<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=3dscenebench "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/PranaLabs/3DSceneBench) [![Project][badge-project]](https://pranalabs.github.io/3DSceneBench/) [![Data][badge-data]](https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini)</sub>
+- [**AuraWorld**](https://arxiv.org/abs/2612.26709): An Agent Harness for Self-Evolving Code to World<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/NoizAI/AuraWorld) [![Project][badge-project]](https://auraworld-project.github.io/) [![Weights][badge-weights]](https://huggingface.co/NoizAI/AuraWorld)</sub>
+- [**Image to Code to Image**](https://arxiv.org/abs/2612.27210): Bridging the Photorealism Gap with Coding Agent Harness<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=cevr "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Jiacheng8/CEVR)</sub>
+- [**Narcissus**](https://arxiv.org/abs/2612.26114): Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=narcissus "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/robota-ai/robota) [![Project][badge-project]](https://jin-cao-tma.github.io/narcissus/)</sub>
+- [**WorldMax**](https://arxiv.org/abs/2612.25832): Agentic Long Video Generation from a Code World<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=worldmax "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/jankinf/WorldMax)</sub>
 
 Browse all 314 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
 
@@ -81,6 +96,9 @@ You can also [suggest a paper with one link](https://github.com/AzureRossi/Aweso
 [badge-demo]: .github/badges/demo.svg
 [badge-blog]: .github/badges/blog.svg
 [badge-docs]: .github/badges/docs.svg
+[badge-github]: .github/badges/github.svg
+[badge-arxiv]: .github/badges/arxiv.svg
+[badge-hf]: .github/badges/hf.svg
 
 Open a topic to browse papers, newest first. Select a paper name to read it or a linked date for its index entry.
 

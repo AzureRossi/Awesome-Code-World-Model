@@ -17,8 +17,12 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 
 [RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [Collection news (JSON)]({{ SITE_URL }}news.json)
 
+{% macro news_item(n) -%}
+{{ n.get("icon", "📰") }} {{ n.body|news_markdown(SITE_URL) }}<br>
+{{ ("<kbd>" ~ n.date ~ "</kbd>")|readme_metadata(n|news_links(SITE_URL)) }}
+{%- endmacro %}
 {% for n in news[:5] %}
-{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
+{{ news_item(n) }}
 
 
 {% endfor %}
@@ -27,7 +31,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 <summary>Earlier updates ({{ news|length - 5 }})</summary>
 
 {% for n in news[5:] %}
-{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
+{{ news_item(n) }}
 
 {% endfor %}
 </details>
@@ -36,7 +40,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 ## 🔥 Recent paper updates
 
 {% for paper in recent_window.visible %}
-{{ readme_paper_item(paper, SITE_URL, recent=True) }}
+{{ readme_paper_item(paper, SITE_URL) }}
 {% endfor %}
 {% if recent_window.more %}
 
@@ -44,7 +48,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 <summary>📄 And {{ recent_window.more|length }} more from the same {{ recent_window.days }}-day window ({{ recent_window.start }} – {{ recent_window.end }})</summary>
 
 {% for paper in recent_window.more %}
-{{ readme_paper_item(paper, SITE_URL, recent=True) }}
+{{ readme_paper_item(paper, SITE_URL) }}
 {% endfor %}
 
 </details>
@@ -98,7 +102,7 @@ You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=qu
 {% endfor %}
 {{ jump_links|join(' · ') }}
 
-{% for kind, _ in resource_badges %}
+{% for kind in resource_badges %}
 [badge-{{ kind }}]: .github/badges/{{ kind }}.svg
 {% endfor %}
 

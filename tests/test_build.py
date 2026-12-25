@@ -57,8 +57,10 @@ def test_build_is_deterministic_and_exports_all_records(catalog_data, built_site
     assert dates == sorted(dates, reverse=True)
     for entry in source_news["news"]:
         body = news_markdown(entry["body"], pages_url(view["UPSTREAM"]))
-        line = f"{entry['icon']} **[{entry['date']}]** {body}"
+        line = f"{entry['icon']} {body}<br>"
         assert readme.count(line) == 1
+        metadata = readme.split(line, 1)[1].splitlines()[1]
+        assert f"<kbd>{entry['date']}</kbd>" in metadata
     assert json.loads((built_site / "index.json").read_text())["citation"] == "CITATION.cff"
     assert (built_site / "CITATION.cff").read_bytes() == (ROOT / "CITATION.cff").read_bytes()
     assert "CITATION.cff" in (built_site / "llms.txt").read_text()
