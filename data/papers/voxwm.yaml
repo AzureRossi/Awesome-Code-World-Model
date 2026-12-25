@@ -1,0 +1,142 @@
+id: voxwm
+title: 'VoxWM: A Self-Evolving Voxel World Model'
+short_title: 'VoxWM: A Self-Evolving Voxel World Model'
+authors:
+  - Xingjian Tian
+  - Zhehan Tan
+  - Hongyi Chen
+  - Guohuan Xie
+  - Haoqin Zhang
+  - Xinhao Huang
+
+publications:
+  - type: preprint
+    date: '2026-12-22'
+    updated: '2026-12-22'
+    arxiv: '2612.37697'
+    version: v1
+published: '2026-12-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  VoxWM builds an interactive voxel world around persistent external state, using separate neural operators
+  for spatial expansion, physical evolution and single-frame rendering.
+abstract: >-
+  Interactive world models struggle to combine unbounded spatial persistence, faithful editing, autonomous
+  dynamics, and drift-free observation because existing video and coupled 3D-state pipelines entangle
+  memory, physics, and appearance inside bounded rollouts. We introduce VoxWM (Self-Evolving Voxel World
+  Model), a decoupled paradigm centered on an unbounded, explicit Global Voxel Map as the sole cross-module
+  and cross-frame state interface. Deterministic external storage handles spatial addressing and user
+  interaction exactly, while independent neural operators--communicating strictly via discrete voxel reads
+  and writes--perform neighbor-conditioned spatial expansion (VoxGen), autonomous off-screen physical
+  evolution with static-preservation gating (VoxEvolve), and stateless single-frame rendering (Vox2Pix).
+  On closed-loop end-to-end benchmarks, VoxWM cuts long-horizon revisit LPIPS by 76%-81%, retains 100%
+  of live structural edits after extended excursions, and improves off-screen dynamic evolution IoU by
+  3.4x-4.4x, with component benchmarks confirming strong evolution stability, coherent 3D completion,
+  and drift-free rendering. These results highlight explicit external 3D state paired with modular neural
+  operators as an effective, promising design for persistent, self-evolving world models.
+contributions:
+  - >-
+    Uses a persistent Global Voxel Map as the interface between independent generation, evolution and
+    rendering operators.
+  - >-
+    Combines deterministic user edits and spatial storage with learned expansion and off-camera physical
+    evolution.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [world_construction, observation_rendering]
+domains: [physical]
+taxonomy:
+  - node: persistent-state-rules
+    reason: >-
+      An externally maintained voxel map preserves edits while a learned operator updates physical state.
+  - node: open-ended-world-expansion
+    reason: VoxGen expands the persistent map as exploration reaches new regions.
+
+technical_details:
+  world_states:
+    - id: global-voxel-map
+      scope: Persistent 3D map shared by the interactive system's operators.
+      representation: [explicit_state, geometry]
+      ownership: [program]
+      dynamics: [learned]
+      persistence:
+        - note: >-
+            The paper describes autonomous fluid evolution outside the camera view; this does not establish
+            evolution beyond every active simulation boundary.
+          scope: observation_view
+          boundary: Outside the camera frustum
+          offscreen_retained: true
+          offscreen_evolves: true
+          evidence:
+            source: https://arxiv.org/html/2612.37697v1
+            location: Figure 1 and Section 1, Introduction
+            checked: '2026-12-25'
+      interaction: [editable]
+      evidence:
+        source: https://arxiv.org/html/2612.37697v1
+        location: Abstract and Section 1, Introduction
+        checked: '2026-12-25'
+  models:
+    - note: Neighbor-conditioned spatial expansion.
+      id: voxgen
+      roles: [generator]
+      name: VoxGen
+      evidence:
+        source: https://arxiv.org/html/2612.37697v1
+        location: Abstract and Section 1, Introduction
+        checked: '2026-12-25'
+    - note: Autonomous physical evolution with static-preservation gating.
+      id: voxevolve
+      roles: [world_model]
+      name: VoxEvolve
+      evidence:
+        source: https://arxiv.org/html/2612.37697v1
+        location: Abstract and Section 1, Introduction
+        checked: '2026-12-25'
+    - note: Stateless single-frame rendering from world state.
+      id: vox2pix
+      roles: [renderer]
+      name: Vox2Pix
+      evidence:
+        source: https://arxiv.org/html/2612.37697v1
+        location: Abstract and Section 1, Introduction
+        checked: '2026-12-25'
+  code_usage:
+    - note: >-
+        An external programmatic layer manages storage and deterministic interaction.
+      role: environment
+      stages: [interaction]
+      world_state: global-voxel-map
+      evidence:
+        source: https://arxiv.org/html/2612.37697v1
+        location: Section 1, Introduction
+        checked: '2026-12-25'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-25'
+  source: https://arxiv.org/abs/2612.37697
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37697v1
+      location: Abstract and Section 1, Introduction
+      checked: '2026-12-25'
+    note: >-
+      Checked the abstract and introduction for scope, outputs, tasks and application domain.
+  technical_details:
+    note: >-
+      Checked the abstract and introduction for state ownership, operators and interaction; detailed implementation
+      and training were not reviewed.
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37697v1
+      location: Abstract, Figure 1 and Section 1, Introduction
+      checked: '2026-12-25'
+added: '2026-12-25'
