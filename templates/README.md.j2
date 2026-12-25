@@ -18,7 +18,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 [RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [Collection news (JSON)]({{ SITE_URL }}news.json)
 
 {% for n in news[:5] %}
-{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} {{ n|news_links(SITE_URL) }}{% endif %}
+{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
 
 
 {% endfor %}
@@ -27,7 +27,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 <summary>Earlier updates ({{ news|length - 5 }})</summary>
 
 {% for n in news[5:] %}
-{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} {{ n|news_links(SITE_URL) }}{% endif %}
+{{ n.get("icon", "📰") }} **[{{ n.date }}]** {{ n.body|news_markdown(SITE_URL) }}{% if n.get('links') %} · {{ n|news_links(SITE_URL) }}{% endif %}
 
 {% endfor %}
 </details>
@@ -171,7 +171,3 @@ If this collection helps your research, please cite it alongside the original pa
 ## 📜 License
 
 [MITNC-1.0](LICENSE) covers the code and original editorial content. Papers and external resources belong to their authors and providers.
-
-{% for _, (ref, url) in badge_refs.items() %}
-[{{ ref }}]: {{ url }}
-{% endfor %}
