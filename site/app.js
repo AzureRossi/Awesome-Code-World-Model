@@ -923,11 +923,29 @@ function start(catalog, metrics) {
       if (node) node.setAttribute('aria-current', 'location');
     }
     $('#taxonomy-mobile').value = state.focusNode || 'tab:' + state.tab;
-    const current = node || chapter;
+    alignContents();
+  }
+  function alignContents() {
+    const tree = $('#taxonomy-tree');
+    if (!tree.offsetWidth) return;
+    const chapter = tree.querySelector('[aria-current=page]');
+    if (!chapter) return;
+    const fold = chapter.nextElementSibling;
+    const node = fold.querySelector('[aria-current=location]');
+    const marker = fold.querySelector('.toc-marker');
+    marker.hidden = !node;
+    if (node) {
+      const x = node.closest('.tree-children')?.offsetLeft ?? 2;
+      marker.style.transform = `translate(${x}px,${node.offsetTop + 4}px) scaleY(${node.offsetHeight - 8})`;
+    }
+    // The final position depends on both the opening and the closing chapter.
+    if (tree.getAnimations({ subtree: true }).some((a) => a.transitionProperty === 'grid-template-rows')) return;
     const box = tree.parentElement;
-    if (current && box.clientHeight) {
-      const delta = current.getBoundingClientRect().top - box.getBoundingClientRect().top;
-      if (delta < 0 || delta + current.offsetHeight > box.clientHeight) box.scrollTop += delta - 24;
+    const current = node || chapter;
+    const delta = current.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    const excess = delta + current.offsetHeight - box.clientHeight;
+    if (delta < 0 || excess > 0) {
+      box.scrollBy({ top: delta < 0 ? delta - 8 : excess + 8, behavior: 'instant' });
     }
   }
   const topicThreshold = 110;
@@ -958,10 +976,9 @@ function start(catalog, metrics) {
       if (Math.abs(delta) > 8) {
         // For distant sections, animate only the last few lines near the destination.
         const end = window.scrollY + delta;
-        const far = Math.abs(delta) > innerHeight * 0.85;
-        if (far) {
-          // Stay inside the scroll tracker's active band, even on a mid-jump reload.
-          const approach = Math.min(44, Math.max(0, topicThreshold - inset - 6));
+        const duration = Math.min(240, 165 + Math.abs(delta) / 16);
+        if (Math.abs(delta) > innerHeight * 0.85) {
+          const approach = Math.min(160, innerHeight * 0.2);
           window.scrollTo({ top: end - Math.sign(delta) * approach, behavior: 'instant' });
         }
         const start = window.scrollY;
@@ -976,7 +993,7 @@ function start(catalog, metrics) {
             scheduleScrollSync();
             return;
           }
-          const progress = Math.min(1, Math.max(0, now - began) / 160);
+          const progress = Math.min(1, Math.max(0, now - began) / duration);
           window.scrollTo({ top: start + distance * (1 - (1 - progress) ** 3), behavior: 'instant' });
           last = window.scrollY;
           if (progress < 1) topicFrame = requestAnimationFrame(step);
@@ -1014,7 +1031,7 @@ function start(catalog, metrics) {
     } else history.replaceState(history.state, '', url);
     state.tab = tab;
     state.focusNode = node;
-    syncTaxonomyToc(push);
+    syncTaxonomyToc(true);
   }
   function goToTopic(tab, node = '') {
     if (state.mode !== 'taxonomy') {
@@ -1026,7 +1043,11 @@ function start(catalog, metrics) {
   }
   function updateTaxonomyToc() {
     if (state.mode !== 'taxonomy' || !tabs.length || pendingTopic || $('#detail-dialog').open) return;
-    let current = sectionAt(headings, topicThreshold, (heading) => heading);
+    // Keep the current heading through small reversals around the reading line.
+    const active = document.getElementById(state.focusNode ? 'node-' + state.focusNode : 'chapter-' + state.tab);
+    const leaving = active?.getBoundingClientRect().top > topicThreshold;
+    const threshold = topicThreshold + (leaving ? 12 : -12);
+    let current = sectionAt(headings, threshold, (heading) => heading);
     if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
       const chosen = state.focusNode && document.getElementById('node-' + state.focusNode);
       current = chosen && chosen.getBoundingClientRect().top >= 0 ? chosen : headings[headings.length - 1];
@@ -1237,6 +1258,12 @@ Answer from these records, cite paper IDs and their source links, and say when a
       }
       url.searchParams.delete('paper');
       history.replaceState(history.state, '', url);
+    });
+    $('#taxonomy-tree').addEventListener('transitionend', (event) => {
+      if (event.propertyName === 'grid-template-rows') alignContents();
+    });
+    window.addEventListener('resize', () => {
+      if (state.mode === 'taxonomy') alignContents();
     });
     $('#taxonomy-mobile').onchange = (event) => {
       const value = event.target.value;

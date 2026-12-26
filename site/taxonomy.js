@@ -21,7 +21,7 @@ export function renderTaxonomy({ byId, nodes, tabs, taxonomyHtml }, renderer) {
     .map(
       (t) => `<div class="toc-section">
       <button type="button" class="toc-section-head" aria-expanded="false" aria-controls="toc-${esc(t.id)}" data-taxonomy-tab="${esc(t.id)}" aria-current="false"><span>${esc(t.title)}</span>${count(tabPapers(t))}</button>
-      <div class="toc-fold" id="toc-${esc(t.id)}" inert><div class="toc-nodes">${tree(t.nodes)}</div></div></div>`,
+      <div class="toc-fold" id="toc-${esc(t.id)}" inert><div class="toc-nodes">${tree(t.nodes)}<span class="toc-marker" aria-hidden="true" hidden></span></div></div></div>`,
     )
     .join('');
   $('#taxonomy-mobile').innerHTML = tabs

@@ -998,16 +998,19 @@ body[data-mode=taxonomy] .command-layout { gap:clamp(36px,5vw,76px); }
 .taxonomy-sidebar .toc-section-head, .taxonomy-sidebar .toc-section-head[aria-current=page] { display:flex; width:100%; margin-top:10px; padding:4px 0; border:0; background:none; color:var(--muted); text-align:left; font:700 14px/1.45 var(--font); }
 .taxonomy-sidebar .toc-section-head[aria-current=page] { color:var(--accent-text); }
 .taxonomy-sidebar .toc-section:first-child .toc-section-head { margin-top:0; }
-/* Only explicit chapter changes animate. Passive scroll tracking stays immediate. */
+/* The scroll tracker and chapter buttons share one accordion. */
 .taxonomy-sidebar { overflow-anchor:none; }
 .toc-fold,.tl-fold { display:grid; grid-template-rows:1fr; opacity:1; visibility:visible; }
 .toc-fold[inert],.tl-fold[inert] { grid-template-rows:0fr; opacity:0; visibility:hidden; }
-.toc-nodes { min-height:0; overflow:clip; display:flow-root; margin-left:10px; }
+.toc-nodes { position:relative; min-height:0; overflow:clip; display:flow-root; padding-left:10px; }
+.toc-marker { position:absolute; top:0; left:0; height:1px; width:2px; background:var(--accent-text); transform-origin:top left; pointer-events:none; }
 .toc-nodes > :first-child { margin-top:4px; }
-.toc-nodes > :last-child { margin-bottom:8px; }
+.toc-nodes > .tree-item:last-of-type { margin-bottom:8px; }
 @media (prefers-reduced-motion:no-preference) {
-  .switching .toc-fold,.tl-fold { transition:grid-template-rows 190ms cubic-bezier(.22,.75,.25,1),opacity 135ms ease-out,visibility 135ms; }
-  .switching .toc-fold[inert],.tl-fold[inert] { transition-duration:190ms,85ms,85ms; }
+  .switching .toc-fold { transition:grid-template-rows 210ms cubic-bezier(.25,.7,.3,1),opacity 160ms ease-out 50ms,visibility 210ms; }
+  .switching .toc-fold[inert] { transition: grid-template-rows 210ms cubic-bezier(.25,.7,.3,1),opacity 190ms ease-in,visibility 210ms; }
+  .toc-marker { transition:transform 170ms cubic-bezier(.25,.7,.3,1); }
+  .tl-fold { transition:grid-template-rows 190ms cubic-bezier(.22,.75,.25,1),opacity 150ms ease-out,visibility 190ms; }
 }
 .trend-footer .trend-draft { grid-column:1/-1; margin:0 0 2px; }
 .trend-footer .text-link { grid-column:2; }

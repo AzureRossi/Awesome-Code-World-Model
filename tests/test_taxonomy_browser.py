@@ -183,6 +183,43 @@ def test_taxonomy_chapter_transition_and_rapid_reselection(server_url):
         browser.close()
 
 
+def test_scroll_tracking_boundary_and_nested_marker(server_url):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1320, "height": 440})
+        page.goto(server_url + "/?tab=generation")
+        page.evaluate("document.fonts.ready")
+        # Small reversals around the reading line should not reopen the previous chapter.
+        tabs = page.evaluate("""async () => {
+            const heading = document.querySelector('#chapter-understanding');
+            const active = [];
+            for (const y of [140, 105, 95, 115, 125]) {
+                scrollBy({top:heading.getBoundingClientRect().top - y, behavior:'instant'});
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                active.push(document.querySelector('#taxonomy-tree [aria-current=page]').dataset.taxonomyTab);
+            }
+            return active;
+        }""")
+        assert tabs == ["generation", "generation", "understanding", "understanding", "generation"]
+        page.locator("#node-worldrender-main-training-data").evaluate(
+            "e => e.scrollIntoView({behavior:'instant'})"
+        )
+        current = page.locator('#taxonomy-tree [data-taxonomy-node="worldrender-main-training-data"]')
+        expect(current).to_have_attribute("aria-current", "location")
+        expect(current).to_be_in_viewport(ratio=1)
+        page.wait_for_function(
+            """() => {
+            const node = document.querySelector('#taxonomy-tree [aria-current=location]');
+            const marker = node.closest('.toc-nodes').querySelector('.toc-marker').getBoundingClientRect();
+            const branch = node.closest('.tree-children').getBoundingClientRect();
+            return Math.abs(marker.left - branch.left) < 1 &&
+                Math.abs(marker.top - node.getBoundingClientRect().top - 4) < 1;
+        }""",
+            timeout=3000,
+        )
+        browser.close()
+
+
 def test_fast_taxonomy_scroll_keeps_member_cards_rendered(server_url):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
