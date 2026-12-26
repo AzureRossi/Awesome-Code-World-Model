@@ -1,0 +1,199 @@
+id: rise
+title: 'RISE: Reconstructing Interactive 3D Scene from a Single Image'
+short_title: 'RISE: Reconstructing Interactive 3D Scene from a Single Image'
+authors:
+  - Xiaocong Zeng
+  - Zehuan Huang
+  - Yiran Qin
+  - Yihang Jiao
+  - Yuzhi Zhang
+  - Guangcong Wang
+  - Dongyang Kuang
+  - Ruimao Zhang
+
+publications:
+  - type: preprint
+    date: '2026-12-23'
+    updated: '2026-12-23'
+    arxiv: '2612.38588'
+    version: v1
+published: '2026-12-23'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RISE reconstructs interactive 3D scenes from a single image, estimating object articulation between
+  coarse scene reconstruction and fine geometry and texture refinement.
+abstract: >-
+  Interactive 3D scenes serve as the foundational infrastructure for embodied AI, digital twins, and immersive
+  metaverses. Existing methods still fail to directly reconstruct interactive scenes with part-level articulated
+  structures for fine-grained physical interactions. The primary challenges lie in integrating fine-grained,
+  interactable object modeling with holistic scene layouts, and in recovering detailed interactive properties
+  from limited supervision. To bridge this gap, we introduce the task of Single-Image 3D Interactive Scene
+  Reconstruction. By unifying fine-grained object articulation with holistic scene synthesis, this task
+  enables the efficient derivation of simulation-ready environments from real-world observations, representing
+  a pivotal step toward the scalable creation of interactive digital worlds. To solve the task, we propose
+  RISE, a unified framework that extends the coarse-to-fine 3D reconstruction pipeline into an interactive
+  paradigm. The coarse stage reconstructs rough object geometry and scene layout, while the fine stage
+  refines object geometry and appearance. To infer interactive properties, we introduce a Generative Articulation
+  Estimation (GAE) module between the coarse and fine stages. By extracting articulation parameters directly
+  from compact coarse-stage representations, GAE efficiently recovers interactive properties while decoupling
+  joint reasoning from entangled geometry. Furthermore, by reformulating articulation estimation as a
+  4D generative task, GAE leverages 3D priors to ensure geometric- and motion-aware predictions. To evaluate
+  reconstructed interactive scenes, we further introduce three sets of metrics that assess scene reconstruction
+  and interactive property recovery. Experiments on both holistic interactive scene and single articulated
+  object reconstruction demonstrate that our method generates high-quality interactable assets.
+contributions:
+  - >-
+    Generative Articulation Estimation generates part voxels in two articulation states and fits fixed,
+    prismatic or revolute motion hypotheses.
+  - >-
+    Evaluates scene reconstruction, interactability and object usability, and demonstrates policy training
+    with reconstructed door and drawer assets.
+
+track:
+  primary: method
+tasks: [scene_construction, visual_reconstruction, experience_generation]
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Reconstructs articulated, simulator-importable objects and scene layouts from images, then tests
+      their use in robot simulation.
+
+technical_details:
+  reconstruction:
+    - note: >-
+        The second articulation-state image is generated during preprocessing; it is not a second observed
+        input.
+      models: [dual-state-generator]
+      observations: [image]
+      target: >-
+        Interactive scene layout and articulated object geometry, appearance and joint attributes.
+      geometry: >-
+        Coarse object voxels and predicted poses are refined into textured part meshes and assembled into
+        a scene.
+      parameter_estimation: >-
+        Fits fixed, prismatic and revolute hypotheses to generated dual-state part voxels to recover articulation
+        attributes.
+      evidence:
+        source: https://arxiv.org/html/2612.38588v1
+        location: Sections 3.2–3.3.2
+        checked: '2026-12-25'
+  models:
+    - id: dual-state-generator
+      roles: [generator]
+      name: Dual-State Generation Model
+      architecture: >-
+        Two-stream MM-DiT generating part-level sparse voxels in two articulation states.
+      evidence:
+        source: https://arxiv.org/html/2612.38588v1
+        location: Sections 3.3.1 and 4, Implementation Details
+        checked: '2026-12-25'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          Fine-tuned with a flow-matching loss on PartNet-Mobility and SINGAPO-augmented data; the paper
+          reports 3,536 training samples in total.
+        id: dual-state-finetuning
+        models: [dual-state-generator]
+        kind: finetuning
+        evidence:
+          source: https://arxiv.org/html/2612.38588v1
+          location: Section 3.3.3 and Section 4, Implementation Details
+          checked: '2026-12-25'
+  evaluations:
+    - note: >-
+        Quantitative scene evaluation uses ground-truth object masks; part masks and dual-state images
+        are generated by preprocessing.
+      task: Interactive scene reconstruction
+      role: used
+      verification_scope: >-
+        Static reconstruction, geometry and appearance across articulation states, and threshold-based
+        object usability.
+      evidence:
+        source: https://arxiv.org/html/2612.38588v1
+        location: Sections 3.4 and 4–4.1
+        checked: '2026-12-25'
+    - note: >-
+        This evaluation uses ground-truth part masks and dual-state images as inputs. The paper reports
+        that RISE is less competitive than PAct on static reconstruction metrics but improves articulated-state
+        geometry and visual quality.
+      task: Single articulated object reconstruction
+      role: used
+      verification_scope: >-
+        Part geometry and rendered appearance in rest and articulated states on the PartNet-Mobility test
+        set.
+      evidence:
+        source: https://arxiv.org/html/2612.38588v1
+        location: Section 4, Evaluation Input Settings, and Section 4.2
+        checked: '2026-12-25'
+    - note: >-
+        The project page reports 93% test success for policies trained with reconstructed door and drawer
+        assets.
+      task: Robot manipulation with reconstructed assets
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Drawer-pulling and cabinet-door-opening policies trained using reconstructed assets imported into
+        a simulator.
+      evidence:
+        source: https://katted8.github.io/RISE/
+        location: Robotic applications
+        checked: '2026-12-25'
+
+resources:
+  - id: project
+    kind: project
+    url: https://katted8.github.io/RISE/
+    provenance: https://arxiv.org/abs/2612.38588
+    role: official
+    reachability: reachable
+    checked: '2026-12-25'
+    evidence:
+      source: https://arxiv.org/abs/2612.38588
+      location: Comments, project page link
+      checked: '2026-12-25'
+resources_checked: '2026-12-25'
+resources_note: >-
+  The project page labels code as coming soon; no code release was verified.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-25'
+  source: https://arxiv.org/abs/2612.38588
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.38588v1
+      location: Abstract and Sections 3–4
+      checked: '2026-12-25'
+    note: >-
+      Classified the reconstruction objective and demonstrated embodied application.
+  resources:
+    evidence:
+      source: https://katted8.github.io/RISE/
+      location: Header links and citation
+      checked: '2026-12-25'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.38588v1
+      location: Sections 3.2–3.3 and Section 4, Implementation Details
+      checked: '2026-12-25'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.38588v1
+        location: Sections 3.4 and 4–4.2
+        checked: '2026-12-25'
+      - source: https://katted8.github.io/RISE/
+        location: Robotic applications
+        checked: '2026-12-25'
+added: '2026-12-25'
