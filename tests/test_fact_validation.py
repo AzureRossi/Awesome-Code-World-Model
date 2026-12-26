@@ -24,16 +24,9 @@ EVIDENCE = {
 @pytest.fixture
 def facts(catalog_data):
     catalog, vocabularies = deepcopy(catalog_data)
-    # Keep a realistic verified core. All new facts below
-    # are synthetic test fixtures describing one model/stage/subset at a time.
-    p = next(
-        p
-        for p in catalog["papers"]
-        if p["id"] not in catalog["taxonomy"]["reverse"]
-        and p.get("publications")
-        and p.get("resources")
-        and p["verification"]["checked"] >= EVIDENCE["checked"]
-    )
+    # Keep the same verified core as the catalog grows. The synthetic facts below
+    # replace its technical records independently of paper-level topic membership.
+    p = next(p for p in catalog["papers"] if p["id"] == "inspatio-r2s2r")
     p.setdefault("technical_details", {})["models"] = [
         {"id": "renderer", "roles": ["renderer"], "generates": ["rgb"]},
         {"id": "teacher", "roles": ["teacher"]},
@@ -480,7 +473,8 @@ def test_nested_yaml_dates_are_normalized_without_modifying_source(tmp_path, fac
     (root / "CITATION.cff").write_bytes((ROOT / "CITATION.cff").read_bytes())
     from datetime import date
 
-    raw = {k: v for k, v in p.items() if k != "resource_status"}
+    # This isolated catalog has no topic definitions.
+    raw = {k: v for k, v in p.items() if k not in {"resource_status", "taxonomy"}}
     raw["module_coverage"]["technical_details"]["evidence"] = {
         **EVIDENCE,
         "checked": date.fromisoformat("2026-12-19"),

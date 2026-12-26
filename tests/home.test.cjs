@@ -290,7 +290,7 @@ test('agent comparisons separate links, public datasets and unknown release info
 
 
 test('Search presets load only the query, including from older display snapshots',()=>{
-  const preset={query:'"worldrender-main-training-data" in taxonomy_nodes'};
+  const preset={query:'"generation-paired-data" in taxonomy_nodes'};
   const legacy={...preset,entity:'datasets',layout:'table',sort:'taxonomy',mode:'paper-index',display:searchUI.defaultDisplay()};
   for(const config of [preset,legacy,{...legacy,mode:'discovery',display:{fields:['retired']}}])
     assert.deepEqual(searchUI.validateSearchPreset(config,vocabularies,papers),preset);
