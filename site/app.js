@@ -26,11 +26,11 @@ function scrollToResult(el) {
   });
 }
 // Ordered section starts let scroll handlers read only a handful of rectangles.
-function sectionAt(rows, threshold, element) {
+function sectionAt(rows, threshold, top) {
   let low = 0, high = rows.length;
   while (low + 1 < high) {
     const mid = Math.floor((low + high) / 2);
-    if (element(rows[mid]).getBoundingClientRect().top <= threshold) low = mid;
+    if (top(rows[mid]) <= threshold) low = mid;
     else high = mid;
   }
   return rows[low];
@@ -100,7 +100,7 @@ function bindTimeline() {
       groupJump?.entry ||
       (atEnd
         ? distributionRows.at(-1)
-        : sectionAt(distributionRows, threshold, (entry) => entry.el));
+        : sectionAt(distributionRows, threshold, (entry) => entry.el.getBoundingClientRect().top));
     if (reveal && activeRow === active) return;
     activeRow = active;
     const key = CSS.escape(active.key);
@@ -183,7 +183,9 @@ function bindPaperReader(content) {
   function syncContents() {
     const threshold = body.getBoundingClientRect().top + 56;
     const atEnd = body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
-    const current = atEnd ? visible.at(-1) : sectionAt(visible, threshold, (item) => item.page);
+    const current = atEnd
+      ? visible.at(-1)
+      : sectionAt(visible, threshold, (item) => item.page.getBoundingClientRect().top);
     if (current === activePage && (!current || current.option.selected)) return;
     activePage?.button.removeAttribute('aria-current');
     activePage = current;
@@ -364,11 +366,25 @@ function start(catalog, metrics) {
       localStorage.setItem(displayKey, JSON.stringify(display));
     } catch {}
   }
+  let readingTimer, pendingReading;
+  function readingUrl(tab, node) {
+    const url = new URL(location.href);
+    url.searchParams.set('tab', tab);
+    if (node) url.searchParams.set('node', node);
+    else url.searchParams.delete('node');
+    return url;
+  }
+  function clearReadingUpdate() {
+    clearTimeout(readingTimer);
+    pendingReading = null;
+  }
   function remember() {
+    const url = pendingReading ? readingUrl(...pendingReading) : location.href;
+    clearReadingUpdate();
     history.replaceState(
-      { ...history.state, selected: [...selected], scroll: window.scrollY },
+      { ...history.state, selected: [...selected], scroll: window.scrollY, width: innerWidth },
       '',
-      location.href,
+      url,
     );
   }
   function changeView(patch) {
@@ -412,6 +428,7 @@ function start(catalog, metrics) {
       selected,
       columnWidths,
     });
+    readingHeight = 0;
     const taxonomyMode = state.mode === 'taxonomy';
     $('#taxonomy-sidebar').hidden = !taxonomyMode;
     $('#taxonomy-content').hidden = !taxonomyMode;
@@ -434,7 +451,14 @@ function start(catalog, metrics) {
       // The article is static. Selection changes update its buttons in place.
       if (!headings) {
         renderTaxonomy(library, renderer);
-        headings = $('#taxonomy-content').querySelectorAll('.taxonomy-title,.taxonomy-node');
+        const sections = $('#taxonomy-content').querySelectorAll('.taxonomy-title,.taxonomy-node');
+        headings = Array.from(sections, (el) => ({
+          el,
+          tab: el.closest('[data-chapter]').dataset.chapter,
+          node: el.dataset.node || '',
+          top: 0,
+        }));
+        for (const heading of headings) headingById.set(heading.el.id, heading);
       }
       syncTaxonomyToc();
     } else renderCommandResults(applied.result.papers);
@@ -478,7 +502,7 @@ function start(catalog, metrics) {
     const dialog = $('#detail-dialog');
     bindPaperReader(content);
     $('#copy-citation').onclick = () => copy(bibtex(paper));
-    const url = new URL(location.href);
+    const url = pendingReading ? readingUrl(...pendingReading) : new URL(location.href);
     if (url.searchParams.get('paper') !== id) {
       if (!fromHistory) remember();
       url.searchParams.set('paper', id);
@@ -654,7 +678,7 @@ function start(catalog, metrics) {
     const anchor = $('#index-heading');
     if (scroll && window.scrollY) {
       const top = anchor.getBoundingClientRect().top + window.scrollY;
-      if (window.scrollY > top) window.scrollTo(0, top);
+      if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
     }
     return true;
   }
@@ -685,7 +709,6 @@ function start(catalog, metrics) {
     container.classList.add('defer-cards');
   }
   function fitCardTags() {
-    // Keep taxonomy entries painted during fast scrolling and chapter jumps.
     if (state.mode === 'taxonomy') return;
     const container = $('#paper-list');
     container.classList.remove('defer-cards');
@@ -903,8 +926,8 @@ function start(catalog, metrics) {
     const tree = $('#taxonomy-tree');
     const previous = tree.querySelector('[aria-current=page]');
     const chapter = tree.querySelector(`[data-taxonomy-tab="${CSS.escape(state.tab)}"]`);
+    tree.classList.toggle('switching', animate);
     if (previous !== chapter) {
-      tree.classList.toggle('switching', animate);
       if (previous) {
         previous.setAttribute('aria-current', 'false');
         previous.setAttribute('aria-expanded', 'false');
@@ -933,85 +956,63 @@ function start(catalog, metrics) {
     const fold = chapter.nextElementSibling;
     const node = fold.querySelector('[aria-current=location]');
     const marker = fold.querySelector('.toc-marker');
-    marker.hidden = !node;
-    if (node) {
-      const x = node.closest('.tree-children')?.offsetLeft ?? 2;
-      marker.style.transform = `translate(${x}px,${node.offsetTop + 4}px) scaleY(${node.offsetHeight - 8})`;
-    }
-    // The final position depends on both the opening and the closing chapter.
-    if (tree.getAnimations({ subtree: true }).some((a) => a.transitionProperty === 'grid-template-rows')) return;
     const box = tree.parentElement;
     const current = node || chapter;
     const delta = current.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    const excess = delta + current.offsetHeight - box.clientHeight;
+    const height = current.offsetHeight;
+    const excess = delta + height - box.clientHeight;
+    if (node) {
+      const x = node.closest('.tree-children')?.offsetLeft ?? 2;
+      marker.style.transform = `translate(${x}px,${node.offsetTop + 4}px) scaleY(${height - 8})`;
+    }
+    marker.hidden = !node;
+    // Recheck the final position on transitionend after an explicit chapter click.
+    if (
+      tree.classList.contains('switching') &&
+      fold.getAnimations().some((a) => a.transitionProperty === 'grid-template-rows')
+    ) return;
     if (delta < 0 || excess > 0) {
       box.scrollBy({ top: delta < 0 ? delta - 8 : excess + 8, behavior: 'instant' });
     }
   }
   const topicThreshold = 110;
+  const headingById = new Map();
   let headings, pendingTopic;
   let topicFrame = 0;
+  let readingHeight = 0;
+  // Section boundaries change with text wrapping, not with the scroll offset.
+  function measureArticle() {
+    if (state.mode !== 'taxonomy' || !headings?.length) return;
+    const y = window.scrollY;
+    for (const heading of headings) heading.top = y + heading.el.getBoundingClientRect().top;
+    readingHeight = document.documentElement.scrollHeight;
+  }
   function cancelTopicScroll() {
     cancelAnimationFrame(topicFrame);
     topicFrame = 0;
     pendingTopic = null;
   }
-  function scrollToTopic(animate = false) {
+  function currentTopicId() {
+    return state.focusNode ? 'node-' + state.focusNode : 'chapter-' + state.tab;
+  }
+  function scrollToTopic(fromToc = false) {
     cancelTopicScroll();
-    const id = state.focusNode ? 'node-' + state.focusNode : 'chapter-' + state.tab;
-    const target = document.getElementById(id);
+    const target = document.getElementById(currentTopicId());
     if (!target) return;
-    if (animate && $('#taxonomy-mobile').getClientRects().length) {
+    if (fromToc && $('#taxonomy-mobile').getClientRects().length) {
       // A pending viewport resize can restore the old scroll anchor after selection.
       // Re-align once before letting scroll tracking update the URL again.
-      pendingTopic = target;
       target.scrollIntoView({ block: 'start', behavior: 'instant' });
       topicFrame = requestAnimationFrame(() => scrollToTopic());
       return;
     }
-    if (animate && document.fonts.status === 'loaded' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
-        + parseFloat(getComputedStyle(target).scrollMarginTop);
-      const delta = target.getBoundingClientRect().top - inset;
-      if (Math.abs(delta) > 8) {
-        // For distant sections, animate only the last few lines near the destination.
-        const end = window.scrollY + delta;
-        const duration = Math.min(240, 165 + Math.abs(delta) / 16);
-        if (Math.abs(delta) > innerHeight * 0.85) {
-          const approach = Math.min(160, innerHeight * 0.2);
-          window.scrollTo({ top: end - Math.sign(delta) * approach, behavior: 'instant' });
-        }
-        const start = window.scrollY;
-        const distance = end - start;
-        pendingTopic = target;
-        const began = performance.now();
-        let last = start;
-        function step(now) {
-          // Yield to manual scrolling and keep intermediate headings out of history.
-          if (Math.abs(window.scrollY - last) > 1) {
-            cancelTopicScroll();
-            scheduleScrollSync();
-            return;
-          }
-          const progress = Math.min(1, Math.max(0, now - began) / duration);
-          window.scrollTo({ top: start + distance * (1 - (1 - progress) ** 3), behavior: 'instant' });
-          last = window.scrollY;
-          if (progress < 1) topicFrame = requestAnimationFrame(step);
-          else {
-            cancelTopicScroll();
-            scheduleScrollSync();
-          }
-        }
-        topicFrame = requestAnimationFrame(step);
-        return;
-      }
-    }
     // Text reflow above a deep link can move it by several lines on first load.
     target.scrollIntoView({ block: 'start', behavior: 'instant' });
     if (document.fonts.status === 'loading') {
-      pendingTopic = target;
+      const landing = { y: window.scrollY };
+      pendingTopic = landing;
       document.fonts.ready.then(() => {
-        if (pendingTopic !== target) return;
+        if (pendingTopic !== landing) return;
         pendingTopic = null;
         if (target.isConnected && state.mode === 'taxonomy')
           target.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -1021,17 +1022,22 @@ function start(catalog, metrics) {
   }
   function setReadingPosition(tab, node, push) {
     if (tab === state.tab && node === state.focusNode) return;
-    const url = new URL(location.href);
-    url.searchParams.set('tab', tab);
-    if (node) url.searchParams.set('node', node);
-    else url.searchParams.delete('node');
-    if (push) {
-      remember();
-      history.pushState({ selected: [...selected] }, '', url);
-    } else history.replaceState(history.state, '', url);
     state.tab = tab;
     state.focusNode = node;
-    syncTaxonomyToc(true);
+    syncTaxonomyToc(push);
+    if (push) {
+      remember();
+      history.pushState({ selected: [...selected] }, '', readingUrl(tab, node));
+      return;
+    }
+    // WebKit rate-limits history writes. Track every heading but save only
+    // the final position of a burst, or flush it before explicit navigation.
+    clearTimeout(readingTimer);
+    pendingReading = [tab, node];
+    readingTimer = setTimeout(() => {
+      pendingReading = null;
+      history.replaceState(history.state, '', readingUrl(tab, node));
+    }, 200);
   }
   function goToTopic(tab, node = '') {
     if (state.mode !== 'taxonomy') {
@@ -1042,17 +1048,19 @@ function start(catalog, metrics) {
     scrollToTopic(true);
   }
   function updateTaxonomyToc() {
-    if (state.mode !== 'taxonomy' || !tabs.length || pendingTopic || $('#detail-dialog').open) return;
-    // Keep the current heading through small reversals around the reading line.
-    const active = document.getElementById(state.focusNode ? 'node-' + state.focusNode : 'chapter-' + state.tab);
-    const leaving = active?.getBoundingClientRect().top > topicThreshold;
-    const threshold = topicThreshold + (leaving ? 12 : -12);
-    let current = sectionAt(headings, threshold, (heading) => heading);
-    if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
-      const chosen = state.focusNode && document.getElementById('node-' + state.focusNode);
-      current = chosen && chosen.getBoundingClientRect().top >= 0 ? chosen : headings[headings.length - 1];
-    }
-    setReadingPosition(current.closest('[data-chapter]').dataset.chapter, current.dataset.node || '', false);
+    if (state.mode !== 'taxonomy' || !tabs.length || topicFrame || $('#detail-dialog').open) return;
+    // Ignore our own landing, but let the reader take over while fonts are loading.
+    if (pendingTopic?.y === window.scrollY) return;
+    pendingTopic = null;
+    if (!readingHeight) measureArticle();
+    const y = window.scrollY;
+    // Keep the active heading through small reversals around the reading line.
+    const active = headingById.get(currentTopicId());
+    const threshold = y + topicThreshold;
+    let current = sectionAt(headings, threshold + (active?.top > threshold ? 12 : -12), (heading) => heading.top);
+    if (y + innerHeight >= readingHeight - 2)
+      current = active?.node && active.top >= y ? active : headings.at(-1);
+    setReadingPosition(current.tab, current.node, false);
   }
   function switchView(view) {
     if (view === state.view) return;
@@ -1259,11 +1267,15 @@ Answer from these records, cite paper IDs and their source links, and say when a
       url.searchParams.delete('paper');
       history.replaceState(history.state, '', url);
     });
+    // Follow layout shifts without intercepting native scrolling or trackpad inertia.
+    const articleResize = new ResizeObserver(() => {
+      measureArticle();
+      updateTaxonomyToc();
+    });
+    articleResize.observe($('#taxonomy-content'));
+    articleResize.observe(document.body);
     $('#taxonomy-tree').addEventListener('transitionend', (event) => {
       if (event.propertyName === 'grid-template-rows') alignContents();
-    });
-    window.addEventListener('resize', () => {
-      if (state.mode === 'taxonomy') alignContents();
     });
     $('#taxonomy-mobile').onchange = (event) => {
       const value = event.target.value;
@@ -1450,27 +1462,33 @@ Answer from these records, cite paper IDs and their source links, and say when a
         changeView({ mode: anchor.dataset.modeLink, focusNode: '' });
       }),
     );
-    window.addEventListener('scroll', scheduleScrollSync, { passive: true });
-    const widths = new WeakMap();
-    const cardResize = new ResizeObserver((entries) => {
-      for (const { target, contentRect } of entries) {
-        if (contentRect.width && contentRect.width !== widths.get(target)) {
-          widths.set(target, contentRect.width);
-          scheduleTagFit();
-        }
-      }
+    // Native scroll events already coalesce per frame. Publish the reading
+    // position before other frame callbacks, even when the article is still painting.
+    window.addEventListener('scroll', () => {
+      if (state.mode === 'taxonomy') updateTaxonomyToc();
+      else scheduleScrollSync();
+    }, { passive: true });
+    let listWidth = 0;
+    new ResizeObserver(([{ contentRect }]) => {
+      if (!contentRect.width || contentRect.width === listWidth) return;
+      listWidth = contentRect.width;
+      scheduleTagFit();
+    }).observe($('#paper-list'));
+    window.addEventListener('resize', () => {
+      if (state.mode === 'taxonomy') alignContents();
+      scheduleScrollSync();
     });
-    cardResize.observe($('#paper-list'));
-    window.addEventListener('resize', scheduleScrollSync);
     document.fonts.ready.then(scheduleTagFit);
     new ResizeObserver(() => {
       document.body.style.setProperty('--toolbar-height', `${$('.command-toolbar').offsetHeight}px`);
       scheduleScrollSync();
     }).observe($('.command-toolbar'));
     window.addEventListener('popstate', () => {
+      clearReadingUpdate();
       clearTimeout(commandTimer);
       hideSuggestions();
       loadState();
+      const reflow = history.state?.width !== innerWidth;
       syncCommandControls();
       render();
       const paper = new URLSearchParams(location.search).get('paper');
@@ -1480,7 +1498,8 @@ Answer from these records, cite paper IDs and their source links, and say when a
         $('#detail-dialog').close();
       }
       if (location.hash.startsWith('#commit-')) timeline.jump(location.hash.slice(1));
-      else if (state.mode === 'taxonomy' && history.state?.scroll == null) scrollToTopic();
+      else if (state.mode === 'taxonomy' && (history.state?.scroll == null || reflow))
+        scrollToTopic();
       else window.scrollTo({ top: history.state?.scroll || 0, behavior: 'instant' });
     });
   }
@@ -1546,6 +1565,9 @@ Answer from these records, cite paper IDs and their source links, and say when a
     bindCite();
     bindBackToTop();
     bindInteractions(hideSuggestions);
+    // popstate restores either a saved offset or the heading after a reflow.
+    // Native restoration would overwrite that position with the old pixel offset.
+    history.scrollRestoration = 'manual';
     loadState();
     // Rewrite older or verbose URLs to their canonical form without adding history.
     navigate({ push: false, scroll: false });

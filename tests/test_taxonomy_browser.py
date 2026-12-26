@@ -134,12 +134,12 @@ def test_continuous_taxonomy_navigation(server_url):
         page.go_forward()
         expect(page.locator("#node-persistent-state-rules > header")).to_be_in_viewport()
         page.set_viewport_size({"width": 390, "height": 844})
-        page.locator("#taxonomy-mobile").select_option("worldrender-main-training-data")
-        expect(page.locator("#node-worldrender-main-training-data > header")).to_be_in_viewport()
+        page.locator("#taxonomy-mobile").select_option("generation-paired-data")
+        expect(page.locator("#node-generation-paired-data > header")).to_be_in_viewport()
         page.reload()
         page.evaluate("document.fonts.ready")
-        expect(page.locator("#taxonomy-mobile")).to_have_value("worldrender-main-training-data")
-        expect(page.locator("#node-worldrender-main-training-data > header")).to_be_in_viewport()
+        expect(page.locator("#taxonomy-mobile")).to_have_value("generation-paired-data")
+        expect(page.locator("#node-generation-paired-data > header")).to_be_in_viewport()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         browser.close()
 
@@ -156,6 +156,10 @@ def test_taxonomy_chapter_transition_and_rapid_reselection(server_url):
             const next = document.querySelector('#toc-applications');
             const before = old.offsetHeight;
             document.querySelector('[data-taxonomy-tab="applications"]').click();
+            // The article should already be at its destination while the sidebar animates.
+            const y = scrollY;
+            document.querySelector('#chapter-applications').scrollIntoView({behavior:'instant'});
+            const landed = y === scrollY;
             const folds = [old, next].flatMap(el => el.getAnimations())
                 .filter(a => a.transitionProperty === 'grid-template-rows');
             for (const a of folds) {
@@ -164,8 +168,9 @@ def test_taxonomy_chapter_transition_and_rapid_reselection(server_url):
             }
             const middle = [old.offsetHeight, next.offsetHeight];
             for (const a of folds) a.finish();
-            return [before, ...middle, next.offsetHeight];
+            return [before, ...middle, next.offsetHeight, landed];
         }""")
+        assert heights[4]
         assert 0 < heights[1] < heights[0]
         assert 0 < heights[2] < heights[3]
         page.evaluate("""() => {
@@ -193,18 +198,19 @@ def test_scroll_tracking_boundary_and_nested_marker(server_url):
         tabs = page.evaluate("""async () => {
             const heading = document.querySelector('#chapter-understanding');
             const active = [];
+            const tree = document.querySelector("#taxonomy-tree");
             for (const y of [140, 105, 95, 115, 125]) {
                 scrollBy({top:heading.getBoundingClientRect().top - y, behavior:'instant'});
                 await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                if (tree.getAnimations({subtree:true}).length)
+                    throw new Error('Scroll tracking animated the current position');
                 active.push(document.querySelector('#taxonomy-tree [aria-current=page]').dataset.taxonomyTab);
             }
             return active;
         }""")
         assert tabs == ["generation", "generation", "understanding", "understanding", "generation"]
-        page.locator("#node-worldrender-main-training-data").evaluate(
-            "e => e.scrollIntoView({behavior:'instant'})"
-        )
-        current = page.locator('#taxonomy-tree [data-taxonomy-node="worldrender-main-training-data"]')
+        page.locator("#node-generation-paired-data").evaluate("e => e.scrollIntoView({behavior:'instant'})")
+        current = page.locator('#taxonomy-tree [data-taxonomy-node="generation-paired-data"]')
         expect(current).to_have_attribute("aria-current", "location")
         expect(current).to_be_in_viewport(ratio=1)
         page.wait_for_function(
@@ -220,33 +226,143 @@ def test_scroll_tracking_boundary_and_nested_marker(server_url):
         browser.close()
 
 
-def test_fast_taxonomy_scroll_keeps_member_cards_rendered(server_url):
+def test_fast_taxonomy_scroll_preserves_list_geometry(server_url):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 1320, "height": 880})
-        page.goto(server_url + "/?mode=taxonomy")
+        page.goto(server_url + "/?tab=understanding&node=identifiability-coverage")
+        expect(page.locator("#node-identifiability-coverage > header")).to_be_in_viewport()
         section = page.locator("#node-physical-scene-simulation")
         title = section.locator(".member-card .detail-link").first
         expect(title).to_be_attached()
         page.evaluate("document.fonts.ready")
-        page.evaluate("""async () => {
+        writes = page.evaluate("""async () => {
+            const replace = history.replaceState.bind(history);
+            let writes = 0;
+            history.replaceState = (...args) => { writes++; replace(...args); };
             for (const id of ['chapter-datasets', 'chapter-generation', 'chapter-benchmarks',
                               'node-simulation', 'chapter-understanding', 'node-physical-scene-simulation']) {
                 document.getElementById(id).scrollIntoView({behavior: 'instant'});
                 await new Promise(requestAnimationFrame);
             }
+            history.replaceState = replace;
+            return writes;
         }""")
+        assert writes <= 1
+        page.wait_for_function(
+            "new URLSearchParams(location.search).get('node') === 'physical-scene-simulation'"
+        )
         expect(title).to_be_in_viewport()
         expect(page.locator('[data-taxonomy-node="physical-scene-simulation"]')).to_have_attribute(
             "aria-current", "location"
         )
-        cards = page.locator("#taxonomy-content .member-card")
-        assert cards.count() >= 30
-        assert cards.evaluate_all("""cards => cards.every(card =>
-            getComputedStyle(card).contentVisibility === 'visible' && !card.style.containIntrinsicHeight
-        )""")
-        page.locator('[data-mode-link="paper-index"]').click()
+        # A large wheel step must not land inside a skipped list, even on reversal.
+        article = page.locator("#taxonomy-content")
+        page.mouse.move(840, 420)
+        for delta in [2400, 4100, -4100, -2400]:
+            y = page.evaluate("scrollY")
+            page.mouse.wheel(0, delta)
+            page.wait_for_function("y => Math.abs(scrollY - y) < 1", arg=y + delta)
+            assert article.evaluate("""article => {
+                const current = [...article.querySelectorAll('.taxonomy-title,.taxonomy-node')]
+                    .findLast(el => el.getBoundingClientRect().top <= 110);
+                const value = current.dataset.node || 'tab:' + current.closest('[data-chapter]').dataset.chapter;
+                return document.querySelector('#taxonomy-mobile').value === value &&
+                    [...article.querySelectorAll('.member-list')].every(list =>
+                        getComputedStyle(list).contentVisibility === 'visible');
+            }""")
+        for width in (390, 1280):
+            page.set_viewport_size({"width": width, "height": 755})
+            assert section.evaluate("""async el => {
+                el.scrollIntoView({behavior:'instant'});
+                const y = el.getBoundingClientRect().top;
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                return Math.abs(el.getBoundingClientRect().top - y) < 1;
+            }""")
+        section.evaluate("el => el.scrollIntoView({behavior: 'instant'})")
+        expect(page.locator("#taxonomy-mobile")).to_have_value("physical-scene-simulation")
+        # Switching views hides the article, so a resize cannot measure it until we return.
+        page.locator('[data-mode-link="paper-index"]').evaluate("link => link.click()")
         expect(page.locator("#paper-list.defer-cards .paper-card").first).to_have_css(
             "content-visibility", "auto"
         )
+        page.set_viewport_size({"width": 390, "height": 755})
+        page.go_back()
+        expect(article).to_be_visible()
+        expect(section.locator(":scope > header")).to_be_in_viewport()
+        expect(page.locator("#taxonomy-mobile")).to_have_value("physical-scene-simulation")
+        browser.close()
+
+
+def test_scroll_takes_over_from_deep_link_while_fonts_load(server_url):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for width in (1365, 390):
+            page = browser.new_page(viewport={"width": width, "height": 755})
+            pending = []
+            page.route("**/*.woff2", lambda route: pending.append(route))
+            page.goto(
+                server_url + "/?tab=understanding&node=identifiability-coverage",
+                wait_until="domcontentloaded",
+            )
+            expect(page.locator("#node-identifiability-coverage > header")).to_be_in_viewport()
+            assert page.evaluate("document.fonts.status") == "loading"
+            # Sample the DOM in the scroll event itself, before the next animation frame.
+            positions = page.evaluate("""async () => {
+                const positions = [];
+                for (const id of ['simulation', 'identifiability-coverage', 'physical-scene-simulation']) {
+                    await new Promise(resolve => {
+                        window.addEventListener('scroll', () => {
+                            const active = document.querySelector('#taxonomy-tree [aria-current=location]');
+                            positions.push([active?.dataset.taxonomyNode, document.querySelector('#taxonomy-mobile').value]);
+                            resolve();
+                        }, {once:true});
+                        document.getElementById('node-' + id).scrollIntoView({behavior:'instant'});
+                    });
+                }
+                return positions;
+            }""")
+            assert positions == [
+                [node, node]
+                for node in ("simulation", "identifiability-coverage", "physical-scene-simulation")
+            ]
+            for request in pending:
+                request.continue_()
+            page.evaluate("document.fonts.ready")
+            expect(page.locator("#node-physical-scene-simulation > header")).to_be_in_viewport()
+            page.close()
+        browser.close()
+
+
+def test_taxonomy_uses_native_scrolling(server_url):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1420, "height": 762})
+        page.goto(server_url + "/?tab=benchmarks")
+        page.evaluate("document.fonts.ready")
+        expect(page.locator("html")).to_have_css("scrollbar-width", "auto")
+        article = page.locator("#taxonomy-content")
+        assert article.evaluate("""article => [32, 2400, -4100].every(deltaY =>
+            article.dispatchEvent(new WheelEvent('wheel', {bubbles:true, cancelable:true, deltaY}))
+        )""")
+        # Let font and resize observers settle before measuring the scroll path.
+        page.evaluate("""async () => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            window.headingReads = 0;
+            for (const el of document.querySelectorAll('.taxonomy-title,.taxonomy-node')) {
+                const rect = el.getBoundingClientRect.bind(el);
+                el.getBoundingClientRect = () => { window.headingReads++; return rect(); };
+            }
+        }""")
+        page.mouse.move(840, 420)
+        for delta in (32, 2400, -4100):
+            before = page.evaluate("scrollY")
+            page.mouse.wheel(0, delta)
+            page.wait_for_function("y => Math.abs(scrollY - y) < 1", arg=before + delta)
+        assert page.evaluate("window.headingReads") == 0
+        # Geometry must be refreshed after rewrapping, even if scrollY stays unchanged.
+        page.set_viewport_size({"width": 390, "height": 762})
+        page.wait_for_function("window.headingReads > 0")
+        page.locator("#node-simulation").evaluate("el => el.scrollIntoView({behavior:'instant'})")
+        expect(page.locator("#taxonomy-mobile")).to_have_value("simulation")
         browser.close()
