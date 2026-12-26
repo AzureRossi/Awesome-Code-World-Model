@@ -13,6 +13,42 @@ import { bindColumns, readColumnWidths } from './columns.js';
 import { bindFilters } from './filters.js';
 import { bindExports } from './export-menu.js';
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const narrowScreen = matchMedia('(max-width:700px)');
+
+// The CSS bundler can shorten 180ms to .18s. Web Animations always takes ms.
+function durationMs(style, name) {
+  const value = style.getPropertyValue(name).trim();
+  return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
+}
+
+function revealView(container) {
+  if (!container || reducedMotion.matches) return;
+  const motion = getComputedStyle(document.documentElement);
+  container.animate([{ opacity: 0.65 }, { opacity: 1 }], {
+    duration: durationMs(motion, '--dur-base'),
+    easing: motion.getPropertyValue('--ease-out').trim(),
+  });
+}
+
+function toggleTrackDetails(button) {
+  const open = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(open));
+  if (!open) {
+    button.parentElement.querySelector('.track-tooltip')?.remove();
+    return;
+  }
+  const tip = document.createElement('span');
+  tip.className = 'track-tooltip';
+  tip.setAttribute('role', 'tooltip');
+  tip.append(
+    'Primary: ' + button.dataset.primary,
+    document.createElement('br'),
+    'Secondary: ' + button.dataset.secondary,
+  );
+  button.after(tip);
+}
+
 function scrollToResult(el) {
   const table = el.closest('.research-table-scroll');
   if (table) {
@@ -204,7 +240,7 @@ function bindPaperReader(content) {
   }
   function choose(page) {
     const top = body.scrollTop + page.getBoundingClientRect().top - body.getBoundingClientRect().top - 18;
-    body.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    body.scrollTo({ top: Math.max(0, top), behavior: reducedMotion.matches ? 'instant' : 'smooth' });
     body.focus({ preventScroll: true });
   }
   body.onscroll = syncContents;
@@ -437,7 +473,7 @@ function start(catalog, metrics) {
     $('.timeline').hidden = taxonomyMode;
     $('#index-heading').hidden = taxonomyMode;
     if (!taxonomyMode) {
-      if (!$('#news').childElementCount) renderNews(news, byId, renderer);
+      if (!$('#news').childElementCount) renderNews(news, byId);
       trending.refresh();
     }
     $('#news').hidden = taxonomyMode || !$('#news').childElementCount;
@@ -811,10 +847,22 @@ function start(catalog, metrics) {
   function countLabel(count, plural) {
     return count.toLocaleString() + ' ' + (count === 1 ? plural.slice(0, -1) : plural);
   }
+  let lastCount;
+  function updateCount(count) {
+    const label = $('#result-count');
+    const filtered = Boolean(applied.text.trim());
+    label.classList.toggle('sr-only', !filtered);
+    if (count === lastCount) return;
+    label.textContent = countLabel(count, 'papers');
+    if (lastCount !== undefined && !reducedMotion.matches) {
+      const target = filtered ? label : $('#type-segments [data-segment="all"] strong');
+      target?.classList.add('count-changed');
+    }
+    lastCount = count;
+  }
   function renderCommandResults(items) {
     $('#results-agent').textContent = `Copy list (${items.length})`;
-    $('#result-count').classList.toggle('sr-only', !applied.text.trim());
-    $('#result-count').textContent = countLabel(items.length, 'papers');
+    updateCount(items.length);
     const sort = currentSort();
     queryStatus(query.sortNotice(papers, items, sort));
     if (document.body.dataset.density !== display.density) document.body.dataset.density = display.density;
@@ -900,7 +948,11 @@ function start(catalog, metrics) {
       sessionStorage.setItem('cwm-selection', JSON.stringify([...selected]));
     } catch {}
     $('#compare-tray').hidden = selected.size === 0;
-    $('#back-to-top').classList.toggle('above-tray', selected.size > 0);
+    const back = $('#back-to-top');
+    if (back.classList.contains('above-tray') !== (selected.size > 0)) {
+      back.classList.toggle('above-tray', selected.size > 0);
+      if (narrowScreen.matches) back.hidden = true;
+    }
     $('#compare-chips').innerHTML =
       [...selected]
         .map((id) => {
@@ -1071,12 +1123,18 @@ function start(catalog, metrics) {
         ? Array.from(resultRows()).findIndex((row) => row.getBoundingClientRect().bottom > edge + 10)
         : -1;
     changeView({ view });
+    revealView($('#paper-list'));
     if (index >= 0) {
       const row = resultRows()[index];
       if (row) scrollToResult(row);
     }
   }
   function initializeControls() {
+    for (const type of ['animationend', 'animationcancel']) {
+      $('.command-toolbar').addEventListener(type, (event) => {
+        if (event.animationName === 'count-change') event.target.classList.remove('count-changed');
+      });
+    }
     if (repository) {
       for (const link of document.querySelectorAll('#github-link, #github-home-link'))
         link.href = 'https://github.com/' + repository;
@@ -1244,11 +1302,29 @@ Answer from these records, cite paper IDs and their source links, and say when a
   // Back to top appears after one screen and sits above the comparison tray.
   function bindBackToTop() {
     const button = $('#back-to-top');
-    const sync = () => {
-      const hidden = window.scrollY < innerHeight;
+    let lastY = window.scrollY, idle;
+    function sync() {
+      const up = window.scrollY < lastY;
+      lastY = window.scrollY;
+      clearTimeout(idle);
+      const hidden = lastY < innerHeight || narrowScreen.matches;
       if (button.hidden !== hidden) button.hidden = hidden;
-    };
+      if (!narrowScreen.matches || !up || lastY < innerHeight) return;
+      // Only hit-test once scrolling settles, with the floating button out of the way.
+      idle = setTimeout(() => {
+        button.classList.add('checking');
+        button.hidden = false;
+        const { left, top, width, height } = button.getBoundingClientRect();
+        const points = [0.02, 0.5, 0.98];
+        button.hidden = points.some((x) => points.some((y) =>
+          document.elementFromPoint(left + x * width, top + y * height)
+            ?.closest('button,a,summary,input,select,label,.paper-actions,.curated-topics')
+        ));
+        button.classList.remove('checking');
+      }, 120);
+    }
     window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
     button.onclick = () => window.scrollTo({ top: 0 });
     sync();
   }
@@ -1398,8 +1474,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
         else collapsedCompare.add(key);
         compare();
         document.querySelector(`[data-compare-collapse="${CSS.escape(key)}"]`)?.focus();
-      } else if (button.classList.contains('track-more'))
-        button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+      } else if (button.classList.contains('track-more')) toggleTrackDetails(button);
       else if (button.hasAttribute('data-reset')) commitCommand('');
       else if (button.hasAttribute('data-detail')) detail(button.dataset.detail);
       else if (button.hasAttribute('data-goto-node'))
@@ -1459,7 +1534,14 @@ Answer from these records, cite paper IDs and their source links, and say when a
       anchor.addEventListener('click', (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
-        changeView({ mode: anchor.dataset.modeLink, focusNode: '' });
+        const mode = anchor.dataset.modeLink;
+        const changed = mode !== state.mode;
+        changeView({ mode, focusNode: '' });
+        // Keep the sticky navigation and the long document out of the fade.
+        if (changed) {
+          const title = mode === 'taxonomy' ? document.getElementById('chapter-' + state.tab) : $('#index-heading');
+          revealView(title);
+        }
       }),
     );
     // Native scroll events already coalesce per frame. Publish the reading
@@ -1474,6 +1556,10 @@ Answer from these records, cite paper IDs and their source links, and say when a
       listWidth = contentRect.width;
       scheduleTagFit();
     }).observe($('#paper-list'));
+    const footer = $('.command-footer');
+    new ResizeObserver(() => {
+      $('.command-layout').style.setProperty('--footer-height', footer.offsetHeight + 'px');
+    }).observe(footer);
     window.addEventListener('resize', () => {
       if (state.mode === 'taxonomy') alignContents();
       scheduleScrollSync();

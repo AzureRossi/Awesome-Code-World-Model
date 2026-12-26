@@ -2,27 +2,15 @@ import { esc } from './dom.js';
 import * as query from './query.js';
 import * as queryExports from './export-formats.js';
 
-const icons = {
-  paper: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',
-  github:
-    '<path fill="currentColor" stroke="none" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/>',
-  code: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5"/>',
-  project:
-    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3"/>',
-  data: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
-  weights: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
-  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  pin: '<path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9"/>',
-  benchmark: '<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>',
-  megaphone: '<path d="M3 8h5l12-5v16L8 14H3zM8 8v6m-3 0 2 7h4l-2-6.5"/>',
-  spark:
-    '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
-  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/>',
-  agent: '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>',
-  hf: '<g stroke="none"><circle cx="12" cy="10.6" r="8.6" fill="#FFD21E"/><ellipse cx="8.9" cy="8.7" rx="1.05" ry="1.25" fill="#3A3B45"/><ellipse cx="15.1" cy="8.7" rx="1.05" ry="1.25" fill="#3A3B45"/><path d="M7.6 11.6c.9 2.6 2.6 3.9 4.4 3.9s3.5-1.3 4.4-3.9c-1.4.6-2.9.9-4.4.9s-3-.3-4.4-.9Z" fill="#3A3B45"/><path d="M10.3 14.6c.5.6 1.1.9 1.7.9s1.2-.3 1.7-.9c-.5-.5-1.1-.7-1.7-.7s-1.2.2-1.7.7Z" fill="#FF323D"/><ellipse cx="5.2" cy="17.4" rx="2.9" ry="2.1" transform="rotate(-28 5.2 17.4)" fill="#FF9D0B"/><ellipse cx="18.8" cy="17.4" rx="2.9" ry="2.1" transform="rotate(28 18.8 17.4)" fill="#FF9D0B"/></g>',
+const resourceIcons = {
+  hf_paper: 'hf',
+  source: 'paper',
+  paper: 'paper',
+  code: 'code',
+  project: 'project',
+  data: 'data',
+  weights: 'weights',
 };
-const icon = (name, cls = '') =>
-  `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.link}</svg>`;
 
 let template;
 function cellData(html) {
@@ -122,7 +110,7 @@ export function createViews({
         field === 'track'
           ? trackChip(p)
           : field === 'links'
-            ? iconLinks(p)
+            ? iconLinks(p, true)
             : field === 'data' || field === 'scale'
               ? datasetEntries(p, field)
               : fieldHtml(p, field);
@@ -705,8 +693,8 @@ export function createViews({
       <div class="at-a-glance">
         <div class="icon-links">${iconLinks(p)}</div>
         <div class="detail-actions">
-          <button type="button" class="agent-copy" id="copy-citation">${icon('copy')}Copy BibTeX</button>
-          <button type="button" class="agent-copy" data-agent-copy="${esc(p.id)}" title="Paper details, abstract and BibTeX">${icon('copy')}Copy Markdown</button>
+          <button type="button" class="agent-copy" data-icon="copy" id="copy-citation">Copy BibTeX</button>
+          <button type="button" class="agent-copy" data-icon="copy" data-agent-copy="${esc(p.id)}" title="Paper details, abstract and BibTeX">Copy Markdown</button>
         </div>
       </div>
       <p class="detail-summary"><strong>TLDR：</strong>${esc(p.tldr)}</p>
@@ -808,19 +796,11 @@ export function createViews({
       .map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)))
       .join('');
   }
-  function paperActionIcon(kind) {
-    const paths = {
-      compare: '<path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/>',
-      selected: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.5 3 3 5.5-6"/>',
-      cite: '<path fill="currentColor" stroke="none" d="M4.5 18.5c-.8-1-1.2-2.3-1.2-3.8 0-3.6 2.2-6.6 5.6-8.4l.9 1.4c-2.3 1.4-3.4 3-3.6 4.7.3-.1.6-.1.9-.1 1.8 0 3.1 1.3 3.1 3.1 0 1.9-1.4 3.3-3.3 3.3-1 0-1.8-.1-2.4-.2Zm10 0c-.8-1-1.2-2.3-1.2-3.8 0-3.6 2.2-6.6 5.6-8.4l.9 1.4c-2.3 1.4-3.4 3-3.6 4.7.3-.1.6-.1.9-.1 1.8 0 3.1 1.3 3.1 3.1 0 1.9-1.4 3.3-3.3 3.3-1 0-1.8-.1-2.4-.2Z"/>',
-    };
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[kind]}</svg>`;
-  }
   // The same two actions on every paper surface; titles open the detail view.
   function paperActions(p) {
     const on = selected.has(p.id),
       title = esc(p.short_title || query.identity.preferredTitle(p));
-    return `<div class="paper-actions"><button data-cite="${esc(p.id)}" title="Copy BibTeX" aria-label="Copy BibTeX for ${title}">${paperActionIcon('cite')}</button><button class="compare-toggle" data-compare="${esc(p.id)}" aria-pressed="${on}" title="Compare" aria-label="Compare ${title}">${paperActionIcon('compare')}${paperActionIcon('selected')}</button></div>`;
+    return `<div class="paper-actions"><button data-icon="cite" data-cite="${esc(p.id)}" title="Copy BibTeX" aria-label="Copy BibTeX for ${title}"></button><button class="compare-toggle" data-icon="compare" data-compare="${esc(p.id)}" aria-pressed="${on}" title="Compare" aria-label="Compare ${title}"></button></div>`;
   }
   const detailTitle = (p, text) =>
     `<a class="detail-link" href="index.html?paper=${esc(p.id)}" data-detail="${esc(p.id)}">${text}</a>`;
@@ -852,7 +832,7 @@ export function createViews({
       return `<span class="track-chips"><span class="track-chip primary" data-track="${esc(p.track.primary)}">${esc(main)}</span></span>`;
     if (!interactive)
       return `<span class="track-chips"><span class="track-chip primary" data-track="${esc(p.track.primary)}" title="Primary: ${esc(main)}; Secondary: ${esc(secondary.join(', '))}">${esc(main)}</span></span>`;
-    return `<span class="track-chips"><button type="button" class="track-chip primary track-more" data-track="${esc(p.track.primary)}" aria-expanded="false" aria-label="${esc(main)}; secondary tracks: ${esc(secondary.join(', '))}">${esc(main)} +${secondary.length}</button><span class="track-tooltip" role="tooltip">Primary: ${esc(main)}<br>Secondary: ${esc(secondary.join(', '))}</span></span>`;
+    return `<span class="track-chips"><button type="button" class="track-chip primary track-more" data-track="${esc(p.track.primary)}" aria-expanded="false" data-primary="${esc(main)}" data-secondary="${esc(secondary.join(', '))}" aria-label="${esc(main)}; secondary tracks: ${esc(secondary.join(', '))}">${esc(main)} +${secondary.length}</button></span>`;
   }
   // The strongest qualifying placement: lower rank wins, weekly wins a tie.
   function bestRanking(p) {
@@ -866,7 +846,7 @@ export function createViews({
     if (!r) return '';
     const period = r.period === 'weekly' ? 'Weekly' : 'Daily';
     const basis = `Ranked by Hugging Face upvotes among ${period} Papers of ${r.date} · snapshot ${r.snapshot}`;
-    return `<span class="rank-badge ${r.rank <= RANK_STRONG ? 'strong' : 'listed'}" title="${esc(basis)}" aria-label="${esc(`#${r.rank} in Hugging Face ${period} Papers. ${basis}`)}">${icon('hf')} #${r.rank} ${period}</span>`;
+    return `<span data-icon="hf" class="rank-badge ${r.rank <= RANK_STRONG ? 'strong' : 'listed'}" title="${esc(basis)}" aria-label="${esc(`#${r.rank} in Hugging Face ${period} Papers. ${basis}`)}"> #${r.rank} ${period}</span>`;
   }
   function metricBadges(p, compactView = false) {
     const hf = p.hf_upvotes,
@@ -883,11 +863,11 @@ export function createViews({
     }
     if (hf)
       parts.push(
-        `<a class="metric-badge hf" href="${esc(hf.url)}" target="_blank" rel="noopener noreferrer" title="${esc('Hugging Face upvotes · snapshot ' + hf.checked_at)}">${icon('hf')} ↑ ${esc(compact(hf.upvotes))}</a>`,
+        `<a class="metric-badge hf" data-icon="hf" href="${esc(hf.url)}" target="_blank" rel="noopener noreferrer" title="${esc('Hugging Face upvotes · snapshot ' + hf.checked_at)}"> ↑ ${esc(compact(hf.upvotes))}</a>`,
       );
     if (star)
       parts.push(
-        `<a class="metric-badge stars" href="${esc(star.url)}" target="_blank" rel="noopener noreferrer" title="${esc((star.role === 'official' ? 'Official implementation' : 'Associated repository') + ' · ' + star.repository + ' · GitHub stars · ' + (star.checked_at ? 'snapshot ' + star.checked_at : 'snapshot date unrecorded'))}">${icon('github')} ★ ${esc(compact(star.stars))}</a>`,
+        `<a class="metric-badge stars" data-icon="github" href="${esc(star.url)}" target="_blank" rel="noopener noreferrer" title="${esc((star.role === 'official' ? 'Official implementation' : 'Associated repository') + ' · ' + star.repository + ' · GitHub stars · ' + (star.checked_at ? 'snapshot ' + star.checked_at : 'snapshot date unrecorded'))}"> ★ ${esc(compact(star.stars))}</a>`,
       );
     return parts.join('');
   }
@@ -918,28 +898,21 @@ export function createViews({
     if (!list.length) return '';
     const [first, ...more] = list;
     const topicButton = (node, primary = false) =>
-      `<button type="button" class="curated-mark" data-goto-node="${esc(node.id)}" data-goto-tab="${esc(node.tab)}" aria-label="${esc('Open ' + node.title + ' in Taxonomy')}">${primary ? icon('pin') : ''}<span>${esc(node.title)}</span></button>`;
+      `<button type="button" class="curated-mark"${primary ? ' data-icon="pin"' : ''} data-goto-node="${esc(node.id)}" data-goto-tab="${esc(node.tab)}" aria-label="${esc('Open ' + node.title + ' in Taxonomy')}"><span>${esc(node.title)}</span></button>`;
     return `<div class="curated-topics">${topicButton(first, true)}${more.length ? `<details class="curated-more"><summary aria-label="Show or hide ${more.length} more topics"><span class="curated-more-count">+${more.length}</span><span class="curated-more-close" aria-hidden="true">−</span></summary><div class="curated-topic-list">${more.map((node) => topicButton(node)).join('')}</div></details>` : ''}</div>`;
   }
-  function iconLinks(p) {
+  function iconLinks(p, iconsOnly = false) {
     const seen = new Map();
     return queryExports
       .cardResources(p)
       .map((r) => {
-        const github = /^https:\/\/github\.com\//.test(r.url);
-        const base = r.kind === 'hf_paper' ? 'HF' : github && r.kind === 'code' ? 'GitHub' : resourceLabel(r);
-        seen.set(base, (seen.get(base) || 0) + 1);
-        const label = seen.get(base) > 1 ? `${base} ${seen.get(base)}` : base;
-        const glyph = icon(
-          r.kind === 'hf_paper'
-            ? 'hf'
-            : github && r.kind === 'code'
-              ? 'github'
-              : ['paper', 'source'].includes(r.kind)
-                ? 'paper'
-                : r.kind,
-        );
-        return `<a class="icon-link" href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" title="${esc(label)}" aria-label="${esc(label)} for ${esc(p.short_title || query.identity.preferredTitle(p))} (opens in a new tab)">${glyph}<span>${esc(label)}</span></a>`;
+        const github = r.kind === 'code' && /^https:\/\/github\.com\//.test(r.url);
+        const base = r.kind === 'hf_paper' ? 'HF' : github ? 'GitHub' : resourceLabel(r);
+        const count = (seen.get(base) || 0) + 1;
+        seen.set(base, count);
+        const label = count > 1 ? base + ' ' + count : base;
+        const glyph = github ? 'github' : resourceIcons[r.kind] || 'link';
+        return `<a class="icon-link" data-icon="${esc(glyph)}" href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" title="${esc(label)}" aria-label="${esc(label)} for ${esc(p.short_title || query.identity.preferredTitle(p))} (opens in a new tab)">${iconsOnly ? '' : esc(label)}</a>`;
       })
       .join('');
   }
@@ -1523,6 +1496,5 @@ export function createViews({
     rankBadge,
     memberCard,
     bestRanking,
-    icon,
   };
 }

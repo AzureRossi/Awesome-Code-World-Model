@@ -68,11 +68,88 @@ def test_paper_action_alignment(server_url):
                         return rect.top + rect.height / 2;
                     };
                     const links = row.querySelector('.icon-links');
-                    return row.scrollWidth <= row.clientWidth + 1 &&
-                        [...row.querySelectorAll('.paper-actions svg')]
-                            .filter(svg => svg.getClientRects().length)
-                            .every(svg => Math.abs(center(svg) - center(links)) <= 1);
+                    const actions = row.querySelectorAll('.paper-actions button');
+                    return row.scrollWidth <= row.clientWidth + 1 && actions.length === 2 &&
+                        !row.querySelector('svg') && [...actions].every(button =>
+                            getComputedStyle(button, '::before').maskImage !== 'none' &&
+                            Math.abs(center(button) - center(links)) <= 1);
                 })"""), (route, width)
+        browser.close()
+
+
+def test_mobile_back_to_top_yields_to_paper_actions(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+        page.goto(server_url)
+        page.evaluate("document.fonts.ready")
+        button = page.locator("#back-to-top")
+        compare = page.locator('.paper-card[data-paper="3dscenebench"] .compare-toggle')
+        # Approach from below so the mobile button would normally reappear.
+        compare.evaluate("""async el => {
+            const target = scrollY + el.getBoundingClientRect().top + el.offsetHeight / 2 - innerHeight + 28;
+            scrollTo({top:target + 150,behavior:'instant'});
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            scrollTo({top:target,behavior:'instant'});
+        }""")
+        # Wait through the idle delay before checking the overlapping edge.
+        page.wait_for_timeout(250)
+        expect(button).to_be_hidden()
+        assert compare.evaluate("""el => {
+            const rect = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(rect.right - 2, rect.top + rect.height / 2));
+        }""")
+        compare.tap()
+        expect(compare).to_have_attribute("aria-pressed", "true")
+        browser.close()
+
+
+def test_table_header_clears_toolbar_at_page_end(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(server_url + "/?layout=table")
+        page.evaluate("document.fonts.ready")
+        table = page.locator(".research-table-scroll")
+        expect(table).to_be_visible()
+        for width in (1440, 1100):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.evaluate("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
+            table.evaluate("el => el.scrollTo({left:el.scrollWidth,top:el.scrollHeight})")
+            page.wait_for_function(
+                """() => {
+                const toolbar = document.querySelector('.command-toolbar').getBoundingClientRect();
+                const table = document.querySelector('.research-table-scroll').getBoundingClientRect();
+                const header = document.querySelector('.research-table thead th').getBoundingClientRect();
+                return scrollY + innerHeight >= document.documentElement.scrollHeight - 1 &&
+                    header.top >= toolbar.bottom && header.bottom < innerHeight &&
+                    Math.abs(header.left - table.left) < 2;
+            }""",
+                timeout=3000,
+            )
+        browser.close()
+
+
+def test_result_count_motion_only_on_change(server_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(reduced_motion="no-preference")
+        page.goto(server_url)
+        page.evaluate("""() => {
+            window.countChanges = 0;
+            document.addEventListener('animationstart', event => {
+                if (event.animationName === 'count-change') window.countChanges++;
+            });
+        }""")
+        page.locator('[data-segment="survey"]').click()
+        page.wait_for_function("window.countChanges === 1")
+        expect(page.locator("#result-count")).not_to_have_class(re.compile("count-changed"))
+        page.select_option("#result-sort", "stars")
+        assert not page.locator("#result-count").evaluate("el => el.getAnimations().length")
+        page.emulate_media(reduced_motion="reduce")
+        page.locator('[data-segment="all"]').click()
+        expect(page.locator(".paper-card")).to_have_count(len(PAPERS))
+        assert page.evaluate("window.countChanges") == 1
         browser.close()
 
 
@@ -186,13 +263,13 @@ def test_command_home(server_url, tmp_path):
         card = page.locator('.paper-card[data-paper="physimcode"]')
         expect(card.locator(".track-more")).to_have_text("Benchmark +1")
         card.locator(".track-more").focus()
-        expect(card.locator(".track-tooltip")).to_be_hidden()
+        expect(card.locator(".track-tooltip")).to_have_count(0)
         card.locator(".track-more").press("Enter")
         expect(card.locator(".track-more")).to_have_attribute("aria-expanded", "true")
         expect(card.locator(".track-tooltip")).to_contain_text("Secondary: Dataset")
         card.locator(".track-more").click()
         expect(card.locator(".track-more")).to_have_attribute("aria-expanded", "false")
-        expect(card.locator(".track-tooltip")).to_be_hidden()
+        expect(card.locator(".track-tooltip")).to_have_count(0)
         card.locator("[data-detail]").click()
         expect(page.locator(".detail-tracks")).to_contain_text("Secondary: Dataset")
         page.keyboard.press("Escape")
@@ -310,11 +387,11 @@ def test_command_home(server_url, tmp_path):
         page.locator("#compare-dialog .close-dialog").click()
         page.locator("#compare-clear").click()
 
-        # Verify the unchanged palette and scrolling at desktop and mobile sizes.
+        # Both views follow the system palette, including after a reload.
         for theme in ["light", "dark"]:
             page.emulate_media(color_scheme=theme)
             page.reload()
-            assert page.locator("html").get_attribute("data-theme") == "light"
+            expect(page.locator("html")).to_have_css("color-scheme", theme)
             colors = page.evaluate(
                 """() => Object.fromEntries(['ink','paper','muted','surface','brand','blue'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k)]))"""
             )

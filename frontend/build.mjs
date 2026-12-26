@@ -1,3 +1,4 @@
+import { icons } from './icons.js';
 import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -28,9 +29,16 @@ const notices = await Promise.all(
 );
 await writeFile(`${output}/query-editor.licenses.txt`, notices.join('\n'));
 
+// Keep repeated paper icons out of the document tree.
+const glyphs = Object.entries(icons).map(([name, paths]) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+  const selector = name === 'selected' ? '.compare-toggle[aria-pressed=true]' : `[data-icon="${name}"]`;
+  return `${selector}::before{--glyph:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;
+}).join('\n');
+const css = await readFile(root + '/../site/style.css', 'utf8');
 await build({
   absWorkingDir: root,
-  stdin: { contents: await readFile(root + '/../site/style.css', 'utf8'), loader: 'css' },
+  stdin: { contents: css + '\n' + glyphs, loader: 'css' },
   target: 'es2022',
   minify: true,
   outfile: `${output}/browser.bundle.css`,

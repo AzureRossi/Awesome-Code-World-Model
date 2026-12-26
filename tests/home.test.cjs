@@ -451,9 +451,9 @@ test('unknown news kinds use the feature presentation', (t)=>{
   const news={};
   t.after(()=>{delete global.document;});
   global.document={querySelector:()=>news};
-  renderNews([{kind:'unregistered',body:'New',date:'2026-12-01'}],new Map(),{icon:id=>id});
+  renderNews([{kind:'unregistered',body:'New',date:'2026-12-01'}],new Map());
   assert.match(news.innerHTML,/data-news-kind="feature"/);
-  assert.match(news.innerHTML,/sparkFeature/);
+  assert.match(news.innerHTML,/data-icon="spark">Feature/);
 });
 
 test('metric sorting keeps missing observations last in both directions',()=>{

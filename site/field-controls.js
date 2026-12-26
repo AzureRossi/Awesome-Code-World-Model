@@ -157,7 +157,7 @@ export function createFieldControls({ searchUI, topicTree, papers, topicsById, v
     return examples.length ? examples.join(' · ') : field?.label || path;
   }
   const infoButton = (path, title, example = path) =>
-    `<button type="button" class="field-info" data-example="${esc(example)}" data-info="${esc(path)}" aria-label="About ${esc(title)}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" fill="none" stroke-width="1.5"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M10 9v5M10 6v.2"/></svg></button>`;
+    `<button type="button" class="field-info" data-icon="info" data-example="${esc(example)}" data-info="${esc(path)}" aria-label="About ${esc(title)}"></button>`;
   function bindFieldHelp(dialog) {
     const tip = document.createElement('div');
     tip.className = 'field-tip';

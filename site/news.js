@@ -15,7 +15,7 @@ export function inlineMarkdown(text) {
     },
   );
 }
-export function renderNews(news, byId, renderer) {
+export function renderNews(news, byId) {
   const newsKinds = {
     paper: ['Paper', 'paper'],
     code: ['Code', 'code'],
@@ -36,18 +36,18 @@ export function renderNews(news, byId, renderer) {
     video: ['link', 'Video'],
     docs: ['link', 'Docs'],
   };
-  function newsBadges(entry, renderer) {
+  function newsBadges(entry) {
     return (entry.links || [])
       .map((row) => {
         if (row.paper) {
           const p = byId.get(row.paper);
           return p
-            ? `<a class="icon-link" href="index.html?paper=${esc(p.id)}" data-detail="${esc(p.id)}">${renderer.icon('paper')}<span>${esc(p.short_title)}</span></a>`
+            ? `<a class="icon-link" data-icon="paper" href="index.html?paper=${esc(p.id)}" data-detail="${esc(p.id)}"><span>${esc(p.short_title)}</span></a>`
             : '';
         }
         const [glyph, label] = Object.hasOwn(newsLinkKinds, row.kind) ? newsLinkKinds[row.kind] : ['link', row.kind];
         const github = row.kind === 'code' && /^https:\/\/github\.com\//.test(row.url);
-        return `<a class="icon-link" data-resource="${esc(row.kind === 'arxiv' ? 'paper' : row.kind)}" href="${esc(row.url)}" target="_blank" rel="noopener noreferrer">${renderer.icon(github ? 'github' : glyph)}<span>${esc(row.label || (github ? 'GitHub' : label))}</span></a>`;
+        return `<a class="icon-link" data-icon="${github ? 'github' : glyph}" data-resource="${esc(row.kind === 'arxiv' ? 'paper' : row.kind)}" href="${esc(row.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(row.label || (github ? 'GitHub' : label))}</span></a>`;
       })
       .join('');
   }
@@ -62,9 +62,9 @@ export function renderNews(news, byId, renderer) {
     const kind = Object.hasOwn(newsKinds, n.kind) ? n.kind : 'feature';
     const [label, icon] = newsKinds[kind];
     return `<li data-news-kind="${esc(kind)}"><time>${esc(n.date)}</time>
-        <span class="news-kind">${renderer.icon(icon)}${esc(label)}</span>
+        <span class="news-kind" data-icon="${icon}">${esc(label)}</span>
         <span class="news-text">${inlineMarkdown(n.body)}</span>
-        ${n.links?.length ? `<span class="icon-links">${newsBadges(n, renderer)}</span>` : ''}</li>`;
+        ${n.links?.length ? `<span class="icon-links">${newsBadges(n)}</span>` : ''}</li>`;
   };
   $('#news').innerHTML = `<header><h2>News</h2></header><ol class="news-log">${entries.map(row).join('')}</ol>`;
   $('#news').hidden = false;
