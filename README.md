@@ -3,8 +3,8 @@
 <p><b>Research on building, understanding and using executable worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification)."></a></p>
 <p align="center"><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="272" height="44" alt="Browse interactive list"></a></p>
-<p><b>314 Papers &amp; Projects</b> · Updated&nbsp;2026-12-25<br>
-<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">196&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">58&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">42&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">6&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
+<p><b>315 Papers &amp; Projects</b> · Updated&nbsp;2026-12-25<br>
+<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">197&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">58&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">42&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">6&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
 <p><b><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></b></p>
 </div>
 
@@ -32,22 +32,14 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 
 ## 🔥 Recent paper updates
 
+- [**RISE**](https://arxiv.org/abs/2612.38588): Reconstructing Interactive 3D Scene from a Single Image<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=rise "Paper Index · 2026-12-23")</sup> &nbsp;<sub>[![Project][badge-project]](https://katted8.github.io/RISE/)</sub>
 - [**VoxWM**](https://arxiv.org/abs/2612.37697): A Self-Evolving Voxel World Model<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm "Paper Index · 2026-12-22")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
-- [**3DSceneBench**](https://arxiv.org/abs/2612.25847): Can Coding Agents Build Functional and Versatile 3D Worlds?<br>
-  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=3dscenebench "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/PranaLabs/3DSceneBench) [![Project][badge-project]](https://pranalabs.github.io/3DSceneBench/) [![Data][badge-data]](https://hub.harborframework.com/orgs/pranalabs-ai-team/datasets/3dscenebench-mini)</sub>
-- [**AuraWorld**](https://arxiv.org/abs/2612.26709): An Agent Harness for Self-Evolving Code to World<br>
-  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/NoizAI/AuraWorld) [![Project][badge-project]](https://auraworld-project.github.io/) [![Weights][badge-weights]](https://huggingface.co/NoizAI/AuraWorld)</sub>
-- [**Image to Code to Image**](https://arxiv.org/abs/2612.27210): Bridging the Photorealism Gap with Coding Agent Harness<br>
-  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=cevr "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Jiacheng8/CEVR)</sub>
-- [**Narcissus**](https://arxiv.org/abs/2612.26114): Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution<br>
-  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=narcissus "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/robota-ai/robota) [![Project][badge-project]](https://jin-cao-tma.github.io/narcissus/)</sub>
-- [**WorldMax**](https://arxiv.org/abs/2612.25832): Agentic Long Video Generation from a Code World<br>
-  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=worldmax "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/jankinf/WorldMax)</sub>
 
-Browse all 314 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
+Browse all 315 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
 
 ## 🤖 Using with an agent
 
@@ -702,13 +694,15 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 
 </details>
 
-### <a id="taxonomy-understanding"></a>🔍 [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) `100 papers`
+### <a id="taxonomy-understanding"></a>🔍 [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) `101 papers`
 
 <details>
-<summary>🧩 <strong>World Reconstruction</strong> &nbsp;<code>77 papers</code></summary>
+<summary>🧩 <strong>World Reconstruction</strong> &nbsp;<code>78 papers</code></summary>
 
-> **Explore:** [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (77) · [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (45) · [Real-to-Sim & System Identification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=real-to-sim-identification) (34)
+> **Explore:** [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (78) · [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (45) · [Real-to-Sim & System Identification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=real-to-sim-identification) (35)
 
+- [**RISE**](https://arxiv.org/abs/2612.38588): Reconstructing Interactive 3D Scene from a Single Image<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=rise "Paper Index · 2026-12-23")</sup> &nbsp;<sub>[![Project][badge-project]](https://katted8.github.io/RISE/)</sub>
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 - [**3DSceneBench**](https://arxiv.org/abs/2612.25847): Can Coding Agents Build Functional and Versatile 3D Worlds?<br>
