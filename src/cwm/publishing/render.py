@@ -400,12 +400,7 @@ def write_site(view, machine, repository, out):
         ".nojekyll": "",
         "LICENSE": (ROOT / "LICENSE").read_text(),
     }
-    github = view["GITHUB"] + "/blob/main/"
     files["taxonomy.html"] = redirect_page("Taxonomy", "index.html?mode=taxonomy")
-    files["data-guide.html"] = redirect_page("Research scope", github + "src/cwm/agents/scope.md")
-    files["readme.html"] = redirect_page("README", github + "README.md")
-    files["contributing.html"] = redirect_page("Contributing", github + "CONTRIBUTING.md")
-    files["agent-review.html"] = redirect_page("Review", github + "src/cwm/agents/review.md")
     files["papers.html"] = redirect_page("Paper Index", "index.html", keep_query=True)
     for name, content in files.items():
         (out / name).write_text(content)
