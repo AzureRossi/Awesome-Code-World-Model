@@ -40,10 +40,18 @@ class Nomination(SourceModel):
     reason: Text = Field(max_length=400)
 
 
+class ScopeAssessment(SourceModel):
+    decision: Literal["in_scope", "out_of_scope", "uncertain"]
+    reason: Text = Field(max_length=400)
+
+
 class ReviewCitation(SourceModel):
     paper_id: PaperId
     url: HttpsUrl = Field(max_length=2048)
     location: Text = Field(max_length=400)
+    scope: ScopeAssessment | None = Field(
+        default=None, description="Attach to exactly one primary citation per paper."
+    )
 
 
 class Report(SourceModel):
@@ -56,10 +64,18 @@ class Report(SourceModel):
     taxonomy: list[Nomination] = Field(default_factory=list, max_length=12)
 
     @property
+    def critical_count(self) -> int:
+        exclusions = sum(1 for e in self.evidence if e.scope and e.scope.decision == "out_of_scope")
+        return len(self.critical) + exclusions
+
+    @property
     def verdict(self) -> Literal["changes", "incomplete", "passed"]:
-        if self.critical or self.blockers:
+        if self.critical_count or self.blockers:
             return "changes"
         if self.incomplete or not self.evidence:
+            return "incomplete"
+        decisions = {e.paper_id: e.scope.decision for e in self.evidence if e.scope}
+        if any(decisions.get(e.paper_id) != "in_scope" for e in self.evidence):
             return "incomplete"
         return "passed"
 
@@ -73,6 +89,7 @@ class ReviewArtifact(SourceModel):
 def check_coverage(snap, report):
     papers = {p["paper_id"]: p["after"] for p in snap.proposals}
     covered = set()
+    assessed = set()
     for item in report.evidence:
         if item.paper_id not in papers:
             raise ValueError("Cite only papers in this PR.")
@@ -83,11 +100,22 @@ def check_coverage(snap, report):
             or identifier_key(item.url) in paper_keys(paper)
         ):
             covered.add(item.paper_id)
+        elif item.scope:
+            raise ValueError("Attach scope only to a primary source for that paper.")
+        if item.scope:
+            if item.paper_id in assessed:
+                raise ValueError("Give exactly one scope assessment per paper.")
+            assessed.add(item.paper_id)
+    if report.incomplete:
+        return
     if missing := papers.keys() - covered:
         raise ValueError(
             f"Inspect and cite a primary paper source for each missing ID: {sorted(missing)}. "
             "If no more tools are available, list unverified IDs and gaps in incomplete."
         )
+
+    if missing := papers.keys() - assessed:
+        raise ValueError(f"Give a scope decision and reason on a primary citation for {sorted(missing)}.")
 
 
 def assess(snap, *, usage=None, config=None):
@@ -120,8 +148,7 @@ def assess(snap, *, usage=None, config=None):
     def validate(report):
         if any(e.url not in reader.inspected_urls for e in report.evidence):
             raise ValueError("Cite only exact URLs inspected with fetch_url.")
-        if not report.incomplete:
-            check_coverage(snap, report)
+        check_coverage(snap, report)
 
     from pydantic_ai.exceptions import UsageLimitExceeded
 
@@ -154,6 +181,29 @@ def assess(snap, *, usage=None, config=None):
     return report
 
 
+def scope_summary(snap, report):
+    labels = {
+        "in_scope": "🟢 In scope",
+        "out_of_scope": "🔴 Out of scope (P0)",
+        "uncertain": "🟡 Scope uncertain",
+    }
+    citations = {e.paper_id: (i, e) for i, e in enumerate(report.evidence, 1) if e.scope}
+    rows = []
+    for proposal in snap.proposals:
+        paper_id = proposal["paper_id"]
+        if paper_id not in citations:
+            rows.append(f"- ⚪ **Scope not assessed** · {markdown_literal(paper_id)}")
+            continue
+        index, citation = citations[paper_id]
+        assessment = citation.scope
+        rows.append(
+            f"- **{labels[assessment.decision]}** · {markdown_literal(paper_id)} — "
+            f"{markdown_literal(assessment.reason)} "
+            f"(evidence {index}, {markdown_literal(citation.location)})"
+        )
+    return "### Collection scope\n\n" + ("\n".join(rows) or "⚪ **Scope not assessed**")
+
+
 def summary(snap, report, previous=""):
     verdict = report.verdict
     title, guidance = {
@@ -167,7 +217,8 @@ def summary(snap, report, previous=""):
     lines = [
         f"{MARKER}<!-- verdict:{verdict} --><!-- revision:{snap.head_sha}:{snap.base_sha} -->",
         "## Automated paper review",
-        f"**{title}** · P0 {len(report.critical)} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
+        scope_summary(snap, report),
+        f"**{title}** · P0 {report.critical_count} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
         guidance,
         f"Head `{snap.head_sha}` · base `{snap.base_sha}`",
     ]
@@ -185,7 +236,10 @@ def summary(snap, report, previous=""):
         ("Verification gaps", report.incomplete),
         ("Confirm before approval", requests),
         ("P2 · Optional suggestions", report.corrections),
-        ("Evidence", [f"{e.paper_id} — {e.url} — {e.location}" for e in report.evidence]),
+        (
+            "Evidence",
+            [f"[{i}] {e.paper_id} — {e.url} — {e.location}" for i, e in enumerate(report.evidence, 1)],
+        ),
         ("Limitations", report.limitations),
     ]:
         if items:
@@ -336,7 +390,7 @@ def publish(*, repository: str, pr: int, head: str, file: Path):
         if payload.revision != snap.context or payload.inputs != review_key(snap):
             raise GitHubError("Review result no longer matches the current PR")
         report = payload.report
-        if report.verdict == "passed":
+        if report.evidence:
             check_coverage(snap, report)
     else:
         report = Report(incomplete=["Review unavailable. Check the research job log."])
