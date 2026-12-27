@@ -16,11 +16,12 @@ from cwm.catalog.json_source import decode_json
 from cwm.catalog.taxonomy import parse_taxonomy, taxonomy_navigation
 from cwm.github import GitHub, GitHubError
 from cwm.review import markdown_literal
-from cwm.review.approval import validated_run
+from cwm.review.approval import automatic_ci, validated_run
 from cwm.review.pr_context import (
     ReviewRevision,
     authorize,
-    current_review,
+    latest_status,
+    review_key,
     review_status_context,
     revision_status,
     same_revision,
@@ -64,6 +65,7 @@ class Report(SourceModel):
 
 
 class ReviewArtifact(SourceModel):
+    inputs: str = Field(pattern=r"^[a-f0-9]{64}$")
     revision: ReviewRevision
     report: Report
 
@@ -151,7 +153,7 @@ def summary(snap, report, previous=""):
         ),
     }[verdict]
     lines = [
-        f"{MARKER}<!-- verdict:{verdict} -->",
+        f"{MARKER}<!-- verdict:{verdict} --><!-- revision:{snap.head_sha}:{snap.base_sha} -->",
         "## Automated paper review",
         f"**{title}** · P0 {len(report.critical)} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
         guidance,
@@ -221,11 +223,63 @@ def approved_bot_ci(client, snap, run_id):
     )
 
 
+def review_comment(client, pr):
+    return next(
+        (
+            c
+            for c in client.comments(pr)
+            if c["user"]["login"] == "github-actions[bot]" and c["body"].startswith(MARKER)
+        ),
+        None,
+    )
+
+
 def post_status(client, snap, state):
+    description = f"Base {snap.base_sha}"
+    if state == "success":
+        description += f" inputs {review_key(snap)}"
     client.post(
         client.repo("/statuses/" + snap.head_sha),
-        dict(context=review_status_context(snap.number), state=state, description=f"Base {snap.base_sha}"),
+        dict(context=review_status_context(snap.number), state=state, description=description),
     )
+
+
+def reuse_research(client, snap):
+    """A comment locates the original report. Only a trusted success attests to its inputs."""
+    if snap.invalid or snap.mixed or not automation.settings().review.enabled:
+        return False
+    comment = review_comment(client, snap.number)
+    if not comment:
+        return False
+    source = re.match(
+        re.escape(MARKER) + r"<!-- verdict:passed --><!-- revision:([a-f0-9]{40}):([a-f0-9]{40}) -->",
+        comment["body"],
+    )
+    if not source:
+        return False
+    key = review_key(snap)
+    prior = latest_status(client, snap.number, source[1])
+    if (
+        not prior
+        or prior["state"] != "success"
+        or prior.get("description") != f"Base {source[2]} inputs {key}"
+    ):
+        return False
+    # Recheck identities, transitions and the merged catalog against today's trusted base.
+    checked = current_snapshot(client, snap.number, snap.head_sha)
+    if (
+        not checked
+        or checked.invalid
+        or checked.mixed
+        or checked.base_sha != snap.base_sha
+        or review_key(checked) != key
+    ):
+        return False
+    post_status(client, checked, "success")
+    actions.summary(
+        f"Reused unchanged research from `{source[1]}` after validation against `{checked.base_sha}`."
+    )
+    return True
 
 
 def start(
@@ -235,6 +289,7 @@ def start(
     head: str | None = None,
     actor: str | None = None,
     approved_ci: str | None = None,
+    ci_run: int | None = None,
 ):
     client = GitHub(repository)
     snap = snapshot(client, pr, inspect=False)
@@ -244,16 +299,16 @@ def start(
         if actor != "github-actions[bot]" or not approved_bot_ci(client, snap, approved_ci):
             raise GitHubError("Expected approved CI for this bot PR revision")
         if revision_status(client, snap):
-            print("This revision already received a review request.")
             return
-    elif actor and not authorize(client, actor):
+    elif ci_run is not None:
+        if head != snap.head_sha:
+            raise GitHubError("PR changed after CI")
+        if snap.mixed or snap.invalid or not snap.contributor or not automatic_ci(client, snap, ci_run):
+            raise GitHubError("Expected successful strict validation for this paper PR revision")
+        if revision_status(client, snap) or reuse_research(client, snap):
+            return
+    elif not actor or not authorize(client, actor):
         raise GitHubError("Maintainer required")
-
-    if head is not None and head != snap.head_sha:
-        raise GitHubError("PR changed after CI")
-    if head is not None and current_review(client, snap):
-        print("This head and base already passed automated review.")
-        return
     post_status(client, snap, "pending")
     actions.output("head", snap.head_sha)
 
@@ -276,7 +331,9 @@ def assess_revision(*, repository: str, pr: int, head: str, file: Path):
         since = (datetime.now(UTC) - timedelta(hours=1)).isoformat(timespec="seconds")
         check_hourly_limit(client, since, config.hourly_limit)
     file.write_text(
-        ReviewArtifact(revision=snap.context, report=assess(snap, config=config)).model_dump_json()
+        ReviewArtifact(
+            inputs=review_key(snap), revision=snap.context, report=assess(snap, config=config)
+        ).model_dump_json()
     )
 
 
@@ -289,21 +346,14 @@ def publish(*, repository: str, pr: int, head: str, file: Path):
             payload = ReviewArtifact.model_validate(decode_json(file.read_bytes()))
         except ValueError as exc:
             raise GitHubError("Invalid review artifact") from exc
-        if payload.revision != snap.context:
+        if payload.revision != snap.context or payload.inputs != review_key(snap):
             raise GitHubError("Review result no longer matches the current PR")
         report = payload.report
         if report.verdict == "passed":
             check_coverage(snap, report)
     else:
         report = Report(incomplete=["Review unavailable. Check the research job log."])
-    comment = next(
-        (
-            c
-            for c in client.comments(pr)
-            if c["user"]["login"] == "github-actions[bot]" and c["body"].startswith(MARKER)
-        ),
-        None,
-    )
+    comment = review_comment(client, pr)
     text = summary(snap, report, comment["body"] if comment else "")
     if not same_revision(client, snap):
         raise GitHubError("PR changed before publishing review")

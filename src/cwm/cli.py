@@ -17,6 +17,11 @@ from cwm.workflow_cli import internal
 app = App(name="cwm", help="Maintain and search the Code World Models catalog.")
 
 app.command(internal)
+app.command(
+    "cwm.review.approval:review_queue",
+    name="review-queue",
+    help="List paper PRs and outstanding checks as JSON.",
+)
 for name, target, description in [
     ("format", "catalog.format_papers", "Check paper YAML by default. Use --write to apply changes."),
     ("schema", "catalog.schema", "Check schemas by default. Export JSON with --out FILE."),

@@ -1,31 +1,32 @@
 """Read-only feedback on human approval of a paper revision."""
 
+import json
 from datetime import datetime
 
 from cwm import actions
-from cwm.github import GitHub, GitHubError
-from cwm.review.pr_context import authorize, current_review, same_revision, snapshot
+from cwm.github import GitHub, GitHubError, human_writer
+from cwm.review.pr_context import authorize, current_review, revision_status, same_revision, snapshot
 
 
-def independent_approval(client, snap, since):
+def human_decision(client, snap, since):
     latest = {}
     for row in client.reviews(snap.number):
         user = row["user"]
         if user["type"] == "User" and row["state"] in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
             latest[user["login"].casefold()] = row
-    approved = False
+    decision = "awaiting-approval"
     for login, row in latest.items():
         if login == snap.author.casefold() or not authorize(client, login, snap.contributor_login):
             continue
         if row["state"] == "CHANGES_REQUESTED":
-            return False
+            return "changes-requested"
         if (
             row["state"] == "APPROVED"
             and row["commit_id"] == snap.head_sha
             and datetime.fromisoformat(row["submitted_at"]) > datetime.fromisoformat(since)
         ):
-            approved = True
-    return approved
+            decision = "approved"
+    return decision
 
 
 def validated_run(client, snap):
@@ -35,15 +36,54 @@ def validated_run(client, snap):
         {"event": "pull_request", "head_sha": snap.head_sha},
         key="workflow_runs",
     )
-    # Never fall back to an older green run after a failed or pending validation.
-    run = next((r for r in runs if any(p["number"] == snap.number for p in r["pull_requests"])), None)
-    if not run or not any(
-        p["number"] == snap.number and p["head"]["sha"] == snap.head_sha and p["base"]["sha"] == snap.base_sha
-        for p in run["pull_requests"]
-    ):
+    # A newer pending or failed run must shadow any previous success.
+    for run in runs:
+        links = run["pull_requests"]
+        if any(p["number"] == snap.number for p in links):
+            if not any(
+                p["number"] == snap.number
+                and p["head"]["sha"] == snap.head_sha
+                and p["base"]["sha"] == snap.base_sha
+                for p in links
+            ):
+                return None
+            break
+        if (
+            not links
+            and snap.head_repo != snap.repository
+            and (
+                (run.get("head_repository") or {}).get("full_name") == snap.head_repo
+                and run.get("head_branch") == snap.head_ref
+                and run.get("head_sha") == snap.head_sha
+            )
+        ):
+            # Only pure paper diffs can rely on the trusted workflow's run-name.
+            if (
+                snap.mixed
+                or snap.invalid
+                or run.get("display_title") != f"PR #{snap.number} base {snap.base_sha}"
+            ):
+                return None
+            break
+    else:
         return None
     jobs = client.pages(client.repo(f"/actions/runs/{run['id']}/jobs"), key="jobs")
     return run if any(job["name"] == "strict" and job["conclusion"] == "success" for job in jobs) else None
+
+
+def automatic_ci(client, snap, run_id):
+    """Accept the latest strict run, including a fork's first authorized attempt."""
+    run = validated_run(client, snap)
+    if not run or run["id"] != run_id or run["conclusion"] != "success":
+        return False
+    if run["run_attempt"] == 1:
+        return True
+    return (
+        snap.head_repo != snap.repository
+        and run["run_attempt"] == 2
+        and human_writer(client, run["triggering_actor"]["login"])
+        and client.get(client.repo(f"/actions/runs/{run_id}/attempts/1"))["conclusion"] == "action_required"
+    )
 
 
 def strict_ci_passed(client, snap):
@@ -51,21 +91,42 @@ def strict_ci_passed(client, snap):
     return bool(run and run["conclusion"] == "success")
 
 
+def readiness(client, snap):
+    """One decision for both the read-only queue and the final approval job."""
+    if snap.draft:
+        return {"state": "draft"}
+    if snap.invalid or snap.mixed or not snap.contributor:
+        return {"state": "manual-inspection"}
+    status = revision_status(client, snap)
+    ci = strict_ci_passed(client, snap)
+    research = status["state"] if status else "missing-or-stale"
+    if not ci:
+        state = "check-ci"
+    elif research != "success":
+        state = "check-review"
+    else:
+        state = human_decision(client, snap, status["created_at"])
+        if not same_revision(client, snap) or current_review(client, snap) != status:
+            state = "changed"
+    return {"state": state, "ci": ci, "research": research}
+
+
 def check_merge_ready(client, pr):
     snap = snapshot(client, pr, inspect=False)
     if not snap.paper_paths:
         return
-    review_status = current_review(client, snap)
-    if snap.draft or not review_status:
-        raise GitHubError("Complete the automated paper review on the current revision before approval")
-    if not snap.contributor or not independent_approval(client, snap, review_status["created_at"]):
-        raise GitHubError(
-            "An independent maintainer must approve the current revision after automated paper review"
-        )
-    if not strict_ci_passed(client, snap):
-        raise GitHubError("Strict PR validation must pass for this head and current main before merging")
-    if not same_revision(client, snap) or current_review(client, snap) != review_status:
-        raise GitHubError("PR changed while its approval was checked")
+    state = readiness(client, snap)["state"]
+    if state != "approved":
+        messages = {
+            "check-ci": "Strict PR validation must pass for the current revision and main before merging",
+            "check-review": "Complete the automated paper review on the current revision before approval",
+            "changed": "PR changed while its approval was checked",
+            "draft": "Mark the completed paper PR ready for review",
+            "manual-inspection": "Check the contributor and separate unsupported changes before approval",
+            "changes-requested": "Resolve outstanding changes requested by an independent maintainer",
+            "awaiting-approval": "An independent maintainer must approve after automated paper review",
+        }
+        raise GitHubError(messages[state])
     return f"Ready to merge manually at head `{snap.head_sha}` and base `{snap.base_sha}`."
 
 
@@ -83,3 +144,28 @@ def run(*, repository: str, pr: int):
         raise
     if verdict:
         report(verdict)
+
+
+def review_queue(*, repository: str):
+    """List open paper PRs for independent inspection. Never approve or merge."""
+    client = GitHub(repository)
+    rows = []
+    for pr in client.open_pulls():
+        number = pr["number"]
+        row = {"pr": number, "url": f"https://github.com/{repository}/pull/{number}"}
+        try:
+            snap = snapshot(client, number, inspect=False)
+            if not snap.paper_paths:
+                continue
+            row.update(
+                author=snap.author,
+                contributor=snap.contributor,
+                papers=snap.paper_paths,
+                head=snap.head_sha,
+                base=snap.base_sha,
+            )
+            row.update(readiness(client, snap))
+        except GitHubError as exc:
+            row.update(state="unavailable", error=str(exc))
+        rows.append(row)
+    print(json.dumps(rows, indent=2))

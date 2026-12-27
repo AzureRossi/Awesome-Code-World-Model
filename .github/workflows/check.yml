@@ -1,4 +1,9 @@
 name: Validate collection
+# Fork runs can omit pull_requests. The reviewer checks these hints against the live PR and jobs API.
+run-name: >-
+  ${{ github.event_name == 'pull_request' &&
+      format('PR #{0} base {1}', github.event.number, github.event.pull_request.base.sha) ||
+      format('Validate {0}', github.ref_name) }}
 on:
   workflow_dispatch:
     inputs:

@@ -191,11 +191,7 @@ def test_issue_generation_and_publication_have_separate_permissions():
     assert "github.event.label.name == 'to-pr'" in generate["if"]
     assert "contains(github.event.issue.labels.*.name, 'paper')" in generate["if"]
     assert all(value == "read" for value in generate["permissions"].values())
-    assert publish["permissions"] == {
-        "contents": "write",
-        "pull-requests": "write",
-        "issues": "read",
-    }
+    assert publish["permissions"] == {"contents": "read", "issues": "read"}
     steps = {step.get("id"): step for step in generate["steps"] if step.get("id")}
     for job, action in ((generate, "generate"), (publish, "submit")):
         by_id = {step["id"]: step for step in job["steps"] if "id" in step}
@@ -205,6 +201,7 @@ def test_issue_generation_and_publication_have_separate_permissions():
     generation = steps["generate"]
     assert generation["env"] == {
         "LLM_API_KEY": "${{ secrets.LLM_API_KEY }}",
+        "LOGFIRE_TOKEN": "${{ secrets.LOGFIRE_TOKEN }}",
         "CWM_ISSUE_NUMBER": "${{ github.event.issue.number }}",
     }
     assert "issue generate --artifact-dir" in generation["run"]
@@ -248,6 +245,7 @@ def test_review_comment_accepts_only_a_standalone_command(tmp_path):
                 "GITHUB_REPOSITORY": "owner/library",
                 "PR_NUMBER": "1",
                 "CI_RUN_ID": "",
+                "GITHUB_OUTPUT": str(tmp_path / "output"),
             },
             capture_output=True,
             text=True,
@@ -324,12 +322,27 @@ def test_native_workflow_handoffs():
             assert jobs.pop("feedback")["permissions"] == {"issues": "write"}
         reader, writer = jobs.values()
         assert "write" not in reader.get("permissions", {}).values()
-        assert not any("secrets." in str(step) for step in writer["steps"])
+        assert "CWM_APP_PRIVATE_KEY" not in str(reader)
         if name == "metrics.yml":
+            assert "secrets." not in str(writer["steps"])
             assert writer["permissions"]["actions"] == "write"
             assert "gh workflow run check.yml --ref main" in writer["steps"][-1]["run"]
         else:
-            assert "actions" not in writer["permissions"]
+            assert set(writer["permissions"].values()) == {"read"}
+            steps = writer["steps"]
+            index = next(i for i, step in enumerate(steps) if step.get("id") == "app")
+            app, submit = steps[index : index + 2]
+            assert app["uses"].startswith("actions/create-github-app-token@")
+            assert app["with"] == {
+                "client-id": "${{ vars.CWM_APP_CLIENT_ID }}",
+                "private-key": "${{ secrets.CWM_APP_PRIVATE_KEY }}",
+                "permission-contents": "write",
+                "permission-pull-requests": "write",
+            }
+            assert submit["id"] == "submit" and app.get("if") == submit.get("if")
+            assert submit["env"]["GITHUB_TOKEN"] == "${{ steps.app.outputs.token }}"
+            assert submit["env"]["CWM_APP_SLUG"] == "${{ steps.app.outputs.app-slug }}"
+            assert str(writer).count("secrets.") == str(writer).count("steps.app.outputs.token") == 1
             assert "gh workflow run" not in str(writer["steps"])
     guard = read_workflow("paper-review.yml")["jobs"]["pending"]["if"]
     assert "workflow_run.actor.login" not in guard and "pull_request" in guard
@@ -522,11 +535,14 @@ def test_checkpoint_handoff_between_runners(tmp_path):
 def test_github_credentials_are_step_scoped():
     for path in (ROOT / ".github/workflows").glob("*.yml"):
         workflow = read_workflow(path.name)
+        assert "LOGFIRE_TOKEN" not in workflow.get("env", {})
         assert "GITHUB_TOKEN" not in workflow.get("env", {})
         for job in workflow["jobs"].values():
+            assert "LOGFIRE_TOKEN" not in job.get("env", {})
             assert "GITHUB_TOKEN" not in job.get("env", {})
             for step in job.get("steps", []):
                 env = step.get("env", {})
+                assert ("LOGFIRE_TOKEN" in env) == ("LLM_API_KEY" in env)
                 if "${{ github.token }}" in env.values() or "gh workflow run" in step.get("run", ""):
                     assert env["GITHUB_TOKEN"] == "${{ github.token }}"
 
@@ -693,3 +709,38 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
     assert run("push", initial) == ""
     assert run("push", updated) == result
     assert git("rev-parse", "origin/main") == updated
+
+
+def test_fork_run_recovers_only_a_numeric_pr_hint(tmp_path):
+    import os
+
+    name = read_workflow("check.yml")["run-name"]
+    assert "PR #{0} base {1}" in name
+    pending = read_workflow("paper-review.yml")["jobs"]["pending"]
+    script = pending["steps"][-1]["run"]
+    output = tmp_path / "output"
+    env = dict(
+        os.environ,
+        EVENT="workflow_run",
+        CI_ID="23",
+        CI_RUN_ID="",
+        PR_NUMBER="",
+        CI_HEAD="b" * 40,
+        GITHUB_OUTPUT=str(output),
+        GITHUB_REPOSITORY="owner/library",
+    )
+
+    def run(title):
+        return subprocess.run(
+            ["bash", "-euc", 'cwm() { echo "$@"; }\n' + script],
+            env=dict(env, CI_TITLE=title),
+            check=True,
+            text=True,
+            capture_output=True,
+        ).stdout
+
+    assert not run("PR #1 base invalid")
+    assert not run("PR #1 base " + "a" * 40 + "\npr=2")
+    args = run("PR #7 base " + "a" * 40)
+    assert "--pr 7" in args and "--ci-run 23" in args
+    assert output.read_text() == "pr=7\n"

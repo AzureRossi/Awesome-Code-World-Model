@@ -1,6 +1,8 @@
 """Publish a single validated paper from trusted main, without checking out a PR."""
 
-from cwm import ROOT, git_dirty, git_head
+import os
+
+from cwm import ROOT, automation, git_dirty, git_head
 from cwm.catalog.format_papers import format_paper
 from cwm.catalog.identifiers import paper_keys
 from cwm.catalog.json_source import digest
@@ -51,6 +53,8 @@ def pending_pr(client, paper, cache=None):
 
 
 def submit_paper(repo, paper, catalog, vocab, notes, *, issue=None, before=None, cache=None):
+    if os.environ.get("CWM_APP_SLUG") != automation.settings().review.submission_app:
+        raise CwmError("Submission App slug must match review.submission_app in config/automation.yaml")
     pid = paper["id"]
     path = f"data/papers/{pid}.yaml"
     if issue is not None and (type(issue) is not int or issue <= 0 or before):

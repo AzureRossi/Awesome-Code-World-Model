@@ -357,7 +357,9 @@ def test_current_independent_approval(github, monkeypatch, capsys):
             m.setitem(item, k, v)
             with pytest.raises(api.GitHubError):
                 approval.run(repository=REPOSITORY, pr=7)
-    github.pr["user"] = dict(login="github-actions[bot]", type="Bot", id=1)
+    github.pr["user"] = dict(login=f"{automation.settings().review.submission_app}[bot]", type="Bot", id=1)
+    github.pr["head"].update(ref="paper/intake-example", repo=dict(full_name=REPOSITORY))
+    approval.run(repository=REPOSITORY, pr=7)
     github.pr["head"].update(ref="paper/issue-17", repo=dict(full_name=REPOSITORY))
     get = github.get
     github.get = lambda path, **kw: (
@@ -365,15 +367,30 @@ def test_current_independent_approval(github, monkeypatch, capsys):
         if path.endswith("/issues/17")
         else get(path, **kw)
     )
+    assert context.original_contributor(github, github.pr) == "owner"
     with pytest.raises(api.GitHubError):
         approval.run(repository=REPOSITORY, pr=7)
 
 
-def test_maintenance_branch_requires_a_same_repository_bot(github):
-    github.pr["user"] = dict(login="github-actions[bot]", type="Bot", id=1)
+def test_submission_rejects_unexpected_app(monkeypatch):
+    from cwm.errors import CwmError
+    from cwm.intake import submit
+
+    monkeypatch.setenv("CWM_APP_SLUG", "other-app")
+    with pytest.raises(CwmError, match="submission_app"):
+        submit.submit_paper(REPOSITORY, {}, {}, {}, "notes")
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_maintenance_branch_requires_a_same_repository_bot(github, legacy):
+    bot = "github-actions[bot]" if legacy else f"{automation.settings().review.submission_app}[bot]"
+    github.pr["user"] = dict(login=bot, type="Bot", id=1)
     head = github.pr["head"]
     head.update(ref="paper/intake-worldrender-abc123456789", repo=dict(full_name=REPOSITORY))
-    assert context.original_contributor(github, github.pr) == "github-actions[bot]"
+    assert context.original_contributor(github, github.pr) == bot
+    github.pr["user"]["login"] = "unknown[bot]"
+    assert context.original_contributor(github, github.pr) is None
+    github.pr["user"]["login"] = bot
     head["repo"]["full_name"] = FORK
     assert context.original_contributor(github, github.pr) is None
 
@@ -486,9 +503,9 @@ def test_research_and_publication(github, monkeypatch, tmp_path, enabled):
         )
     file = tmp_path / "review.json"
     with pytest.raises(api.GitHubError, match="PR changed after CI"):
-        review.start(repository=REPOSITORY, pr=7, head=BASE)
+        review.start(repository=REPOSITORY, pr=7, head=BASE, ci_run=123)
     assert not github.writes
-    review.start(repository=REPOSITORY, pr=7, head=HEAD)
+    review.start(repository=REPOSITORY, pr=7, actor="owner")
     review.assess_revision(repository=REPOSITORY, pr=7, head=HEAD, file=file)
     review.publish(repository=REPOSITORY, pr=7, head=HEAD, file=file)
     assert (tmp_path / "out").read_text().strip() == f"head={HEAD}"
@@ -499,7 +516,9 @@ def test_research_and_publication(github, monkeypatch, tmp_path, enabled):
     assert github.writes[-1] == (
         github.repo("/statuses/" + HEAD),
         dict(
-            context="Paper review #7", state="success" if enabled else "failure", description=f"Base {BASE}"
+            context="Paper review #7",
+            state="success" if enabled else "failure",
+            description=f"Base {BASE}" + (f" inputs {context.review_key(snap)}" if enabled else ""),
         ),
     )
     snap.base_sha = "a" * 40 if BASE != "a" * 40 else "b" * 40
@@ -623,6 +642,7 @@ def test_automated_pr_draft_and_duplicate_handling(case, catalog_data, tmp_path,
     output = tmp_path / "output"
     monkeypatch.setenv("GITHUB_TOKEN", "offline")
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("CWM_APP_SLUG", automation.settings().review.submission_app)
     monkeypatch.setattr(submit, "git_head", lambda root: BASE)
     monkeypatch.setattr(submit, "git_dirty", lambda root: False)
     client = Mock()
@@ -669,7 +689,11 @@ def test_automated_pr_draft_and_duplicate_handling(case, catalog_data, tmp_path,
 def test_review_artifact_requires_exact_revision_and_closed_fields():
     from cwm.catalog.json_source import decode_json
 
-    record = {"revision": {"pr_number": 1, "head_sha": HEAD, "base_sha": BASE}, "report": {}}
+    record = {
+        "inputs": "f" * 64,
+        "revision": {"pr_number": 1, "head_sha": HEAD, "base_sha": BASE},
+        "report": {},
+    }
     result = review.ReviewArtifact.model_validate(record)
     assert result.revision.pr_number == 1
     for invalid in (
@@ -790,7 +814,7 @@ def test_bot_dispatch_requires_approved_strict_run_and_consumes_revision_once(gi
     github.post.assert_called_once()
 
 
-def test_duplicate_ci_review_skips_only_current_pass(github, monkeypatch, tmp_path):
+def test_duplicate_ci_skips_existing_status_but_maintainer_can_retry(github, monkeypatch, tmp_path):
     github.pr["draft"] = False
     snap = context.snapshot(github, 7, inspect=False)
     monkeypatch.setenv("GITHUB_TOKEN", "offline")
@@ -806,10 +830,14 @@ def test_duplicate_ci_review_skips_only_current_pass(github, monkeypatch, tmp_pa
     rows = [passed]
     github.pages = lambda *_: rows
     github.post = Mock()
-    review.start(repository=REPOSITORY, pr=7, head=HEAD)
+    monkeypatch.setattr(review, "automatic_ci", lambda *_: True)
+    for state in ("success", "pending", "failure"):
+        rows.insert(0, dict(passed, state=state))
+        review.start(repository=REPOSITORY, pr=7, head=HEAD, ci_run=123)
+    with pytest.raises(api.GitHubError, match="Maintainer required"):
+        review.start(repository=REPOSITORY, pr=7, head=HEAD)
     github.post.assert_not_called()
-    rows.insert(0, dict(passed, state="failure"))
-    review.start(repository=REPOSITORY, pr=7, head=HEAD)
+    review.start(repository=REPOSITORY, pr=7, actor="owner")
     github.post.assert_called_once()
 
 
@@ -827,3 +855,163 @@ def test_unknown_review_command_never_writes(github, monkeypatch):
     with pytest.raises(SystemExit):
         app(["internal", "pr-review", "publsh", "--repository", REPOSITORY, "--pr", "7"])
     assert not github.requests and not github.writes
+
+
+def test_fork_ci_requires_exact_run_and_authorized_second_attempt(github, monkeypatch):
+    from cwm.review.approval import automatic_ci
+
+    github.pr["draft"] = False
+    snap = context.snapshot(github, 7, inspect=False)
+    run = dict(
+        id=42,
+        head_repository={"full_name": FORK},
+        head_sha=HEAD,
+        head_branch=snap.head_ref,
+        display_title=f"PR #7 base {BASE}",
+        pull_requests=[],
+        run_attempt=1,
+        conclusion="success",
+        triggering_actor={"login": "maintainer"},
+    )
+    runs = [run]
+    job = {"name": "strict", "conclusion": "success"}
+    github.pages = lambda path, *a, **kw: runs if path.endswith("/runs") else [job]
+    assert automatic_ci(github, snap, 42)
+    assert not automatic_ci(github, snap, 43)
+    runs.insert(0, dict(run, id=43, conclusion="failure"))
+    assert not automatic_ci(github, snap, 42)
+    runs.pop(0)
+    first = {"conclusion": "action_required"}
+    get = github.get
+    github.get = lambda path, **kw: first if path.endswith("/42/attempts/1") else get(path, **kw)
+    run["run_attempt"] = 2
+    assert automatic_ci(github, snap, 42)
+    for row, field, value in [
+        (first, "conclusion", "failure"),
+        (job, "name", "draft"),
+        (job, "conclusion", "skipped"),
+        (run, "run_attempt", 3),
+        (run, "triggering_actor", {"login": "contributor"}),
+        (run, "head_repository", {"full_name": REPOSITORY}),
+        (run, "head_sha", BASE),
+        (run, "head_branch", "other"),
+        (run, "display_title", f"PR #8 base {BASE}"),
+        (run, "display_title", f"PR #7 base {HEAD}"),
+        (run, "pull_requests", [dict(number=8)]),
+    ]:
+        with monkeypatch.context() as m:
+            m.setitem(row, field, value)
+            assert not automatic_ci(github, snap, 42)
+    snap.mixed = True
+    assert not automatic_ci(github, snap, 42)
+
+
+def test_reuse_requires_unchanged_inputs_and_fresh_catalog(github, monkeypatch, tmp_path):
+    import subprocess
+
+    github.pr["draft"] = False
+    snap = context.snapshot(github, 7, inspect=False)
+    monkeypatch.setattr(context, "ROOT", tmp_path)
+
+    def git(*args):
+        subprocess.run(
+            ["git", "-c", "user.name=Tester", "-c", "user.email=test@example.org", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    git("init")
+
+    def commit(path, value):
+        file = tmp_path / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(value)
+        git("add", path)
+        git("commit", "-m", "test")
+
+    commit("data/taxonomy/topic.yaml", "original")
+    key = context.review_key(snap)
+    old_head, old_base = "1" * 40, "2" * 40
+    prior = dict(
+        context="Paper review #7",
+        creator={"login": "github-actions[bot]"},
+        state="success",
+        description=f"Base {old_base} inputs {key}",
+    )
+    previous = copy.deepcopy(snap)
+    previous.head_sha, previous.base_sha = old_head, old_base
+    report = review.Report(
+        evidence=[dict(paper_id=PAPER, url="https://arxiv.org/abs/2610.99999", location="abstract")]
+    )
+    comment = dict(user=prior["creator"], body=review.summary(previous, report))
+    github.comments = lambda _: [comment]
+    github.post = Mock()
+    github.pages = lambda path: [prior] if path.endswith(f"/{old_head}/statuses") else []
+    checked = copy.deepcopy(snap)
+    monkeypatch.setattr(review, "current_snapshot", lambda *_: checked)
+    commit("data/papers/unrelated.yaml", "new paper")
+    assert context.review_key(snap) == key
+    assert review.reuse_research(github, snap)
+    github.post.assert_called_once_with(
+        github.repo(f"/statuses/{HEAD}"),
+        dict(context="Paper review #7", state="success", description=f"Base {BASE} inputs {key}"),
+    )
+    github.post.reset_mock()
+    with monkeypatch.context() as m:
+        m.setattr(checked, "invalid", ["duplicate DOI"])
+        assert not review.reuse_research(github, snap)
+    for field, value in [
+        ("suggestions", "different"),
+        ("paper_blobs", [(PATH, BASE, "added")]),
+        ("contributor", "other"),
+        ("mixed", True),
+    ]:
+        with monkeypatch.context() as m:
+            m.setattr(snap, field, value)
+            assert not review.reuse_research(github, snap)
+    for field, value in [
+        ("state", "failure"),
+        ("creator", {"login": "other"}),
+        ("description", f"Base {old_base}"),
+    ]:
+        with monkeypatch.context() as m:
+            m.setitem(prior, field, value)
+            assert not review.reuse_research(github, snap)
+    commit(PATH, "new base version")
+    assert not review.reuse_research(github, snap)
+    git("revert", "--no-edit", "HEAD")
+    assert context.review_key(snap) == key
+    commit("data/taxonomy/topic.yaml", "changed policy")
+    assert not review.reuse_research(github, snap)
+    github.post.assert_not_called()
+
+
+def test_review_queue_is_read_only(github, monkeypatch, capsys):
+    import json
+
+    from cwm.review import approval
+
+    github.pr["draft"] = False
+    github.open_pulls = lambda: [github.pr]
+    github.reviews = lambda _: []
+    monkeypatch.setattr(approval, "GitHub", lambda _: github)
+    monkeypatch.setattr(approval, "strict_ci_passed", lambda *_: True)
+    status = {"state": "success", "created_at": "2026-12-22T10:00:00Z"}
+    monkeypatch.setattr(approval, "revision_status", lambda *_: status)
+    monkeypatch.setattr(approval, "current_review", lambda *_: status)
+
+    def row():
+        approval.review_queue(repository=REPOSITORY)
+        return json.loads(capsys.readouterr().out)[0]
+
+    assert row()["state"] == "awaiting-approval"
+    assert row()["head"] == HEAD
+    github.reviews = lambda _: [dict(user={"login": "owner", "type": "User"}, state="CHANGES_REQUESTED")]
+    assert row()["state"] == "changes-requested"
+    status["state"] = "failure"
+    assert row()["state"] == "check-review"
+    monkeypatch.setattr(approval, "strict_ci_passed", lambda *_: False)
+    assert row()["state"] == "check-ci"
+    github.pr["draft"] = True
+    assert row()["state"] == "draft"

@@ -14,6 +14,7 @@ from pydantic import Field
 
 from cwm import ROOT, automation, git_head
 from cwm.catalog.coverage import transition_errors
+from cwm.catalog.json_source import digest
 from cwm.catalog.loader import bounded_yaml, load_catalog
 from cwm.catalog.taxonomy import placements
 from cwm.catalog.validate import validate_catalog
@@ -38,16 +39,31 @@ def review_status_context(pr: int) -> str:
     return f"Paper review #{pr}"
 
 
-def revision_status(client, snap):
-    """Only the newest status in this PR's context can speak for this revision."""
-    statuses = client.pages(client.repo(f"/commits/{snap.head_sha}/statuses"))
-    latest = next((s for s in statuses if s["context"] == review_status_context(snap.number)), None)
-    if (
-        latest
-        and latest["creator"]["login"] == "github-actions[bot]"
-        and latest.get("description") == f"Base {snap.base_sha}"
-    ):
+def review_key(snap):
+    """Bind research to its actual inputs, excluding unrelated papers and generated files."""
+    paths = [".github", "src", "config", "data/taxonomy", "pyproject.toml", "uv.lock"]
+    paths.extend(path for path in snap.paper_paths if PAPER_PATH.fullmatch(path))
+    tree = subprocess.check_output(["git", "ls-tree", "-z", "HEAD", "--", *sorted(paths)], cwd=ROOT)
+    return digest([tree.hex(), sorted(snap.paper_blobs), snap.suggestions, snap.contributor])
+
+
+def latest_status(client, number, head):
+    """Never fall back past a failed, pending or untrusted status."""
+    statuses = client.pages(client.repo(f"/commits/{head}/statuses"))
+    latest = next((s for s in statuses if s["context"] == review_status_context(number)), None)
+    if latest and latest["creator"]["login"] == "github-actions[bot]":
         return latest
+    return None
+
+
+def revision_status(client, snap):
+    latest = latest_status(client, snap.number, snap.head_sha)
+    if latest:
+        base = f"Base {snap.base_sha}"
+        description = latest.get("description")
+        # Pre-migration statuses remain valid only on their original head and base.
+        if description == base or description == f"{base} inputs {review_key(snap)}":
+            return latest
     return None
 
 
@@ -72,7 +88,11 @@ def original_contributor(client, pr):
     """Resolve the human behind an issue-generated draft, without trusting its body."""
     user = pr.get("user") or {}
     login = user.get("login", "")
-    if user.get("type") == "Bot" and login != "github-actions[bot]":
+    # Existing Actions-authored proposals still need independent approval.
+    if user.get("type") == "Bot" and login not in {
+        f"{automation.settings().review.submission_app}[bot]",
+        "github-actions[bot]",
+    }:
         return None
     if user.get("type") == "User" and LOGIN.fullmatch(login or ""):
         return login
@@ -139,6 +159,7 @@ class Snapshot:
     proposals: list = field(default_factory=list)
     invalid: list = field(default_factory=list)
     paper_paths: list = field(default_factory=list)
+    paper_blobs: list = field(default_factory=list)
     suggestions: str = ""
     nominations: dict = field(default_factory=dict)
     contributor: str | None = None
@@ -298,6 +319,7 @@ def snapshot(client, number, *, root=ROOT, inspect=True):
         if path.startswith("data/papers/") or previous.startswith("data/papers/"):
             paper_files.append(item)
             result.paper_paths.append(path)
+            result.paper_blobs.append((path, item.get("sha"), item.get("status")))
             if not PAPER_PATH.fullmatch(path) or previous or item.get("status") not in ("added", "modified"):
                 result.invalid.append(
                     "Paper removals, renames or unsupported paper paths require manual review"

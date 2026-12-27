@@ -43,6 +43,7 @@ jobs:
         env:
           CWM_ISSUE_NUMBER: ${{ github.event.issue.number }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LOGFIRE_TOKEN: ${{ secrets.LOGFIRE_TOKEN }}
         run: cwm internal issue generate --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: upload
@@ -58,8 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       issues: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -80,11 +80,21 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           cwm internal issue check --repository "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER" --actor "$ACTOR" --base-sha "$GITHUB_SHA"
+      - name: Create paper submission token
+        id: app
+        if: steps.check_issue.outputs.create == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.CWM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CWM_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - id: submit
         name: Validate and submit the proposed record
         if: steps.check_issue.outputs.create == 'true'
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          CWM_APP_SLUG: ${{ steps.app.outputs.app-slug }}
         run: cwm internal issue submit --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH" --repository "$GITHUB_REPOSITORY"
   feedback:
     needs: [generate, publish]

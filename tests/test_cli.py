@@ -29,6 +29,7 @@ def cli(*args):
         "internal issue submit",
         "audit",
         "review",
+        "review-queue",
         "serve",
         "preview",
         "metrics",

@@ -237,6 +237,7 @@ def test_correction_and_pr(db, config, monkeypatch, conflict, tmp_path):
         {"number": 7, "html_url": "https://example.org/pr/7"},
     ]
     monkeypatch.setenv("GITHUB_TOKEN", "offline")
+    monkeypatch.setenv("CWM_APP_SLUG", config.review.submission_app)
     monkeypatch.setattr(submit, "GitHub", Mock(return_value=client))
     monkeypatch.setattr(submit, "git_head", lambda root: "abc")
     monkeypatch.setattr(submit, "git_dirty", lambda root: False)
@@ -402,6 +403,7 @@ def test_stale_identifier_does_not_block_the_next_ready_proposal(db, config, mon
             result=dict(draft=dict(work, id=key), source_digest=None, evidence=[], uncertainties=[]),
         )
     enqueue(db, "pending", {"paper": "worldrender"}, "research")
+    monkeypatch.setenv("CWM_APP_SLUG", config.review.submission_app)
     real_submit = submit.submit_paper
 
     def send(repo, draft, *args, **kw):

@@ -81,6 +81,7 @@ class Maintenance(Config):
 
 
 class Review(Config):
+    submission_app: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
     enabled: bool
     maintainers: FrozenList[Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,39}$")]]
     max_papers: int = Field(ge=1, le=8)
