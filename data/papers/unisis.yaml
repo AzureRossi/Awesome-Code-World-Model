@@ -1,0 +1,182 @@
+id: unisis
+title: >-
+  Unisis: AI Agent for Embodied Intelligence that Enables Simulation, Rendering, Synthesis, Learning,
+  Validation, and Deployment
+short_title: >-
+  Unisis: AI Agent for Embodied Intelligence that Enables Simulation, Rendering, Synthesis, Learning,
+  Validation, and Deployment
+authors: [Yongzheng Lai, Tao Wang, Kaiyuan Liu, Hengyu Zhang, Daoguo Dong]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.34431'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Unisis provides an agent-facing robotics platform for constructing and validating simulation scenes
+  and evaluating policies across physics engines, with checks on scene repairs and recorded actions.
+abstract: >-
+  We present Unisis, an open-source platform for coding agents and robotics researchers working across
+  simulation, rendering, scene synthesis, learning, validation, and deployment. A robotics pipeline can
+  run to completion while recording actions that the environment never received or evaluating a scene
+  whose movable objects were frozen during repair. Unisis makes these errors observable through a shared
+  Python API, a JSON command line, and five domain skills. It checks scene repairs against physical constraints,
+  separates visualization from physics observations, and records commands after action clipping in isolated
+  policy workflows. In a Franka reaching test, the maximum pairwise distance between final end-effector
+  positions was 0.17 mm across Genesis, MuJoCo, and Newton. In a separate trajectory test on Newton, SolverSteel
+  outperforms SolverXPBD by reducing arm tracking RMSE by 24.4%. An audit of native LIBERO trajectories
+  found that every recorded environment input matched the command obtained by independently clipping the
+  policy output. Across three additional tasks with fixed initial states, $π_{0.5}$ succeeded in 9/9 native
+  episodes and 8/9 on each of Newton and Genesis.
+contributions:
+  - >-
+    A shared Python API, JSON CLI and agent skills for scene construction, simulation and policy workflows.
+  - >-
+    Scene-repair checks that guard against changes such as freezing movable objects or weakening gravity.
+  - >-
+    Isolated policy and task workers that capture pre-step observations and log the environment input
+    after action clipping.
+
+track:
+  primary: system
+tasks: [scene_construction, simulation_authoring, state_execution, verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: physical-scene-simulation
+    reason: >-
+      The platform constructs scenes and checks their behavior in physics simulation.
+  - node: policy-evaluation
+    reason: >-
+      It evaluates a fixed robot policy in native and cross-engine task environments.
+
+technical_details:
+  simulation:
+    - engines: [Genesis]
+      mechanism: A backend advances physics through the shared simulation API.
+      evidence:
+        source: https://arxiv.org/html/2612.34431v1
+        location: Introduction and Section 3.1
+        checked: '2026-12-27'
+    - engines: [MuJoCo]
+      mechanism: A backend advances physics through the shared simulation API.
+      evidence:
+        source: https://arxiv.org/html/2612.34431v1
+        location: Introduction and Section 3.1
+        checked: '2026-12-27'
+    - engines: [Newton]
+      mechanism: A backend advances physics through the shared simulation API.
+      evidence:
+        source: https://arxiv.org/html/2612.34431v1
+        location: Introduction and Section 3.1
+        checked: '2026-12-27'
+  code_usage:
+    - note: >-
+        The platform checks scene repairs and provides trajectory-validation predicates.
+      role: verifier
+      stages: [construction, evaluation]
+      origin: authored
+      evidence:
+        source: https://arxiv.org/html/2612.34431v1
+        location: >-
+          Introduction and Related Work, Generative scene synthesis and physical validation
+        checked: '2026-12-27'
+  agentic_construction:
+    note: >-
+      An external coding agent or researcher can generate or repair scene YAML and inspect simulation
+      observations and saved evidence.
+    feedback: [physical, visual]
+    tools: [Python API, JSON CLI]
+    refinement: >-
+      Scene repairs are checked against the preceding configuration, including invariants intended to
+      preserve mobility and gravity.
+    evidence:
+      source: https://arxiv.org/html/2612.34431v1
+      location: Introduction, Related Work and Section 3.1
+      checked: '2026-12-27'
+  evaluations:
+    - note: >-
+        The authors report a maximum pairwise final-position distance of 0.17 mm and approximately 4.5
+        mm distance from the target.
+      task: Franka reaching across physics engines
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Final end-effector agreement across Genesis, MuJoCo and Newton, and distance from the target.
+      evidence:
+        source: https://arxiv.org/html/2612.34431v1
+        location: Abstract and Introduction
+        checked: '2026-12-27'
+    - note: >-
+        The authors report that every audited native input matched the independently clipped command.
+        They report 9/9 native successes and 8/9 on each of Newton and Genesis for the additional tasks.
+      suite: LIBERO
+      task: Action-recording audit and fixed-policy execution
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Agreement between recorded native environment inputs and independently clipped policy outputs;
+        policy success on three additional fixed-initial-state tasks across native, Newton and Genesis
+        environments.
+      evidence:
+        source: https://arxiv.org/abs/2612.34431
+        location: Abstract
+        checked: '2026-12-27'
+
+resources:
+  - id: unisis-code
+    kind: code
+    url: https://github.com/unisis-lab/unisis
+    provenance: https://arxiv.org/abs/2612.34431
+    role: official
+    reachability: reachable
+    checked: '2026-12-27'
+    evidence:
+      - source: https://arxiv.org/abs/2612.34431
+        location: Comments, code link
+        checked: '2026-12-27'
+      - source: https://github.com/unisis-lab/unisis
+        location: Public repository file listing and README introduction
+        checked: '2026-12-27'
+    note: >-
+      Public repository linked by the paper; release completeness was not assessed.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.34431
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34431v1
+      location: Abstract, Introduction and Section 3.1
+      checked: '2026-12-27'
+    note: Classification is based on the accessible portions of the paper.
+  resources:
+    evidence:
+      source: https://github.com/unisis-lab/unisis
+      location: Repository file listing and README introduction
+      checked: '2026-12-27'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34431v1
+      location: Introduction, Related Work and Section 3.1
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34431v1
+      location: Abstract and Introduction
+      checked: '2026-12-27'
+    note: Only selected experiments are recorded.
+added: '2026-12-27'
