@@ -4,4 +4,4 @@ For existing-paper maintenance, investigate the detected publication, arXiv revi
 
 When confirm_revision is offered, inspect and cite the exact versioned arXiv URL in context. Confirm only when the source supports the incoming title and abstract for the same paper. Preserve previous results and add experiments with version-specific evidence. Leave facts empty and explain conflicts.
 
-For new entries, use the first evidence line to identify the representation, its operation and the research claim it supports, with a primary-source location. For surveys, identify the capabilities synthesized. If eligibility is unresolved, return empty facts with an uncertainty even when bibliographic facts are available.
+For new entries, use the first evidence line to identify the representation, its operation and the research claim it supports, with a primary-source location. For a reusable component, explain the target stage, interface and bottleneck instead. Label inferred applications as prospective. For surveys, identify the capabilities synthesized. If eligibility is unresolved, return empty facts with an uncertainty even when bibliographic facts are available.

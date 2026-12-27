@@ -19,7 +19,7 @@ Give [add-paper](.agents/skills/add-paper/SKILL.md) a primary source. Confirm th
 ## Submit and review a paper record
 
 1. Read the [research scope](src/cwm/agents/scope.md), [topic definitions](data/taxonomy/) and [controlled terms](src/cwm/schema/terms/). Check all publication versions for duplicates. For a new arXiv, DOI or OpenReview record, run `uv run cwm identify SOURCE --title TITLE`.
-   For a new entry, cite the primary passage showing what the world represents, how it runs or guides generation, and which research claim depends on it. For surveys, identify the capabilities covered. Decide eligibility before nominating topics.
+   For a new entry, cite the primary passage showing what the world represents, how it runs or guides generation, and which research claim depends on it. For a reusable component, explain where it could fit, which interface or constraint makes it useful and what it solves. Distinguish proposed use from tested integration. For surveys, identify the capabilities covered. Decide eligibility before nominating topics.
 2. Edit `data/papers/<id>.yaml`. Preserve the ID, filename, first public date and existing evidence. Verify claims and forward relations against primary sources. Choose one primary track when supported and leave uncertain classifications open.
 3. Propose existing topic IDs on the paper or the relevant dataset or benchmark. Include reasons where useful. Submit structural taxonomy edits separately.
 4. Format and validate the record. Replace `ID` with the permanent ID.

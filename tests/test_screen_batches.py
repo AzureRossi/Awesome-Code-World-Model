@@ -106,6 +106,8 @@ def test_grading_is_independent_per_model(db):
         guide = request["instructions"]
         assert "compare protocols" in guide
         assert "Camera or ray embeddings" in guide
+        assert "Reusable components" in guide
+        assert "without future latents" in guide
         assert "## Technical modules" not in guide
     assert "for both core and relevant" in second["instructions"]
     assert "Geometry reconstruction" in second["instructions"]

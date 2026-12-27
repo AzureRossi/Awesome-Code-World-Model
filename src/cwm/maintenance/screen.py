@@ -33,7 +33,7 @@ def request(config, rows, stage="initial"):
     else:
         focus = (
             "Require concrete evidence in the title or abstract for both core and relevant. "
-            "Identify the representation, its role and the claim that depends on it. "
+            "Check the world representation and its role, or the specific use of a reusable component. "
             "Geometry reconstruction or tracking alone "
             "does not establish an executable mechanism or proxy-controlled rendering. Check what the "
             "representation actually drives, explains or verifies. Use uncertain for insufficient evidence "

@@ -6,4 +6,4 @@ For an eligible paper, propose a concise tldr, track.primary, applicable tasks a
 
 Gather decisive evidence first. After nine tool calls you may need to finish with what you have inspected. If evidence is insufficient, state the gap instead of guessing.
 
-For new entries, use the first evidence line to identify the representation, its operation and the research claim it supports, with a primary-source location. For surveys, identify the capabilities synthesized. If eligibility is unresolved, return empty facts with an uncertainty even when bibliographic facts are available.
+For new entries, use the first evidence line to identify the representation, its operation and the research claim it supports, with a primary-source location. For a reusable component, explain the target stage, interface and bottleneck instead. Label inferred applications as prospective. For surveys, identify the capabilities synthesized. If eligibility is unresolved, return empty facts with an uncertainty even when bibliographic facts are available.
