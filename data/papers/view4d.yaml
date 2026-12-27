@@ -65,27 +65,6 @@ technical_details:
         source: https://arxiv.org/abs/2612.35197
         location: Abstract, geometry-injection module
         checked: '2026-12-27'
-  conditioning:
-    - target: view4d
-      signal: camera
-      role: input
-      stages: [inference]
-      injection: >-
-        Camera poses are incorporated as relative positional encodings in multi-view attention.
-      evidence:
-        source: https://arxiv.org/abs/2612.35197
-        location: Abstract, multi-view attention
-        checked: '2026-12-27'
-    - target: view4d
-      signal: geometry
-      role: input
-      stages: [inference]
-      proxy: extracted_geometry
-      evidence:
-        source: https://arxiv.org/abs/2612.35197
-        location: Abstract, optional geometry-injection module
-        checked: '2026-12-27'
-      required: false
   training:
     note: >-
       The abstract describes hybrid training with synthetic multi-view videos and real-world images and
@@ -97,15 +76,15 @@ technical_details:
       checked: '2026-12-27'
   evaluations:
     - note: >-
-        The authors report outperforming existing methods; the abstract does not identify the comparisons
-        or quantitative results.
+        The project page shows guided examples. The abstract reports overall results without attributing
+        them to a particular guidance configuration.
       task: Synchronized multi-view video generation on complex in-the-wild videos
       role: used
       models: [view4d]
       verification_scope: Geometric consistency and visual fidelity
       evidence:
-        source: https://arxiv.org/abs/2612.35197
-        location: Abstract, experimental results
+        source: https://zju3dv.github.io/view4d/
+        location: Comparisons, Ours w/ guidance, and Abstract
         checked: '2026-12-27'
 
 verification:
@@ -124,6 +103,9 @@ module_coverage:
       Inclusion is supported by optional 3D-geometry conditioning; no taxonomy placement is asserted from
       the abstract alone.
   technical_details:
+    note: >-
+      The abstract establishes pose encoding and optional geometry injection. This record does not specify
+      the conditioning stages or the exact signal passed to the generator.
     status: partial
     scope: [abstract]
     evidence:
@@ -132,9 +114,12 @@ module_coverage:
       checked: '2026-12-27'
   evaluations:
     status: partial
-    scope: [abstract]
+    scope: [abstract, official_resources]
     evidence:
-      source: https://arxiv.org/abs/2612.35197
-      location: Abstract, experimental results
-      checked: '2026-12-27'
+      - source: https://arxiv.org/abs/2612.35197
+        location: Abstract, experimental results
+        checked: '2026-12-27'
+      - source: https://zju3dv.github.io/view4d/
+        location: Comparisons, Ours w/ guidance, and Abstract
+        checked: '2026-12-27'
 added: '2026-12-27'
