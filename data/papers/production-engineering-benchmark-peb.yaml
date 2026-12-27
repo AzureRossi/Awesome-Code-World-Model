@@ -1,0 +1,170 @@
+id: production-engineering-benchmark-peb
+title: >-
+  Production Engineering Benchmark (PEB): Grading AI Agents on Live Production Systems
+short_title: >-
+  Production Engineering Benchmark (PEB): Grading AI Agents on Live Production Systems
+authors:
+  - Shrey Dubey
+  - Moida Praneeth Jain
+  - Kate M. Lubrano
+  - Naman Bhalla
+  - Aishvarya Vishvesh Singh
+  - Manish Shukla
+  - Mark E. Whiting
+
+publications:
+  - type: preprint
+    date: '2026-12-22'
+    updated: '2026-12-22'
+    arxiv: '2612.37838'
+    version: v1
+published: '2026-12-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PEB evaluates engineering agents in running software environments, grading deployed changes after production-like
+  events and recording harm separately on shared-verifier tasks.
+abstract: >-
+  AI agents are increasingly used for complex, real-world engineering work. Yet current frontier benchmarks
+  still grade them with fixed tests in frozen environments, leaving many production-grade situations unevaluated.
+  In production engineering, an agent changes a system that is already running and serving users, ships
+  the change through the team's release process, and makes sure it still works as production moves on.
+  Existing live-system benchmarks focus mostly on incident response, where the agent changes production
+  directly rather than through a release process. We introduce the Production Engineering Benchmark (PEB),
+  41 tasks drawn from everyday work in data engineering, infrastructure, ML, SRE, and product. Each task
+  gives an agent a running system that keeps operating while the agent works, and an incomplete ticket.
+  The fact that decides whether the obvious change is safe is left out, and the agent must find it in
+  places such as live state, logs, or another team's closed issue. Every change must ship through git
+  and the team's deploy process, and holding back earns credit when shipping is unsafe. The verifier then
+  replays production forward through restarts, scheduled runs, and late data, and grades the resulting
+  state rather than trusting the agent's report. A separate harm score records damage such as outages
+  and data loss, and every grader is tested against control solutions before release. Across 40 models,
+  Gemini 4 Neon fully solves 31% of its runs, followed by GPT-6.3 Astra (22%) and Fable 5.2 (16%). Of
+  the runs agents resolved as done, 76% scored below 0.5 once production moved on. Only Gemini 4 Neon
+  reported done with correct work and no serious harm on more than half of its runs. We release 10 tasks
+  publicly and hold out the rest.
+contributions:
+  - >-
+    Introduces 41 production-engineering tasks involving incomplete tickets, live state and a release
+    process.
+  - >-
+    Grades post-deployment behavior through restarts, reconciliations and scheduled data deliveries; shared-verifier
+    tasks also report harm.
+  - >-
+    Evaluates 40 models and analyzes discrepancies between agents’ reported completion and replay outcomes.
+
+track:
+  primary: benchmark
+tasks: [environment_construction, executable_verification]
+domains: [software]
+taxonomy:
+  - node: agent-environment-construction
+    reason: >-
+      Tasks combine environment snapshots with faults, data and timed events in running systems.
+  - node: policy-evaluation
+    reason: >-
+      Agents are evaluated by replaying and inspecting the consequences of their changes.
+
+technical_details:
+  world_states:
+    - id: haproxy_live_state
+      scope: >-
+        The PyPI redirect infrastructure task, where a manually changed running HAProxy setting affects
+        which download host serves traffic.
+      representation: [execution_state]
+      ownership: [program]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.37838v1
+        location: >-
+          Section 1, Figure 1: HAProxy live setting, reload and subsequent downloads
+        checked: '2026-12-27'
+  code_usage:
+    - note: >-
+        Tasks use running systems derived from open-source and private production codebases; the verifier
+        advances the system after the agent acts.
+      id: production_environment
+      role: environment
+      stages: [interaction, evaluation]
+      origin: existing
+      evidence:
+        source: https://arxiv.org/html/2612.37838v1
+        location: 'Sections 1–3: production codebases, running systems and replay'
+        checked: '2026-12-27'
+    - note: >-
+        Verifiers replay production and inspect resulting state; data tasks use deterministic, task-specific
+        replay graders.
+      id: replay_verifiers
+      role: verifier
+      stages: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.37838v1
+        location: 'Sections 4.1–4.3: grading principles and data scoring'
+        checked: '2026-12-27'
+  benchmarks:
+    - id: peb
+      name: Production Engineering Benchmark
+      input: A running environment, task overlay and incomplete engineering ticket.
+      artifact: >-
+        Agent changes submitted through the team’s release path, or a reasoned decision to hold or decline.
+      checks: >-
+        Post-release replay checks resulting service or data state; shared-verifier tasks also score harm
+        and resolution.
+      caveat: >-
+        The paper reports 41 tasks, of which 10 are public and the remainder held out; the claimed release
+        was not independently inspected.
+      source: https://arxiv.org/html/2612.37838v1
+      scale:
+        - unit: tasks
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.37838v1
+            location: Abstract and Section 1, contributions
+            checked: '2026-12-27'
+          qualifier: exact
+          value: 41
+  evaluations:
+    - note: The authors report 40 models evaluated across four agent harnesses.
+      suite: Production Engineering Benchmark
+      role: used
+      verification_scope: >-
+        Agent changes are evaluated after production is advanced through task-dependent restarts, reconciliations
+        or scheduled deliveries. Graders are also tested against control solutions.
+      evidence:
+        source: https://arxiv.org/html/2612.37838v1
+        location: Section 1, contributions; Sections 4.1–4.4, grading and controls
+        checked: '2026-12-27'
+  performance_note: >-
+    The authors report full-solve rates of 31% for Gemini 4 Neon, 22% for GPT-6.3 Astra and 16% for Fable
+    5.2. Across runs agents marked done, 76% scored below 0.5 after replay.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.37838
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37838v1
+      location: >-
+        Section 1, benchmark description and Figure 1; Sections 3–4, task and grading descriptions
+      checked: '2026-12-27'
+  technical_details:
+    note: >-
+      The state record covers the HAProxy example, not every task environment.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37838v1
+      location: Section 1, Figure 1; Sections 3–4, environment and grading
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37838v1
+      location: Abstract; Section 1, key findings and contributions; Sections 4.1–4.4
+      checked: '2026-12-27'
+added: '2026-12-27'
