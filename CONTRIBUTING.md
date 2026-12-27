@@ -47,6 +47,7 @@ Field presence and review coverage are separate. Memory belongs to `technical_de
 ## Automatic review and human approval
 
 1. Mark a complete PR ready. After CI passes, **Automated paper review** checks each paper against primary sources from trusted main. Approve external fork runs after inspecting the diff. If automatic review is missing or incomplete, a maintainer can comment `/review` to request fresh research.
+   The comment starts with a **Collection scope** assessment for each paper and cites the primary evidence. An out-of-scope decision counts as P0. Uncertain or missing assessments prevent a pass. In-scope papers still need factual review.
 2. Resolve P0 identity, eligibility or data-loss issues and P1 factual or evidence errors. P2 suggestions are optional. Update the same PR and wait for **Review passed** on the final revision.
 3. An independent maintainer with write access checks the sources, module list and diff before selecting **Approve**. The PR author and original issue author cannot approve. Each paper needs its own primary citation with ID, URL and location.
 4. Merge manually only after strict CI, automated review and **Ready to merge manually** agree on the current head and main revision. If main advances, update the branch and wait for fresh CI. Unchanged research can be reused after catalog validation. A new head still needs human approval.
