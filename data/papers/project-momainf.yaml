@@ -1,0 +1,151 @@
+id: project-momainf
+title: >-
+  Project MoMaInf: Towards Scaling and Standardizing Sandbox Infrastructure for Embodied Agents
+short_title: >-
+  Project MoMaInf: Towards Scaling and Standardizing Sandbox Infrastructure for Embodied Agents
+authors:
+  - Congsheng Xu
+  - Mingzhe Ye
+  - Xiaoqian Wu
+  - Zhihong Liu
+  - Xiangcheng Liu
+  - Chengrui Wu
+  - Jianbo Zhou
+  - Yaping Li
+  - Yiqing Wang
+  - Haotian He
+  - Yi Yang
+  - Yiyang Chen
+  - Shuai Chen
+  - Ziheng Xi
+  - Jiacheng Li
+  - Wei Xiao
+  - Yiming Chen
+  - Jiachun Jin
+  - Zetong Zhou
+  - Yifan Han
+  - Zhe Shuai
+  - Yitian Liu
+  - Zhaohui Yang
+  - Xinyan Le
+  - Yanming Shao
+  - Junting Chen
+  - Zhongxi Chen
+  - Zhixuan Liang
+  - Qixuan Zhang
+  - Jiawei Wang
+  - Yihong Dong
+  - Haonan Wang
+  - Qi Zhang
+  - Zhisheng Zheng
+  - Wenchao Yue
+  - Yao Mu
+  - Zhijie Deng
+  - Xiaokang Yang
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.35350'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  MoMaInf builds interactive simulation sandboxes for embodied-agent training and evaluation, combining
+  scene generation, skill transfer and parallel physics simulation.
+abstract: >-
+  Advances in foundation models show that embodied agents can move beyond tabletop manipulation to reason
+  and act as a scene-level intelligence. Realizing this potential requires infrastructure that supports
+  large-scale interaction with diverse environments and consistent evaluation across them. We present
+  MoMaInf, a platform for building and running standardized simulation sandboxes for embodied agents.
+  MoMaInf generates interactive scenes, transfers demonstrated skills across layouts, and automatically
+  builds benchmarks from the interactions each scene supports. To increase throughput, sandboxes run independent
+  physics simulations in parallel while sharing rendering resources. Shared specifications define what
+  agents can observe, how they can act, and which physical events mark progress and success. We use these
+  same events to annotate demonstrations, assign rewards, and evaluate policies. Two nested feedback loops
+  connect policy learning with environment design. The inner loop supports agent-level self- improvement
+  by alternating between autonomous interaction and reinforcement learning updates under fixed task definitions.
+  For system-level self-improvement, we propose an outer loop that holds the policy fixed and uses a shared
+  rubric to identify capability gaps during rollouts on different tasks and scenes. The system would generate
+  scenes and tasks that target these gaps, then refine the agent and the system in the next round. With
+  these effort, we building MoaMaInf aims to find possible route for embodied self-evolution and recursive
+  self-improvement.
+contributions:
+  - >-
+    Generates interactive scenes and transfers demonstrated skills across layouts.
+  - >-
+    Uses shared physical-event specifications for demonstration annotation, rewards and policy evaluation.
+  - >-
+    Runs independent physics simulations in parallel while sharing rendering resources.
+  - >-
+    Proposes an outer loop that uses capability gaps to guide subsequent scene and task generation.
+
+track:
+  primary: system
+tasks:
+  - environment_construction
+  - scene_construction
+  - experience_generation
+  - supervision
+domains: [embodied, physical]
+taxonomy:
+  - node: agent-environment-construction
+    reason: >-
+      The platform constructs interactive simulated environments for embodied agents.
+  - node: agent-environments-curricula
+    reason: >-
+      The reported inner loop uses sandbox interactions and rewards for policy learning.
+
+technical_details:
+  world_states:
+    - note: >-
+        Sandboxes run independent physics simulations; shared specifications define agent observations,
+        actions and physical events.
+      id: sandbox_state
+      scope: An individual interactive sandbox in the parallel simulation platform.
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/abs/2612.35350
+        location: Abstract, parallel sandboxes and shared specifications
+        checked: '2026-12-27'
+  simulation:
+    - world_states: [sandbox_state]
+      mechanism: >-
+        Independent physics simulations run in parallel while sharing rendering resources.
+      evidence:
+        source: https://arxiv.org/abs/2612.35350
+        location: Abstract, sandbox execution
+        checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.35350
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      - source: https://arxiv.org/abs/2612.35350
+        location: Abstract
+        checked: '2026-12-27'
+      - source: https://arxiv.org/html/2612.35350v1
+        location: System Overview and Figure 1 description
+        checked: '2026-12-27'
+    note: >-
+      Classification is based on the abstract and inspected system overview, not a complete review of
+      the experiments.
+  technical_details:
+    note: >-
+      Records the reported sandbox configuration only; implementation details remain uncollected.
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.35350
+      location: Abstract, simulation and interaction specifications
+      checked: '2026-12-27'
+added: '2026-12-27'
