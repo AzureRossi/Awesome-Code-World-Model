@@ -1,0 +1,148 @@
+id: pave
+title: >-
+  PAVE: Prompt-Aligned Video Exploration via Training-Free Inpainting-to-Video World Model
+short_title: >-
+  PAVE: Prompt-Aligned Video Exploration via Training-Free Inpainting-to-Video World Model
+authors: [Cheng Yang, Chen Shi, Li Jiang]
+
+publications:
+  - type: preprint
+    date: '2026-12-22'
+    updated: '2026-12-22'
+    arxiv: '2612.37847'
+    version: v1
+published: '2026-12-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PAVE uses inpainted, posed RGB-D anchors and a persistent 3D map to guide text-directed video exploration
+  along camera trajectories.
+abstract: >-
+  Generating explorable photorealistic worlds that faithfully follow text instructions while remaining
+  consistent over long camera trajectories is essential for interactive world generation. Explicit 3D
+  methods coupled with inpainting offer strong geometric grounding, camera control, and control over newly
+  synthesized content, but often accumulate rendering artifacts and appearance inconsistencies as the
+  world expands. Video diffusion models produce realistic and temporally coherent transitions, yet provide
+  limited control over the content and spatial layout of newly revealed regions. We formulate multi-segment
+  text-guided world generation and present PAVE, a training-free framework that bridges text-guided image
+  inpainting and a frozen video world model through virtual 3D anchors. For each camera-motion segment,
+  an inpainting model synthesizes prompt-specified content in a coverage-guided target view. We align
+  the completed view with the current reconstruction, lift newly authored regions into a posed RGB-D virtual
+  anchor, and reproject the anchor along the trajectory to guide video generation. For long-horizon exploration,
+  generated observations are incrementally registered into a persistent global 3D map, complementing the
+  video model's native short-range memory with a reusable world representation for subsequent generation
+  and revisitation. On the photorealistic split of WorldScore-Static, PAVE raises Object Control from
+  53.50 to 88.12 over the same video backbone. In 81 multi-segment rollouts with static objects, PAVE
+  improves insertion and retention at the cost of lower photographic consistency. Tracking individual
+  objects shows a larger advantage over FantasyWorld during continued exploration than on return visits.
+contributions:
+  - >-
+    Selects a coverage-guided view for prompt-directed inpainting and lifts newly authored content into
+    a temporary 3D anchor.
+  - >-
+    Reconstructs generated frames into a shared global map for later segments and return visits.
+  - >-
+    Evaluates object insertion, retention and revisitation in multi-segment exploration.
+
+track:
+  primary: method
+tasks: [world_construction, controlled_rendering]
+domains: [video]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      Reprojected 3D anchors and scene geometry guide video generation along camera paths.
+  - node: appearance-persistence-revisits
+    reason: >-
+      A global reconstruction supplies visual context for previously visited regions.
+
+technical_details:
+  models:
+    - id: video_backbone
+      roles: [world_model, generator]
+      name: Lyra 2.0 DMD
+      frozen: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.37847v1
+        location: Method overview and Table 1
+        checked: '2026-12-27'
+  proxies:
+    - id: virtual_anchor
+      representation: >-
+        Temporary posed RGB-D anchor of newly inpainted regions, registered to the global reconstruction
+        and reprojected along the camera trajectory.
+      modalities: [rgb, depth, geometry]
+      evidence:
+        source: https://arxiv.org/html/2612.37847v1
+        location: 'Method: Virtual-Anchor Registration and Streaming Global Memory'
+        checked: '2026-12-27'
+  training:
+    note: >-
+      The paper describes the generation framework as training-free and its pretrained depth, image-editing
+      and video models as frozen. It also fits a temporary Gaussian proxy to a source view.
+    status: training_free
+    evidence:
+      source: https://arxiv.org/html/2612.37847v1
+      location: 'Method: Overview and Coverage-Guided Content Authoring'
+      checked: '2026-12-27'
+  evaluations:
+    - note: >-
+        The authors report Object Control of 88.12 for PAVE versus 53.50 for its unmodified backbone.
+      suite: WorldScore-Static
+      split: Photorealistic
+      role: used
+      verification_scope: >-
+        Object control and other video quality and consistency metrics on 1,000 cases.
+      comparisons:
+        - label: Lyra 2.0 DMD
+      evidence:
+        source: https://arxiv.org/html/2612.37847v1
+        location: 'Table 1 and Quantitative Results: WorldScore-Static'
+        checked: '2026-12-27'
+    - note: >-
+        Against Lyra, the authors report injection success of 86.42% versus 43.21% and retention of 76.54%
+        versus 45.68%, with lower multi-segment photo consistency. Category-level revisit is 53.33% for
+        PAVE versus 55.56% for FantasyWorld.
+      task: Multi-segment static-object insertion, retention and revisitation
+      role: used
+      generalization: [long_horizon]
+      verification_scope: >-
+        81 rollouts with three requested object insertions and a return segment; category-level and identity-aware
+        measures.
+      comparisons:
+        - label: Lyra 2.0 DMD
+        - label: FantasyWorld
+      evidence:
+        source: https://arxiv.org/html/2612.37847v1
+        location: 'Experiments: Multi-Segment Evaluation and Quantitative Results'
+        checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.37847
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37847v1
+      location: Introduction and Method overview
+      checked: '2026-12-27'
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37847v1
+      location: >-
+        Method: Overview, Coverage-Guided Content Authoring and Virtual-Anchor Registration
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37847v1
+      location: 'Table 1 and Experiments: Quantitative Results'
+      checked: '2026-12-27'
+added: '2026-12-27'
