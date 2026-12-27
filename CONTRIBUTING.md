@@ -19,6 +19,7 @@ Give [add-paper](.agents/skills/add-paper/SKILL.md) a primary source. Confirm th
 ## Submit and review a paper record
 
 1. Read the [research scope](src/cwm/agents/scope.md), [topic definitions](data/taxonomy/) and [controlled terms](src/cwm/schema/terms/). Check all publication versions for duplicates. For a new arXiv, DOI or OpenReview record, run `uv run cwm identify SOURCE --title TITLE`.
+   Cite the passage that shows why a new paper fits. For a standalone component, explain its specific use and whether that use has been tested.
 2. Edit `data/papers/<id>.yaml`. Preserve the ID, filename, first public date and existing evidence. Verify claims and forward relations against primary sources. Choose one primary track when supported and leave uncertain classifications open.
 3. Propose existing topic IDs on the paper or the relevant dataset or benchmark. Include reasons where useful. Submit structural taxonomy edits separately.
 4. Format and validate the record. Replace `ID` with the permanent ID.
@@ -46,6 +47,7 @@ Field presence and review coverage are separate. Memory belongs to `technical_de
 ## Automatic review and human approval
 
 1. Mark a complete PR ready. After CI passes, **Automated paper review** checks each paper against primary sources from trusted main. Approve external fork runs after inspecting the diff. If automatic review is missing or incomplete, a maintainer can comment `/review` to request fresh research.
+   Check **Collection scope** for each paper. Exclusions count as P0. A missing or uncertain assessment blocks approval.
 2. Resolve P0 identity, eligibility or data-loss issues and P1 factual or evidence errors. P2 suggestions are optional. Update the same PR and wait for **Review passed** on the final revision.
 3. An independent maintainer with write access checks the sources, module list and diff before selecting **Approve**. The PR author and original issue author cannot approve. Each paper needs its own primary citation with ID, URL and location.
 4. Merge manually only after strict CI, automated review and **Ready to merge manually** agree on the current head and main revision. If main advances, update the branch and wait for fresh CI. Unchanged research can be reused after catalog validation. A new head still needs human approval.

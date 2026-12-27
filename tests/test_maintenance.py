@@ -116,7 +116,9 @@ def test_two_pass_defers_uncertain_and_deduplicates(db, config):
 
     def respond(**body):
         assert "tools" not in body
-        assert ("Prioritize recall" in body["instructions"]) == (body["model"] == config.models.initial)
+        assert ("Apply explicit exclusions first" in body["instructions"]) == (
+            body["model"] == config.models.initial
+        )
         assert "Topic assignment" not in body["instructions"]
         assert "Collection boundaries" in body["instructions"]
         assert set(json.loads(body["prompt"])[0]) == {"id", "title", "categories", "abstract"}
