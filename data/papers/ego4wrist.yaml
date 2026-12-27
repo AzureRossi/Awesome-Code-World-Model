@@ -1,0 +1,227 @@
+id: ego4wrist
+title: 'Ego4Wrist: What the Wrist Sees from Egocentric Videos'
+short_title: 'Ego4Wrist: What the Wrist Sees from Egocentric Videos'
+authors:
+  - Tomoya Kaichi
+  - Daichi Yashima
+  - Ryosuke Watanabe
+  - Koki Seno
+  - Komei Sugiura
+  - Jeffrey Ichnowski
+
+publications:
+  - type: preprint
+    date: '2026-12-22'
+    updated: '2026-12-22'
+    arxiv: '2612.37306'
+    version: v1
+published: '2026-12-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Ego4Wrist synthesizes wrist-view video from head-mounted recordings using reconstructed scene geometry
+  and hand-centered cues, then uses the generated views for robot policy pretraining.
+abstract: >-
+  Wrist-mounted observations provide detailed visual information about hand-object interactions and are
+  widely used in robot manipulation policies. However, despite the growing availability of human egocentric
+  videos for manipulation learning, most are captured from head-mounted cameras, leaving wrist-view videos
+  comparatively scarce. To address this gap, we propose Ego4Wrist, a framework that leverages head-mounted
+  egocentric recordings for human wrist-view video synthesis, enabling existing datasets to serve as an
+  additional source of wrist-view training data for robot learning. Ego4Wrist adapts a pretrained video
+  diffusion model by jointly conditioning generation on the input egocentric video, reconstructed scene
+  geometry rendered from the target wrist viewpoint, and hand-object interaction cues. To handle the substantial
+  viewpoint change, we introduce a geometry-aware 4D rotary position embedding that incorporates spatial
+  correspondences between the egocentric and wrist views. Experiments demonstrate that Ego4Wrist generates
+  high-fidelity wrist-view videos that preserve fine-grained hand-object interactions. Furthermore, we
+  find that augmenting robot policy training with the generated videos improves action prediction accuracy
+  and downstream task success, highlighting the potential of leveraging large-scale egocentric video datasets
+  for wrist-view supervision.
+contributions:
+  - >-
+    Combines wrist-view point-cloud renderings with shared space-time positional encoding and hand-centered
+    visual features for cross-view video generation.
+  - >-
+    Reports improved simulated manipulation performance when synthesized wrist views are included in policy
+    pretraining.
+
+track:
+  primary: method
+tasks: [controlled_rendering, supervision]
+domains: [video, embodied]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      Wrist-view projections of reconstructed point clouds guide video generation.
+
+technical_details:
+  models:
+    - id: ego4wrist
+      roles: [generator, renderer]
+      name: Ego4Wrist
+      base_models: [LTX-2]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.37306v1
+        location: Sections 3.3–3.6
+        checked: '2026-12-26'
+    - note: Extracts hand-centered reference features from source-video crops.
+      id: dinov3
+      roles: [encoder]
+      name: DINOv3
+      frozen: true
+      evidence:
+        source: https://arxiv.org/html/2612.37306v1
+        location: Sections 3.4–3.5
+        checked: '2026-12-26'
+  proxies:
+    - id: wrist_point_cloud_rendering
+      representation: >-
+        A time-varying point cloud combines a static scene reconstruction with per-frame geometry; it
+        is rendered from the target wrist viewpoint as sparse RGB video.
+      modalities: [rgb, video]
+      evidence:
+        source: https://arxiv.org/html/2612.37306v1
+        location: >-
+          Sections 3.2–3.3, static and dynamic reconstruction and wrist-view rendering
+        checked: '2026-12-26'
+  conditioning:
+    - target: ego4wrist
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      injection: >-
+        A frozen video VAE encodes the rendered control video; its tokens are concatenated with source-video
+        and target tokens.
+      proxy: wrist_point_cloud_rendering
+      evidence:
+        source: https://arxiv.org/html/2612.37306v1
+        location: Section 3.3, wrist-view rendering and in-context conditioning
+        checked: '2026-12-26'
+    - target: ego4wrist
+      signal: rgb
+      role: input
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      injection: >-
+        The source egocentric video is VAE-encoded and its tokens are concatenated with control and target
+        tokens.
+      evidence:
+        source: https://arxiv.org/html/2612.37306v1
+        location: Section 3.3, wrist-view rendering and in-context conditioning
+        checked: '2026-12-26'
+    - target: ego4wrist
+      signal: latent
+      role: input
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      injection: Hand-crop features enter through gated cross-attention adapters.
+      source_model: dinov3
+      evidence:
+        source: https://arxiv.org/html/2612.37306v1
+        location: Sections 3.4–3.6, hand-centered conditioning and inference inputs
+        checked: '2026-12-26'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          The target wrist-view latents are trained with a flow-matching objective.
+        id: generator_adaptation
+        models: [ego4wrist, dinov3]
+        kind: adaptation
+        parameter_updates_by_model:
+          - note: >-
+              LoRA projections, geometric attention coefficients, and hand-conditioning projector and
+              adapters are trained; pretrained transformer weights remain frozen.
+            model: ego4wrist
+            methods: [lora, adapter, partial]
+          - model: dinov3
+            methods: [frozen]
+        evidence:
+          source: https://arxiv.org/html/2612.37306v1
+          location: Sections 3.5–3.6
+          checked: '2026-12-26'
+  evaluations:
+    - note: >-
+        The authors report better PSNR, SSIM and tOF than external baselines on both datasets, but not
+        the best LPIPS.
+      task: Wrist-view video generation
+      role: used
+      models: [ego4wrist]
+      verification_scope: >-
+        Full-frame PSNR, SSIM, LPIPS and temporal optical-flow difference against paired wrist-view recordings
+        on Hoi! and the EgoPro subset of EgoSuite.
+      evidence:
+        source: https://arxiv.org/html/2612.37306v1
+        location: Section 4.1 and Table 1
+        checked: '2026-12-26'
+    - note: >-
+        The authors report 75.0% average success with head plus synthesized wrist views, versus 73.7%
+        with head views alone and 75.7% with captured wrist views. Generated views are used only in pretraining.
+      suite: LIBERO
+      task: Robot manipulation policy learning
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Action prediction and simulated manipulation success after human-video pretraining and LIBERO
+        fine-tuning.
+      evidence:
+        source: https://ego4wrist.github.io/
+        location: Robot Policy Learning, Success Rates and Action Prediction
+        checked: '2026-12-26'
+
+resources:
+  - id: project
+    kind: project
+    url: https://ego4wrist.github.io/
+    provenance: https://arxiv.org/abs/2612.37306
+    role: official
+    reachability: reachable
+    checked: '2026-12-26'
+    evidence:
+      source: https://arxiv.org/abs/2612.37306
+      location: Comments, project page link
+      checked: '2026-12-26'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-26'
+  source: https://arxiv.org/abs/2612.37306
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37306v1
+      location: Abstract, Sections 1 and 4
+      checked: '2026-12-26'
+    note: >-
+      Checked the method objective, video and embodied application domains, and proxy-rendering topic.
+  resources:
+    evidence:
+      source: https://ego4wrist.github.io/
+      location: Header and resource links
+      checked: '2026-12-26'
+    note: Inspected the linked project page; it labels code as coming soon.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Checked selected model, proxy, conditioning and generator-adaptation details.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.37306v1
+      location: Sections 3.2–3.6
+      checked: '2026-12-26'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.37306v1
+        location: Section 4.1 and Table 1
+        checked: '2026-12-26'
+      - source: https://ego4wrist.github.io/
+        location: Robot Policy Learning
+        checked: '2026-12-26'
+added: '2026-12-26'
