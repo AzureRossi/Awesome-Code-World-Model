@@ -38,6 +38,13 @@ def journal_recorded(paper, source):
     return False
 
 
+def revision_date(preprint):
+    """Only v1 has an implicit revision date equal to the first submission."""
+    if preprint.get("version") in ("v1", "1", 1):
+        return preprint.get("updated") or preprint.get("date")
+    return preprint.get("updated")
+
+
 def revision(paper, source, *, received=None):
     """Return the metadata-only draft and whether separate claims need research."""
     aid = source.get("arxiv")
@@ -66,7 +73,7 @@ def revision(paper, source, *, received=None):
         or (paper.get("date_basis") == "arxiv_first_submission" and paper.get("published") != first)
     ):
         raise ValueError("Conflicting arXiv submission dates")
-    last = prior.get("updated") or ""
+    last = revision_date(prior) or ""
     if previous:
         if version < int(previous):
             if last and updated > last:
@@ -85,7 +92,9 @@ def revision(paper, source, *, received=None):
         or (source.get("journal") and not journal_recorded(paper, source))
     )
     if previous == str(version) and updated == last:
-        return paper, publication
+        # Feed rendering differences on a known version are not new revisions.
+        missing_abstract = bool(source.get("abstract") and not paper.get("abstract"))
+        return paper, publication or missing_abstract
 
     url, location = _citation(source)
     ref = dict(source=url, location=location, checked=checked)

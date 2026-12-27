@@ -126,3 +126,20 @@ def test_journal_ref_does_not_match_embedded_acronym():
     paper, _ = revision(PAPER, SOURCE)
     paper["publications"].append({"type": "conference", "venue": "ACL 2024"})
     assert revision(paper, dict(SOURCE, journal="NAACL 2024")) == (paper, True)
+
+
+def test_known_v1_date_is_implicit_but_new_leads_still_get_research():
+    from cwm.maintenance.updates import classify_updates
+
+    paper = deepcopy(PAPER)
+    preprint = paper["publications"][0]
+    preprint["version"] = "v1"
+    del preprint["updated"]
+    source = dict(SOURCE, version=1, updated=FIRST)
+    assert revision(paper, source) == (paper, False)
+    assert classify_updates(source, paper, paper) == {"applied": [], "unresolved": []}
+    assert revision(paper, dict(source, abstract="Different feed rendering")) == (paper, False)
+    assert revision(paper, dict(source, doi="10.1234/new")) == (paper, True)
+    del paper["abstract"]
+    assert revision(paper, source) == (paper, True)
+    assert classify_updates(source, paper, dict(paper, abstract=source["abstract"]))["applied"]

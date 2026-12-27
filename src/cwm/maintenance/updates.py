@@ -214,15 +214,14 @@ def classify_updates(source, before, draft):
         version = str(source["version"])
         if (
             str(prior.get("version", "")).removeprefix("v") != version
-            or prior.get("updated") != source.get("updated")
+            or arxiv_revisions.revision_date(prior) != source.get("updated")
             or changed_text(before, source)
         ):
             record(
                 f"arXiv:{aid}v{version}",
                 str(proposed.get("version", "")).removeprefix("v") == version
                 and (
-                    not source.get("updated")
-                    or proposed.get("updated", proposed.get("date")) == source["updated"]
+                    not source.get("updated") or arxiv_revisions.revision_date(proposed) == source["updated"]
                 )
                 and not changed_text(draft, source),
             )
