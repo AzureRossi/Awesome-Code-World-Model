@@ -102,13 +102,9 @@ def test_grading_is_independent_per_model(db):
     assert first["model"] == config.models.initial
     assert second["model"] == config.models.intake
     assert json.loads(second["prompt"]) == [r for r in json.loads(first["prompt"]) if r["id"] != "d"]
+    boundaries = screen.collection_scope().split("## Topic assignment")[0].strip()
     for request in (first, second):
-        guide = request["instructions"]
-        assert "compare protocols" in guide
-        assert "Camera or ray embeddings" in guide
-        assert "Reusable components" in guide
-        assert "without future latents" in guide
-        assert "## Technical modules" not in guide
+        assert request["instructions"].rstrip().endswith(boundaries)
     assert "for both core and relevant" in second["instructions"]
     assert "Geometry reconstruction" in second["instructions"]
     row = db.get(Work, "b")

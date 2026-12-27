@@ -64,23 +64,18 @@ class Report(SourceModel):
     taxonomy: list[Nomination] = Field(default_factory=list, max_length=12)
 
     @property
-    def exclusions(self):
-        return [
-            f"{e.paper_id} — Out of scope. {e.scope.reason}"
-            for e in self.evidence
-            if e.scope and e.scope.decision == "out_of_scope"
-        ]
+    def critical_count(self) -> int:
+        exclusions = sum(1 for e in self.evidence if e.scope and e.scope.decision == "out_of_scope")
+        return len(self.critical) + exclusions
 
     @property
     def verdict(self) -> Literal["changes", "incomplete", "passed"]:
-        if self.exclusions or self.critical or self.blockers:
+        if self.critical_count or self.blockers:
             return "changes"
         if self.incomplete or not self.evidence:
             return "incomplete"
-        included = {e.paper_id for e in self.evidence if e.scope and e.scope.decision == "in_scope"}
-        if any(
-            e.paper_id not in included or (e.scope and e.scope.decision == "uncertain") for e in self.evidence
-        ):
+        decisions = {e.paper_id: e.scope.decision for e in self.evidence if e.scope}
+        if any(decisions.get(e.paper_id) != "in_scope" for e in self.evidence):
             return "incomplete"
         return "passed"
 
@@ -188,7 +183,7 @@ def assess(snap, *, usage=None):
 def scope_summary(snap, report):
     labels = {
         "in_scope": "🟢 In scope",
-        "out_of_scope": "🔴 Out of scope",
+        "out_of_scope": "🔴 Out of scope (P0)",
         "uncertain": "🟡 Scope uncertain",
     }
     citations = {e.paper_id: (i, e) for i, e in enumerate(report.evidence, 1) if e.scope}
@@ -210,7 +205,6 @@ def scope_summary(snap, report):
 
 def summary(snap, report, previous=""):
     verdict = report.verdict
-    critical = report.exclusions + report.critical
     title, guidance = {
         "changes": ("Changes required", "Fix P0 and P1 items before approval."),
         "incomplete": ("Review incomplete", "Request a fresh review before approval."),
@@ -223,7 +217,7 @@ def summary(snap, report, previous=""):
         f"{MARKER}<!-- verdict:{verdict} --><!-- revision:{snap.head_sha}:{snap.base_sha} -->",
         "## Automated paper review",
         scope_summary(snap, report),
-        f"**{title}** · P0 {len(critical)} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
+        f"**{title}** · P0 {report.critical_count} · P1 {len(report.blockers)} · P2 {len(report.corrections)}",
         guidance,
         f"Head `{snap.head_sha}` · base `{snap.base_sha}`",
     ]
@@ -236,7 +230,7 @@ def summary(snap, report, previous=""):
             if isinstance(module, dict) and module.get("status") == "reviewed" and old.get(name) != module:
                 requests.append(f"{p['paper_id']} / {name} — {module.get('scope')}")
     for label, items in [
-        ("P0 · Critical", critical),
+        ("P0 · Critical", report.critical),
         ("P1 · Required fixes", report.blockers),
         ("Verification gaps", report.incomplete),
         ("Confirm before approval", requests),

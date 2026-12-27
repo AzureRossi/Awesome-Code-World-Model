@@ -771,6 +771,7 @@ def test_scope_visible_before_fact_checks(decision, label, verdict):
     assert "first" in text and "second" in text and "🟢 In scope" in text
     assert ("P0 1" in text) == (decision == "out_of_scope")
     if decision:
+        assert text.count("Check ＠team") == 1
         assert "evidence 2" in text and "Section 3" in text and "@team" not in text
     assert "Scope not assessed" in review.summary(snap, review.Report(incomplete=["Timeout"]))
 
