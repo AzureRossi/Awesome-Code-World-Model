@@ -871,6 +871,18 @@ export function createViews({
       );
     return parts.join('');
   }
+  function recognitionIcon(label) {
+    // Qualifiers take precedence in labels like “Best Paper Award Candidate”.
+    if (/\bhonou?rable mention\b/i.test(label)) return 'laurel';
+    if (/\b(candidate|finalist|nominee|nomination|shortlisted)\b/i.test(label)) return 'medal';
+    if (/\bbest (?:student )?paper\b/i.test(label)) return 'trophy';
+    if (/^oral\b/i.test(label)) return 'diamond';
+    if (/^spotlight\b/i.test(label)) return 'orbit';
+    return 'spark';
+  }
+  function recognitionBadge(label) {
+    return `<span class="venue-tag award" data-icon="${recognitionIcon(label)}">${esc(label)}</span>`;
+  }
   function venueBadge(p) {
     const preferred = query.identity.preferredPublication(p);
     if (!preferred) return '';
@@ -884,7 +896,7 @@ export function createViews({
     );
     return (
       (label ? `<span class="venue-tag">${esc(label)}</span>` : '') +
-      awards.map((v) => `<span class="venue-tag award">${esc(v)}</span>`).join('')
+      awards.map(recognitionBadge).join('')
     );
   }
   // One badge order everywhere: type, venue/award, HF rank, HF upvotes, GitHub stars.
