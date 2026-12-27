@@ -1,0 +1,134 @@
+id: arxiv-2612-35255
+title: >-
+  From Imagining Questions to Imagining Tools: Building Executable World Models for Simulation Question
+  Answering
+short_title: >-
+  From Imagining Questions to Imagining Tools: Building Executable World Models for Simulation Question
+  Answering
+authors: [Ashraf Abdul-Muumin, Yuxin Zi, Kaushik Roy]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-24'
+    arxiv: '2612.35255'
+    version: v2
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Studies how agents select and construct executable prediction tools before seeing a simulation question,
+  finding limited direct benefit from generated tools in the tested settings.
+abstract: >-
+  In simulation question answering, an agent can often infer which dynamics to compute from the question
+  itself. We ask how an agent should prepare an executable world model when it must choose its tools before
+  the question arrives. We study two uses of imagination. An agent imagines questions about an observed
+  scenario to select existing tools, then uses those questions to specify and implement computations it
+  believes are missing. We compare four acquisition policies on 990 questions across four simulated environments.
+  With fallback prediction available, selecting tools by development frequency yields the highest accuracy
+  in all twelve model--environment comparisons. Of 3,158 proposed tools, 30 pass validation. Among the
+  3,128 rejections, 1,730 final programs run without reported errors but answer no validation questions.
+  None of the 1,166 proposals initially rejected for insufficient coverage passes after revision. Generated
+  tools directly supply four correct answers to two distinct questions. The policy that only imagines
+  questions answers all four correctly with fallback prediction and abstains on all four without it. Thus,
+  when fallback prediction is available, every measured gain in accuracy from offering construction comes
+  from other cases. Assessing what imagination adds to a world model requires tracking both where a program
+  can make a prediction and whether the agent already has a way to answer.
+contributions:
+  - >-
+    Formulates budgeted selection and construction of executable tools before the evaluation question
+    is revealed.
+  - >-
+    Introduces question-guided tool construction with probe feedback, validation and limited revision.
+  - >-
+    Uses paired answer-source analysis to distinguish direct generated-tool contributions from other changes
+    in question-answering accuracy.
+
+track:
+  primary: analysis
+  secondary: [method]
+tasks: [rule_induction, verification]
+taxonomy:
+  - node: executable-reasoning
+    reason: >-
+      Uses executable operations to answer questions about simulated outcomes.
+  - node: model-reliability
+    reason: >-
+      Tests prediction coverage, correctness and the contribution of generated tools to answers.
+
+technical_details:
+  code_usage:
+    - note: >-
+        Candidate functions return an answer and evidence or abstain. Admitted functions become optional
+        operations in the fixed toolset; they need not implement a complete transition simulator.
+      id: generated_predictors
+      role: hypothesis
+      stages: [construction, inference, evaluation]
+      origin: generated
+      languages: [Python]
+      evidence:
+        source: https://arxiv.org/html/2612.35255v2
+        location: Sections 3.1–3.3 and 4.3
+        checked: '2026-12-27'
+  agentic_construction:
+    feedback: [execution, task]
+    planning: >-
+      The agent imagines questions, links them to operations, and ranks proposed computations alongside
+      existing catalog tools before seeing the actual question.
+    refinement: >-
+      Candidates receive at most three attempts. Probe failures can provide counterexamples; validation
+      provides aggregate counts. Admission requires error-free execution and predictions plus at least
+      three validation answers.
+    evidence:
+      source: https://arxiv.org/html/2612.35255v2
+      location: Sections 3.2–3.3 and 4.3
+      checked: '2026-12-27'
+  evaluations:
+    - note: >-
+        The fallback-withheld score reuses recorded executions without replanning. Policy comparisons
+        can also reflect differences in response format and selection, not just generated programs.
+      task: >-
+        Simulation question answering and validation of generated prediction tools
+      role: used
+      stages: [construction, downstream]
+      verification_scope: >-
+        Compares four acquisition policies on 990 questions across Plancraft, ScienceWorld, CLEVRER and
+        SimPhysQA; examines execution failures, incorrect predictions, validation support, revisions and
+        direct answer sources.
+      evidence:
+        source: https://arxiv.org/html/2612.35255v2
+        location: Sections 4.1–4.4 and 5.4
+        checked: '2026-12-27'
+  performance_note: >-
+    The authors report that frequency-based selection achieved the highest accuracy in all 12 model–environment
+    comparisons with fallback available. Of 3,158 proposed tools, 30 passed validation. Generated tools
+    directly supplied four correct answers to two distinct questions; the question-imagination-only policy
+    also answered all four correctly with fallback, but abstained on them when fallback was withheld.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.35255
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35255v2
+      location: Sections 1, 3 and 4
+      checked: '2026-12-27'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35255v2
+      location: Sections 3.1–3.3 and 4.3
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35255v2
+      location: Sections 4 and 5, especially Tables 1–3 and Section 5.4
+      checked: '2026-12-27'
+added: '2026-12-27'
