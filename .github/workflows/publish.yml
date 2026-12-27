@@ -32,6 +32,8 @@ jobs:
         if: steps.tip.outputs.current
       - name: Build offline from the validated snapshot
         if: steps.tip.outputs.current
+        env:
+          UMAMI_WEBSITE_ID: ${{ vars.UMAMI_WEBSITE_ID }}
         run: cwm build --published --out dist --repository "$GITHUB_REPOSITORY"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: steps.tip.outputs.current

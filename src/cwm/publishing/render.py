@@ -2,6 +2,8 @@
 
 import html
 import json
+import os
+import re
 import shutil
 import tempfile
 from collections import Counter
@@ -349,7 +351,16 @@ def write_site(view, machine, repository, out):
     catalog, vocabularies = dict(view["catalog"]), view["vocabularies"]
     # Metrics history is large and only Trending needs it, so it ships separately.
     history = catalog.pop("metrics_history", None)
-    home = templates().get_template("index.html.j2").render(**view, has_history=bool(history))
+    website_id = (
+        os.getenv("UMAMI_WEBSITE_ID", "").strip() if catalog.get("publication") == "published" else ""
+    )
+    if website_id and not re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", website_id):
+        raise CwmError("UMAMI_WEBSITE_ID must be a UUID")
+    home = (
+        templates()
+        .get_template("index.html.j2")
+        .render(**view, has_history=bool(history), umami_id=website_id)
+    )
     payload = {
         **catalog,
         "vocabularies": {**vocabularies, "fields": machine["fields.json"]},

@@ -201,6 +201,16 @@ Without branch rules, approval checks provide feedback and anyone with write acc
 
 Select GitHub Actions as the Pages source. **Validate collection** runs on main pushes and manual dispatch. Only a passing main revision can call the deployment workflow. The site reports `published` for this build and `preview` locally. Publication describes deployment, not independent verification. Review history lives on each PR. After a successful push check on main, Actions regenerates README.md and commits only that file if it changed. Pages builds from the resulting main revision. PR checks never push README changes. Manual runs on main can opt in with `sync_readme`. Live checks skip synchronization and deployment. The bot needs permission to push to main. If branch rules block the push, run `uv run cwm sync-readme` and submit the generated change through a PR. After deployment, check the published llms.txt, index.json, fields.json, vocabularies.json and a linked paper record. Open the contribution Skill from the copied prompt and verify that it targets the intended repository.
 
+### Website analytics
+
+We use Umami Cloud to understand which papers and features readers use. We count page loads, referring origins, paper and topic opens, resource clicks, paper BibTeX copies, comparisons and Trending interactions. Events can include public paper or topic IDs, resource types and comparison sizes. For searches we send only the number of results after a pause, including zero.
+
+We exclude search terms, query expressions, URL parameters, referring paths and clipboard contents. We skip analytics when Global Privacy Control or Do Not Track is enabled. Session replay is disabled.
+
+Divide resource clicks marked `first` by page loads to measure the share of page loads that led to at least one resource click.
+
+Register the Pages hostname in Umami Cloud. Set the public website UUID as the GitHub Actions repository variable `UMAMI_WEBSITE_ID` and publish again. Leave it unset to disable analytics on the next deployment. Only published builds on the matching Pages URL load the tracker. Previews work offline.
+
 ### Daily metrics
 
 [Record community metrics](.github/workflows/metrics.yml) runs the same `cwm metrics` command daily at 03:47 UTC or on manual dispatch. Each repository or arXiv ID has one UTC check time and a series of daily change points. Failed requests retain dated counts. Explicitly private repositories are removed. A complete outage fails without rewriting the file.

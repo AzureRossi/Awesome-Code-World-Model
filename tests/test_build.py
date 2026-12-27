@@ -310,7 +310,7 @@ def test_draft_validation_never_authorizes_publication(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-def test_mock_preview_does_not_change_formal_sources_or_normal_build(built_site, tmp_path):
+def test_mock_preview_does_not_change_formal_sources_or_normal_build(built_site, tmp_path, monkeypatch):
     from cwm.build import build_site_files, load
 
     sources = [ROOT / "data/news.yaml", ROOT / "data/metrics.json"]
@@ -320,11 +320,15 @@ def test_mock_preview_does_not_change_formal_sources_or_normal_build(built_site,
     source = load()
     with pytest.raises(ValueError, match="local preview"):
         build_site_files(source, mocked, mock=True, published=True)
+    website = "12345678-1234-4321-8123-123456789abc"
+    monkeypatch.setenv("UMAMI_WEBSITE_ID", website)
     published = tmp_path / "published"
     build_site_files(source, published, published=True)
     assert json.loads((published / "index.json").read_text())["publication"] == "published"
     assert json.loads((built_site / "index.json").read_text())["publication"] == "preview"
     build_site_files(source, mocked, mock=True)
+    assert f'data-umami-id="{website}"' in (published / "index.html").read_text()
+    assert "data-umami-id" not in (mocked / "index.html").read_text()
     mock_catalog = json.loads(
         (mocked / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
     )

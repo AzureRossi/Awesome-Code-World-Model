@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="browser.bundle.css">
 <script src="catalog.js" defer></script>{% if has_history|default(false) %}<script src="metrics.js" defer></script>{% endif %}<script src="browser.bundle.js" defer></script>
 </head>
-<body data-site-url="{{ SITE_URL|e }}">
+<body data-site-url="{{ SITE_URL|e }}"{% if umami_id|default(false) %} data-umami-id="{{ umami_id|e }}"{% endif %}>
 <a class="skip-link" href="#results">Skip to results</a>
 <header class="command-header">
 <div class="hero-bar">
@@ -89,7 +89,7 @@
 <noscript><p>Search needs JavaScript. Browse the <a href="{{GITHUB}}#taxonomy">research map</a> or download the <a href="papers.json">full catalog</a>.</p></noscript>
 </section></div>
 </main>
-<footer class="command-footer"><div class="command-footer-inner"><div class="footer-brand"><img src="icon.svg" width="20" height="20" alt=""><span>Awesome Code World Model</span></div><nav aria-label="More resources"><a id="github-link" href="{{GITHUB}}">GitHub</a><a href="feed.xml">RSS</a></nav></div></footer>
+<footer class="command-footer"><div class="command-footer-inner"><div class="footer-brand"><img src="icon.svg" width="20" height="20" alt=""><span>Awesome Code World Model</span></div><nav aria-label="More resources"><a id="github-link" href="{{GITHUB}}">GitHub</a><a href="feed.xml">RSS</a>{% if umami_id|default(false) %}<a href="{{GITHUB}}/blob/main/CONTRIBUTING.md#website-analytics">Privacy</a>{% endif %}</nav></div></footer>
 <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <dialog tabindex="-1" id="filter-dialog" class="customize-dialog filter-dialog" aria-labelledby="filter-title">
 <div class="dialog-top"><h2 id="filter-title">Filters</h2><button class="close-dialog" aria-label="Close filters">&times;</button></div>

@@ -255,14 +255,14 @@ export function createViews({
     if (!id) return '';
     const resource = p.resources?.find((r) => r.id === id);
     return resource
-      ? ` · <a href="${esc(resource.url)}"${checkedTitle(resource.checked)} target="_blank" rel="noopener noreferrer">${esc(resourceLabel(resource))} ↗</a> (${esc(vocabLabel('resource_role', resource.role))}, ${esc(vocabLabel('reachability', resource.reachability))})`
+      ? ` · <a data-resource="${esc(resource.kind)}" data-resource-paper="${esc(p.id)}" href="${esc(resource.url)}"${checkedTitle(resource.checked)} target="_blank" rel="noopener noreferrer">${esc(resourceLabel(resource))} ↗</a> (${esc(vocabLabel('resource_role', resource.role))}, ${esc(vocabLabel('reachability', resource.reachability))})`
       : '';
   }
   function resourceDetails(p) {
     const rows = (p.resources || []).map(
       (
         r,
-      ) => `<p><a href="${esc(r.url)}"${checkedTitle(r.checked || p.resources_checked)} target="_blank" rel="noopener noreferrer">${esc(resourceLabel(r))} ↗</a>
+      ) => `<p><a data-resource="${esc(r.kind)}" data-resource-paper="${esc(p.id)}" href="${esc(r.url)}"${checkedTitle(r.checked || p.resources_checked)} target="_blank" rel="noopener noreferrer">${esc(resourceLabel(r))} ↗</a>
       ${esc([r.role ? vocabLabel('resource_role', r.role) : null, r.reachability ? vocabLabel('reachability', r.reachability) : null, r.note].filter(Boolean).join(' · '))}
       ${r.provenance && r.provenance !== r.url ? ` <a class="fact-evidence" href="${esc(r.provenance)}" target="_blank" rel="noopener noreferrer">Provenance ↗</a>` : ''}${evidenceLink(r.evidence)}</p>`,
     );
@@ -815,7 +815,7 @@ export function createViews({
               ? r.role.replace('_', ' ') + ' repository'
               : 'Associated GitHub repository';
         const checked = r.checked_at ? ' · checked ' + r.checked_at : ' · snapshot date unrecorded';
-        return `<a class="impact-badge star-badge" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(basis + ' · ' + r.repository + checked)}" aria-label="${esc(basis + ' ' + r.repository + ': ' + r.stars + ' stars' + checked)}">★ ${r.stars.toLocaleString()} · ${esc(r.repository)}</a>`;
+        return `<a class="impact-badge star-badge" data-resource="code" data-resource-paper="${esc(p.id)}" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(basis + ' · ' + r.repository + checked)}" aria-label="${esc(basis + ' ' + r.repository + ': ' + r.stars + ' stars' + checked)}">★ ${r.stars.toLocaleString()} · ${esc(r.repository)}</a>`;
       })
       .join('');
   }
@@ -863,11 +863,11 @@ export function createViews({
     }
     if (hf)
       parts.push(
-        `<a class="metric-badge hf" data-icon="hf" href="${esc(hf.url)}" target="_blank" rel="noopener noreferrer" title="${esc('Hugging Face upvotes · snapshot ' + hf.checked_at)}"> ↑ ${esc(compact(hf.upvotes))}</a>`,
+        `<a class="metric-badge hf" data-resource="hf_paper" data-resource-paper="${esc(p.id)}" data-icon="hf" href="${esc(hf.url)}" target="_blank" rel="noopener noreferrer" title="${esc('Hugging Face upvotes · snapshot ' + hf.checked_at)}"> ↑ ${esc(compact(hf.upvotes))}</a>`,
       );
     if (star)
       parts.push(
-        `<a class="metric-badge stars" data-icon="github" href="${esc(star.url)}" target="_blank" rel="noopener noreferrer" title="${esc((star.role === 'official' ? 'Official implementation' : 'Associated repository') + ' · ' + star.repository + ' · GitHub stars · ' + (star.checked_at ? 'snapshot ' + star.checked_at : 'snapshot date unrecorded'))}"> ★ ${esc(compact(star.stars))}</a>`,
+        `<a class="metric-badge stars" data-resource="code" data-resource-paper="${esc(p.id)}" data-icon="github" href="${esc(star.url)}" target="_blank" rel="noopener noreferrer" title="${esc((star.role === 'official' ? 'Official implementation' : 'Associated repository') + ' · ' + star.repository + ' · GitHub stars · ' + (star.checked_at ? 'snapshot ' + star.checked_at : 'snapshot date unrecorded'))}"> ★ ${esc(compact(star.stars))}</a>`,
       );
     return parts.join('');
   }
@@ -912,7 +912,7 @@ export function createViews({
         seen.set(base, count);
         const label = count > 1 ? base + ' ' + count : base;
         const glyph = github ? 'github' : resourceIcons[r.kind] || 'link';
-        return `<a class="icon-link" data-icon="${esc(glyph)}" href="${esc(r.url)}" data-resource="${esc(r.kind)}" target="_blank" rel="noopener noreferrer" title="${esc(label)}" aria-label="${esc(label)} for ${esc(p.short_title || query.identity.preferredTitle(p))} (opens in a new tab)">${iconsOnly ? '' : esc(label)}</a>`;
+        return `<a class="icon-link" data-icon="${esc(glyph)}" href="${esc(r.url)}" data-resource="${esc(r.kind)}" data-resource-paper="${esc(p.id)}" target="_blank" rel="noopener noreferrer" title="${esc(label)}" aria-label="${esc(label)} for ${esc(p.short_title || query.identity.preferredTitle(p))} (opens in a new tab)">${iconsOnly ? '' : esc(label)}</a>`;
       })
       .join('');
   }

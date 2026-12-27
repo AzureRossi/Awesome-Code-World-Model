@@ -1,3 +1,4 @@
+import { startAnalytics } from './analytics.js';
 import { createSearchUI } from './search-ui.js';
 import { renderNews } from './news.js';
 import * as query from './query.js';
@@ -342,6 +343,7 @@ function start(catalog, metrics) {
   const siteUrl =
     location.protocol === 'file:' ? document.body.dataset.siteUrl : new URL('./', location.href).href;
 
+  const trackEvent = startAnalytics();
   const selected = new Set();
   const displayKey = 'cwm-display';
   let displayParameterError = '';
@@ -513,6 +515,7 @@ function start(catalog, metrics) {
         if (!document.execCommand('copy')) throw new Error('copy');
       }
       toast(message);
+      return true;
     } catch {
       toast('Copy unavailable. Select and copy the text manually.');
     } finally {
@@ -528,7 +531,9 @@ function start(catalog, metrics) {
       $('#toast').hidden = true;
     }, 3000);
   }
-  const bibtex = queryExports.bibtex;
+  async function copyCitation(paper) {
+    if (await copy(queryExports.bibtex(paper))) trackEvent('bibtex_copy', { paper: paper.id });
+  }
   let historyClosingDetail = false;
   function detail(id, fromHistory = false) {
     const paper = byId.get(id);
@@ -537,7 +542,7 @@ function start(catalog, metrics) {
     content.innerHTML = renderer.paperDetail(paper);
     const dialog = $('#detail-dialog');
     bindPaperReader(content);
-    $('#copy-citation').onclick = () => copy(bibtex(paper));
+    $('#copy-citation').onclick = () => copyCitation(paper);
     const url = pendingReading ? readingUrl(...pendingReading) : new URL(location.href);
     if (url.searchParams.get('paper') !== id) {
       if (!fromHistory) remember();
@@ -548,6 +553,7 @@ function start(catalog, metrics) {
         url,
       );
     }
+    trackEvent('paper_open', { paper: paper.id });
     if (!dialog.open) openDialog(dialog);
     dialog.scrollTop = 0;
     content.querySelector('.reader-body').onscroll();
@@ -575,7 +581,10 @@ function start(catalog, metrics) {
     toggle.textContent = groups.some((group) => group.getAttribute('aria-expanded') === 'true') ? 'Collapse all' : 'Expand all';
     if (previous) $('.cmp-scroll').scrollTo(left, top);
     $('#compare-auto-widths').hidden = !['_label', ...selected].some((key) => compareWidths[key]);
-    if (!$('#compare-dialog').open) openDialog($('#compare-dialog'));
+    if (!$('#compare-dialog').open) {
+      openDialog($('#compare-dialog'));
+      trackEvent('compare_open', { count: items.length });
+    }
     replaceView();
   }
 
@@ -642,12 +651,18 @@ function start(catalog, metrics) {
       if (previous.has(id) !== selected.has(id)) syncSelection(id);
     }
   }
+  let searchTimer;
   function commitDraft() {
     if (queryEditor.composing() || queryEditor.text() === draft.text) return;
     commitCommand(queryEditor.text());
+    if (!draft.errors.length && draft.text.trim()) {
+      const results = applied.result.papers.length;
+      searchTimer = setTimeout(() => trackEvent('search', { results }), 1000);
+    }
   }
   function acceptQuery(text, recordHistory = true) {
     clearTimeout(commandTimer);
+    clearTimeout(searchTimer);
     queryEditor.setText(text, recordHistory);
     const parsed = parse(text);
     draft = { text, errors: parsed.errors };
@@ -1092,6 +1107,7 @@ function start(catalog, metrics) {
     }, 200);
   }
   function goToTopic(tab, node = '') {
+    if (topicsById.has(node)) trackEvent('taxonomy_open', { node });
     if (state.mode !== 'taxonomy') {
       changeView({ mode: 'taxonomy', tab, focusNode: node });
       return;
@@ -1176,6 +1192,7 @@ function start(catalog, metrics) {
       closeQueryHelp();
     }
     function schedule() {
+      clearTimeout(searchTimer);
       clearTimeout(commandTimer);
       $('#search-clear').hidden = !queryEditor.text();
       closeQueryHelp();
@@ -1190,8 +1207,10 @@ function start(catalog, metrics) {
       onCommit: commitDraft,
       onComplete: () => closeQueryHelp(),
       onComposition: (active) => {
-        if (active) clearTimeout(commandTimer);
-        else schedule();
+        if (active) {
+          clearTimeout(commandTimer);
+          clearTimeout(searchTimer);
+        } else schedule();
       },
       onEscape: () => {
         if (!closeQueryHelp(true)) {
@@ -1329,6 +1348,20 @@ Answer from these records, cite paper IDs and their source links, and say when a
     sync();
   }
   function bindInteractions(hideSuggestions) {
+    let firstResourceClick = true;
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[data-resource]');
+      if (link && byId.has(link.dataset.resourcePaper)) {
+        trackEvent('resource_click', {
+          paper: link.dataset.resourcePaper,
+          kind: link.dataset.resource,
+          first: firstResourceClick,
+        });
+        firstResourceClick = false;
+      }
+      if (event.target.closest('#highlights button'))
+        trackEvent('trending_interaction');
+    }, true);
     $('#detail-dialog').addEventListener('close', () => {
       if (historyClosingDetail) {
         historyClosingDetail = false;
@@ -1479,7 +1512,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
       else if (button.hasAttribute('data-detail')) detail(button.dataset.detail);
       else if (button.hasAttribute('data-goto-node'))
         goToTopic(button.dataset.gotoTab, button.dataset.gotoNode);
-      else if (button.hasAttribute('data-cite')) copy(bibtex(byId.get(button.dataset.cite)));
+      else if (button.hasAttribute('data-cite')) copyCitation(byId.get(button.dataset.cite));
       else if (button.hasAttribute('data-agent-copy'))
         copy(agentText([byId.get(button.dataset.agentCopy)]), 'Markdown copied.');
       else if (button.hasAttribute('data-compare')) changeSelection(button.dataset.compare);
@@ -1659,6 +1692,7 @@ Answer from these records, cite paper IDs and their source links, and say when a
     navigate({ push: false, scroll: false });
     if (location.hash.startsWith('#commit-'))
       requestAnimationFrame(() => timeline.jump(location.hash.slice(1)));
+    if (state.mode === 'taxonomy' && state.focusNode) trackEvent('taxonomy_open', { node: state.focusNode });
     if (state.mode === 'taxonomy' && (state.focusNode || initial.has('tab'))) scrollToTopic();
     if (initial.get('compare')) compare();
     else if (initial.get('paper')) detail(initial.get('paper'), true);
