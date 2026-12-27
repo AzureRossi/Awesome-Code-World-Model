@@ -757,6 +757,8 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=cap-generative "Paper Index · 2026-12-04")
 - [Building New York City with Agents](https://arxiv.org/abs/2612.07444)<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=building-nyc-agents "Paper Index · 2026-12-03")</sup> &nbsp;<sub>[![Project][badge-project]](https://kyleleey.github.io/city_agent_web/)</sub>
+- [**Agentic System Identification for Buildings**](https://arxiv.org/abs/2612.04629): Two Approaches<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=agentic-building-sysid "Paper Index · 2026-12-02")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/EladMichael/agentic_sysid_prompts)</sub>
 - [**DriveBlox**](https://arxiv.org/abs/2612.04169): Driving Video Generation from Code-Defined Blocks World with Instance-Level Memory<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=driveblox "Paper Index · 2026-12-02")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/minseop-kwak/DriveBlox) [![Project][badge-project]](https://minseop-kwak.github.io/DriveBlox/)</sub>
 - [**ARGO**](https://arxiv.org/abs/2612.01946): Agentic Reconstruction of Physics-Grounded Growing Orchards from Videos<br>
@@ -879,8 +881,6 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   <sup>[<kbd>Jun 2024</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=real2code "Paper Index · 2024-06-12")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/MandiZhao/real2code) [![Project][badge-project]](https://real2code.github.io/)</sub>
 - [**PhysDreamer**](https://arxiv.org/abs/2404.13026): Physics-Based Interaction with 3D Objects via Video Generation<br>
   <sup>[<kbd>Apr 2024</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=physdreamer "Paper Index · 2024-04-19")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/a1600012888/PhysDreamer) [![Project][badge-project]](https://physdreamer.github.io/) [![Data][badge-data]](https://huggingface.co/datasets/YunjinZhang/PhysDreamer/tree/main)</sub>
-- [**Agentic System Identification for Buildings**](https://arxiv.org/abs/2612.04629): Two Approaches<br>
-  <sup>[<kbd>Date TBC</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=agentic-building-sysid "Paper Index · Date TBC")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/EladMichael/agentic_sysid_prompts)</sub>
 
 </details>
 
@@ -945,6 +945,8 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 
 > **Explore:** [Model Validation & Reliability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=model-reliability) (28) · [Identifiability & Coverage](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=identifiability-coverage) (10) · [Behavioral & Planning Adequacy](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=planning-adequacy) (6)
 
+- [**Agentic System Identification for Buildings**](https://arxiv.org/abs/2612.04629): Two Approaches<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=agentic-building-sysid "Paper Index · 2026-12-02")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/EladMichael/agentic_sysid_prompts)</sub>
 - [**CS:WM**](https://arxiv.org/abs/2612.08155): A Coactive Code World Model for Multi-Agent Environments<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=cs-wm "Paper Index · 2026-12-02")</sup> &nbsp;<sub>[![Project][badge-project]](https://sc2musa.github.io/CS2_World_Model/) [![Data][badge-data]](https://github.com/sc2musa/esports-worldmodel-datasets)</sub>
 - [**RoboSimReady**](https://arxiv.org/abs/2612.00957): Can Coding Agents Construct Simulation from Real Observation for Robot Interaction?<br>
@@ -999,8 +1001,6 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   <sup>[<kbd>May 2024</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=gif-mcts "Paper Index · 2024-05-24")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/nicoladainese96/code-world-models) [![Project][badge-project]](https://sites.google.com/view/code-world-models/home)</sub>
 - [**WorldCoder, a Model-Based LLM Agent**](https://arxiv.org/abs/2402.12275): Building World Models by Writing Code and Interacting with the Environment<br>
   <sup>[<kbd>Feb 2024</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=worldcoder "Paper Index · 2024-02-19")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/haotang1995/WorldCoder) [![Project][badge-project]](https://haotang1995.github.io/projects/worldcoder)</sub>
-- [**Agentic System Identification for Buildings**](https://arxiv.org/abs/2612.04629): Two Approaches<br>
-  <sup>[<kbd>Date TBC</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=agentic-building-sysid "Paper Index · Date TBC")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/EladMichael/agentic_sysid_prompts)</sub>
 
 </details>
 
