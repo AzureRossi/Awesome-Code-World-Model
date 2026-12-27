@@ -949,3 +949,93 @@ def test_review_queue_is_read_only(github, monkeypatch, capsys):
     assert row()["state"] == "check-ci"
     github.pr["draft"] = True
     assert row()["state"] == "draft"
+
+
+@pytest.mark.parametrize("trigger", ["tools", "tokens", "requests", "deadline", "parallel", "timeout"])
+def test_review_budget_and_cached_prefix(monkeypatch, trigger):
+    import json
+    from types import SimpleNamespace
+
+    import httpx
+    import openai
+    from pydantic_ai import RunUsage
+
+    monkeypatch.setattr(review, "parse_taxonomy", lambda root: ({}, []))
+    snap = SimpleNamespace(
+        proposals=[dict(before=None, after=draft_record(), paper_id=PAPER)],
+        invalid=[],
+        mixed=False,
+        nominations={},
+        suggestions="",
+    )
+    config = automation.settings().review
+    requests = []
+    usage = RunUsage()
+    if trigger in ("tools", "parallel"):
+        usage.tool_calls = config.max_tool_calls - 7
+    elif trigger == "tokens":
+        usage.input_tokens = int(config.max_input_tokens * 0.7) - 1
+    elif trigger == "requests":
+        usage.requests = 13
+    elif trigger in ("deadline", "timeout"):
+        policy = automation.settings()
+        override = config.model_copy(update={"timeout_seconds": 30 if trigger == "deadline" else 0})
+        monkeypatch.setattr(automation, "settings", lambda: policy.model_copy(update={"review": override}))
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        n = len(requests)
+        if n == 1 and trigger != "deadline":
+            name, args = "read_taxonomy", {"node_id": "unknown"}
+        else:
+            name = "final_result"
+            args = {"incomplete": [f"{PAPER} lacks evidence"]} if n == 3 or trigger == "deadline" else {}
+        output = [
+            dict(
+                type="function_call",
+                id=f"fc_{n}_{i}",
+                call_id=f"call_{n}_{i}",
+                name=name,
+                arguments=json.dumps(args),
+                status="completed",
+            )
+            for i in range(8 if trigger == "parallel" else 1)
+        ]
+        return httpx.Response(
+            200,
+            json=dict(
+                id=f"resp_{n}",
+                created_at=1,
+                model=requests[-1]["model"],
+                object="response",
+                status="completed",
+                output=output,
+                usage=dict(input_tokens=20, output_tokens=10, total_tokens=30),
+            ),
+        )
+
+    client = openai.AsyncOpenAI(
+        api_key="offline", http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    )
+    monkeypatch.setattr(openai, "AsyncOpenAI", lambda **kwargs: client)
+    monkeypatch.setenv("LLM_API_KEY", "offline")
+    report = review.assess(snap, usage=usage)
+    assert report.verdict == "incomplete"
+    if trigger == "parallel":
+        assert len(requests) == 1 and "tool calls" in report.incomplete[0]
+        return
+    if trigger == "timeout":
+        assert not requests and "timed out" in report.incomplete[0]
+        return
+    if trigger != "deadline":
+        assert len(requests) == 3
+        assert requests[0]["max_output_tokens"] == 4000
+        assert requests[0]["tool_choice"] == "required"
+        assert "incomplete" in str(requests[2]["input"][-1])
+    for previous, current in zip(requests, requests[1:]):
+        assert current["instructions"] == previous["instructions"]
+        assert current["tools"] == previous["tools"]
+        assert current["input"][: len(previous["input"])] == previous["input"]
+    for request in requests[0 if trigger == "deadline" else 1 :]:
+        assert request["tool_choice"] == {"type": "function", "name": "final_result"}
+        assert request["max_output_tokens"] == 8000

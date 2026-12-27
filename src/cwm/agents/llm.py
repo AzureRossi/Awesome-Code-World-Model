@@ -16,6 +16,20 @@ from cwm.agents.usage import meter
 INPUT_LIMIT = 120000
 DISCOVERY_INPUT_LIMIT = 200000
 OUTPUT_LIMIT = 16000
+REQUEST_LIMIT = 16
+
+
+def usage_limit_message(exc):
+    for marker, label in (
+        ("input_tokens_limit", "input tokens"),
+        ("output_tokens_limit", "output tokens"),
+        ("Research output budget exhausted", "output tokens"),
+        ("tool_calls_limit", "tool calls"),
+        ("request_limit", "model requests"),
+    ):
+        if marker in str(exc):
+            return f"Research usage limit reached ({label})."
+    return "Research usage limit reached before validation."
 
 
 def collection_scope():
@@ -197,9 +211,13 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
     if usage is None:
         usage = RunUsage()
 
-    calls = reader.max_calls
     from cwm.catalog.taxonomy import taxonomy_context
     from cwm.schema.details import TECHNICAL_GROUPS
+
+    calls = reader.max_calls
+    input_limit = DISCOVERY_INPUT_LIMIT if task == "discovery" else INPUT_LIMIT
+    if task == "review":
+        input_limit = automation.settings().review.max_input_tokens
 
     def read_taxonomy(node_id: str) -> dict:
         """Read an editorial node and its ancestor context by stable ID."""
@@ -213,10 +231,20 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
         available = OUTPUT_LIMIT - ctx.usage.output_tokens
         if available <= 0:
             raise UsageLimitExceeded("Research output budget exhausted")
-        # A final parallel batch can otherwise exceed the 12-tool ceiling.
+        if task == "review":
+            # Leave room for a parallel batch, the report and one validation retry.
+            # Restrict tool choice without changing the cached instructions or tool definitions.
+            if (
+                ctx.usage.tool_calls >= max(1, calls - 6)
+                or ctx.usage.input_tokens >= input_limit * 0.7
+                or ctx.usage.requests >= REQUEST_LIMIT - 2
+                or reader.deadline - time.monotonic() <= 45
+            ):
+                return {"max_tokens": min(available, 8000), "tool_choice": "none"}
+            return {"max_tokens": min(available, 4000)}
         if task == "discovery" and (ctx.usage.tool_calls >= 9 or ctx.usage.input_tokens >= INPUT_LIMIT):
             return {"max_tokens": available, "tool_choice": "none"}
-        return {"max_tokens": min(available, 4000) if task == "review" else available}
+        return {"max_tokens": available}
 
     async def execute(model):
         agent = make_agent(
@@ -258,9 +286,9 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
                 json.dumps(context, ensure_ascii=False, separators=(",", ":")),
                 usage=usage,
                 usage_limits=UsageLimits(
-                    request_limit=16,
+                    request_limit=REQUEST_LIMIT,
                     tool_calls_limit=calls,
-                    input_tokens_limit=DISCOVERY_INPUT_LIMIT if task == "discovery" else INPUT_LIMIT,
+                    input_tokens_limit=input_limit,
                     output_tokens_limit=OUTPUT_LIMIT,
                 ),
             ),
