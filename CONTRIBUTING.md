@@ -50,7 +50,9 @@ Field presence and review coverage are separate. Memory belongs to `technical_de
    Check **Collection scope** for each paper. Exclusions count as P0. A missing or uncertain assessment blocks approval.
 2. Resolve P0 identity, eligibility or data-loss issues and P1 factual or evidence errors. P2 suggestions are optional. Update the same PR and wait for **Review passed** on the final revision.
 3. An independent maintainer with write access checks the sources, module list and diff before selecting **Approve**. The PR author and original issue author cannot approve. Each paper needs its own primary citation with ID, URL and location.
-4. Merge manually only after strict CI, automated review and **Ready to merge manually** agree on the current head and main revision. If main advances, update the branch and wait for fresh CI. Unchanged research can be reused after catalog validation. A new head still needs human approval.
+4. Merge manually after **Ready to merge manually** confirms strict CI, automated review and independent approval for the current head. A new head requires fresh CI and approval.
+
+For paper-only PRs, unrelated changes on main do not require a branch update or new approval. Research is reusable only while its inputs match. The approval check and review queue validate the proposed catalog against current main. CI checks the combined catalog again after merge.
 
 From a trusted checkout of current main, list open paper PRs with `GITHUB_TOKEN="$(gh auth token)" uv run cwm review-queue --repository AzureRossi/Awesome-Code-World-Model`. The read-only JSON lists the contributor, paper paths, revisions and next step. Inspect the evidence and requested scopes for each `awaiting-approval` entry.
 

@@ -293,7 +293,15 @@ def test_modified_record_cannot_overwrite_independent_base_change(github, monkey
     assert not snap.proposals
 
 
-def test_current_independent_approval(github, monkeypatch, capsys):
+@pytest.fixture
+def approval_catalog(monkeypatch):
+    monkeypatch.setattr(context, "load_catalog", lambda _: ({"papers": []}, {}))
+    validate = Mock(return_value=[])
+    monkeypatch.setattr(context, "validate_catalog", validate)
+    return validate
+
+
+def test_current_independent_approval(github, monkeypatch, capsys, approval_catalog):
     from cwm.review import approval
 
     monkeypatch.setenv("GITHUB_TOKEN", "offline")
@@ -334,16 +342,24 @@ def test_current_independent_approval(github, monkeypatch, capsys):
     with monkeypatch.context() as m:
         m.setattr(github, "main", "3" * 40)
         m.setattr(context, "trusted_base_matches", lambda root, sha: sha == github.main)
-        with pytest.raises(api.GitHubError, match="current revision"):
+        approval.run(repository=REPOSITORY, pr=7)
+        assert github.main in capsys.readouterr().out
+        assert not approval.automatic_ci(github, context.snapshot(github, 7, inspect=False), 123)
+        m.setitem(github.pr, "body", "## Taxonomy\nNew nomination")
+        with pytest.raises(api.GitHubError, match="automated paper review"):
             approval.run(repository=REPOSITORY, pr=7)
-        assert "Not ready to merge" in capsys.readouterr().out
+    with monkeypatch.context() as m:
+        m.setattr(approval_catalog, "return_value", [Mock(file=PATH, field="id", message="duplicate")])
+        with pytest.raises(api.GitHubError, match="catalog"):
+            approval.run(repository=REPOSITORY, pr=7)
     for item, k, v in [
         (run, "pull_requests", []),
         (run, "conclusion", "failure"),
         (job, "conclusion", "skipped"),
         (job, "name", "draft"),
         (job, "name", "validate"),
-        (link["base"], "sha", HEAD),
+        (link["base"], "sha", "invalid"),
+        (link["head"], "sha", BASE),
         (check, "context", "cwm/research #7"),
         (row, "commit_id", BASE),
         (row, "submitted_at", check["created_at"]),
@@ -827,6 +843,8 @@ def test_duplicate_ci_skips_existing_status_but_maintainer_can_retry(github, mon
     github.pages = lambda *_: rows
     github.post = Mock()
     monkeypatch.setattr(review, "automatic_ci", lambda *_: True)
+    rows.insert(0, dict(passed, description=f"Base {'3' * 40} inputs {context.review_key(snap)}"))
+    review.start(repository=REPOSITORY, pr=7, head=HEAD, ci_run=123)
     for state in ("success", "pending", "failure"):
         description = f"Base {BASE}" + (f" inputs {context.review_key(snap)}" if state == "success" else "")
         rows.insert(0, dict(passed, state=state, description=description))
@@ -855,7 +873,7 @@ def test_unknown_review_command_never_writes(github, monkeypatch):
 
 
 def test_fork_ci_requires_exact_run_and_authorized_second_attempt(github, monkeypatch):
-    from cwm.review.approval import automatic_ci
+    from cwm.review.approval import automatic_ci, strict_ci_passed
 
     github.pr["draft"] = False
     snap = context.snapshot(github, 7, inspect=False)
@@ -875,6 +893,13 @@ def test_fork_ci_requires_exact_run_and_authorized_second_attempt(github, monkey
     github.pages = lambda path, *a, **kw: runs if path.endswith("/runs") else [job]
     assert automatic_ci(github, snap, 42)
     assert not automatic_ci(github, snap, 43)
+    with monkeypatch.context() as m:
+        m.setattr(snap, "base_sha", "3" * 40)
+        assert strict_ci_passed(github, snap)
+        assert not automatic_ci(github, snap, 42)
+        for title in (f"PR #8 base {BASE}", "PR #7 base invalid", f"PR #7 base {BASE} extra"):
+            m.setitem(run, "display_title", title)
+            assert not strict_ci_passed(github, snap)
     runs.insert(0, dict(run, id=43, conclusion="failure"))
     assert not automatic_ci(github, snap, 42)
     runs.pop(0)
@@ -986,7 +1011,7 @@ def test_reuse_requires_unchanged_inputs_and_fresh_catalog(github, monkeypatch, 
     github.post.assert_not_called()
 
 
-def test_review_queue_is_read_only(github, monkeypatch, capsys):
+def test_review_queue_is_read_only(github, monkeypatch, capsys, approval_catalog):
     import json
 
     from cwm.review import approval
@@ -998,7 +1023,6 @@ def test_review_queue_is_read_only(github, monkeypatch, capsys):
     monkeypatch.setattr(approval, "strict_ci_passed", lambda *_: True)
     status = {"state": "success", "created_at": "2026-12-22T10:00:00Z"}
     monkeypatch.setattr(approval, "revision_status", lambda *_: status)
-    monkeypatch.setattr(approval, "current_review", lambda *_: status)
 
     def row():
         approval.review_queue(repository=REPOSITORY)
@@ -1006,6 +1030,7 @@ def test_review_queue_is_read_only(github, monkeypatch, capsys):
 
     assert row()["state"] == "awaiting-approval"
     assert row()["head"] == HEAD
+    approval_catalog.assert_called()
     github.reviews = lambda _: [dict(user={"login": "owner", "type": "User"}, state="CHANGES_REQUESTED")]
     assert row()["state"] == "changes-requested"
     status["state"] = "failure"

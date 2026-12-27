@@ -58,18 +58,16 @@ def latest_status(client, number, head):
 
 def revision_status(client, snap):
     latest = latest_status(client, snap.number, snap.head_sha)
-    if latest:
-        expected = f"Base {snap.base_sha}"
-        if latest["state"] == "success":
-            expected += f" inputs {review_key(snap)}"
-        if latest.get("description") == expected:
+    if not latest:
+        return None
+    description = latest.get("description") or ""
+    if latest["state"] == "success":
+        # Keep the original success timestamp when only unrelated base files changed.
+        if re.fullmatch(rf"Base [a-f0-9]{{40}} inputs {review_key(snap)}", description):
             return latest
+    elif description == f"Base {snap.base_sha}":
+        return latest
     return None
-
-
-def current_review(client, snap):
-    status = revision_status(client, snap)
-    return status if status and status["state"] == "success" else None
 
 
 def authorize(client, login, pr_author=None, allowlist=None):

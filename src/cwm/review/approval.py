@@ -1,11 +1,12 @@
 """Read-only feedback on human approval of a paper revision."""
 
 import json
+import re
 from datetime import datetime
 
 from cwm import actions
 from cwm.github import GitHub, GitHubError, human_writer
-from cwm.review.pr_context import authorize, current_review, revision_status, same_revision, snapshot
+from cwm.review.pr_context import authorize, revision_status, same_revision, snapshot
 
 
 def human_decision(client, snap, since):
@@ -29,8 +30,9 @@ def human_decision(client, snap, since):
     return decision
 
 
-def validated_run(client, snap):
+def validated_run(client, snap, *, allow_previous_base=False):
     """The validate job may have finished before its downstream dispatch job exits."""
+    base = r"[a-f0-9]{40}" if allow_previous_base else snap.base_sha
     runs = client.pages(
         client.repo("/actions/workflows/check.yml/runs"),
         {"event": "pull_request", "head_sha": snap.head_sha},
@@ -43,7 +45,7 @@ def validated_run(client, snap):
             if not any(
                 p["number"] == snap.number
                 and p["head"]["sha"] == snap.head_sha
-                and p["base"]["sha"] == snap.base_sha
+                and re.fullmatch(base, p["base"]["sha"])
                 for p in links
             ):
                 return None
@@ -61,7 +63,7 @@ def validated_run(client, snap):
             if (
                 snap.mixed
                 or snap.invalid
-                or run.get("display_title") != f"PR #{snap.number} base {snap.base_sha}"
+                or not re.fullmatch(rf"PR #{snap.number} base {base}", run.get("display_title") or "")
             ):
                 return None
             break
@@ -87,7 +89,7 @@ def automatic_ci(client, snap, run_id):
 
 
 def strict_ci_passed(client, snap):
-    run = validated_run(client, snap)
+    run = validated_run(client, snap, allow_previous_base=True)
     return bool(run and run["conclusion"] == "success")
 
 
@@ -106,23 +108,23 @@ def readiness(client, snap):
         state = "check-review"
     else:
         state = human_decision(client, snap, status["created_at"])
-        if not same_revision(client, snap) or current_review(client, snap) != status:
+        if not same_revision(client, snap) or revision_status(client, snap) != status:
             state = "changed"
     return {"state": state, "ci": ci, "research": research}
 
 
 def check_merge_ready(client, pr):
-    snap = snapshot(client, pr, inspect=False)
+    snap = snapshot(client, pr)
     if not snap.paper_paths:
         return
     state = readiness(client, snap)["state"]
     if state != "approved":
         messages = {
-            "check-ci": "Strict PR validation must pass for the current revision and main before merging",
+            "check-ci": "Strict PR validation must pass for the current revision before merging",
             "check-review": "Complete the automated paper review on the current revision before approval",
             "changed": "PR changed while its approval was checked",
             "draft": "Mark the completed paper PR ready for review",
-            "manual-inspection": "Check the contributor and separate unsupported changes before approval",
+            "manual-inspection": "Check the catalog, contributor and changed files before approval",
             "changes-requested": "Resolve outstanding changes requested by an independent maintainer",
             "awaiting-approval": "An independent maintainer must approve after automated paper review",
         }
@@ -154,7 +156,7 @@ def review_queue(*, repository: str):
         number = pr["number"]
         row = {"pr": number, "url": f"https://github.com/{repository}/pull/{number}"}
         try:
-            snap = snapshot(client, number, inspect=False)
+            snap = snapshot(client, number)
             if not snap.paper_paths:
                 continue
             row.update(
