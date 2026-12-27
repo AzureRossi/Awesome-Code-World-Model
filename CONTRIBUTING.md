@@ -152,7 +152,7 @@ Install the submission GitHub App on the catalog repository with write access to
 
 Privileged jobs use trusted base code. Keep fork runs read-only and never expose secrets. Separate research from publication. A maintainer can request a fresh review after the hourly limit clears. Re-running an old job cannot initiate paid review.
 
-Set `LOGFIRE_TOKEN` to enable configured tracing. Content capture is off by default. Optional Logfire tracing can send prompts, paper text, tool arguments and model replies to the tracing project when content capture is enabled. Use only public data and restrict access.
+Set `LOGFIRE_TOKEN` to enable configured tracing. With the current settings, tracing can send prompts, paper text, tool arguments and model replies to the tracing project. Set `logfire.include_content` to `false` to disable content capture. Use only public data and restrict access.
 
 ## Repository identity
 
