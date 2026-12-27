@@ -84,14 +84,9 @@ def sync_readme(source, *, check=False, base=None):
     raise CwmError(message)
 
 
-def build_site_files(source, out=None, *, mock=False, published=False):
+def build_site_files(source, out=None, *, published=False):
     catalog = {**source.public_catalog, "publication": "published" if published else "preview"}
-    if mock and published:
-        raise CwmError("Mock metrics are restricted to local preview")
-    data = metrics.mock_metrics(catalog["papers"]) if mock else metrics.load()
-    catalog = metrics.project(catalog, data)
-    if mock:
-        catalog["mock_metrics"] = True
+    catalog = metrics.project(catalog, metrics.load())
     build_site(
         catalog,
         source.vocabularies,

@@ -1,18 +1,43 @@
 """Query editor interactions and responsive layout."""
 
+from datetime import UTC, datetime, timedelta
+from random import Random
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+
+from cwm.publishing import metrics, stars
+
+
+def mock_metrics(papers):
+    """Populate Trending rows independently of the saved metrics."""
+    rng = Random(42)
+    at = datetime.now(UTC).replace(microsecond=0)
+
+    def sample():
+        value = rng.randrange(100)
+        rows = []
+        for offset in reversed(range(45)):
+            value += rng.randint(1, 8)
+            rows.append((at.date() - timedelta(days=offset), value))
+        return metrics.Series(checked_at=at, changes=rows, observed_days=[day for day, _ in rows])
+
+    repos = sorted({"/".join(repo) for p in papers for repo in stars.repositories(p)})
+    return metrics.Metrics(
+        github={k: sample() for k in repos}, hf={k: sample() for k in stars.hf_ids(papers)}
+    )
 
 
 def url_query(page):
     return parse_qs(urlsplit(page.url).query).get("q", [""])[0]
 
 
-def test_query_help_overlaps_trending(tmp_path):
+def test_query_help_overlaps_trending(tmp_path, monkeypatch):
     from cwm.build import build_site_files, load
 
-    build_site_files(load(), tmp_path / "site", mock=True)
+    source = load()
+    monkeypatch.setattr(metrics, "load", lambda: mock_metrics(source.public_catalog["papers"]))
+    build_site_files(source, tmp_path / "site")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for width in (1280, 390):

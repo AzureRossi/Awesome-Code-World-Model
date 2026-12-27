@@ -165,15 +165,15 @@ def identify(source: str, /, *, title: str | None = None, short_title: str | Non
 
 
 @app.command
-def preview(*, mock: bool = False, port: int = 8000):
-    """Build and serve a temporary local site. --mock uses sample metrics only."""
+def preview(*, port: int = 8000):
+    """Build and serve a temporary local site."""
     from tempfile import TemporaryDirectory
 
     from cwm.build import build_site_files, load
 
     with TemporaryDirectory() as tmp:
         directory = Path(tmp) / "site"
-        build_site_files(load(), directory, mock=mock)
+        build_site_files(load(), directory)
         _serve(directory, port)
 
 

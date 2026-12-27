@@ -4,7 +4,7 @@
 
 [CITATION.cff](CITATION.cff) defines the upstream repository, description, authors and initial release date. Tracked Markdown, project citations and stars always use that identity. Running `cwm sync-readme` on a fork produces the same files as upstream.
 
-Builds default to preview. The deployment workflow uses `cwm build --published` to mark the validated snapshot. Only local `cwm preview --mock` uses synthetic community metrics. The static site uses `cwm build --repository owner/name`, defaulting to the upstream repository. This controls deployment URLs, feeds and contribution links. Local Git remotes have no effect.
+Builds default to preview. The deployment workflow uses `cwm build --published` to mark the validated snapshot. The static site uses `cwm build --repository owner/name`, defaulting to the upstream repository. This controls deployment URLs, feeds and contribution links. Local Git remotes have no effect.
 
 ## Commit messages
 
@@ -153,7 +153,7 @@ For automation, use `cwm check --format json` for validation diagnostics. A nonz
 
 ## Local preview
 
-Run `uv run cwm preview` and open http://127.0.0.1:8000. Use `uv run cwm preview --mock` for a temporary site with sample metrics and a working Trending calendar. Both commands run offline and leave `data/metrics.json` and `dist/` untouched.
+Run `uv run cwm preview` and open http://127.0.0.1:8000. Preview builds a temporary site offline using the saved community metrics. It leaves `data/metrics.json` and `dist/` untouched.
 
 - `uv run cwm metrics` refreshes [data/metrics.json](data/metrics.json) locally. Set a read-only `GITHUB_TOKEN` for stars. Without it, only Hugging Face is refreshed. The command never submits changes.
 - `uv run cwm build` builds `dist/` offline. Open `dist/index.html` directly or run `uv run cwm serve`. The old `papers.html` link forwards queries to the index.

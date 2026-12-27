@@ -99,7 +99,6 @@ def test_generated_navigation_and_current_page(built_site):
     assert (built_site / "browser.bundle.css").is_file()
     assert not (built_site / "app.js").exists()
     assert not (built_site / "home.css").exists()
-    assert "mock_metrics" not in (built_site / "catalog.js").read_text()
 
 
 def test_recent_window_includes_seven_dates_and_keeps_same_day_together():
@@ -310,32 +309,23 @@ def test_draft_validation_never_authorizes_publication(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-def test_mock_preview_does_not_change_formal_sources_or_normal_build(built_site, tmp_path, monkeypatch):
+def test_preview_and_published_builds(tmp_path, monkeypatch):
     from cwm.build import build_site_files, load
 
     sources = [ROOT / "data/news.yaml", ROOT / "data/metrics.json"]
     before = [path.read_bytes() for path in sources]
-    normal = (built_site / "catalog.js").read_text()
-    mocked = tmp_path / "mock"
     source = load()
-    with pytest.raises(ValueError, match="local preview"):
-        build_site_files(source, mocked, mock=True, published=True)
+    preview = tmp_path / "preview"
     website = "12345678-1234-4321-8123-123456789abc"
     monkeypatch.setenv("UMAMI_WEBSITE_ID", website)
     published = tmp_path / "published"
     build_site_files(source, published, published=True)
     assert json.loads((published / "index.json").read_text())["publication"] == "published"
-    assert json.loads((built_site / "index.json").read_text())["publication"] == "preview"
-    build_site_files(source, mocked, mock=True)
+    build_site_files(source, preview)
+    assert json.loads((preview / "index.json").read_text())["publication"] == "preview"
     assert f'data-umami-id="{website}"' in (published / "index.html").read_text()
-    assert "data-umami-id" not in (mocked / "index.html").read_text()
-    mock_catalog = json.loads(
-        (mocked / "catalog.js").read_text().removeprefix("window.CWM_CATALOG = ").removesuffix(";\n")
-    )
-    assert mock_catalog["mock_metrics"] is True
-    assert (mocked / "metrics.js").is_file()
-    assert "mock_metrics" not in normal
-    assert (built_site / "catalog.js").read_text() == normal
+    assert "data-umami-id" not in (preview / "index.html").read_text()
+    assert (preview / "metrics.js").read_bytes() == (published / "metrics.js").read_bytes()
     assert [path.read_bytes() for path in sources] == before
 
 

@@ -3,7 +3,6 @@
 import json
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
-from random import Random
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -181,23 +180,6 @@ def refresh(papers, token, path=PATH):
     if path.read_text() != content:
         atomic_write(path, content)
     print(f"Refreshed {len(github)} GitHub repositories and {len(hf)} HF papers.")
-
-
-def mock_metrics(papers):
-    """Generate an isolated, repeatable sample for the preview server only."""
-    rng = Random(42)
-    at = datetime.now(UTC).replace(microsecond=0)
-
-    def sample():
-        value = rng.randrange(100)
-        rows = []
-        for offset in reversed(range(45)):
-            value += rng.randint(1, 8)
-            rows.append((at.date() - timedelta(days=offset), value))
-        return Series(checked_at=at, changes=rows, observed_days=[day for day, _ in rows])
-
-    repos = sorted({"/".join(repo) for p in papers for repo in stars.repositories(p)})
-    return Metrics(github={k: sample() for k in repos}, hf={k: sample() for k in stars.hf_ids(papers)})
 
 
 def arxiv_submission_date(paper, aid):
