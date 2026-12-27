@@ -1,0 +1,174 @@
+id: digital-tycho
+title: >-
+  Digital Tycho: Benchmarking scientific discovery by AI through active telescope observations
+short_title: >-
+  Digital Tycho: Benchmarking scientific discovery by AI through active telescope observations
+authors: [Yusheng Chen, Ziyu Xu, Yi-Xin Liu, Jianfeng Li]
+
+publications:
+  - type: preprint
+    date: '2026-12-22'
+    updated: '2026-12-22'
+    arxiv: '2612.40894'
+    version: v1
+published: '2026-12-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Digital Tycho benchmarks agents’ ability to infer planetary parameters and force laws by actively choosing
+  simulated telescope observations.
+abstract: >-
+  A table of planetary trajectories hides much of the work of discovery: deciding what to follow and how
+  to measure its motion. Digital Tycho asks AI agents to observe modified solar systems from a rotating
+  planet. Agents choose the context of each exposure (time, site, pointing and magnification) and infer
+  axial tilt, relative masses and the law of attraction. A human-guided agent improved from 79 to 97 out
+  of 100 over five submissions on ten fixed systems. Two lessons emerged. An image may simply confirm
+  that a target is centred. The parallax then comes from combining simultaneous pointings at two sites.
+  The precision needed to reject a rival law depends on how far the predictions diverge in the chosen
+  context. In a separate randomized evaluation, mean scores for 19 agent configurations ranged from 17.84
+  to 87.45. Only three earned any credit for identifying the functional form of the force. Agents still
+  struggle to find where familiar physics fails. The benchmark itself rewards fitting familiar models;
+  future tests should challenge agents to identify the variables and interactions of unfamiliar worlds.
+contributions:
+  - >-
+    Introduces an active-observation benchmark with blind and partially specified simulated planetary
+    systems.
+  - >-
+    Separately scores numerical force agreement and recovery of the force-law family.
+  - >-
+    Reports a fixed-system human-guided study and a randomized evaluation of 19 agent configurations.
+
+track:
+  primary: benchmark
+tasks: [system_identification, physical_parameter_identification, rule_induction]
+domains: [physical]
+taxonomy:
+  - node: rule-induction
+    reason: >-
+      Agents infer candidate dynamical laws, which are compared with the simulator’s generating laws.
+
+technical_details:
+  world_states:
+    - id: planetary-systems
+      scope: Simulated planetary systems used by the benchmark telescope.
+      ownership: [simulator]
+      dynamics: [physics]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            Agents select exposure time, site, pointing and magnification and receive an RGB image; target
+            coordinates and initial velocities are not supplied.
+          evidence:
+            source: https://arxiv.org/html/2612.40894v1
+            location: Sections 2.1–2.2
+            checked: '2026-12-27'
+      observations: [rgb]
+      evidence:
+        source: https://arxiv.org/html/2612.40894v1
+        location: Sections 2.1–2.2
+        checked: '2026-12-27'
+  simulation:
+    - world_states: [planetary-systems]
+      mechanism: >-
+        Orbital simulation with modified pairwise attraction; systems vary in masses, velocities, spin
+        and force law.
+      evidence:
+        source: https://arxiv.org/html/2612.40894v1
+        location: Sections 2.2 and 4.1
+        checked: '2026-12-27'
+  reconstruction:
+    - observations: [rgb]
+      target: >-
+        Candidate orbital systems, relative masses and attraction laws in the human-guided fixed-sky study.
+      optimization: >-
+        Candidate systems were integrated, nuisance initial states refitted and predicted directions compared
+        with photographs from withheld dates.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.40894v1
+        location: Section 3.2
+        checked: '2026-12-27'
+  benchmarks:
+    - taxonomy:
+        - node: benchmark-physical-identification
+          reason: >-
+            The benchmark tests recovery of physical parameters and force laws from actively selected
+            simulated observations.
+      id: digital-tycho
+      name: Digital Tycho
+      input: >-
+        Agent-selected telescope exposures of simulated planetary systems, with varying prior disclosure
+        of inventory, masses and force law.
+      artifact: >-
+        Inferred inventory, directed tilt, relative masses and restricted-format mathematical force expressions,
+        as required for each system.
+      checks: >-
+        Scores inventory and tilt, numerical force agreement and force-law family, or mass ratios when
+        the law is supplied.
+      caveat: >-
+        Force-family checks establish agreement at finite resolution, not proof of equivalence; forecasts
+        and trajectories earn no benchmark points.
+      source: https://arxiv.org/html/2612.40894v1
+      reference_basis: >-
+        Simulator generating parameters and laws, including examiner tests of body pairs not necessarily
+        visible to the telescope.
+  evaluations:
+    - note: >-
+        The authors report 19 configurations and 57 submissions; comparisons are between complete runs
+        with potentially different software, budgets and observing policies.
+      suite: Digital Tycho randomized evaluation
+      split: >-
+        Three draws per configuration, each containing six blind and four partially specified systems.
+      role: used
+      protocol:
+        paper: digital-tycho
+        benchmark: digital-tycho
+      verification_scope: >-
+        Evaluates submitted answers for force family, numerical force, inventory, tilt and masses as applicable;
+        draws are not matched across configurations.
+      evidence:
+        source: https://arxiv.org/html/2612.40894v1
+        location: Sections 4.1–4.2 and 5
+        checked: '2026-12-27'
+    - note: The reported scores were 79, 78, 84, 93 and 97.
+      task: Human-guided agent study on ten fixed systems
+      role: used
+      verification_scope: >-
+        Five submissions used scores from the same fixed skies; additional withheld-date forecasts were
+        checked but did not earn points.
+      evidence:
+        source: https://arxiv.org/html/2612.40894v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-27'
+  performance_note: >-
+    The authors report randomized three-draw means of 17.84–87.45 out of 100; only three configurations
+    earned force-family credit. The unmatched draws do not establish a stable ranking.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.40894
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.40894v1
+      location: Sections 1–2 and 4
+      checked: '2026-12-27'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.40894v1
+      location: Sections 2–4
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.40894v1
+      location: Sections 3–5 and Table 1
+      checked: '2026-12-27'
+added: '2026-12-27'
