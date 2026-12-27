@@ -1,0 +1,147 @@
+id: grace-bench
+title: 'GRACE-Bench: Can Coding Agents Make Game Systems Work Together?'
+short_title: 'GRACE-Bench: Can Coding Agents Make Game Systems Work Together?'
+authors:
+  - Weiwei Xu
+  - Yihua Zhu
+  - Hengzhi Ye
+  - Weixu Qiao
+  - Wei Wang
+  - Wenbo Li
+  - Kai Gao
+  - Hao Huang
+  - Yuzhen Shi
+  - Minghui Zhou
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.34164'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  GRACE-Bench tests whether coding agents can extend or repair existing Godot games while preserving the
+  required interactions among gameplay systems.
+abstract: >-
+  Coding agents are increasingly used to implement features and repair defects in existing software projects.
+  Game projects make this work especially demanding: a single requirement often spans player input, physics,
+  gameplay rules, object lifecycles, and visual feedback, so meeting it requires these systems to work
+  together through shared runtime state and event sequences. To test whether coding agents can meet such
+  complete game-development requirements, we introduce GRACE-Bench: 60 extension and repair tasks in existing
+  Godot 2D projects, with 1,268 scored executable checks organized into gate, behavior, and integration
+  layers. The layers cover execution prerequisites, designated mechanisms, and required cross-system interactions
+  of the same task, so each answer is judged against its complete requirement and each failure is located
+  in a layer. Among 12 models, the best resolves 42 of 60 tasks (70.0%). Of 325 submissions that pass
+  every gate and behavior check, 220 pass every integration check, 103 have a measured integration failure
+  (31.7%; task-resampling 95% interval 24.1--39.5%), and two have an unresolved integration outcome. The
+  measured failures span 39 tasks and all 12 models. After removing the ten most frequently failed integration
+  checks, 80 submissions still have a measured integration failure. Recorded runtime evidence and targeted
+  replay link measured failures to unmet requirements and their gameplay consequences, showing the diagnostic
+  value of the layered checks. Because the same scored checks apply to every answer for a task, GRACE-Bench
+  can be rerun to test whether future agents genuinely improve at meeting complete development requirements.
+contributions:
+  - >-
+    Introduces 60 game extension and repair tasks with 1,268 scored checks covering execution prerequisites,
+    individual behaviors, and cross-system integration.
+  - >-
+    Uses private runtime probes and deterministic assertions to check specified state, event-ordering,
+    and resource-accounting requirements.
+  - >-
+    Evaluates 12 models and analyzes integration failures that remain after gate and behavior checks pass.
+
+track:
+  primary: benchmark
+tasks: [world_construction, state_execution, executable_verification]
+domains: [games]
+
+technical_details:
+  code_usage:
+    - note: >-
+        Private probes initialize state, drive tested objects, and record outcomes for deterministic assertions.
+      role: verifier
+      stages: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.34164v1
+        location: Section 3.2
+        checked: '2026-12-27'
+  benchmarks:
+    - taxonomy:
+        - node: benchmark-game-interaction
+          reason: >-
+            The benchmark executes modified games and checks task-specific state changes and interactions.
+      id: grace-bench
+      name: GRACE-Bench
+      input: >-
+        A Godot 2D starter project, development specification, and any referenced public observations.
+      artifact: An agent-modified game project.
+      checks: >-
+        Private probes initialize state and drive objects; deterministic assertions score 100 gate, 642
+        behavior, and 526 integration checks.
+      caveat: >-
+        Tasks can share game bases; the 34 configured template paths are grouping identifiers rather than
+        independent codebases. Passing the checks establishes the tested requirements, not unrestricted
+        playability.
+      source: https://arxiv.org/html/2612.34164v1
+      reference_basis: >-
+        Task specifications, reference implementations, deliberately faulty implementations, and calibration
+        records.
+      scale:
+        - unit: tasks
+          purpose: evaluation
+          qualifier: exact
+          value: 60
+  evaluations:
+    - note: >-
+        The authors report that the best of 12 models resolved 42 of 60 tasks. Of 325 submissions passing
+        every gate and behavior check, 103 had a measured integration failure, 220 passed all integration
+        checks, and two had unresolved integration outcomes.
+      suite: GRACE-Bench
+      role: used
+      protocol:
+        paper: grace-bench
+        benchmark: grace-bench
+      verification_scope: >-
+        Task-specific execution prerequisites, designated mechanisms, and cross-system state consistency,
+        event ordering, and resource accounting.
+      evidence:
+        source: https://arxiv.org/abs/2612.34164
+        location: Abstract
+        checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.34164
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34164v1
+      location: Introduction and sections 3.1–3.2
+      checked: '2026-12-27'
+    note: >-
+      Classification reflects the benchmark's tested game-state and interaction capabilities.
+  technical_details:
+    note: >-
+      Covers the runtime verification probes and benchmark protocol.
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34164v1
+      location: Sections 3.1–3.2
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34164v1
+      location: Introduction and sections 3.1–3.2
+      checked: '2026-12-27'
+    note: >-
+      Records the benchmark protocol and headline author-reported results; detailed per-model comparisons
+      were not collected.
+added: '2026-12-27'
