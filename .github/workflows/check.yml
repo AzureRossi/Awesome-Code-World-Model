@@ -48,16 +48,32 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Identify paper-only changes
+        id: paths
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: python
+        run: |
+          import os, re, subprocess
+          revisions = os.environ["BASE_SHA"] + "..." + os.environ["PR_SHA"]
+          diff = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", revisions, "--"])
+          paths = diff.removesuffix(b"\0").split(b"\0")
+          if all(re.fullmatch(rb"data/papers/[a-z0-9-]+\.yaml", path) for path in paths):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  print("papers=true", file=output)
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.paths.outputs.papers != 'true'
         with:
           node-version: '22'
       - uses: ./.github/actions/setup-cwm
         with:
           profile: ${{ env.DRAFT == 'true' && 'dev' || 'all' }}
       - run: python -m playwright install --with-deps chromium
-        if: env.DRAFT != 'true'
+        if: env.DRAFT != 'true' && steps.paths.outputs.papers != 'true'
       - name: Check reproducible frontend bundles
-        if: env.DRAFT != 'true'
+        if: env.DRAFT != 'true' && steps.paths.outputs.papers != 'true'
         run: |
           npm --prefix frontend ci
           npm --prefix frontend run build
@@ -94,10 +110,12 @@ jobs:
           fi
       - run: ruff check
       - run: ruff format --check
+      - run: pytest -q tests/test_schema.py tests/test_revisions.py
+        if: env.DRAFT != 'true' && steps.paths.outputs.papers == 'true'
       - run: pytest -v --reuse-site
-        if: env.DRAFT != 'true'
+        if: env.DRAFT != 'true' && steps.paths.outputs.papers != 'true'
       - name: Validate JavaScript
-        if: env.DRAFT != 'true'
+        if: env.DRAFT != 'true' && steps.paths.outputs.papers != 'true'
         run: |
           for file in site/*.js; do
             node --check "$file" || exit 1

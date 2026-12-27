@@ -73,7 +73,7 @@ def test_review_diff_includes_untracked_and_omits_untrusted_text(tmp_path, monke
     papers.mkdir(parents=True)
     previous = papers / "old.yaml"
     previous.write_text("verification: {basis: primary_abstract}\n")
-    git("add", ".")
+    git("add", "data")
     git(
         "-c",
         "user.name=Test",
@@ -120,7 +120,7 @@ def test_taxonomy_review_reports_member_and_reason_changes(tmp_path, monkeypatch
         },
     }
     YAML(typ="safe").dump(record, path)
-    git("add", ".")
+    git("add", "data")
     git(
         "-c",
         "user.name=Test",
@@ -744,3 +744,55 @@ def test_fork_run_recovers_only_a_numeric_pr_hint(tmp_path):
     args = run("PR #7 base " + "a" * 40)
     assert "--pr 7" in args and "--ci-run 23" in args
     assert output.read_text() == "pr=7\n"
+
+
+def test_paper_only_fast_path(tmp_path):
+    import os
+
+    steps = read_workflow("check.yml")["jobs"]["validate"]["steps"]
+    paths = next(s for s in steps if s.get("id") == "paths")
+    assert paths["if"] == "github.event_name == 'pull_request'"
+    output = tmp_path / "result"
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
+
+    git("init", "-q")
+    git("config", "user.email", "ci@example.org")
+    git("config", "user.name", "CI")
+    git("commit", "--allow-empty", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+
+    def fast():
+        output.write_text("")
+        env = dict(os.environ, GITHUB_OUTPUT=str(output), BASE_SHA=base, PR_SHA=git("rev-parse", "HEAD"))
+        subprocess.run([sys.executable, "-c", paths["run"]], env=env, cwd=tmp_path, check=True)
+        return output.read_text().strip() == "papers=true"
+
+    assert not fast()
+    papers = tmp_path / "data/papers"
+    papers.mkdir(parents=True)
+    for filename in ("a-2.yaml", "b.yaml"):
+        (papers / filename).write_text("test")
+    git("add", "data")
+    git("commit", "-qm", "papers")
+    assert fast()
+    for path in ("README.md", "data/papers/A.yaml", "data/papers/x.yaml\n", "data/papers/x.yml"):
+        (tmp_path / path).write_text("test")
+        git("add", "--", path)
+        git("commit", "-qm", "mixed")
+        assert not fast()
+        git("reset", "--hard", "HEAD^")
+
+    for step in steps:
+        if any(
+            key in str(step)
+            for key in (
+                "setup-node@",
+                "playwright install",
+                "npm --prefix",
+                "pytest -v --reuse-site",
+                "node --test",
+            )
+        ):
+            assert "steps.paths.outputs.papers != 'true'" in step["if"]
