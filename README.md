@@ -3,8 +3,8 @@
 <p><b>Research on building, understanding and using executable worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification)."></a></p>
 <p align="center"><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="272" height="44" alt="Browse interactive list"></a></p>
-<p><b>315 Papers &amp; Projects</b> · Updated&nbsp;2026-12-25<br>
-<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">197&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">58&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">42&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">6&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
+<p><b>316 Papers &amp; Projects</b> · Updated&nbsp;2026-12-26<br>
+<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">198&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">58&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">42&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">6&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
 <p><b><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></b></p>
 </div>
 
@@ -34,12 +34,14 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 
 - [**RISE**](https://arxiv.org/abs/2612.38588): Reconstructing Interactive 3D Scene from a Single Image<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=rise "Paper Index · 2026-12-23")</sup> &nbsp;<sub>[![Project][badge-project]](https://katted8.github.io/RISE/)</sub>
+- [**Ego4Wrist**](https://arxiv.org/abs/2612.37306): What the Wrist Sees from Egocentric Videos<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=ego4wrist "Paper Index · 2026-12-22")</sup> &nbsp;<sub>[![Project][badge-project]](https://ego4wrist.github.io/)</sub>
 - [**VoxWM**](https://arxiv.org/abs/2612.37697): A Self-Evolving Voxel World Model<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm "Paper Index · 2026-12-22")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 
-Browse all 315 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
+Browse all 316 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
 
 ## 🤖 Using with an agent
 
@@ -96,7 +98,7 @@ This taxonomy highlights selected papers by research question. Browse the [Paper
 
 Open a topic to browse papers, newest first. Select a paper name to read it or a linked date for its index entry.
 
-### <a id="taxonomy-generation"></a>🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) `211 papers`
+### <a id="taxonomy-generation"></a>🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) `212 papers`
 
 <details>
 <summary>🎮 <strong>Interactive Worlds</strong> &nbsp;<code>75 papers</code></summary>
@@ -257,10 +259,12 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 </details>
 
 <details>
-<summary>🎬 <strong>Code-Guided Visual Generation</strong> &nbsp;<code>92 papers</code></summary>
+<summary>🎬 <strong>Code-Guided Visual Generation</strong> &nbsp;<code>93 papers</code></summary>
 
-> **Explore:** [Code-Guided Visual Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=code-guided-visual-generation) (92) · [Video Planning & Previsualization](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=video-planning-previsualization) (24) · [Proxy-Conditioned Rendering](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=proxy-conditioned-rendering) (80) · [Appearance Persistence & Revisits](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=appearance-persistence-revisits) (23) · [Programmatic Video Editing](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=programmatic-video-editing) (6)
+> **Explore:** [Code-Guided Visual Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=code-guided-visual-generation) (93) · [Video Planning & Previsualization](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=video-planning-previsualization) (24) · [Proxy-Conditioned Rendering](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=proxy-conditioned-rendering) (81) · [Appearance Persistence & Revisits](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=appearance-persistence-revisits) (23) · [Programmatic Video Editing](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=programmatic-video-editing) (6)
 
+- [**Ego4Wrist**](https://arxiv.org/abs/2612.37306): What the Wrist Sees from Egocentric Videos<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=ego4wrist "Paper Index · 2026-12-22")</sup> &nbsp;<sub>[![Project][badge-project]](https://ego4wrist.github.io/)</sub>
 - [**AuraWorld**](https://arxiv.org/abs/2612.26709): An Agent Harness for Self-Evolving Code to World<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/NoizAI/AuraWorld) [![Project][badge-project]](https://auraworld-project.github.io/) [![Weights][badge-weights]](https://huggingface.co/NoizAI/AuraWorld)</sub>
 - [**WorldMax**](https://arxiv.org/abs/2612.25832): Agentic Long Video Generation from a Code World<br>
@@ -414,7 +418,7 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 - [**Matrix-Game 4.0**](https://arxiv.org/abs/2610.27999): Harnessing Video Models for Real-Time Playable Game Worlds<br>
   <sup>[<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=matrix-game-4 "Paper Index · 2026-10-20")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/SkyworkAI/Matrix-Game) [![Project][badge-project]](https://matrix-game-v4-0.github.io/page/) [![Data][badge-data]](https://huggingface.co/Skywork/Matrix-Game-4.0/resolve/main/releases/game-assets.json) [![Weights][badge-weights]](https://huggingface.co/Skywork/Matrix-Game-4.0)</sub>
 - [**SolarRenderer**](https://arxiv.org/abs/2610.28630): Few-Step Generative Reference Rendering<br>
-  <sup>[<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=solarrenderer "Paper Index · 2026-10-20")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Enderfga/SolarRenderer) [![Project][badge-project]](https://enderfga.cn/SolarRenderer/) [![Data][badge-data]](https://huggingface.co/datasets/Enderfga/SolarRenderer-Data) [![Weights][badge-weights]](https://huggingface.co/Enderfga/SolarRenderer)</sub>
+  <sup>[<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=solarrenderer "Paper Index · 2026-10-20")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Enderfga/SolarRenderer) [![Project][badge-project]](https://enderfga.cn/SolarRenderer/) [![Data][badge-data]](https://huggingface.co/datasets/Enderfga/SolarRenderer-Data) [![Weights][badge-weights]](https://huggingface.co/Enderfga/SolarRenderer) [![Demo][badge-demo]](https://huggingface.co/spaces/Enderfga/SolarRenderer)</sub>
 - [**State World Models**](https://arxiv.org/abs/2610.26811): Execute the Rules, Generate the Pixels<br>
   <sup>[<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=state-world-models "Paper Index · 2026-10-19")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Zhangyr2022/StateWorldModel) [![Project][badge-project]](https://ivg-yanranzhang.github.io/StateWorldModel/) [![Data][badge-data]](https://huggingface.co/datasets/Louis0411/StateWorldModel)</sub>
 - [**3DCodeVerse**](https://arxiv.org/abs/2610.22341): Exploring 3D Worlds as Code<br>
@@ -1418,7 +1422,7 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 - [**FilmFlow**](https://arxiv.org/abs/2610.30753): Agentic System for 3D Virtual Film Cinematography<br>
   [<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=filmflow "Paper Index · 2026-10-22")
 - [**SolarRenderer**](https://arxiv.org/abs/2610.28630): Few-Step Generative Reference Rendering<br>
-  <sup>[<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=solarrenderer "Paper Index · 2026-10-20")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Enderfga/SolarRenderer) [![Project][badge-project]](https://enderfga.cn/SolarRenderer/) [![Data][badge-data]](https://huggingface.co/datasets/Enderfga/SolarRenderer-Data) [![Weights][badge-weights]](https://huggingface.co/Enderfga/SolarRenderer)</sub>
+  <sup>[<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=solarrenderer "Paper Index · 2026-10-20")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Enderfga/SolarRenderer) [![Project][badge-project]](https://enderfga.cn/SolarRenderer/) [![Data][badge-data]](https://huggingface.co/datasets/Enderfga/SolarRenderer-Data) [![Weights][badge-weights]](https://huggingface.co/Enderfga/SolarRenderer) [![Demo][badge-demo]](https://huggingface.co/spaces/Enderfga/SolarRenderer)</sub>
 - [**From Code to Playable Systems**](https://arxiv.org/abs/2610.26098): CEGame-Bench for Long-Horizon Game Creation Agents<br>
   <sup>[<kbd>Oct 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=cegame-bench "Paper Index · 2026-10-19")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/ZexDong/CEGame)</sub>
 - [**IndustrialCAD-1400**](https://arxiv.org/abs/2610.24789): Benchmarking Detailed Industrial Assemblies from Text<br>
