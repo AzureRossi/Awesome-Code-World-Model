@@ -1,0 +1,108 @@
+id: arxiv-2612-35855
+title: Arrow Flow Matching for Reaction Mechanisms
+short_title: Arrow Flow Matching for Reaction Mechanisms
+authors: [Milan Papež, Vítězslav Šimek, Filip Uhlík, Václav Šmídl, Tomáš Pevný]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.35855'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Arrow Flow Matching generates inspectable reaction pathways as electron-conserving updates to a bond–electron
+  matrix, with a validity gate on completed steps.
+abstract: >-
+  Chemists explain a reaction by drawing arrows. Each arrow moves one pair of valence electrons, and an
+  elementary step made of such arrows creates no atom and no electron. We propose a generative model of
+  these arrows. Its state is an integer bond--electron matrix, and its dynamics is a Markov chain trained
+  by discrete flow matching. The central design choice is the elementary event, the change that one update
+  of the chain applies to the state. The common choice is an edit of one entry of the matrix. We prove
+  that a model which draws every entry independently conserves the electron count exactly only if it is
+  deterministic in every entry. Arrow Flow Matching instead takes as its elementary event one move from
+  a four-element alphabet, the matrix form of an arrow that chemists draw. Every move leaves the electron
+  count unchanged, and the chain may stop only where a table of valid per-atom states allows it. Conservation
+  therefore reduces to an algebraic identity and validity to a lookup on one softmax class, and both hold
+  with probability one. As every update is an arrow, the trajectory of the model reads as a mechanism
+  that a chemist can inspect. These guarantees cost almost no accuracy. Arrow Flow Matching and our entrywise
+  model are more accurate than every earlier model we retrain. Arrow Flow Matching is as accurate as the
+  entrywise model, which needs a filter, resampling and several times the network evaluations to be as
+  valid. Every candidate of Arrow Flow Matching conserves, so its pathway search never expands a broken
+  intermediate and solves the most pathways within a small budget of expansions.
+contributions:
+  - >-
+    Introduces a learned transition model whose four move types update an explicit molecular state while
+    conserving electron count.
+  - >-
+    Uses a per-atom validity table to restrict where a generated step may terminate.
+  - >-
+    Proves a conservation limitation for an independently sampled entrywise model.
+
+track:
+  primary: method
+tasks: [state_execution]
+domains: [physical]
+
+technical_details:
+  world_states:
+    - note: >-
+        The state is an integer bond–electron matrix. Scored moves jointly change matrix entries; electron
+        conservation holds at every move, while the valence table gates termination rather than every
+        intermediate.
+      id: reaction_state
+      scope: A generated elementary reaction step on a fixed set of mapped atoms.
+      representation: [symbolic_state]
+      models: [arrow_flow_matching]
+      dynamics: [learned]
+      stochasticity: stochastic
+      evidence:
+        source: https://arxiv.org/html/2612.35855v1
+        location: Sections 2 and 5, bond–electron matrix and the two guarantees
+        checked: '2026-12-27'
+  models:
+    - note: >-
+        A discrete flow-matching model scores electron-conserving moves over the current molecular state.
+      id: arrow_flow_matching
+      roles: [world_model, generator]
+      name: Arrow Flow Matching
+      generates: [state, trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.35855v1
+        location: Abstract and Section 5
+        checked: '2026-12-27'
+  training:
+    note: The model uses discrete flow matching over moves.
+    status: trained
+    evidence:
+      source: https://arxiv.org/abs/2612.35855
+      location: Abstract
+      checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.35855
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35855v1
+      location: Introduction and Sections 2 and 5
+      checked: '2026-12-27'
+    note: >-
+      The paper generates explicit, executable candidate explanations of reaction steps. No taxonomy placement
+      is proposed.
+  technical_details:
+    note: >-
+      Records the state, model and training status; other technical modules were not systematically reviewed.
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35855v1
+      location: Sections 2 and 5
+      checked: '2026-12-27'
+added: '2026-12-27'
