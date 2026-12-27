@@ -60,32 +60,31 @@ def test_optional_research_schema(catalog_data):
         for p in catalog["papers"]
         if p["id"] not in catalog["taxonomy"]["reverse"] and p.get("publications")
     )
-    p.setdefault("technical_details", {})["datasets"] = [
-        {
-            "id": "fixture-corpus",
-            "name": "Corpus",
-            "origin": "new",
-            "access": "public",
-            "scale_note": None,
-            "resource": None,
-        }
-    ]
-    p["technical_details"].update(
-        {
-            "models": [{"id": "example", "base_models": ["Example model"]}],
-            "simulation": [{"engines": ["Example engine"]}],
-            "acceleration": [{"supported": None}],
-        }
-    )
-    p["module_coverage"] = {
-        "technical_details": {
-            "status": "partial",
-            "scope": ["abstract"],
-            "evidence": {
-                "source": p["verification"]["source"],
-                "location": "Abstract",
-                "checked": p["verification"]["checked"],
-            },
+    # Replace the whole module so real evaluations cannot reference the fixture models.
+    p["technical_details"] = {
+        "datasets": [
+            {
+                "id": "fixture-corpus",
+                "name": "Corpus",
+                "origin": "new",
+                "access": "public",
+                "scale_note": None,
+                "resource": None,
+            }
+        ],
+        "models": [{"id": "example", "base_models": ["Example model"]}],
+        "simulation": [{"engines": ["Example engine"]}],
+        "acceleration": [{"supported": None}],
+    }
+    coverage = p.setdefault("module_coverage", {})
+    coverage.pop("evaluations", None)
+    coverage["technical_details"] = {
+        "status": "partial",
+        "scope": ["abstract"],
+        "evidence": {
+            "source": p["verification"]["source"],
+            "location": "Abstract",
+            "checked": p["verification"]["checked"],
         },
     }
     assert not validate_catalog(catalog, vocabularies)
