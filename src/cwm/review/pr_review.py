@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import Field
 
 from cwm import ROOT, actions, automation
-from cwm.agents.llm import get_model, research
+from cwm.agents.llm import get_model, research, usage_limit_message
 from cwm.agents.source_tools import SourceReader
 from cwm.catalog.identifiers import identifier_key, paper_keys, publication_links
 from cwm.catalog.json_source import decode_json
@@ -84,11 +84,14 @@ def check_coverage(snap, report):
         ):
             covered.add(item.paper_id)
     if missing := papers.keys() - covered:
-        raise ValueError(f"Inspect and cite a primary paper source for each missing ID: {sorted(missing)}")
+        raise ValueError(
+            f"Inspect and cite a primary paper source for each missing ID: {sorted(missing)}. "
+            "If no more tools are available, list unverified IDs and gaps in incomplete."
+        )
 
 
-def assess(snap, *, usage=None, config=None):
-    config = config or automation.settings().review
+def assess(snap, *, usage=None):
+    config = automation.settings().review
     if snap.invalid or snap.mixed:
         return Report(blockers=(snap.invalid + (["Separate unrelated changes."] if snap.mixed else []))[:12])
     if not config.enabled:
@@ -120,16 +123,24 @@ def assess(snap, *, usage=None, config=None):
         if not report.incomplete:
             check_coverage(snap, report)
 
-    report = research(
-        model,
-        "review",
-        context,
-        Report,
-        reader=reader,
-        validate=validate,
-        taxonomy=tree,
-        usage=usage,
-    )
+    from pydantic_ai.exceptions import UsageLimitExceeded
+
+    try:
+        report = research(
+            model,
+            "review",
+            context,
+            Report,
+            reader=reader,
+            validate=validate,
+            taxonomy=tree,
+            usage=usage,
+        )
+    except UsageLimitExceeded as exc:
+        return Report(incomplete=[usage_limit_message(exc)])
+    except TimeoutError:
+        return Report(incomplete=["Research timed out before validation."])
+
     proposed = {item.strip(" \t`*-") for item in re.split(r"[,\n]", snap.suggestions)} & nodes.keys()
     nominated = {key: {row["node"] for row in rows} for key, rows in snap.nominations.items()}
     sole = snap.proposals[0]["paper_id"] if len(snap.proposals) == 1 else None
@@ -306,9 +317,7 @@ def assess_revision(*, repository: str, pr: int, head: str, file: Path):
         since = (datetime.now(UTC) - timedelta(hours=1)).isoformat(timespec="seconds")
         check_hourly_limit(client, since, config.hourly_limit)
     file.write_text(
-        ReviewArtifact(
-            inputs=review_key(snap), revision=snap.context, report=assess(snap, config=config)
-        ).model_dump_json()
+        ReviewArtifact(inputs=review_key(snap), revision=snap.context, report=assess(snap)).model_dump_json()
     )
 
 
