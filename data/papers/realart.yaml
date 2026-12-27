@@ -1,0 +1,196 @@
+id: realart
+title: >-
+  RealArt: Bridging Generation and Reconstruction for Articulated 3D Objects
+short_title: >-
+  RealArt: Bridging Generation and Reconstruction for Articulated 3D Objects
+authors: [Yuxin Yao, Ruining Li, Hirokatsu Kataoka, Joan Lasenby, Shangzhe Wu]
+institutions: [University of Cambridge, University of Oxford]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.34728'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RealArt reconstructs articulated 3D objects from an image, a partial point cloud and a supplied part
+  hierarchy, completing hidden geometry and predicting joints.
+abstract: >-
+  Reconstructing real-world articulated 3D objects is essential for robotics simulation, virtual reality,
+  and embodied agents. Recent works generate articulated objects from single or multiple images with either
+  3D generative models or coding agents. However, faithful reconstruction requires recovering the observed
+  object with its correct 3D extent together with its functional parts, and neither approach achieves
+  both. To bridge this gap between generation and reconstruction, we introduce RealArt, a model that takes
+  an image, a partial point cloud from the same view, and a target kinematic condition (part names, connectivity,
+  and optional point prompts). It applies a generative 3D prior to the observed point cloud, completing
+  the unobserved parts while respecting the 3D observation, and generates an articulated 3D mesh that
+  matches both the observed 3D extent and the specified kinematic parts. The kinematic condition also
+  lets users control which internal parts are generated. On the simulation-ready objects of Lightwheel,
+  RealArt outperforms all compared methods in matching the observed 3D extent, while missing the fewest
+  internal parts.
+contributions:
+  - >-
+    Conditions articulated-object completion on observed partial geometry and a user-supplied kinematic
+    structure.
+  - >-
+    Predicts per-voxel part segmentation and articulation parameters, then refines parts into textured
+    meshes.
+  - >-
+    Evaluates geometry, articulation and missing invisible parts on Lightwheel objects.
+
+track:
+  primary: method
+tasks: [visual_reconstruction]
+domains: [physical]
+taxonomy:
+  - node: world-reconstruction
+    reason: >-
+      Reconstructs observed objects as articulated meshes with predicted joint parameters.
+
+technical_details:
+  reconstruction:
+    - models: [realart]
+      observations: [image, geometry]
+      target: Articulated object with textured part meshes and predicted joints
+      geometry: >-
+        Completes a coarse voxel structure from a partial point cloud, then refines individual parts into
+        textured meshes.
+      parameter_estimation: >-
+        Predicts joint type, axis and motion range; part names and hierarchy are supplied as conditions.
+      evidence:
+        source: https://arxiv.org/html/2612.34728v1
+        location: Section 1; Sections 4.3–4.4
+        checked: '2026-12-27'
+  models:
+    - note: >-
+        Uses an extended TRELLIS sparse-structure decoder and a fine-tuned FullPart coarse-to-fine component.
+      id: realart
+      roles: [generator]
+      name: RealArt
+      base_models: [TRELLIS, FullPart]
+      generates: [geometry]
+      evidence:
+        source: https://arxiv.org/html/2612.34728v1
+        location: Section 1, method overview; Section 4.4
+        checked: '2026-12-27'
+  conditioning:
+    - target: realart
+      signal: reference_image
+      role: input
+      stages: [inference]
+      purpose: Provide visible appearance and shape information.
+      evidence:
+        source: https://yuxinyao620.github.io/RealArt/
+        location: Method Overview, RGB image
+        checked: '2026-12-27'
+    - target: realart
+      signal: geometry
+      role: input
+      stages: [inference]
+      purpose: Anchor completion to the observed partial point cloud.
+      evidence:
+        source: https://arxiv.org/html/2612.34728v1
+        location: Section 1, partial point-cloud condition
+        checked: '2026-12-27'
+  training:
+    note: >-
+      Training removes selected invisible parts and their subtrees from both the kinematic condition and
+      target to strengthen control over hidden-part generation. The FullPart first stage is fine-tuned
+      for coarse-to-fine refinement.
+    status: trained
+    evidence:
+      source: https://arxiv.org/html/2612.34728v1
+      location: Sections 4.4 and 5.1, data preparation
+      checked: '2026-12-27'
+  datasets:
+    - id: lightwheel
+      name: Lightwheel
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.34728v1
+        location: Section 5.2, evaluation protocol
+        checked: '2026-12-27'
+      note: >-
+        Used for evaluation; not presented as a dataset released by the RealArt authors.
+  evaluations:
+    - note: >-
+        With a supplied partial point cloud and kinematic condition, the authors report one missing part
+        among 405 invisible ground-truth parts. Articraft has a better invisible-part set Chamfer distance;
+        methods receive different inputs.
+      task: Articulated object reconstruction and invisible-part completion
+      role: used
+      models: [realart]
+      datasets: [lightwheel]
+      verification_scope: >-
+        Overall and articulated geometry, part matching and segmentation, joint-axis errors, and missing
+        invisible and internal parts.
+      comparisons:
+        - label: Articraft
+          kind: comparison
+        - label: Instruct-Particulate
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.34728v1
+        location: Section 5.2 and Tables 1–2
+        checked: '2026-12-27'
+
+resources:
+  - id: project
+    kind: project
+    url: https://yuxinyao620.github.io/RealArt/
+    provenance: https://arxiv.org/html/2612.34728v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-27'
+    evidence:
+      - source: https://arxiv.org/html/2612.34728v1
+        location: Title and author information, project-page link
+        checked: '2026-12-27'
+      - source: https://yuxinyao620.github.io/RealArt/
+        location: Project header, author list and resource links
+        checked: '2026-12-27'
+    note: >-
+      Project page with method descriptions and saved examples; GitHub and demo are marked coming soon.
+resources_checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.34728
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34728v1
+      location: Abstract and Section 1
+      checked: '2026-12-27'
+  resources:
+    evidence:
+      source: https://yuxinyao620.github.io/RealArt/
+      location: Project header and links
+      checked: '2026-12-27'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.34728v1
+        location: Sections 1 and 4.3–5.1
+        checked: '2026-12-27'
+      - source: https://yuxinyao620.github.io/RealArt/
+        location: Method Overview
+        checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34728v1
+      location: Section 5 and Tables 1–2
+      checked: '2026-12-27'
+added: '2026-12-27'
