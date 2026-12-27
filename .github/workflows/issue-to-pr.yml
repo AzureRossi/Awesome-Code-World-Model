@@ -41,6 +41,7 @@ jobs:
         id: generate
         if: steps.check_issue.outputs.create == 'true'
         env:
+          CWM_ISSUE_NUMBER: ${{ github.event.issue.number }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: cwm internal issue generate --artifact-dir "$RUNNER_TEMP/cwm-issue-draft" --issue "$GITHUB_EVENT_PATH"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

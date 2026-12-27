@@ -12,12 +12,14 @@ from xml.etree.ElementTree import ParseError
 
 from cwm import automation
 from cwm.agents import llm
+from cwm.agents.usage import run_summary
 from cwm.catalog.identifiers import identifier_index
 from cwm.catalog.json_source import digest
 from cwm.catalog.loader import load_catalog
 from cwm.catalog.validate import validate_catalog
 from cwm.errors import CwmError
 from cwm.maintenance import arxiv_revisions
+from cwm.maintenance.proposal_notes import proposal_notes
 from cwm.maintenance.queue import (
     connect,
     move,
@@ -158,7 +160,9 @@ def process(db, config, catalog, vocab, task, limit):
         raise CwmError(
             f"Processing stopped ({detail}). Check provider access, quota and waiting candidates before retry."
         ) from exc
-    result["run_usage"] = usage(db, first_call)
+    finally:
+        result["run_usage"] = usage(db, first_call)
+        run_summary(result["run_usage"], partial="research" not in result)
     return result
 
 
@@ -431,7 +435,7 @@ def open_pr(db, row, catalog, vocab, repo, cache=None):
             move(db, row["id"], "manual", "Formal record changed; reconcile before submission", result)
         return False
     source = json.loads(row["source"])
-    notes = "Automated proposal. Inspect evidence and scope."
+    leads = None
     if before and ("changes" in source or "arxiv" in source):
         if "changes" in source:
             source["changes"] = filter_changes(before, source["changes"])
@@ -441,14 +445,11 @@ def open_pr(db, row, catalog, vocab, repo, cache=None):
             with db:
                 move(db, row["id"], "manual", "No detected change addressed", result)
             return False
-        notes += "\n\n### Detected changes and disposition\n"
-        for label in ("applied", "unresolved"):
-            notes += f"\n{label.capitalize()}\n\n    " + json.dumps(leads[label]) + "\n"
-        if len(notes) > 12000:
-            with db:
-                move(db, row["id"], "manual", "Too many changes for one review", result)
-            return False
-    notes += "\n\n    " + json.dumps({k: result[k] for k in ("evidence", "uncertainties")})[:12000]
+    notes = proposal_notes(before, draft, result, leads)
+    if len(notes) > 24000:
+        with db:
+            move(db, row["id"], "manual", "Too many changes for one review", result)
+        return False
     try:
         url, created = submit_paper(
             repo,

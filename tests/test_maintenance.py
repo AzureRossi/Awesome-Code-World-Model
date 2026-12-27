@@ -625,7 +625,7 @@ def test_weekly_detected_doi_requires_a_matching_update(db, monkeypatch):
         move(db, "followup:sources:holodeck", "ready", result=result)
     assert maintain.submit_ready(*args, task="weekly") == 1
     notes = send.call_args.args[4]
-    assert url in notes and "Applied" in notes and "Unresolved" in notes
+    assert url in notes and "Applied" in notes and "Unresolved" not in notes
 
 
 @pytest.mark.parametrize("result", [{}, [], None])
@@ -1018,3 +1018,22 @@ def test_migration_failure_closes_connection(monkeypatch):
     with pytest.raises(queue.sqlite3.DatabaseError):
         connect(":memory:")
     db.close.assert_called_once()
+
+
+def test_proposal_markdown():
+    from cwm.maintenance.proposal_notes import proposal_notes
+
+    paper = {"published": "2026-12-07", "publications": [{"arxiv": "2612.11498", "version": "v1"}]}
+    draft = dict(paper, publications=[dict(paper["publications"][0], updated="2026-12-07")])
+    result = {"evidence": ["https://arxiv.org/abs/2612.11498v1 — v1 dated 2026-12-07"], "uncertainties": []}
+    leads = {"applied": ["arXiv:2612.11498v1"], "unresolved": []}
+    text = proposal_notes(paper, draft, result, leads)
+    assert "Added the missing update date (2026-12-07)" in text
+    assert "2026-12-07 (unchanged)" in text
+    assert "[arXiv 2612.11498v1]" in text
+    assert "Unresolved" not in text and "[]" not in text
+    leads["unresolved"].append("unverified")
+    result["uncertainties"].append("@here\n# [click](javascript:test) <script>")
+    text = proposal_notes(paper, draft, result, leads)
+    assert "### Unresolved" in text and "- unverified" in text
+    assert "@here" not in text and "<script>" not in text and "](javascript" not in text

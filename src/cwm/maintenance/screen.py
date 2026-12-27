@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import AliasPath, BaseModel, ConfigDict, Field
 
 from cwm.agents.llm import api_key, collection_scope, endpoint
+from cwm.agents.usage import estimate_usd
 from cwm.maintenance.queue import move, retire_older_versions, run_parallel, start_work
 from cwm.schema.common import SourceModel
 
@@ -43,6 +44,7 @@ def usage(db, since=0):
         for r in db.execute(
             """SELECT stage,model,count(*) requests,sum(cost) spent,
                sum(CASE WHEN stamp >= date('now','start of month') THEN cost ELSE 0 END) month_spent,
+               coalesce(sum(cache_read),0) cache_read_tokens, coalesce(sum(cache_write),0) cache_write_tokens,
                sum(json_extract(tokens,'$[0]')) input_tokens, sum(json_extract(tokens,'$[1]')) output_tokens
                FROM calls WHERE id>? AND tokens IS NOT NULL GROUP BY stage,model""",
             (since,),
@@ -54,13 +56,7 @@ def record_usage(db, config, stage, counts, work_id=None):
     model = config.models.initial if stage == "initial" else config.models.intake
     read = counts.cache_read_tokens
     write = counts.cache_write_tokens
-    ordinary = counts.input_tokens - read - write
-    cost = (
-        ordinary * model.input
-        + read * model.cache_read
-        + write * model.cache_write
-        + counts.output_tokens * model.output
-    ) / 1_000_000
+    cost = estimate_usd(model, counts)
     db.execute(
         "INSERT INTO calls(stage,model,cost,tokens,work_id,cache_read,cache_write) VALUES (?,?,?,?,?,?,?)",
         (

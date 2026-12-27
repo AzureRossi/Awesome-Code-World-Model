@@ -203,7 +203,10 @@ def test_issue_generation_and_publication_have_separate_permissions():
         assert list(by_id).index("check_issue") < list(by_id).index(action)
         assert by_id[action]["if"] == "steps.check_issue.outputs.create == 'true'"
     generation = steps["generate"]
-    assert generation["env"] == {"LLM_API_KEY": "${{ secrets.LLM_API_KEY }}"}
+    assert generation["env"] == {
+        "LLM_API_KEY": "${{ secrets.LLM_API_KEY }}",
+        "CWM_ISSUE_NUMBER": "${{ github.event.issue.number }}",
+    }
     assert "issue generate --artifact-dir" in generation["run"]
     assert '--issue "$GITHUB_EVENT_PATH"' in generation["run"]
     assert all("LLM_API_KEY" not in step.get("env", {}) for step in publish["steps"])

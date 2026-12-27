@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from cwm import automation
+from cwm.agents.usage import meter
 
 INPUT_LIMIT = 120000
 OUTPUT_LIMIT = 16000
@@ -158,4 +159,5 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
                 )
             )
 
-    return asyncio.run(run())
+    with meter(model, usage):
+        return asyncio.run(run())
