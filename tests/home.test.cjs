@@ -490,3 +490,17 @@ test('paper reader retains the source, location and verification tooltip of ever
     assert.ok(!html.includes('[object Object]'),paper.id);
   }
 });
+
+test('venue badges preserve track labels and distinguish award qualifiers from winners',()=>{
+  const {createViews}=require('../site/views.js');
+  const {fieldHtml}=createViews({papers, vocabularies, topicTree, searchUI});
+  for(const [label,icon] of [
+    ['Spotlight','orbit'], ['Highlight','spark'], ['Oral presentation','diamond'],
+    ['Award Candidate','medal'], ['Best Paper Award Candidate','medal'],
+    ['Best Paper Honorable Mention','laurel'], ['Best Paper','trophy'],
+    ['Best Paper Award · Research Track','trophy'],
+  ]){
+    const html=fieldHtml({publications:[{venue:'Example',recognition:[label]}]},'venue');
+    assert.ok(html.includes(`data-icon="${icon}">${label}</span>`),html);
+  }
+});

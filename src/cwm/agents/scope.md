@@ -1,14 +1,17 @@
 # Collection boundaries
 
-The collection covers executable world construction, inference of world mechanisms and code-derived conditions for generative world models.
+Include work that shows how code builds, explains or uses a world. Identify what the program represents and which result depends on running it.
 
-- Include code as an inspectable world representation, executable explanation, simulator, controllable rendering proxy or source of verified supervision and evaluation.
-- Include video synthesis controlled by explicit scene geometry, rendered guidance or shared spatial coordinates when the method uses these proxies to determine appearance or motion. A reference image or text prompt alone does not qualify.
-- Include inverse graphics, system identification and executable verification when reconstructing or explaining worlds is the research objective.
-- Include nonvisual software and hardware environments when the work constructs or recovers executable behavior, such as persistent application state, tool effects or peripheral responses. Require evidence of operative state, action effects and environment behavior or their independent verification. Neural transitions qualify when inspectable or intervenable explicit state or executable constraints and behavior are established. Task counts, tool calls and test harnesses alone do not qualify.
-- Exclude work limited to predicting program execution, test outcomes or coding-agent feedback. Ordinary programming, policy generation, video or 3D generation and adjacent foundations need an explicit contribution to the scope above. A citation in a survey alone is insufficient.
+- **Construction.** Generate, edit or repair executable scenes, articulated assets, rules or simulators. Check whether they behave as intended. Configuring a simulator to compare protocols or tuning a solver for speed or accuracy alone does not qualify.
+- **Understanding.** Recover or test an executable explanation of observations, such as a joint, a contact force or a transition rule. Include inverse graphics and system identification. Interpreting network activations or checking sample validity alone does not establish a world mechanism.
+- **Applications.** Use simulated state or action consequences to predict, plan, train or verify. For example, replay a proposed solution in a puzzle or derive spatial answers from a simulated scene. Running a workload in a simulator alone is insufficient.
+- **Visual generation.** Show how a scene, motion program, rendered proxy or shared spatial map controls generated views. Camera embeddings, retrieved features, poses and reference images alone do not establish this link.
 
-Include a benchmark or dataset when it tests or supplies one of these capabilities. Include a survey when it synthesizes relevant research. A passing mention of code, a game engine, physical realism or a world model is insufficient. A latent state or separate neural renderer alone cannot establish executable behavior. Check the central claim and what the experiments demonstrate.
+Standalone components qualify when their design addresses a specific problem in one of these tasks. Explain where the component fits and which input, output or constraint makes it useful. For example, a decoder that emits frames without future latents removes a source of delay in interactive rendering. A plausible use grounded in the method is enough. Distinguish proposed uses from tested integrations and component measurements from system performance.
+
+For software and hardware environments, identify the state, what an action changes and how the effect persists or is verified. Tool calls, coding tests and execution prediction alone are insufficient. For neural transitions, show how explicit state or executable constraints govern behavior. The state must be inspectable or editable if it is the basis for inclusion.
+
+Include benchmarks that test these capabilities, datasets that supply them and surveys that synthesize them. Decide eligibility before assigning topics.
 
 ## Topic assignment
 
