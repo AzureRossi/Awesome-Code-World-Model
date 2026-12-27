@@ -1,0 +1,145 @@
+id: arxiv-2612-35608
+title: Physics-based Reconstruction of Hand-Object Interaction
+short_title: Physics-based Reconstruction of Hand-Object Interaction
+authors: [Jiaheng Han, Wei-Cheng Huang, Shaoxiong Yao, Kris Hauser]
+institutions: [University of Illinois Urbana-Champaign]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-23'
+    arxiv: '2612.35608'
+    version: v2
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PB-HOI reconstructs hand–object interactions from RGB-D video by jointly refining geometry, motion and
+  contact forces under visual and physical constraints.
+abstract: >-
+  High-fidelity reconstruction of hand-object interactions (HOI) from video is useful in many applications
+  including robot policy learning, task understanding, and dataset annotation. Existing vision-based reconstruction
+  methods generate non-physical artifacts including interpenetration, contact sliding, and phantom forces.
+  This paper presents PB-HOI, a physics-based optimization approach to regularize vision-based HOI reconstruction,
+  which jointly estimates 3D hand pose, object geometry, and contact forces. The key insight is that appearance,
+  geometry, and forces constrain one another: geometry determines where contact can occur, while physics
+  constrains the forces that explain observed motion and deformation. The proposed method jointly optimizes
+  for rendering loss, penetration, deformation energy, force balance, and force validity terms. Experimental
+  results show that our approach reconstructs HOI more accurately than state-of-the-art vision-based methods
+  in tracking rigid and deformable objects from RGB-D videos. PB-HOI also reduces artifacts found in "ground
+  truth" annotations in the widely used DexYCB HOI dataset.
+contributions:
+  - >-
+    Jointly refines hand poses, object shape and motion, and contact forces using rendering, contact and
+    force-balance objectives.
+  - >-
+    Extends the reconstruction to deformable objects with a local elastic force-balance constraint.
+  - >-
+    Evaluates reconstruction accuracy and simulated contact stability, and demonstrates qualitative refinement
+    of DexYCB annotations.
+
+track:
+  primary: method
+tasks: [visual_reconstruction]
+domains: [physical]
+taxonomy:
+  - node: world-reconstruction
+    reason: >-
+      Reconstructs observed hand–object geometry and motion together with physically constrained contact
+      forces.
+
+technical_details:
+  reconstruction:
+    - observations: [rgb, depth, segmentation]
+      target: >-
+        Hand poses, object shape and motion, and contact forces over an observed sequence.
+      geometry: >-
+        MANO hands and a shared object rest mesh; rigid poses or deformable tetrahedral-mesh nodal positions
+        vary over time.
+      parameter_estimation: >-
+        A vision-language model estimates object mass and friction, and elastic parameters for deformable
+        objects; the subsequent optimization refines geometry, motion and forces.
+      optimization: >-
+        Multistage fitting uses rendered mask and depth losses, penetration and contact penalties, force
+        and moment balance, and a deformable-object elastic force-balance term.
+      methods: [inverse_graphics, parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.35608v2
+        location: Sections 3.1–3.5
+        checked: '2026-12-27'
+  evaluations:
+    - note: >-
+        The authors report 67.98% stable frames for PB-HOI versus 45.46% for ContactOpt. PB-HOI and some
+        baselines use RGB-D, while MagicHOI, CHOIR and 4D-HOF use monocular RGB; some comparison results
+        are published rather than rerun.
+      suite: HO3D-v3
+      task: Rigid hand–object reconstruction
+      role: used
+      verification_scope: >-
+        Hand pose, object shape and relative alignment, penetration, and contact stability in a 0.2-second
+        MuJoCo inertial-load test.
+      comparisons:
+        - label: SAM3D + HaMeR
+        - label: ContactOpt
+        - label: MagicHOI
+          result_source: rerun
+        - label: 4D-HOF
+          result_source: quoted
+      evidence:
+        source: https://arxiv.org/html/2612.35608v2
+        location: Table 1 and sections 4.1–4.2
+        checked: '2026-12-27'
+    - note: >-
+        The authors report qualitative results on a real deformable-object sequence as well. PhysTwin
+        was not included in the quantitative comparison.
+      task: Deformable hand–object reconstruction
+      role: used
+      verification_scope: >-
+        Hand pose, deformed object geometry and hand–object penetration on ten simulated sequences with
+        ground-truth hand poses and object meshes.
+      comparisons:
+        - label: SAM3D + HaMeR (aligned)
+        - label: ContactOpt
+        - label: CHOIR
+      evidence:
+        source: https://arxiv.org/html/2612.35608v2
+        location: Table 2 and sections 4.1 and 4.3
+        checked: '2026-12-27'
+    - suite: DexYCB
+      task: Refinement of existing hand–object annotations
+      role: used
+      verification_scope: >-
+        Qualitative comparison of penetration and floating artifacts in released annotations and refined
+        reconstructions.
+      evidence:
+        source: https://arxiv.org/html/2612.35608v2
+        location: Section 4.5 and Figure 5
+        checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.35608
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35608v2
+      location: Sections 1, 3 and 4
+      checked: '2026-12-27'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35608v2
+      location: Sections 3.1–3.5
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35608v2
+      location: Tables 1–2 and sections 4.1–4.5
+      checked: '2026-12-27'
+added: '2026-12-27'
