@@ -431,10 +431,10 @@ class PaperChecks:
             )
         if training.status in ("not_applicable", "training_free", "not_reported", "unknown"):
             self.check(
-                not rows(training.stages) and not rows(training.reported_methods),
+                not rows(training.stages),
                 "technical_details.training",
                 "contradiction",
-                "A status denying or leaving training unknown cannot declare training stages or methods",
+                "A status denying or leaving training unknown cannot declare training stages",
             )
         for i, stage in enumerate(self.groups["stages"]):
             path = f"technical_details.training.stages.{i}"

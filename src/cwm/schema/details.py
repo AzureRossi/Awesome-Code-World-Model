@@ -137,7 +137,7 @@ class Reconstruction(FactWithNote):
 # These are reading and query navigation groups; review scopes are independent.
 TECHNICAL_GROUPS = {
     "World Modeling": ("world_states", "simulation", "reconstruction"),
-    "Model Architecture": ("models", "memory", "acceleration", "base_model_names"),
+    "Model Architecture": ("models", "memory", "acceleration"),
     "Rendering & Conditioning": ("proxies", "conditioning", "video_generation"),
     "Program & Agent": ("code_usage", "agentic_construction", "frameworks"),
     "Training & Data": ("training", "datasets"),
@@ -161,11 +161,6 @@ class TechnicalDetails(FactWithNote):
     models: Distinct[Model] | MISSING = MISSING
     memory: Distinct[Memory] | MISSING = MISSING
     acceleration: Distinct[Acceleration] | MISSING = MISSING
-    base_model_names: Unique[Text] | MISSING = Field(
-        default=MISSING,
-        json_schema_extra={"reference_name": True},
-        description="Base models named without a specific role.",
-    )
     proxies: Distinct[Proxy] | MISSING = MISSING
     conditioning: Distinct[Conditioning] | MISSING = MISSING
     video_generation: VideoGeneration | MISSING = MISSING

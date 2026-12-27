@@ -118,7 +118,7 @@ def sparse_paper():
         (
             {
                 "technical_details": {
-                    "base_model_names": ["Example model"],
+                    "models": [{"id": "example", "base_models": ["Example model"]}],
                     "acceleration": [{"supported": None, "note": "Not reported."}],
                 }
             },

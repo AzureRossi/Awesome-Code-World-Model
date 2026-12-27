@@ -341,7 +341,7 @@ export function createViews({
       ['Program & Agent', 'How it works', ['code_usage', 'agentic_construction', 'frameworks', 'code_roles', 'refinement_signals']],
       ['World Modeling', 'World state and simulation', ['world_states', 'simulation', 'reconstruction', 'world_representation', 'interaction']],
       ['Rendering & Conditioning', 'Rendering and inputs', ['proxies', 'conditioning', 'video_generation']],
-      ['Model Architecture', 'Models', ['base_model_names']],
+      ['Model Architecture', 'Models', []],
       ['Inference', 'Memory and inference', ['memory', 'acceleration']],
       ['Training & Data', 'Training', []],
       ['Datasets', 'Datasets', []],
@@ -1295,8 +1295,6 @@ export function createViews({
             .map((v) => vocabLabel('delivery', v))
             .join(' · '),
         );
-      case 'training_methods':
-        return boundField(p, 'technical_details.training.reported_methods') + boundField(p, path);
       case 'model_roles':
         return sourcedRows(query.technical(p).models || [], (m, citation) => {
           const roles = (m.roles || []).map((role) => vocabLabel('model_role', role)).join(', ');
@@ -1340,52 +1338,45 @@ export function createViews({
     return boundField(p, path);
   }
   function tagValues(p, field) {
-    const paths =
-      field === 'training_methods'
-        ? ['technical_details.training.reported_methods', 'technical_details.training.stages.methods']
-        : field === 'base_models'
-          ? ['technical_details.base_model_names', 'technical_details.models.base_models']
-          : [searchUI.displayFields[field].path];
+    const path = field === 'base_models' ? 'technical_details.models.base_models' : searchUI.displayFields[field].path;
+    const descriptor = fieldCatalog[path];
+    if (!descriptor) return [];
     const tags = [];
-    for (const path of paths) {
-      const descriptor = fieldCatalog[path];
-      if (!descriptor) continue;
-      for (const { value, labels } of boundEntries(p, path)) {
-        for (const raw of [value].flat()) {
-          const value = raw?.reference === true ? query.expression.nameLabel(raw) : raw;
-          if (value === undefined || value === '' || (typeof value === 'object' && value !== null)) continue;
-          const name =
-            value === null
-              ? 'Unknown'
-              : typeof value === 'boolean'
-                ? value
-                  ? 'Released'
-                  : 'Not released'
-                : descriptor.vocabulary
-                  ? vocabLabel(descriptor.vocabulary, value)
-                  : String(value);
-          const prefix = labels.length
-            ? labels.join(' / ')
-            : {
-                dataset_access: 'Data',
-                base_models: 'Base',
-                code_release: 'Code',
-                weights_release: 'Weights',
-                training_methods: 'Training',
-              }[field];
-          const text = prefix ? `${prefix} · ${name}` : name;
-          const title = `${searchUI.displayFields[field].title}: ${text}`;
-          const filter =
-            descriptor.queryable && !labels.length && (value !== null || descriptor.type === 'boolean')
-              ? query.clause(
-                  path,
-                  typeof value === 'boolean' ? (value ? 'yes' : 'no') : value === null ? 'unknown' : value,
-                  fieldCatalog,
-                )
-              : null;
-          if (!tags.some((tag) => tag.text === text && tag.filter === filter))
-            tags.push({ text, title, filter });
-        }
+    for (const { value, labels } of boundEntries(p, path)) {
+      for (const raw of [value].flat()) {
+        const value = raw?.reference === true ? query.expression.nameLabel(raw) : raw;
+        if (value === undefined || value === '' || (typeof value === 'object' && value !== null)) continue;
+        const name =
+          value === null
+            ? 'Unknown'
+            : typeof value === 'boolean'
+              ? value
+                ? 'Released'
+                : 'Not released'
+              : descriptor.vocabulary
+                ? vocabLabel(descriptor.vocabulary, value)
+                : String(value);
+        const prefix = labels.length
+          ? labels.join(' / ')
+          : {
+              dataset_access: 'Data',
+              base_models: 'Base',
+              code_release: 'Code',
+              weights_release: 'Weights',
+              training_methods: 'Training',
+            }[field];
+        const text = prefix ? `${prefix} · ${name}` : name;
+        const title = `${searchUI.displayFields[field].title}: ${text}`;
+        const filter =
+          descriptor.queryable && !labels.length && (value !== null || descriptor.type === 'boolean')
+            ? query.clause(
+                path,
+                typeof value === 'boolean' ? (value ? 'yes' : 'no') : value === null ? 'unknown' : value,
+                fieldCatalog,
+              )
+            : null;
+        if (!tags.some((tag) => tag.text === text && tag.filter === filter))
+          tags.push({ text, title, filter });
       }
     }
     return tags;

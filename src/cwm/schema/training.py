@@ -104,8 +104,4 @@ class Training(FactWithNote):
         default=MISSING,
         description="Training stages in the order described by the paper.",
     )
-    reported_methods: Unique[TrainingMethod] | MISSING = Field(
-        default=MISSING,
-        description="Methods explicitly reported without attribution to known stages.",
-    )
     evidence: EvidenceRef | MISSING = MISSING

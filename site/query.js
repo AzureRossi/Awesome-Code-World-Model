@@ -483,10 +483,7 @@ function project(p, topicTree = {}, object = null, allPapers = [p]) {
       }
     }
   }
-  const base = [
-    ...(facts.base_model_names || []),
-    ...(facts.models || []).flatMap((model) => model.base_models || []),
-  ];
+  const base = (facts.models || []).flatMap((model) => model.base_models || []);
   if (base.length) out.base_models = base.map((v) => name(v));
   const delivery = deliveryModes(p);
   if (delivery.length) out.delivery = delivery;

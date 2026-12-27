@@ -72,7 +72,7 @@ def test_optional_research_schema(catalog_data):
     ]
     p["technical_details"].update(
         {
-            "base_model_names": ["Example model"],
+            "models": [{"id": "example", "base_models": ["Example model"]}],
             "simulation": [{"engines": ["Example engine"]}],
             "acceleration": [{"supported": None}],
         }
