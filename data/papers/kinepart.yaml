@@ -1,0 +1,238 @@
+id: kinepart
+title: >-
+  KinePart: Self-Discovered Kinematic Part States for 4D Controllable Video World Models
+short_title: >-
+  KinePart: Self-Discovered Kinematic Part States for 4D Controllable Video World Models
+authors: [Quanhui Tang, Daiguo Zhou, Peng Zhang, Fei Wang, Jian Luan, Siyu Zhu]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.34143'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  KinePart controls camera motion and articulated object parts in generated video using editable 3D kinematic
+  proxies recovered from monocular footage.
+abstract: >-
+  Video world models require precise, disentangled 3D control over both camera ego-motion and dynamic
+  foreground objects. However, existing 3D-aware frameworks typically represent each object as a single
+  monolithic proxy, leaving fine-grained articulated motion to the generative prior, while point-based
+  and parametric alternatives either lack compact part-level handles or remain restricted to specific
+  categories. We introduce KinePart, a video world model for part-level 4D control that jointly directs
+  camera trajectories and articulated part dynamics from a reference image. At the core of our approach
+  is the Kinematic Part State (KPS), a compact representation pairing a static background point cloud
+  with oriented part ellipsoids governed by continuous-time SE(3) trajectories in a shared world frame.
+  Given monocular videos, we discover category-agnostic, piecewise-rigid parts by partitioning 3D point
+  tracks via motion-rigidity spectral clustering, and parameterize each part trajectory with a dual polynomial-Fourier
+  basis to suppress tracking jitter and interpolate occlusions. Using canonical principal-axis color coding
+  to resolve axial rotational ambiguities, we then project the KPS into pixel-aligned RGB, depth, and
+  mask control maps, conditioning a frozen video diffusion backbone via a lightweight adapter. This explicit
+  formulation naturally supports training-free part-level edits, including motion freezing, amplification,
+  and temporal retiming. For scalable training and benchmarking, we build an automated monocular annotation
+  pipeline and curate KineParts-106K, a dataset of 106.5K real-world video clips annotated with captions
+  and 4D part trajectories. Extensive experiments show that KinePart achieves an FVD of 28.8 and reduces
+  endpoint tracking error by 65.4% and 67.2% relative to 4Director and VerseCrafter, respectively, while
+  preserving object identity and camera fidelity.
+contributions:
+  - >-
+    Introduces an editable kinematic part representation combining a static background point cloud with
+    oriented ellipsoids and continuous-time part trajectories.
+  - >-
+    Discovers approximately rigid parts from monocular video and renders their geometry into control maps
+    for a video diffusion model.
+  - >-
+    Curates KineParts-106K for training and evaluating part-level video control.
+
+track:
+  primary: method
+  secondary: [dataset]
+tasks: [controlled_rendering, observation_rendering]
+domains: [video]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: Rendered 3D part and background proxies guide video generation.
+
+technical_details:
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Kinematic part states recovered from monocular video for control and annotation
+      geometry: A background point cloud and approximately rigid part ellipsoids.
+      parameter_estimation: >-
+        Motion-rigidity spectral clustering of 3D tracks followed by continuous polynomial-Fourier trajectory
+        fitting.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.34143v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-27'
+  models:
+    - note: >-
+        The paper reports frozen backbone weights; this does not imply that the added adapter is frozen.
+      id: wan_backbone
+      roles: [renderer, base_model]
+      name: Wan2.1-T2V-14B
+      paradigm: [diffusion]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.34143v1
+        location: Section 3.4
+        checked: '2026-12-27'
+    - note: >-
+        Trainable adapter injecting encoded KPS controls into the frozen diffusion backbone.
+      id: kps_adapter
+      name: KPS adapter
+      evidence:
+        source: https://arxiv.org/html/2612.34143v1
+        location: Figure 3 and Section 3.4
+        checked: '2026-12-27'
+  proxies:
+    - note: >-
+        The representation captures prescribed kinematics rather than enforcing physical joint, contact
+        or collision constraints.
+      id: kps
+      representation: >-
+        Static background point cloud and oriented part ellipsoids with continuous-time SE(3) trajectories
+        in a shared world frame; rendered as pixel-aligned control maps.
+      modalities: [geometry, trajectory, rgb, depth]
+      evidence:
+        source: https://arxiv.org/html/2612.34143v1
+        location: Figure 3 and Sections 3.1–3.4
+        checked: '2026-12-27'
+  conditioning:
+    - target: kps_adapter
+      signal: rgb
+      role: input
+      stages: [training, inference]
+      injection: >-
+        Rendered RGB controls are encoded by the native VAE and injected into diffusion blocks through
+        the adapter.
+      proxy: kps
+      evidence:
+        source: https://arxiv.org/html/2612.34143v1
+        location: Figure 3 and Section 3.4
+        checked: '2026-12-27'
+    - target: kps_adapter
+      signal: depth
+      role: input
+      stages: [training, inference]
+      injection: >-
+        Rendered depth controls are encoded by the native VAE and injected into diffusion blocks through
+        the adapter.
+      proxy: kps
+      evidence:
+        source: https://arxiv.org/html/2612.34143v1
+        location: Figure 3 and Section 3.4
+        checked: '2026-12-27'
+  training:
+    note: >-
+      Part-trajectory editing at inference does not require retraining; the adapter itself is trained.
+    status: trained
+    stages:
+      - note: The KPS adapter is trainable.
+        id: kps_adapter_training
+        models: [wan_backbone, kps_adapter]
+        parameter_updates_by_model:
+          - model: wan_backbone
+            methods: [frozen]
+        evidence:
+          source: https://arxiv.org/html/2612.34143v1
+          location: Figure 3 and Section 3.4
+          checked: '2026-12-27'
+  datasets:
+    - taxonomy:
+        - node: generation-paired-data
+          reason: >-
+            KineParts-106K pairs real video clips with kinematic proxy annotations.
+      id: kineparts-106k
+      name: KineParts-106K
+      origin: new
+      scale:
+        - unit: clips
+          qualifier: exact
+          value: 106527
+      purpose: [training, evaluation]
+      modalities: [video, text, geometry, trajectory, camera]
+      annotations: [Captions, Camera trajectories, Kinematic part states]
+      evidence:
+        source: https://arxiv.org/html/2612.34143v1
+        location: Section 4, Dataset Statistics and Splits
+        checked: '2026-12-27'
+      note: >-
+        The paper reports 105,927 training clips and 600 test clips, sourced from existing video collections.
+  evaluations:
+    - note: >-
+        Authors report FVD 28.8 and EPE 12.03, versus EPE 34.80 for 4Director and 36.71 for VerseCrafter.
+        GWTT has lower PA-EPE than KinePart.
+      task: Video quality and camera and object motion control on KineParts-106K
+      split: Test
+      role: used
+      models: [wan_backbone]
+      datasets: [kineparts-106k]
+      stages: [rendering]
+      verification_scope: >-
+        Video quality, camera control and object-motion accuracy in generated clips.
+      comparisons:
+        - label: 4Director
+        - label: VerseCrafter
+        - label: GWTT
+      evidence:
+        source: https://qhtang21.github.io/KinePart-page/
+        location: Benchmarks, Tables 1 and 2
+        checked: '2026-12-27'
+
+resources:
+  - id: project
+    kind: project
+    url: https://qhtang21.github.io/KinePart-page/
+    provenance: https://arxiv.org/html/2612.34143v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-27'
+    evidence:
+      source: https://arxiv.org/html/2612.34143v1
+      location: Project Page link in paper header
+      checked: '2026-12-27'
+resources_checked: '2026-12-27'
+resources_note: >-
+  The project page displays GitHub and Hugging Face labels, but the inspected page did not provide linked
+  artifact URLs.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.34143
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34143v1
+      location: Abstract, Figure 3 and Section 4
+      checked: '2026-12-27'
+  resources:
+    evidence:
+      source: https://qhtang21.github.io/KinePart-page/
+      location: Header and dataset sections
+      checked: '2026-12-27'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34143v1
+      location: Sections 3–4
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://qhtang21.github.io/KinePart-page/
+      location: Benchmarks, Tables 1 and 2
+      checked: '2026-12-27'
+added: '2026-12-27'
