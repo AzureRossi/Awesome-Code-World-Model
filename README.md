@@ -3,8 +3,8 @@
 <p><b>Research on building, understanding and using executable worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification)."></a></p>
 <p align="center"><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="272" height="44" alt="Browse interactive list"></a></p>
-<p><b>332 Papers &amp; Projects</b> · Updated&nbsp;2026-12-27<br>
-<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">205&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">62&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">45&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">8&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
+<p><b>334 Papers &amp; Projects</b> · Updated&nbsp;2026-12-27<br>
+<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">207&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">62&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">45&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">8&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
 <p><b><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></b></p>
 </div>
 
@@ -48,7 +48,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm "Paper Index · 2026-12-22")
 
 <details>
-<summary>📄 And 13 more from the same 7-day window (2026-12-17 – 2026-12-23)</summary>
+<summary>📄 And 15 more from the same 7-day window (2026-12-17 – 2026-12-23)</summary>
 
 - [**Agentic AI in System Identification**](https://arxiv.org/abs/2612.35346): An Extensive Benchmark Study<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=agentic-ai-in-system-identification "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/mattrufolo/ASIA-benchmark)</sub>
@@ -62,6 +62,8 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=kinepart "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Project][badge-project]](https://qhtang21.github.io/KinePart-page/)</sub>
 - [Motion Planning Before Pixel Synthesis in Image-to-Video Generation](https://arxiv.org/abs/2612.34189)<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-34189 "Paper Index · 2026-12-21")
+- [**NeuralCut**](https://arxiv.org/abs/2612.34570): Data-Free Learning of Neural Reduced-Order Cut Simulation<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=neuralcut "Paper Index · 2026-12-21")
 - [**PhysCAD**](https://arxiv.org/abs/2612.35089): physics-grounded text-to-CAD benchmarking and preference optimization<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=physcad "Paper Index · 2026-12-21")
 - [Physics-based Reconstruction of Hand-Object Interaction](https://arxiv.org/abs/2612.35608)<br>
@@ -74,12 +76,14 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=realart "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Project][badge-project]](https://yuxinyao620.github.io/RealArt/)</sub>
 - [**Unisis**](https://arxiv.org/abs/2612.34431): AI Agent for Embodied Intelligence that Enables Simulation, Rendering, Synthesis, Learning, Validation, and Deployment<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=unisis "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/unisis-lab/unisis)</sub>
+- [**View4D**](https://arxiv.org/abs/2612.35197): Synchronized Multi-View Video Generation in the Open World<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=view4d "Paper Index · 2026-12-21")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 
 </details>
 
-Browse all 332 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
+Browse all 334 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
 
 ## 🤖 Using with an agent
 
@@ -136,7 +140,7 @@ This taxonomy highlights selected papers by research question. Browse the [Paper
 
 Open a topic to browse papers, newest first. Select a paper name to read it or a linked date for its index entry.
 
-### <a id="taxonomy-generation"></a>🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) `219 papers`
+### <a id="taxonomy-generation"></a>🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) `220 papers`
 
 <details>
 <summary>🎮 <strong>Interactive Worlds</strong> &nbsp;<code>77 papers</code></summary>
@@ -499,12 +503,14 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 </details>
 
 <details>
-<summary>⚙️ <strong>Simulation</strong> &nbsp;<code>70 papers</code></summary>
+<summary>⚙️ <strong>Simulation</strong> &nbsp;<code>71 papers</code></summary>
 
-> **Explore:** [Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=simulation) (70) · [Physical Scene Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=physical-scene-simulation) (53) · [Scientific & Engineering Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scientific-engineering-simulation) (16)
+> **Explore:** [Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=simulation) (71) · [Physical Scene Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=physical-scene-simulation) (53) · [Scientific & Engineering Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scientific-engineering-simulation) (17)
 
 - [Learning Embodied Spatial Hearing in Physically Faithful Acoustic Worlds](https://arxiv.org/abs/2612.38003)<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-38003 "Paper Index · 2026-12-22")</sup> &nbsp;<sub>[![Project][badge-project]](https://physhear.github.io)</sub>
+- [**NeuralCut**](https://arxiv.org/abs/2612.34570): Data-Free Learning of Neural Reduced-Order Cut Simulation<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=neuralcut "Paper Index · 2026-12-21")
 - [**Unisis**](https://arxiv.org/abs/2612.34431): AI Agent for Embodied Intelligence that Enables Simulation, Rendering, Synthesis, Learning, Validation, and Deployment<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=unisis "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/unisis-lab/unisis)</sub>
 - [**AuraWorld**](https://arxiv.org/abs/2612.26709): An Agent Harness for Self-Evolving Code to World<br>
