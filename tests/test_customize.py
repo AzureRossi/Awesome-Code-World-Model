@@ -351,8 +351,11 @@ def test_customized_table_columns_are_reachable(server_url):
 
             page.locator("#customize-open").click()
             options = page.locator("#customize-tree .picker-leaf:visible")
-            first, second = (options.nth(i).bounding_box() for i in range(2))
-            assert (abs(first["y"] - second["y"]) <= 1) == (width == 1440)
+            # Measure both rows in the same frame while the dialog animates.
+            first, second = options.evaluate_all(
+                "els => els.slice(0, 2).map(el => el.getBoundingClientRect().y)"
+            )
+            assert (abs(first - second) <= 1) == (width == 1440)
             for field, search in extra:
                 page.locator("#customize-search").fill(search)
                 page.locator(f'[data-field-toggle="{field}"]').check()
