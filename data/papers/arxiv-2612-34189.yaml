@@ -53,28 +53,29 @@ taxonomy:
 
 technical_details:
   models:
-    - id: augur
+    - id: augur_cosmos
       roles: [planner, generator]
-      name: Augur
+      name: Augur (Cosmos3-Edge)
       architecture: >-
         A shared video diffusion transformer with separate physicist and painter LoRA adapters and prediction
         heads.
-      base_models: [Cosmos3-Edge, Wan2.2-TI2V-5B]
+      base_models: [Cosmos3-Edge]
       evidence:
         source: https://arxiv.org/html/2612.34189v1
-        location: Sections 4.2 and 5.2
+        location: Sections 4.2 and 5.1–5.2, Table 2
+        checked: '2026-12-27'
+    - id: augur_wan
+      roles: [planner, generator]
+      name: Augur (Wan2.2-TI2V-5B)
+      architecture: >-
+        A shared video diffusion transformer with separate physicist and painter LoRA adapters and prediction
+        heads.
+      base_models: [Wan2.2-TI2V-5B]
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2 and 5.1–5.2, Table 2
         checked: '2026-12-27'
   proxies:
-    - id: predicted_transport_map
-      source: model
-      representation: >-
-        A fixed renderer converts predicted cell trajectories and depth into a coarse color transport
-        map with revealed-region flags.
-      model: augur
-      evidence:
-        source: https://arxiv.org/html/2612.34189v1
-        location: Sections 4.2–4.4
-        checked: '2026-12-27'
     - id: simulated_transport_map
       source: program
       representation: Transport map derived from simulated motion for painter training.
@@ -82,8 +83,28 @@ technical_details:
         source: https://arxiv.org/html/2612.34189v1
         location: Figure 3 and section 4.2
         checked: '2026-12-27'
+    - id: predicted_transport_map_cosmos
+      source: model
+      representation: >-
+        A fixed renderer converts predicted cell trajectories and depth into a coarse color transport
+        map with revealed-region flags.
+      model: augur_cosmos
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2–4.4
+        checked: '2026-12-27'
+    - id: predicted_transport_map_wan
+      source: model
+      representation: >-
+        A fixed renderer converts predicted cell trajectories and depth into a coarse color transport
+        map with revealed-region flags.
+      model: augur_wan
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2–4.4
+        checked: '2026-12-27'
   conditioning:
-    - target: augur
+    - target: augur_cosmos
       signal: proxy_video
       role: input
       stages: [inference]
@@ -91,12 +112,36 @@ technical_details:
       injection: >-
         A patch embedding of the fixed transport map is added to video tokens at every denoising step.
       purpose: Guide the painter along the predicted object motion.
-      proxy: predicted_transport_map
+      proxy: predicted_transport_map_cosmos
       evidence:
         source: https://arxiv.org/html/2612.34189v1
         location: Sections 4.2 and 4.4
         checked: '2026-12-27'
-    - target: augur
+    - target: augur_cosmos
+      signal: proxy_video
+      role: input
+      stages: [training]
+      injection_methods: [feature_fusion]
+      injection: The painter learns using transport maps derived from simulated motion.
+      proxy: simulated_transport_map
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Figure 3 and sections 4.2–4.5
+        checked: '2026-12-27'
+    - target: augur_wan
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      injection_methods: [feature_fusion]
+      injection: >-
+        A patch embedding of the fixed transport map is added to video tokens at every denoising step.
+      purpose: Guide the painter along the predicted object motion.
+      proxy: predicted_transport_map_wan
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2 and 4.4
+        checked: '2026-12-27'
+    - target: augur_wan
       signal: proxy_video
       role: input
       stages: [training]
@@ -149,11 +194,30 @@ technical_details:
         checked: '2026-12-27'
   evaluations:
     - note: >-
-        The authors report direction-aware balanced accuracy of 0.832 on Cosmos3-Edge and 0.847 on Wan2.2-TI2V-5B,
-        versus 0.708 and 0.597 for standard fine-tuning, respectively.
+        On Cosmos3-Edge, the authors report direction-aware balanced accuracy of 0.832 for Augur and 0.708
+        for standard fine-tuning.
       suite: ChainReaction-52K collision-outcome benchmark
       role: used
-      models: [augur]
+      models: [augur_cosmos]
+      datasets: [chainreaction-52k]
+      generalization: [new_scenes]
+      verification_scope: >-
+        Object motion state and displacement direction are compared with simulation references on 514
+        held-out videos; visual quality is also measured.
+      comparisons:
+        - label: Standard fine-tuning
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 5.1–5.2 and Table 2
+        checked: '2026-12-27'
+
+    - note: >-
+        On Wan2.2-TI2V-5B, the authors report direction-aware balanced accuracy of 0.847 for Augur and
+        0.596 for standard fine-tuning.
+      suite: ChainReaction-52K collision-outcome benchmark
+      role: used
+      models: [augur_wan]
       datasets: [chainreaction-52k]
       generalization: [new_scenes]
       verification_scope: >-
@@ -184,13 +248,12 @@ module_coverage:
       not established.
   technical_details:
     note: >-
-      Records the principal model, transport-map conditioning, scene programs and dataset; other technical
-      modules remain uncollected.
+      Covers both Augur configurations, transport-map conditioning, scene programs and the dataset.
     status: partial
     scope: [full_text]
     evidence:
       source: https://arxiv.org/html/2612.34189v1
-      location: Sections 3–4 and Figure 3
+      location: Sections 3–4 and 5.1, Figure 3 and Table 2
       checked: '2026-12-27'
   evaluations:
     status: partial
