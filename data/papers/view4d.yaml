@@ -1,0 +1,125 @@
+id: view4d
+title: 'View4D: Synchronized Multi-View Video Generation in the Open World'
+short_title: 'View4D: Synchronized Multi-View Video Generation in the Open World'
+authors:
+  - Yunzhi Yan
+  - Zhen Xu
+  - Haotong Lin
+  - Yifu Zhang
+  - Sida Peng
+  - Yi Jiang
+  - Xiaowei Zhou
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-24'
+    arxiv: '2612.35197'
+    version: v2
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  View4D generates synchronized moving-camera views from one video, using camera-aware attention and optional
+  conditioning on extracted 3D geometry.
+abstract: >-
+  We present View4D, a generative method that synthesizes synchronized multi-view videos with moving cameras
+  from a single input video. Video generation models have recently evolved toward the new paradigm of
+  world models, yet they typically generate scenes along a single camera trajectory. While recent methods
+  explore multi-view video generation in the open world, they remain limited to static cameras. To achieve
+  multi-view videos with camera movement, we propose a multi-view attention module that incorporates camera
+  poses as relative positional encodings to ensure cross-view consistency. We further design an optional
+  geometry-injection module to seamlessly leverage the 3D structures extracted from the input video. Finally,
+  a hybrid training strategy is introduced to effectively integrate synthetic multi-view videos with real-world
+  images and videos. Extensive experiments demonstrate that View4D significantly outperforms existing
+  state-of-the-art methods, achieving superior geometric consistency and visual fidelity on complex in-the-wild
+  videos. Overall, our work marks a crucial step in advancing generative world models -- transitioning
+  from single-camera trajectories to synchronized 4D observation under continuous camera motion.
+contributions:
+  - >-
+    Uses camera poses as relative positional encodings in multi-view attention.
+  - Optionally injects 3D structures extracted from the input video.
+  - >-
+    Combines synthetic multi-view videos with real-world images and videos in training.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [video]
+
+technical_details:
+  models:
+    - id: view4d
+      roles: [generator]
+      name: View4D
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/abs/2612.35197
+        location: Abstract
+        checked: '2026-12-27'
+  proxies:
+    - id: extracted_geometry
+      representation: 3D structures extracted from the input video
+      modalities: [geometry]
+      evidence:
+        source: https://arxiv.org/abs/2612.35197
+        location: Abstract, geometry-injection module
+        checked: '2026-12-27'
+  training:
+    note: >-
+      The abstract describes hybrid training with synthetic multi-view videos and real-world images and
+      videos.
+    status: trained
+    evidence:
+      source: https://arxiv.org/abs/2612.35197
+      location: Abstract, hybrid training strategy
+      checked: '2026-12-27'
+  evaluations:
+    - note: >-
+        The project page shows guided examples. The abstract reports overall results without attributing
+        them to a particular guidance configuration.
+      task: Synchronized multi-view video generation on complex in-the-wild videos
+      role: used
+      models: [view4d]
+      verification_scope: Geometric consistency and visual fidelity
+      evidence:
+        source: https://zju3dv.github.io/view4d/
+        location: Comparisons, Ours w/ guidance, and Abstract
+        checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.35197
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.35197
+      location: Abstract, method and contributions
+      checked: '2026-12-27'
+    note: >-
+      Inclusion is supported by optional 3D-geometry conditioning; no taxonomy placement is asserted from
+      the abstract alone.
+  technical_details:
+    note: >-
+      The abstract establishes pose encoding and optional geometry injection. This record does not specify
+      the conditioning stages or the exact signal passed to the generator.
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.35197
+      location: Abstract, method and training
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      - source: https://arxiv.org/abs/2612.35197
+        location: Abstract, experimental results
+        checked: '2026-12-27'
+      - source: https://zju3dv.github.io/view4d/
+        location: Comparisons, Ours w/ guidance, and Abstract
+        checked: '2026-12-27'
+added: '2026-12-27'
