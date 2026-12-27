@@ -1,0 +1,169 @@
+id: physcad
+title: >-
+  PhysCAD: physics-grounded text-to-CAD benchmarking and preference optimization
+short_title: >-
+  PhysCAD: physics-grounded text-to-CAD benchmarking and preference optimization
+authors:
+  - Zhijing Yang
+  - Jiahan Chen
+  - Jiasheng Xue
+  - Fence Yuan
+  - Yin Li
+  - Tianshui Chen
+institutions:
+  - Guangdong University of Technology
+  - Institute of Software Application Technology
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.35089'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PhysCAD uses static finite-element analysis to benchmark text-to-CAD programs and generate offline preferences
+  for training a more simulation-compatible CAD generator.
+abstract: >-
+  Large language models have enabled Text-to-CAD systems that generate editable parametric models from
+  natural-language descriptions. However, these systems are evaluated mainly in terms of program executability,
+  geometric similarity, or visual plausibility. It therefore remains unclear whether a generated model
+  can enter a simulation workflow and remain structurally reliable under load. We present PhysCAD, a framework
+  in which a single pipeline, comprising program execution, volumetric meshing, and static finite-element
+  analysis, serves as both the evaluation criterion and the source of the training signal. As the evaluation
+  criterion, the pipeline underlies PhysCAD-Bench, a benchmark that pairs a simulation-screened corpus
+  of text descriptions, CadQuery programs, and reference models with a unified evaluation protocol. The
+  protocol measures pipeline reachability, geometry consistency, and Strict Static Pass, a static reliability
+  criterion that combines solver completion, safety factors, and a displacement limit. As the source of
+  the training signal, the same pipeline is run offline, and the outcomes are converted into preference
+  pairs. Supervised fine-tuning first establishes an executable CadQuery prior, and Direct Preference
+  Optimization then enables a discrete program generator to learn from non-differentiable finite-element
+  feedback without any simulator calls during gradient updates. On 1,200 test prompts, the resulting model,
+  PhysCAD-DPO, achieves a Strict Static Pass rate of 78.5%, compared with 60.0% after supervised fine-tuning.
+  The proportion of outputs satisfying both the static and geometric criteria increases from 35.0% to
+  50.8%. PhysCAD provides a reproducible basis for evaluating and improving simulation-compatible Text-to-CAD
+  generation under a controlled static-analysis protocol.
+contributions:
+  - >-
+    Introduces PhysCAD-Bench, a simulation-screened text-to-CAD corpus and protocol measuring pipeline
+    reachability, geometry consistency and static reliability.
+  - >-
+    Uses offline finite-element outcomes to construct preference pairs for direct preference optimization
+    after supervised fine-tuning.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [scene_construction, supervision, executable_verification]
+domains: [physical]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      The generator produces editable CadQuery programs for parametric objects.
+  - node: program-derived-supervision
+    reason: >-
+      Offline execution and finite-element outcomes supply preference pairs for training.
+  - node: executable-verification
+    reason: >-
+      The benchmark evaluates generated CAD artifacts using executable meshing and static-analysis checks.
+
+technical_details:
+  simulation:
+    - mechanism: >-
+        Generated CAD programs are executed to construct solids, which are volumetrically meshed and evaluated
+        using static finite-element analysis under controlled, geometry-adaptive load cases.
+      evidence:
+        source: https://arxiv.org/html/2612.35089v1
+        location: Introduction, description of PhysCAD and PhysCAD-Bench
+        checked: '2026-12-27'
+  code_usage:
+    - note: >-
+        CadQuery programs construct editable parametric solids that are passed to the simulation pipeline.
+      id: generated-cad-programs
+      role: scene
+      stages: [inference, evaluation]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.35089v1
+        location: Abstract and Introduction, PhysCAD pipeline
+        checked: '2026-12-27'
+  training:
+    note: >-
+      Supervised fine-tuning precedes direct preference optimization. Candidate programs are evaluated
+      offline to form preference pairs; the simulator is not called during gradient updates.
+    status: trained
+    evidence:
+      source: https://arxiv.org/html/2612.35089v1
+      location: Abstract and Introduction, training signal
+      checked: '2026-12-27'
+  benchmarks:
+    - id: physcad-bench
+      name: PhysCAD-Bench
+      input: Natural-language design descriptions.
+      artifact: Generated CadQuery programs and their constructed CAD models.
+      checks: >-
+        Stage-wise execution, meshing and solver reachability; reference-based geometry consistency; and
+        Strict Static Pass, combining solver completion, safety factors and a displacement limit.
+      caveat: >-
+        Static reliability is assessed under controlled, geometry-adaptive load cases; it does not establish
+        reliability under arbitrary operating conditions.
+      source: https://arxiv.org/html/2612.35089v1
+      reference_basis: >-
+        Simulation-screened corpus of descriptions, CadQuery programs and reference CAD models.
+  evaluations:
+    - note: >-
+        The authors report Strict Static Pass of 78.5% for PhysCAD-DPO versus 60.0% after supervised fine-tuning;
+        the share satisfying both static and geometric criteria rises from 35.0% to 50.8%.
+      suite: PhysCAD-Bench
+      task: Text-to-CAD generation and static reliability
+      split: 1,200 test prompts
+      role: used
+      verification_scope: >-
+        Pipeline reachability, reference-based geometric consistency and static reliability under controlled
+        load cases.
+      comparisons:
+        - label: Supervised fine-tuning
+          kind: ablation
+          evidence:
+            source: https://arxiv.org/abs/2612.35089
+            location: Abstract, reported PhysCAD-DPO and supervised-model results
+            checked: '2026-12-27'
+      evidence:
+        source: https://arxiv.org/abs/2612.35089
+        location: Abstract, test-prompt results
+        checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.35089
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35089v1
+      location: Abstract and Introduction, contribution and scope
+      checked: '2026-12-27'
+    note: Classification is based on the abstract and inspected introduction.
+  technical_details:
+    note: >-
+      Detailed implementation, dataset composition and release status were not established.
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35089v1
+      location: Abstract and Introduction, pipeline and training description
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35089v1
+      location: Abstract and Introduction, benchmark protocol and headline results
+      checked: '2026-12-27'
+    note: >-
+      Only the headline protocol and supervised-model comparison are recorded.
+added: '2026-12-27'
