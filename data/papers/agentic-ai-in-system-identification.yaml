@@ -1,0 +1,160 @@
+id: agentic-ai-in-system-identification
+title: 'Agentic AI in System Identification: An Extensive Benchmark Study'
+short_title: 'Agentic AI in System Identification: An Extensive Benchmark Study'
+authors: [Matteo Rufolo, Dario Piga, Marco Forgione]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.35346'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An empirical study evaluates the ASIA coding agent on ten nonlinear system-identification problems,
+  analyzing its model choices and comparing simulation accuracy with published results.
+abstract: >-
+  Agents based on large language models are increasingly used to automate scientific workflows, from literature
+  review to experimentation and data analysis. In system identification, the recently developed Autonomous
+  System Identification Agent (ASIA) has shown promise in automating the design and training of dynamical
+  models. This paper assesses the versatility of ASIA across ten benchmark problems from the Nonlinear
+  Benchmark repository using a fixed search protocol and computational budget. For each benchmark, ASIA
+  adapts its search strategy, proposing architectures and training procedures that range from physics-informed
+  and grey-box models to black-box neural networks. The resulting models achieve performance competitive
+  with the state of the art on nearly all benchmarks, demonstrating ASIA's ability to address heterogeneous
+  nonlinear system identification problems.
+contributions:
+  - >-
+    Evaluates the existing ASIA framework across ten nonlinear identification problems under a common
+    search budget.
+  - >-
+    Compares selected models with published benchmark results and analyzes recurring search choices and
+    failure modes.
+
+track:
+  primary: analysis
+tasks: [system_identification]
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      The study identifies executable dynamical models from recorded system inputs and outputs and tests
+      their simulation accuracy.
+
+technical_details:
+  models:
+    - note: >-
+        Used through Claude Code to propose and implement candidate model and training configurations;
+        it does not perform the local training.
+      id: claude-sonnet-5
+      roles: [generator]
+      name: Claude Sonnet 5
+      evidence:
+        source: https://arxiv.org/html/2612.35346v1
+        location: Section 3, local and remote resources
+        checked: '2026-12-27'
+  code_usage:
+    - note: >-
+        The agent rewrites candidate dynamical-model and training code; fixed evaluation scripts score
+        each candidate.
+      id: candidate-model-code
+      role: hypothesis
+      stages: [construction, training]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.35346v1
+        location: Section 2, Agentic search
+        checked: '2026-12-27'
+  agentic_construction:
+    note: >-
+      Each search permits up to 20 runs, with a one-hour training budget per run. A benchmark-specific
+      white-box starting model is available alongside an initial LSTM.
+    models: [claude-sonnet-5]
+    execution_environment: >-
+      Candidate training and evaluation run locally; the coding agent operates remotely.
+    refinement: >-
+      The agent reads an experiment log, modifies model or training code, runs a candidate, and logs its
+      validation score. The lowest-validation-loss configuration is retained.
+    evidence:
+      source: https://arxiv.org/html/2612.35346v1
+      location: Sections 2–3, Agentic search and experimental setup
+      checked: '2026-12-27'
+  evaluations:
+    - note: >-
+        The authors report generally competitive results, with performance varying across benchmarks.
+      suite: Nonlinear Benchmark repository
+      task: Nonlinear dynamical-system identification
+      split: >-
+        Cross-validation uses training records only; the held-out test set is used after model selection.
+      role: used
+      verification_scope: >-
+        Simulation error on ten benchmark problems. Seven use standardized test procedures and leaderboard
+        RMSE; three use the splits and metrics of their respective reference papers.
+      comparisons:
+        - note: >-
+            Reported RMSE is 1.87 × 10⁻⁵ mm versus 9.44 × 10⁻⁵ mm for the ASIA-selected LSTM.
+          label: Polynomial model on Bouc–Wen
+          kind: comparison
+          result_source: quoted
+          evidence:
+            source: https://arxiv.org/html/2612.35346v1
+            location: Section 3, Table 2
+            checked: '2026-12-27'
+      evidence:
+        source: https://arxiv.org/html/2612.35346v1
+        location: Section 3, evaluation protocol, Tables 1–2 and Figure 1
+        checked: '2026-12-27'
+
+resources:
+  - id: asia-benchmark-code
+    kind: code
+    url: https://github.com/mattrufolo/ASIA-benchmark
+    provenance: https://arxiv.org/html/2612.35346v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-27'
+    evidence:
+      source: https://github.com/mattrufolo/ASIA-benchmark
+      location: README, Repository and Repository Branches
+      checked: '2026-12-27'
+    note: >-
+      Paper-associated code repository. Its README says the Industrial Robot Arm project is to be provided
+      separately.
+resources_checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.35346
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35346v1
+      location: Sections 1–3, contributions, problem formulation and experiments
+      checked: '2026-12-27'
+  resources:
+    evidence:
+      source: https://github.com/mattrufolo/ASIA-benchmark
+      location: README, Repository and Repository Branches
+      checked: '2026-12-27'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35346v1
+      location: Sections 2–3, agentic search and experimental setup
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.35346v1
+      location: Section 3, evaluation protocol, Tables 1–2 and Figure 1
+      checked: '2026-12-27'
+added: '2026-12-27'
