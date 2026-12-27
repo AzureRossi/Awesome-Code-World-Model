@@ -12,7 +12,7 @@ from xml.etree.ElementTree import ParseError
 from pydantic import Field
 
 from cwm import ROOT, actions
-from cwm.agents.llm import ProviderError, get_model
+from cwm.agents.llm import ProviderError, get_model, usage_limit_message
 from cwm.agents.source_tools import SourceReader
 from cwm.catalog.format_papers import write_paper
 from cwm.catalog.identifiers import identifier_index, identifier_key, identifier_url, paper_keys
@@ -75,16 +75,7 @@ def fact_check_failure(exc):
 
     cause = exc.__cause__ if isinstance(exc, InvalidProposal) else exc
     if isinstance(cause, UsageLimitExceeded):
-        for marker, label in (
-            ("input_tokens_limit", "input tokens"),
-            ("output_tokens_limit", "output tokens"),
-            ("Research output budget exhausted", "output tokens"),
-            ("tool_calls_limit", "tool calls"),
-            ("request_limit", "model requests"),
-        ):
-            if marker in str(cause):
-                return f"Research usage limit reached ({label})."
-        return "Research usage limit reached before validation."
+        return usage_limit_message(cause)
     if isinstance(cause, TimeoutError):
         return "Research timed out before validation."
     if isinstance(cause, UnexpectedModelBehavior):
