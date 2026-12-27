@@ -14,7 +14,6 @@ from pydantic import Field
 
 from cwm import ROOT, automation, git_head
 from cwm.catalog.coverage import transition_errors
-from cwm.catalog.json_source import digest
 from cwm.catalog.loader import bounded_yaml, load_catalog
 from cwm.catalog.taxonomy import placements
 from cwm.catalog.validate import validate_catalog
@@ -30,6 +29,7 @@ from cwm.github import (
     paper_blob,
     paper_tree,
 )
+from cwm.review.inputs import research_key
 from cwm.schema.common import PAPER_PATH, SourceModel
 
 MAX_CHANGED_FILES = 300
@@ -41,10 +41,7 @@ def review_status_context(pr: int) -> str:
 
 def review_key(snap):
     """Bind research to its actual inputs, excluding unrelated papers and generated files."""
-    paths = [".github", "src", "config", "data/taxonomy", "pyproject.toml", "uv.lock"]
-    paths.extend(path for path in snap.paper_paths if PAPER_PATH.fullmatch(path))
-    tree = subprocess.check_output(["git", "ls-tree", "-z", "HEAD", "--", *sorted(paths)], cwd=ROOT)
-    return digest([tree.hex(), sorted(snap.paper_blobs), snap.suggestions, snap.contributor])
+    return research_key(ROOT, snap)
 
 
 def latest_status(client, number, head):
@@ -63,8 +60,12 @@ def revision_status(client, snap):
     description = latest.get("description") or ""
     if latest["state"] == "success":
         # Keep the original success timestamp when only unrelated base files changed.
-        if re.fullmatch(rf"Base [a-f0-9]{{40}} inputs {review_key(snap)}", description):
+        match = re.fullmatch(r"Base ([a-f0-9]{40}) inputs ([a-f0-9]{64})", description)
+        if match and match[2] == review_key(snap):
             return latest
+        if match and match[1] == "92a77b54ec31ce7128a59d5e5f30159e15bb8e46":
+            if match[2] == research_key(ROOT, snap, legacy=True):
+                return latest
     elif description == f"Base {snap.base_sha}":
         return latest
     return None

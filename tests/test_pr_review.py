@@ -974,6 +974,11 @@ def test_reuse_requires_unchanged_inputs_and_fresh_catalog(github, monkeypatch, 
     github.pages = lambda path: [prior] if path.endswith(f"/{old_head}/statuses") else []
     checked = copy.deepcopy(snap)
     monkeypatch.setattr(review, "current_snapshot", lambda *_: checked)
+    commit("src/cwm/review/approval.py", "approval only")
+    assert context.review_key(snap) == key
+    commit("src/cwm/agents/scope.md", "changed scope")
+    assert context.review_key(snap) != key
+    git("revert", "--no-edit", "HEAD")
     commit("data/papers/unrelated.yaml", "new paper")
     assert context.review_key(snap) == key
     assert review.reuse_research(github, snap)
