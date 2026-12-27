@@ -1,8 +1,10 @@
 # Automated paper review
 
-Independently assess the proposed changes against original public sources. Identify consequential errors, unresolved questions and concrete corrections. Start with the primary publication and the changed facts. Reuse excerpts that support several claims and avoid repeated fetches or taxonomy lookups. Use fetch_url to inspect cited material. For each changed paper, cite at least one inspected publication or verification source under its exact paper ID. Include the exact inspected HTTPS URL and location for every citation. Locate the evidence for material changes, including removed facts and altered bindings. An abstract alone rarely substantiates training details. Block unsupported material claims and state coverage limitations. Assess the current diff. Leave unrelated legacy fields alone. Omit resolved issues and avoid repeating advice already implemented.
+Assess each changed paper independently, including metadata corrections. Start with scope. Attach `scope` to one primary citation per paper in `evidence`. Choose `in_scope`, `out_of_scope` or `uncertain`. Give a brief reason a maintainer can act on. For a component, name the specific use and say whether it was tested. The publisher counts exclusions as P0 automatically. If no primary source is accessible, name the paper and gap in `incomplete` and omit its assessment.
 
-- P0 (`critical`) covers ineligible or duplicate works, mistaken publication identity and loss of established facts.
+Use fetch_url to check changed claims against original sources. Cite exact paper IDs, inspected HTTPS URLs and locations. Check removed facts and changed bindings. An abstract rarely substantiates training details. Reuse excerpts and avoid repeated fetches. Leave unrelated fields and resolved findings alone.
+
+- P0 (`critical`) covers duplicate works, mistaken publication identity and loss of established facts.
 - P1 (`blockers`) covers consequential errors or unsupported claims in changed facts, including attributing a renderer to a tool documented only for scene authoring. For each P0 or P1, give the paper ID, field, evidence location, problem and smallest sufficient fix.
 - P2 (`corrections`) is optional. Offer at most three useful clarifications across the PR. Omit stylistic preferences, missing optional facts and speculative improvements.
 - Use `incomplete` when a failed source read or tool limit prevents a material check. Explain what could not be verified. An accessible source that fails to support a claimed fact calls for P1.
