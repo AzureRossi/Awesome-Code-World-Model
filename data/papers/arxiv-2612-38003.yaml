@@ -1,0 +1,219 @@
+id: arxiv-2612-38003
+title: >-
+  Learning Embodied Spatial Hearing in Physically Faithful Acoustic Worlds
+short_title: >-
+  Learning Embodied Spatial Hearing in Physically Faithful Acoustic Worlds
+authors:
+  - Zhiqi Ai
+  - Han Cheng
+  - Xi Xuan
+  - Shiyi Mu
+  - Jun Jiang
+  - Xu Shen
+  - Yongjin Zhou
+  - Shugong Xu
+
+publications:
+  - type: preprint
+    date: '2026-12-22'
+    updated: '2026-12-22'
+    arxiv: '2612.38003'
+    version: v1
+published: '2026-12-22'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PhysHear combines an accelerated hybrid acoustic simulator with Isaac Sim to generate aligned spatial
+  audio and visual data for training and evaluating embodied hearing models.
+abstract: >-
+  Spatial hearing enables embodied agents to recognize what is sounding, localize where sounds come from,
+  and associate sources across viewpoints. However, acquiring realistic, spatially synchronized audio--visual
+  data at scale remains challenging. Real-world collection is costly, while acoustic simulators face a
+  fidelity--speed trade-off: geometric methods neglect low-frequency wave physics, whereas hybrid wave--geometric
+  solvers are prohibitively slow for large-scale generation. In this paper, we introduce PhysHear, centered
+  on PhysHear-Sim, a hybrid acoustic simulator that accelerates wave simulation via spatial-basis propagation
+  and doorway coupling, integrating with Isaac Sim to generate synchronized audio, visual, and pose data.
+  Building on this, PhysHear-Bench spans two tracks: multi-source perception with paired FOA audio and
+  $360^\circ$ views, and multi-speaker perception. We further introduce PhysHear-Omni, which augments
+  an omni-modal backbone with an FOA encoder and audio-visual alignment on synthetic data. Experiments
+  show that existing models still struggle with spatial grounding and relational reasoning, whereas PhysHear-Omni
+  improves performance on both tracks. The project page and code are available at https://physhear.github.io.
+contributions:
+  - >-
+    PhysHear-Sim combines low-frequency wave simulation with high-frequency geometric acoustics, using
+    reusable spatial bases and doorway coupling for dense sampling.
+  - >-
+    PhysHear-Bench provides multi-source audio-visual and multi-speaker audio perception tasks using simulated
+    room acoustics.
+  - >-
+    PhysHear-Omni adapts an omni-modal model with a spatial audio encoder and improves spatial-hearing
+    results over the reported cascade baseline.
+
+track:
+  primary: system
+  secondary: [method, benchmark]
+tasks: [simulation_authoring, observation_rendering, supervision]
+domains: [physical, embodied]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      The paper develops an acoustic solver and compares its numerical accuracy and precomputation time
+      with reference simulation.
+  - node: program-derived-supervision
+    reason: >-
+      Simulated acoustics, scene geometry and poses supply data and question-answer references for spatial-hearing
+      training.
+
+technical_details:
+  simulation:
+    - engines: [Isaac Sim]
+      solvers:
+        - PhysHear-Sim
+        - degree-four discontinuous Galerkin
+        - image-source method
+        - ray tracing
+      mechanism: >-
+        Low-frequency wave and high-frequency geometric responses are blended. Room-specific spatial bases
+        are reused, and doorway coupling handles changes in room connectivity. A shared OpenUSD scene
+        aligns acoustic source positions with visual objects and robot poses.
+      parameters: The wave-to-geometric crossover spans 500–710 Hz.
+      evidence:
+        source: https://arxiv.org/html/2612.38003v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-27'
+  models:
+    - id: physhear_omni
+      name: PhysHear-Omni
+      architecture: >-
+        An FOA encoder combines spatial features with time-aligned audio-tower features; the model uses
+        panoramas for environmental sound questions and speaker embeddings for speech questions.
+      base_models: [Qwen2.5-Omni]
+      evidence:
+        source: https://physhear.github.io
+        location: PhysHear-Omni
+        checked: '2026-12-27'
+  code_usage:
+    - note: >-
+        PhysHear-Sim computes room impulse responses used to spatialize audio for the generated data.
+      id: acoustic_solver
+      role: solver
+      stages: [construction]
+      origin: authored
+      evidence:
+        source: https://arxiv.org/html/2612.38003v1
+        location: Sections 3–4
+        checked: '2026-12-27'
+  datasets:
+    - id: physhear_bench_data
+      name: PhysHear-Bench
+      origin: new
+      purpose: [training, evaluation]
+      modalities: [audio, rgb, pose, text]
+      evidence:
+        source: https://physhear.github.io
+        location: PhysHear-Bench
+        checked: '2026-12-27'
+      scale_note: >-
+        The multi-source data comprise 1,098,000 ten-second mixtures across 540 homes; the multi-speaker
+        data comprise 541,860 mixtures across 20 meeting rooms.
+      note: >-
+        The multi-source track pairs audio with panoramas; the multi-speaker track uses audio alone. Existing
+        scene assets and recordings were used to construct the data.
+  benchmarks:
+    - id: physhear_bench
+      name: PhysHear-Bench
+      input: >-
+        Multi-source tasks pair first-order Ambisonics (FOA) audio with a 360-degree panorama. Room localization
+        also supplies a labeled floor plan. Multi-speaker tasks use FOA audio, with a separate three-second
+        enrollment clip for enrollment-based questions.
+      artifact: >-
+        Answers identifying, locating or reasoning about sound sources and speakers.
+      checks: >-
+        Event and speaker perception, target selection and spatial reasoning against references derived
+        from source annotations, geometry and poses.
+      caveat: >-
+        The benchmark evaluates spatial-hearing models rather than executable-world construction directly.
+      source: https://arxiv.org/html/2612.38003v1
+  evaluations:
+    - note: >-
+        The authors report 2.50% mean relative complex-spectrum error over 20–710 Hz and a reduction in
+        precomputation from 1,665 to 274 seconds with doorway coupling.
+      task: Acoustic solver accuracy and precomputation
+      role: used
+      verification_scope: >-
+        Compares spatial-basis propagation with a fourth-order discontinuous Galerkin reference and measures
+        precomputation in a furnished residence.
+      evidence:
+        source: https://arxiv.org/html/2612.38003v1
+        location: Section 6.2, How efficient is SBAP?
+        checked: '2026-12-27'
+    - note: >-
+        The authors report direction-to-event accuracy of 80.20% versus 60.20% for the cascade, and direction-conditioned
+        target-speaker WER of 24.33% versus 47.22%.
+      suite: PhysHear-Bench
+      task: Multi-source and multi-speaker spatial hearing
+      role: used
+      models: [physhear_omni]
+      datasets: [physhear_bench_data]
+      comparisons:
+        - note: A fine-tuned Qwen2.5-Omni paired with a separate FOA localizer.
+          label: Cascade
+      evidence:
+        source: https://physhear.github.io
+        location: Main results
+        checked: '2026-12-27'
+
+resources:
+  - id: project
+    kind: project
+    url: https://physhear.github.io
+    provenance: https://arxiv.org/abs/2612.38003
+    role: official
+    reachability: reachable
+    checked: '2026-12-27'
+    evidence:
+      source: https://physhear.github.io
+      location: Project page and abstract
+      checked: '2026-12-27'
+resources_checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.38003
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.38003v1
+      location: Abstract and sections 3–4
+      checked: '2026-12-27'
+  resources:
+    evidence:
+      source: https://physhear.github.io
+      location: Project page
+      checked: '2026-12-27'
+    status: partial
+    scope: [abstract, official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.38003v1
+        location: Sections 3–4
+        checked: '2026-12-27'
+      - source: https://physhear.github.io
+        location: PhysHear-Sim, PhysHear-Bench and PhysHear-Omni
+        checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.38003v1
+        location: Section 4, Table 3 and Sections 6.2–6.3
+        checked: '2026-12-27'
+      - source: https://physhear.github.io
+        location: Main results
+        checked: '2026-12-27'
+added: '2026-12-27'
