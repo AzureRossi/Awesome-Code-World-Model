@@ -423,7 +423,8 @@ def test_optional_review_notes_from_real_node(github, monkeypatch, catalog_data)
     monkeypatch.setattr(review, "get_model", lambda task: object())
     url = work["verification"]["source"]
 
-    def researched(*args, reader, validate, taxonomy, usage=None):
+    def researched(*args, reader, validate, taxonomy, input_limit, usage=None):
+        assert input_limit == policy.review.max_input_tokens
         assert "content" not in args[2]["taxonomy"][node]
         from cwm.catalog.taxonomy import taxonomy_context
 
@@ -604,7 +605,7 @@ def test_each_changed_paper_requires_its_own_inspected_source(catalog_data, monk
     citations = [dict(paper_id=p["id"], url=url, location="Abstract") for p, url in zip(works, urls)]
     monkeypatch.setattr(review, "get_model", lambda task: object())
 
-    def offline(*args, reader, validate, taxonomy, usage=None):
+    def offline(*args, reader, validate, taxonomy, input_limit, usage=None):
         def inspect(url):
             reader.inspected_urls.add(url)
 
@@ -978,9 +979,7 @@ def test_review_budget_and_cached_prefix(monkeypatch, trigger):
     elif trigger == "requests":
         usage.requests = 13
     elif trigger in ("deadline", "timeout"):
-        policy = automation.settings()
-        override = config.model_copy(update={"timeout_seconds": 30 if trigger == "deadline" else 0})
-        monkeypatch.setattr(automation, "settings", lambda: policy.model_copy(update={"review": override}))
+        config = config.model_copy(update={"timeout_seconds": 30 if trigger == "deadline" else 0})
 
     def respond(request):
         requests.append(json.loads(request.content))
@@ -1019,7 +1018,7 @@ def test_review_budget_and_cached_prefix(monkeypatch, trigger):
     )
     monkeypatch.setattr(openai, "AsyncOpenAI", lambda **kwargs: client)
     monkeypatch.setenv("LLM_API_KEY", "offline")
-    report = review.assess(snap, usage=usage)
+    report = review.assess(snap, usage=usage, config=config)
     assert report.verdict == "incomplete"
     if trigger == "parallel":
         assert len(requests) == 1 and "tool calls" in report.incomplete[0]

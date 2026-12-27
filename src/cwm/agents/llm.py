@@ -204,7 +204,19 @@ def classify(*, stage, model, instructions, prompt, max_tokens, output_type):
     return _run(model, stage, counts, execute, timeout=120)
 
 
-def research(model, task, context, output, *, reader, validate, usage=None, taxonomy=None, tools=()):
+def research(
+    model,
+    task,
+    context,
+    output,
+    *,
+    reader,
+    validate,
+    input_limit=INPUT_LIMIT,
+    usage=None,
+    taxonomy=None,
+    tools=(),
+):
     from pydantic_ai import ModelRetry, RunUsage, UsageLimits
     from pydantic_ai.exceptions import UsageLimitExceeded
 
@@ -215,9 +227,8 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
     from cwm.schema.details import TECHNICAL_GROUPS
 
     calls = reader.max_calls
-    input_limit = DISCOVERY_INPUT_LIMIT if task == "discovery" else INPUT_LIMIT
-    if task == "review":
-        input_limit = automation.settings().review.max_input_tokens
+    if task == "discovery":
+        input_limit = DISCOVERY_INPUT_LIMIT
 
     def read_taxonomy(node_id: str) -> dict:
         """Read an editorial node and its ancestor context by stable ID."""
