@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Build, query and maintain the Code World Models research catalog"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.16,<2",
     "cyclopts>=4,<5",
     "jinja2",
     "jsonschema",
@@ -11,6 +12,7 @@ dependencies = [
     "pydantic>=2.14,<3",
     "pydantic-core>=2,<3",
     "ruamel.yaml>=0.19.1,<0.20",
+    "sqlalchemy>=2.0,<3",
     "urllib3>=2.8,<3",
 ]
 
@@ -19,6 +21,7 @@ cwm = "cwm.cli:main"
 
 [dependency-groups]
 agent = [
+    "logfire>=6.3,<7",
     "openai>=3,<4",
     "pydantic-ai-slim[openai]>=1.107,<2",
     "pypdf>=6,<7",
@@ -44,3 +47,6 @@ markers = [
     "live: opt-in integration tests against external services",
     "llm: billable model integration tests requiring --live --llm",
 ]
+
+[tool.alembic]
+script_location = "%(here)s/src/cwm/maintenance/migrations"

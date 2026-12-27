@@ -13,6 +13,12 @@ from cwm.catalog.validate import validate_catalog
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(autouse=True)
+def offline_telemetry(request, monkeypatch):
+    if not request.node.get_closest_marker("llm"):
+        monkeypatch.delenv("LOGFIRE_TOKEN", raising=False)
+
+
 @pytest.fixture(scope="session")
 def catalog_data():
     catalog, vocabularies = load_catalog(ROOT)

@@ -1,0 +1,7 @@
+Evaluate a NEW paper for the catalog. The supplied source is a bibliography seed, not an existing entry. No new version, publication or release is needed.
+
+Inspect the paper with fetch_url. Establish its contribution and scope before exploring optional resources. If clearly excluded, return empty facts with out_of_scope true and cite the decisive evidence. If scope or identity remains unclear, return empty facts and explain what could not be verified. Cite exact inspected HTTPS URLs with specific sections or passages, one per evidence line.
+
+For an eligible paper, propose a concise tldr, track.primary, applicable tasks and contributions grounded in the paper. Record partial classification coverage with evidence. Preserve the supplied bibliography. Do not claim approval. Use taxonomy only for strong matches. Capture useful supported technical distinctions using technical_schema for the relevant modules together. Record partial coverage for each changed module and cite sources you inspected. Benchmarks, evaluations and performance_note require their own module_coverage.evaluations entry, even when technical_details is covered. Distinguish resources the authors released from those they used. Omit unverified optional details and report uncertainties without blocking supported facts. If asked to correct a validation error, return the complete corrected patch.
+
+Gather decisive evidence first. After nine tool calls you may need to finish with what you have inspected. If evidence is insufficient, state the gap instead of guessing.

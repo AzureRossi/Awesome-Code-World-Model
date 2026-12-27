@@ -28,7 +28,7 @@ def test_default_branch_and_release_share_one_lead(monkeypatch):
     row.update(defaultBranchRef={"target": {"oid": NEW}}, latestRelease={"databaseId": 123})
     updated, leads, failed = activity.inspect_activity([GITHUB], baseline, github)
     assert not failed and len(leads) == 1
-    assert activity.activity_url(leads[0]) == activity.activity_url(f"{GITHUB} sha: old → new") == GITHUB
+    assert leads[0]["url"] == GITHUB
     assert leads[0]["changes"] == {
         "sha": {"before": OLD, "after": NEW},
         "release": {"before": None, "after": 123},
@@ -44,7 +44,7 @@ def test_default_branch_and_release_share_one_lead(monkeypatch):
     assert activity.inspect_activity([GITHUB], updated) == ({}, [], 1)
 
 
-def test_hub_preserves_legacy_access_and_checks_revision(monkeypatch):
+def test_hub_preserves_prior_access_and_checks_revision(monkeypatch):
     card = {"id": "org/project", "private": False, "gated": False, "sha": OLD}
 
     def download(url, limit):
@@ -52,8 +52,8 @@ def test_hub_preserves_legacy_access_and_checks_revision(monkeypatch):
         return url, json.dumps(card), "application/json", False, False
 
     monkeypatch.setattr(activity, "download", download)
-    legacy = {"access:" + HUB: {"private": False, "gated": "manual"}}
-    baseline, leads, failed = activity.inspect_activity([HUB], legacy)
+    prior = {"activity:" + HUB: {"private": False, "gated": "manual"}}
+    baseline, leads, failed = activity.inspect_activity([HUB], prior)
     assert not failed and leads == [{"url": HUB, "changes": {"gated": {"before": "manual", "after": False}}}]
     card["sha"] = NEW
     assert activity.inspect_activity([HUB], baseline)[1] == [

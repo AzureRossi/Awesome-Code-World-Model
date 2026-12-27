@@ -4,12 +4,17 @@ import asyncio
 import json
 import os
 import time
+import warnings
+from contextlib import asynccontextmanager
+from functools import cache
 from pathlib import Path
+from threading import Lock
 
 from cwm import automation
 from cwm.agents.usage import meter
 
 INPUT_LIMIT = 120000
+DISCOVERY_INPUT_LIMIT = 200000
 OUTPUT_LIMIT = 16000
 
 
@@ -49,6 +54,10 @@ def api_key():
     return os.getenv("LLM_API_KEY", "").strip()
 
 
+class ProviderError(RuntimeError):
+    """Sanitized provider failure safe for workflow diagnostics."""
+
+
 def provider_error(exc):
     """Report the HTTP status without leaking request data or credentials."""
     status = getattr(exc, "status_code", None)
@@ -67,8 +76,115 @@ def get_model(task="intake"):
         return getattr(automation.settings().models, task)
 
 
+_telemetry_lock = Lock()
+
+
+@cache
+def _logfire():
+    import logfire
+    from logfire.exceptions import LogfireConfigError
+
+    try:
+        return logfire.configure(local=True, console=False, send_to_logfire=True, service_name="cwm")
+    except LogfireConfigError:
+        warnings.warn("Invalid Logfire configuration. Continuing without telemetry.", stacklevel=2)
+        return None
+
+
+def make_agent(model, *, name, **kwargs):
+    from pydantic_ai import Agent
+
+    metadata = {
+        key.lower(): os.environ[key]
+        for key in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_WORKFLOW", "PR_NUMBER", "CWM_ISSUE_NUMBER")
+        if os.getenv(key)
+    }
+    agent = Agent(model, name=name, metadata=metadata, **kwargs)
+    config = automation.settings().logfire
+    if config.enabled and os.getenv("LOGFIRE_TOKEN", "").strip():
+        with _telemetry_lock:
+            telemetry = _logfire()
+        if telemetry is None:
+            return agent
+        telemetry.instrument_pydantic_ai(
+            agent,
+            include_content=config.include_content,
+            include_binary_content=config.include_binary_content,
+        )
+    return agent
+
+
+@asynccontextmanager
+async def responses_model(name, *, timeout):
+    from openai import APIError, AsyncOpenAI
+    from pydantic_ai.exceptions import ModelAPIError
+    from pydantic_ai.models.openai import OpenAIResponsesModel
+    from pydantic_ai.providers.openai import OpenAIProvider
+
+    try:
+        async with AsyncOpenAI(
+            api_key=api_key(), base_url=endpoint(), max_retries=0, timeout=timeout
+        ) as client:
+            yield OpenAIResponsesModel(
+                name, provider=OpenAIProvider(openai_client=client), settings={"openai_store": False}
+            )
+    except (APIError, ModelAPIError) as exc:
+        raise ProviderError(provider_error(exc)) from None
+
+
+def _run(model, stage, counts, execute, *, timeout):
+    async def run():
+        if not isinstance(model, str):
+            return await execute(model)
+        async with responses_model(model, timeout=timeout) as provider:
+            return await execute(provider)
+
+    with meter(stage, model, counts):
+        return asyncio.run(run())
+
+
+def classify(*, stage, model, instructions, prompt, max_tokens, output_type):
+    """Return None for a retryable batch. Stop the queue on provider rejection."""
+    from pydantic_ai import NativeOutput, RunUsage, UnexpectedModelBehavior, capture_run_messages
+    from pydantic_ai.messages import ModelResponse
+
+    counts = RunUsage()
+
+    async def execute(provider):
+        agent = make_agent(
+            provider,
+            name=stage,
+            instructions=instructions,
+            output_type=NativeOutput(output_type, strict=True),
+            retries=0,
+            model_settings={"openai_reasoning_effort": "low", "max_tokens": max_tokens},
+        )
+        try:
+            with capture_run_messages() as messages:
+                result = await agent.run(prompt, usage=counts)
+        except UnexpectedModelBehavior:
+            response = next((m for m in reversed(messages) if isinstance(m, ModelResponse)), None)
+            if response is None:
+                raise ProviderError("Missing screening response") from None
+            output = None
+        else:
+            response, output = result.response, result.output
+        details = response.provider_details or {}
+        if "refusal" in details:
+            raise ProviderError("Screening refusal")
+        status = details.get("finish_reason")
+        if status in ("incomplete", "max_output_tokens", "content_filter"):
+            return None
+        if status != "completed":
+            raise ProviderError("Provider rejected screening")
+        return output
+
+    return _run(model, stage, counts, execute, timeout=120)
+
+
 def research(model, task, context, output, *, reader, validate, usage=None, taxonomy=None, tools=()):
-    from pydantic_ai import Agent, ModelRetry, RunUsage, UsageLimits
+    from pydantic_ai import ModelRetry, RunUsage, UsageLimits
+    from pydantic_ai.exceptions import UsageLimitExceeded
 
     if usage is None:
         usage = RunUsage()
@@ -86,17 +202,18 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
     prompt = Path(__file__).with_name(task + ".md").read_text()
 
     def remaining_output(ctx):
-        # A long structured answer may use the remaining allowance in one response.
         available = OUTPUT_LIMIT - ctx.usage.output_tokens
         if available <= 0:
-            from pydantic_ai.exceptions import UsageLimitExceeded
-
             raise UsageLimitExceeded("Research output budget exhausted")
+        # A final parallel batch can otherwise exceed the 12-tool ceiling.
+        if task == "discovery" and (ctx.usage.tool_calls >= 9 or ctx.usage.input_tokens >= INPUT_LIMIT):
+            return {"max_tokens": available, "tool_choice": "none"}
         return {"max_tokens": min(available, 4000) if task == "review" else available}
 
     async def execute(model):
-        agent = Agent(
+        agent = make_agent(
             model,
+            name=task,
             model_settings=remaining_output,
             instructions=prompt
             + "\n\n"
@@ -135,7 +252,7 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
                 usage_limits=UsageLimits(
                     request_limit=16,
                     tool_calls_limit=calls,
-                    input_tokens_limit=INPUT_LIMIT,
+                    input_tokens_limit=DISCOVERY_INPUT_LIMIT if task == "discovery" else INPUT_LIMIT,
                     output_tokens_limit=OUTPUT_LIMIT,
                 ),
             ),
@@ -143,21 +260,4 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
         )
         return result.output
 
-    async def run():
-        if not isinstance(model, automation.Model):
-            return await execute(model)
-        from openai import AsyncOpenAI
-        from pydantic_ai.models.openai import OpenAIResponsesModel
-        from pydantic_ai.providers.openai import OpenAIProvider
-
-        async with AsyncOpenAI(api_key=api_key(), base_url=endpoint(), max_retries=0, timeout=40) as client:
-            return await execute(
-                OpenAIResponsesModel(
-                    model.name,
-                    provider=OpenAIProvider(openai_client=client),
-                    settings={"openai_store": False},
-                )
-            )
-
-    with meter(model, usage):
-        return asyncio.run(run())
+    return _run(model, task, usage, execute, timeout=40)

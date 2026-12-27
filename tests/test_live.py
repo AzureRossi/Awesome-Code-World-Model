@@ -2,11 +2,11 @@
 
 import json
 import time
-from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
 from pydantic_ai import RunUsage
+from sqlalchemy import select
 
 from cwm import automation
 from cwm.agents.llm import get_model
@@ -14,6 +14,8 @@ from cwm.agents.source_tools import SourceReader
 from cwm.catalog.loader import load_catalog
 from cwm.intake.proposals import bibliography, fact_check
 from cwm.maintenance import queue, screen
+from cwm.maintenance.db import connect
+from cwm.maintenance.models import Work
 from cwm.review.pr_review import assess
 
 pytestmark = pytest.mark.live
@@ -45,12 +47,16 @@ def test_intake(worldbind):
 
 @pytest.mark.llm
 def test_screen(worldbind):
-    with closing(queue.connect(":memory:")) as db, screen.client() as api:
+    with connect(":memory:") as db:
         queue.enqueue(db, worldbind["id"], worldbind, "initial")
         db.commit()
-        screen.screen(db, api, automation.settings(), 1)
-        print(screen.usage(db))
-        assert db.execute("SELECT stage FROM work").fetchone()[0] == "research"
+        from cwm.agents import llm
+        from cwm.agents.usage import collect_usage
+
+        with collect_usage() as rows:
+            screen.screen(db, llm.classify, automation.settings(), 1)
+        print(rows)
+        assert db.scalar(select(Work.stage)) == "research"
 
 
 @pytest.mark.llm

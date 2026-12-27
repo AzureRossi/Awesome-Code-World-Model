@@ -4,16 +4,13 @@ import json
 from itertools import batched
 from typing import Literal
 
-from pydantic import AliasPath, BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
 
-from cwm.agents.llm import api_key, collection_scope, endpoint
-from cwm.agents.usage import estimate_usd
-from cwm.maintenance.queue import move, retire_older_versions, run_parallel, start_work
+from cwm.agents.llm import collection_scope
+from cwm.maintenance.db import checkpoint
+from cwm.maintenance.models import Work
+from cwm.maintenance.queue import retire_older_versions, run_parallel, start_work
 from cwm.schema.common import SourceModel
-
-
-class ProviderRejected(RuntimeError):
-    """The provider returned an explicit failure instead of a decision."""
 
 
 class Decision(SourceModel):
@@ -23,65 +20,6 @@ class Decision(SourceModel):
 
 class ScreeningResult(SourceModel):
     items: list[Decision]
-
-
-class TokenUsage(BaseModel):
-    model_config = ConfigDict(strict=True)
-    input_tokens: int = Field(ge=0)
-    output_tokens: int = Field(ge=0)
-    cache_read_tokens: int = Field(
-        default=0, ge=0, validation_alias=AliasPath("input_tokens_details", "cached_tokens")
-    )
-    cache_write_tokens: int = Field(
-        default=0, ge=0, validation_alias=AliasPath("input_tokens_details", "cache_write_tokens")
-    )
-
-
-def usage(db, since=0):
-    """Summarize reported tokens only. Old checkpoints may contain unfinished calls."""
-    return [
-        dict(r)
-        for r in db.execute(
-            """SELECT stage,model,count(*) requests,sum(cost) spent,
-               sum(CASE WHEN stamp >= date('now','start of month') THEN cost ELSE 0 END) month_spent,
-               coalesce(sum(cache_read),0) cache_read_tokens, coalesce(sum(cache_write),0) cache_write_tokens,
-               sum(json_extract(tokens,'$[0]')) input_tokens, sum(json_extract(tokens,'$[1]')) output_tokens
-               FROM calls WHERE id>? AND tokens IS NOT NULL GROUP BY stage,model""",
-            (since,),
-        )
-    ]
-
-
-def record_usage(db, config, stage, counts, work_id=None):
-    model = config.models.initial if stage == "initial" else config.models.intake
-    read = counts.cache_read_tokens
-    write = counts.cache_write_tokens
-    cost = estimate_usd(model, counts)
-    db.execute(
-        "INSERT INTO calls(stage,model,cost,tokens,work_id,cache_read,cache_write) VALUES (?,?,?,?,?,?,?)",
-        (
-            stage,
-            model.name,
-            cost,
-            json.dumps([counts.input_tokens, counts.output_tokens]),
-            work_id,
-            read,
-            write,
-        ),
-    )
-    return cost
-
-
-def client():
-    try:
-        from openai import OpenAI
-    except ImportError as exc:
-        raise ValueError("Use uv run --group agent cwm maintain for screening") from exc
-
-    key = api_key()
-    if not key:
-        raise ValueError("Set LLM_API_KEY for screening")
-    return OpenAI(api_key=key, base_url=endpoint(), timeout=120, max_retries=0)
 
 
 def request(config, rows, stage="initial"):
@@ -109,78 +47,64 @@ def request(config, rows, stage="initial"):
     )
     items = [
         {
-            "id": r["id"],
-            **{k: v for k, v in json.loads(r["source"]).items() if k in ("title", "abstract", "categories")},
+            "id": r.id,
+            **{k: v for k, v in r.source.items() if k in ("title", "abstract", "categories")},
         }
         for r in rows
     ]
     return {
-        "model": (config.models.initial if stage == "initial" else config.models.intake).name,
-        "store": False,
+        "model": config.models.initial if stage == "initial" else config.models.intake,
+        "stage": stage,
+        "output_type": ScreeningResult,
         "instructions": instructions,
-        "input": json.dumps(items, ensure_ascii=False),
-        "reasoning": {"effort": "low"},
-        "max_output_tokens": 1024 + len(rows) * 64,
+        "prompt": json.dumps(items, ensure_ascii=False),
+        "max_tokens": 1024 + len(rows) * 64,
     }
 
 
-def screen(db, api, config, limit):
+def screen(db, classify_batch, config, limit):
     retire_older_versions(db)
     # Pending grades already consumed their first pass. Include them in the same daily limit.
-    pending = db.execute("SELECT count(*) FROM work WHERE stage='grading'").fetchone()[0]
-    screened = screen_stage(db, api, config, "initial", max(0, limit - pending))
-    screen_stage(db, api, config, "grading", limit)
+    pending = db.scalar(select(func.count()).where(Work.stage == "grading"))
+    screened = screen_stage(db, classify_batch, config, "initial", max(0, limit - pending))
+    screen_stage(db, classify_batch, config, "grading", limit)
     return screened
 
 
-def screen_stage(db, api, config, stage, limit):
-    rows = db.execute(
-        """SELECT * FROM work WHERE stage=?
-           ORDER BY json_extract(source,'$.published') DESC, received DESC, id DESC LIMIT ?""",
-        (stage, limit),
-    ).fetchall()
+def screen_stage(db, classify_batch, config, stage, limit):
+    rows = db.scalars(
+        select(Work)
+        .where(Work.stage == stage)
+        .order_by(Work.source["published"].as_string().desc(), Work.received.desc(), Work.id.desc())
+        .limit(limit)
+    ).all()
 
     def submit(group):
         body = request(config, group, stage)
         start_work(db, group, stage)
-        return lambda: api.responses.parse(**body, text_format=ScreeningResult)
+        return lambda: classify_batch(**body)
 
-    def finish(group, response):
-        if response.usage is not None:
-            with db:
-                record_usage(db, config, stage, TokenUsage.model_validate(response.usage.model_dump()))
-        if response.status not in ("completed", "incomplete"):
-            raise ProviderRejected(f"Provider rejected screening ({response.status})")
-        if any(
-            part.type == "refusal"
-            for message in getattr(response, "output", ())
-            if message.type == "message"
-            for part in message.content
-        ):
-            raise ProviderRejected("Provider rejected screening (refusal)")
-        parsed = response.output_parsed if response.status == "completed" else None
+    def finish(group, parsed):
         items = parsed.items if parsed else []
         decisions = {item.id: item.decision for item in items}
-        if len(items) != len(group) or decisions.keys() != {r["id"] for r in group}:
+        if len(items) != len(group) or decisions.keys() != {r.id for r in group}:
             decisions = {}
-        with db:
+        with checkpoint(db):
             for row in group:
-                key = row["id"]
+                key = row.id
                 if not decisions:
-                    move(
-                        db, key, "retry", "Incomplete screening response", json.loads(row["result"] or "null")
-                    )
+                    row.move("retry", "Incomplete screening response", row.result)
                     continue
                 label = decisions[key]
                 if stage == "initial":
                     if label == "unrelated":
-                        move(db, key, "rejected", label)
+                        row.move("rejected", label)
                     else:
-                        move(db, key, "grading", label, {"initial": label})
+                        row.move("grading", label, {"initial": label})
                 elif label in ("core", "relevant"):
-                    move(db, key, "research", label)
+                    row.move("research", label)
                 else:
-                    move(db, key, "deferred", label, json.loads(row["result"] or "null"))
+                    row.move("deferred", label, row.result)
 
     run_parallel(batched(rows, config.maintenance.batch_size), submit, finish)
     return len(rows)

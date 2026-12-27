@@ -193,11 +193,11 @@ def test_title_match_is_a_review_candidate(submission, catalog_data, monkeypatch
 
 
 def test_model_http_failure_stops_generation_without_leaking_body(submission, monkeypatch, capsys, tmp_path):
-    from pydantic_ai.exceptions import ModelHTTPError
+    from cwm.agents.llm import ProviderError
 
     output = tmp_path / "output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
-    error = ModelHTTPError(403, "test", {"message": "sensitive response"})
+    error = ProviderError("HTTP 403")
     monkeypatch.setattr(issue, "fact_check", Mock(side_effect=error))
     with pytest.raises(SystemExit):
         issue.make_draft(submission, model="fake")
@@ -222,7 +222,8 @@ def test_model_failure_routes_to_manual_without_exposing_error(submission, monke
 
 
 @pytest.mark.parametrize("corrects", [True, False])
-def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corrects):
+@pytest.mark.parametrize("discovery", [False, True])
+def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corrects, discovery):
     import time
 
     from pydantic_ai.messages import ModelResponse, RetryPromptPart, TextPart
@@ -266,7 +267,9 @@ def test_model_retry_replaces_whole_invalid_patch(submission, catalog_data, corr
         return ModelResponse(parts=[TextPart(json.dumps(args))])
 
     def run():
-        return proposals.fact_check(base, {}, vocab, FunctionModel(respond), catalog, reader=reader)
+        return proposals.fact_check(
+            base, {}, vocab, FunctionModel(respond), catalog, reader=reader, discovery=discovery
+        )
 
     if corrects:
         _, draft = run()
@@ -543,21 +546,22 @@ def test_draft_artifact_rejects_unapproved_fields_and_file_types(submission, tmp
 
 
 def test_shared_openai_configuration(monkeypatch):
-    from cwm.maintenance.screen import client
+    from cwm.agents.llm import api_key
 
     monkeypatch.setenv("LLM_API_KEY", "intake")
-    with client() as api:
-        assert api.api_key == "intake"
-        assert get_model("review") == automation.settings().models.review
-        assert get_model() == automation.settings().models.intake
+    assert api_key() == "intake"
+    assert get_model("review") == automation.settings().models.review
+    assert get_model() == automation.settings().models.intake
 
 
-def test_responses_corrects_invalid_structure(submission, catalog_data):
+@pytest.mark.parametrize("tool_calls,input_tokens,finish", [(0, 0, False), (9, 0, True), (1, 120000, True)])
+def test_responses_corrects_invalid_structure(
+    submission, catalog_data, tool_calls, input_tokens, finish, monkeypatch
+):
 
     import httpx
-    from openai import AsyncOpenAI
-    from pydantic_ai.models.openai import OpenAIResponsesModel
-    from pydantic_ai.providers.openai import OpenAIProvider
+    import openai
+    from pydantic_ai import RunUsage
 
     catalog, vocab = catalog_data
     base = proposals.bibliography("2610.99999", set())
@@ -594,15 +598,28 @@ def test_responses_corrects_invalid_structure(submission, catalog_data):
             },
         )
 
-    client = AsyncOpenAI(
+    client = openai.AsyncOpenAI(
         api_key="offline-test-key",
         base_url="https://example.invalid/v1",
         http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)),
         max_retries=0,
     )
-    model = OpenAIResponsesModel("test-model", provider=OpenAIProvider(openai_client=client))
-    result, draft = proposals.fact_check(base, {}, vocab, model, catalog)
-    assert len(requests) == 2
+    monkeypatch.setattr(openai, "AsyncOpenAI", lambda **kwargs: client)
+    monkeypatch.setenv("LLM_API_KEY", "offline")
+    model = get_model()
+
+    result, draft = proposals.fact_check(
+        base,
+        {},
+        vocab,
+        model,
+        catalog,
+        discovery=finish,
+        usage=RunUsage(tool_calls=tool_calls, input_tokens=input_tokens),
+    )
+    if finish:
+        assert all(r["tool_choice"] == "none" for r in requests)
+    assert client.is_closed() and len(requests) == 2
     from cwm.agents.llm import OUTPUT_LIMIT
 
     limits = [r["max_output_tokens"] for r in requests]
@@ -950,3 +967,43 @@ def test_usage_limit_retains_only_verified_arxiv_metadata(submission, catalog_da
         assert "private response" not in text
     with pytest.raises(ValueError):
         proposals.validate_draft(*catalog_data, paper, None)
+
+
+def test_discovery_defers_only_the_technical_schema():
+    compact = proposals.FactCheckResult[proposals.DiscoveryFacts].model_json_schema()
+    full = proposals.FactCheckResult[proposals.PaperFacts].model_json_schema()
+    assert len(json.dumps(compact)) < len(json.dumps(full)) / 2
+    assert "TechnicalDetails" not in compact["$defs"]
+    assert "TechnicalDetails" in full["$defs"]
+    schema = proposals.technical_schema(["models", "conditioning"])
+    assert set(schema["properties"]) == {"models", "conditioning"}
+    assert "Model" in schema["$defs"]
+    assert "models" in proposals.technical_schema(["missing"])["available"]
+    with pytest.raises(ValidationError):
+        proposals.DiscoveryFacts(technical_details={"models": [{"made_up": "unverified"}]})
+
+
+def test_daily_exclusion_requires_inspected_evidence(submission, catalog_data):
+    from pydantic_ai.messages import ModelResponse, TextPart
+    from pydantic_ai.models.function import FunctionModel
+
+    catalog, vocab = catalog_data
+    base = proposals.bibliography("2610.99999", set())
+
+    def exclude(messages, info):
+        return ModelResponse(
+            parts=[
+                TextPart(
+                    json.dumps(
+                        {
+                            "out_of_scope": True,
+                            "facts": {},
+                            "evidence": ["https://arxiv.org/abs/2610.99999 — abstract"],
+                        }
+                    )
+                )
+            ]
+        )
+
+    with pytest.raises(proposals.InvalidProposal, match="No validated proposal"):
+        proposals.fact_check(base, {}, vocab, FunctionModel(exclude), catalog, discovery=True)

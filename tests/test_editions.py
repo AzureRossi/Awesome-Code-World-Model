@@ -1,12 +1,12 @@
 """Offline checks for incremental Paper Copilot lead discovery."""
 
-from contextlib import closing
 from unittest.mock import Mock
 
 import pytest
 
 from cwm.maintenance import conferences
-from cwm.maintenance.queue import connect, state
+from cwm.maintenance.db import connect
+from cwm.maintenance.queue import state
 
 PAPER = {
     "id": "factorsim",
@@ -48,7 +48,7 @@ def test_only_changed_editions_and_catalog_identities_are_downloaded(monkeypatch
     )
     monkeypatch.setattr(conferences, "fetch", fetch)
     expected = {"factorsim": [{"venue": "NeurIPS", "year": 2024, "source": ENTRY["openreview"]}]}
-    with closing(connect(":memory:")) as db:
+    with connect(":memory:") as db:
         assert conferences.discover(db, [PAPER]) == (expected, 0)
         assert fetch.call_args.args == (
             f"{conferences.DATASET}/resolve/{manifest['sha']}/nips/nips2024.json",
@@ -96,7 +96,7 @@ def test_dataset_download_bounds_and_redirects(monkeypatch):
     entry = {"rfilename": "iclr/iclr2024.json", "size": conferences.MAX_EDITION_BYTES + 1, "blobId": "two"}
     fetch = Mock(return_value={"sha": "b" * 40, "siblings": [entry]})
     monkeypatch.setattr(conferences, "fetch", fetch)
-    with closing(connect(":memory:")) as db:
+    with connect(":memory:") as db:
         assert conferences.discover(db, [PAPER]) == ({}, 1)
         assert state(db, "edition:iclr/iclr2024.json") is None
     fetch.assert_called_once()
@@ -136,10 +136,8 @@ def test_title_or_one_matching_id_cannot_override_conflicting_ids():
     assert not conferences.matches([ENTRY, dict(ENTRY, openreview="second")], [PAPER])
 
 
-def test_recorded_source_conflicts_and_legacy_lead():
+def test_recorded_source_conflicts():
     lead = dict(venue="NeurIPS", year=2024, source=ENTRY["openreview"])
-    assert conferences.unpack(lead) == conferences.unpack("NeurIPS 2024 " + ENTRY["openreview"])
-    assert conferences.unpack("NeurIPS 2024") == ("NeurIPS", 2024, "")
 
     def recorded(**changes):
         pub = dict(type="conference", venue="NeurIPS", year=2024, **changes)
@@ -159,7 +157,7 @@ def test_catalog_order_does_not_invalidate_cache_and_diagnostics_do_not_leak(mon
     fetch = Mock(side_effect=[manifest, [ENTRY], manifest, manifest, OSError("private signed URL")])
     monkeypatch.setattr(conferences, "fetch", fetch)
     other = dict(PAPER, id="other", title="Another title", publications=[])
-    with closing(connect(":memory:")) as db:
+    with connect(":memory:") as db:
         leads = conferences.discover(db, [PAPER, other])
         assert leads == conferences.discover(
             db, [other, dict(PAPER, authors=list(reversed(PAPER["authors"])))]

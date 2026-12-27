@@ -1,66 +1,52 @@
+import json
+
 import pytest
 from pydantic_ai import RunUsage
-from ruamel.yaml import YAML
 
-from cwm import automation
-from cwm.agents.usage import meter
-
-
-@pytest.mark.parametrize("key", ["PR_NUMBER", "CWM_ISSUE_NUMBER"])
-def test_meter(key, monkeypatch, capsys):
-    for k, v in dict(
-        GITHUB_ACTIONS="true", GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2", GITHUB_JOB="research"
-    ).items():
-        monkeypatch.setenv(k, v)
-    monkeypatch.delenv("PR_NUMBER", raising=False)
-    monkeypatch.delenv("CWM_ISSUE_NUMBER", raising=False)
-    model = automation.settings().models.review
-    with meter(model, RunUsage()):
-        pass
-    assert not capsys.readouterr().out
-    monkeypatch.setenv(key, "53")
-    counts = RunUsage()
-    with meter(model, counts):
-        counts.input_tokens = 100
-        counts.cache_read_tokens = 40
-        counts.cache_write_tokens = 10
-        counts.output_tokens = 5
-    with pytest.raises(ValueError, match="secret"), meter(model, RunUsage()):
-        raise ValueError("secret")
-    logs = capsys.readouterr().out
-    assert "105 reported tokens" in logs
-    assert logs.count("::endgroup::") == 2
-    good, partial = [
-        YAML(typ="safe", pure=True).load(group.split("\n", 1)[1].split("::endgroup::")[0])
-        for group in logs.split("::group::CWM_USAGE")[1:]
-    ]
-    assert good["estimated_usd"] == pytest.approx(
-        (50 * model.input + 40 * model.cache_read + 10 * model.cache_write + 5 * model.output) / 1e6
-    )
-    assert good["pr" if key == "PR_NUMBER" else "issue"] == 53 and good["session"] == "completed"
-    assert partial["estimated_usd"] is None and partial["session"] == "interrupted"
-    assert "secret" not in logs
+from cwm.agents.usage import collect_usage, meter
+from cwm.maintenance.queue import run_parallel
 
 
-def test_usage_summary(monkeypatch, tmp_path):
-    from cwm.agents.usage import run_summary
-
+def test_partial_concurrent_summary(monkeypatch, tmp_path, capsys):
     path = tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(path))
-    run_summary(
-        [
-            dict(
-                stage="research",
-                model="model",
-                input_tokens=100,
-                cache_read_tokens=90,
-                cache_write_tokens=5,
-                output_tokens=10,
-                spent=0.03,
-            )
-        ],
-        partial=True,
+
+    def run(stage):
+        counts = RunUsage(
+            requests=2,
+            tool_calls=1,
+            input_tokens=100,
+            cache_read_tokens=40,
+            output_tokens=10,
+            details={"private": 123},
+        )
+        with meter(stage, "model", counts):
+            pass
+
+    with pytest.raises(ValueError), collect_usage() as rows:
+        run_parallel(["initial", "grading", "grading"], lambda item: lambda: run(item), lambda *_: None)
+        raise ValueError("secret")
+    assert len(rows) == 2
+    assert rows[0] == dict(
+        stage="grading",
+        model="model",
+        requests=4,
+        tool_calls=2,
+        input_tokens=200,
+        cache_read_tokens=80,
+        cache_write_tokens=0,
+        output_tokens=20,
     )
-    text = path.read_text()
-    assert "110 reported tokens" in text and "$0.030000" in text and "(partial)" in text
-    assert "| 100 | 90 | 5 | 10 |" in text
+    logs = capsys.readouterr().err
+    assert json.loads(logs.removeprefix("CWM_USAGE ")) == dict(partial=True, usage=rows)
+    summary = path.read_text()
+    assert "(partial)" in summary and "| 4 | 2 | 200 | 80 | 0 | 20 |" in summary
+    assert all(word not in logs + summary for word in ("secret", "private", "usd", "$"))
+
+
+def test_standalone_usage(monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    with meter("review", "model", RunUsage(requests=1)):
+        pass
+    assert '"partial": false' in capsys.readouterr().err

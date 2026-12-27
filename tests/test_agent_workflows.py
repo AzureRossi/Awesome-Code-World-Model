@@ -428,11 +428,11 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     """Execute the workflow's shell with fixture GitHub responses and two clean runtimes."""
     import os
     import shutil
-    import sqlite3
 
     import pytest
 
-    from cwm.maintenance.queue import connect, save, state
+    from cwm.maintenance.db import connect
+    from cwm.maintenance.queue import save, state
 
     steps = read_workflow("maintenance.yml")["jobs"]["maintain"]["steps"]
     prior = next(s for s in steps if s.get("id") == "prior")
@@ -462,10 +462,8 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     shell(steps[0]["run"])
     shell(ready["run"])
     filename = "maintenance/maintenance.sqlite3"
-    db = connect(first / filename)
-    with db:
+    with connect(first / filename) as db, db.begin():
         save(db, "through:cs.CV", "2026-10-23")
-    db.close()
     env.update(RUNNER_TEMP=str(second), GITHUB_RUN_ID="102", TASK="daily")
     from cwm.github import GitHub, GitHubError
     from cwm.maintenance.checkpoint import find_checkpoint
@@ -517,7 +515,7 @@ def test_checkpoint_handoff_between_runners(tmp_path):
     (second / "maintenance").mkdir(parents=True)
     shutil.copy(first / filename, second / filename)
     shell(ready["run"])
-    with sqlite3.connect(second / filename) as db:
+    with connect(second / filename, readonly=True) as db:
         assert state(db, "through:cs.CV") == "2026-10-23"
 
 

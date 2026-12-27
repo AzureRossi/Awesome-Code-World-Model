@@ -12,7 +12,7 @@ from xml.etree.ElementTree import ParseError
 from pydantic import Field
 
 from cwm import ROOT, actions
-from cwm.agents.llm import get_model, provider_error
+from cwm.agents.llm import ProviderError, get_model
 from cwm.agents.source_tools import SourceReader
 from cwm.catalog.format_papers import write_paper
 from cwm.catalog.identifiers import identifier_index, identifier_key, identifier_url, paper_keys
@@ -162,14 +162,14 @@ def make_draft(issue, root=ROOT, model=None):
         metadata = {"url": source_url, "identifier": source_key, "source_text": source_text}
 
     if model is not None:
-        from pydantic_ai.exceptions import AgentRunError, ModelHTTPError, UsageLimitExceeded
+        from pydantic_ai.exceptions import AgentRunError, UsageLimitExceeded
 
         try:
             result, paper = fact_check(
                 deepcopy(metadata), form, vocabularies, model, catalog, allow_draft=True
             )
-        except ModelHTTPError as exc:
-            reason = f"Model request failed ({provider_error(exc)})."
+        except ProviderError as exc:
+            reason = f"Model request failed ({exc})."
             actions.output("failure_reason", reason)
             actions.summary(reason)
             fail(f"{reason} No draft created for issue #{issue['number']}.")

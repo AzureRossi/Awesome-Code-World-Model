@@ -1,13 +1,18 @@
 """Local, recoverable work queue. Never a source for publishing."""
 
-import json
-import sqlite3
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextvars import copy_context
 from datetime import date
+
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.orm import Session
 
 from cwm import ROOT
 from cwm.catalog.json_source import digest
 from cwm.errors import CwmError
+from cwm.maintenance.db import checkpoint
+from cwm.maintenance.models import State, Work
 
 MAX_WORKERS = 4
 
@@ -27,7 +32,7 @@ def run_parallel(items, submit, finish):
                         break
                     work = submit(item)
                     if work is not None:
-                        pending[pool.submit(work)] = item
+                        pending[pool.submit(copy_context().run, work)] = item
             except Exception as exc:
                 failure = exc
             if not pending:
@@ -50,117 +55,72 @@ def runtime(state_dir):
     return path
 
 
-def connect(path):
-    db = sqlite3.connect(path, timeout=10)
-    try:
-        migrate(db)
-    except BaseException:
-        db.close()
-        raise
-    return db
+def state(db: Session, key: str, default=None):
+    entry = db.get(State, key)
+    return entry.value if entry else default
 
 
-def migrate(db):
-    db.row_factory = sqlite3.Row
-    version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 1:
-        raise CwmError("Unsupported newer checkpoint version")
-    if version == 0:
-        db.executescript("""
-        BEGIN IMMEDIATE;
-        CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS work (
-          id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, source TEXT NOT NULL,
-          stage TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', received TEXT NOT NULL,
-          result TEXT, pr TEXT);
-        CREATE TABLE IF NOT EXISTS calls (
-          id INTEGER PRIMARY KEY, stage TEXT, model TEXT, cost REAL, tokens TEXT,
-          stamp TEXT DEFAULT CURRENT_TIMESTAMP);
-        """)
-        columns = {row["name"] for row in db.execute("PRAGMA table_info(calls)")}
-        for name, kind in (("work_id", "TEXT"), ("cache_read", "INTEGER"), ("cache_write", "INTEGER")):
-            if name not in columns:
-                db.execute(f"ALTER TABLE calls ADD COLUMN {name} {kind}")
-        db.execute("ALTER TABLE work ADD COLUMN resume_stage TEXT")
-        db.execute("""UPDATE work SET resume_stage=reason, reason='Interrupted or failed'
-                      WHERE stage IN ('waiting','retry') AND reason IN ('initial','research')""")
-        db.execute("""UPDATE work SET stage='deferred' WHERE stage='research'
-                      AND reason='uncertain' AND json_extract(source,'$.paper') IS NULL""")
-        db.execute("PRAGMA user_version=1")
-        db.commit()
+def save(db: Session, key: str, value):
+    stmt = insert(State).values(key=key, value=value)
+    upsert = stmt.on_conflict_do_update(index_elements=[State.key], set_={"value": stmt.excluded.value})
+    db.scalar(upsert.returning(State), execution_options={"populate_existing": True})
 
 
-def state(db, key, default=None):
-    row = db.execute("SELECT value FROM state WHERE key=?", (key,)).fetchone()
-    return json.loads(row[0]) if row else default
-
-
-def save(db, key, value):
-    db.execute("INSERT OR REPLACE INTO state VALUES (?,?)", (key, json.dumps(value)))
-
-
-def move(db, key, stage, reason="", result=None):
-    db.execute(
-        "UPDATE work SET stage=?,reason=?,result=?,resume_stage=CASE WHEN ? = 'retry' THEN resume_stage END WHERE id=?",
-        (stage, reason, json.dumps(result) if result is not None else None, stage, key),
-    )
-
-
-def enqueue(db, key, source, stage, reason=""):
-    # arXiv comments provide context. Adding them must not requeue previously screened records.
+def enqueue(db: Session, key: str, source: dict, stage: str, reason: str = "", *, result=None) -> bool:
+    # arXiv comments provide context without requeuing previously screened records.
     fingerprint = digest({k: v for k, v in source.items() if k != "comments"})
-    old = db.execute("SELECT * FROM work WHERE id=?", (key,)).fetchone()
-    if old:
-        if (
-            old["fingerprint"] == fingerprint
-            or db.execute("SELECT 1 FROM work WHERE id=?", (f"{key}:{fingerprint}",)).fetchone()
-        ):
+    row = db.get(Work, key)
+    if row:
+        sibling = select(Work.id).where(Work.fingerprint == fingerprint, func.instr(Work.id, key + ":") == 1)
+        if row.fingerprint == fingerprint or db.scalar(sibling) is not None:
             return False
-        previous = json.loads(old["source"])
-        if int(source.get("version", 0)) < int(previous.get("version", 0)):
+        if int(source.get("version", 0)) < int(row.source.get("version", 0)):
             return False
-        # Existing-paper signals have their own lifetime, independent of the
-        # observed links baseline. Never replace a reservation, result or PR.
-        if "paper" in source or old["stage"] in {"waiting", "ready", "submitted", "retry", "manual"}:
+        # Preserve existing-paper signals, reservations, proposals and PRs.
+        if "paper" in source or row.stage in {"waiting", "ready", "submitted", "retry", "manual"}:
             key = f"{key}:{fingerprint}"
-    db.execute(
-        """INSERT INTO work(id,fingerprint,source,stage,received) VALUES (?,?,?,?,?)
-        ON CONFLICT(id) DO UPDATE SET fingerprint=excluded.fingerprint,source=excluded.source,
-        received=excluded.received,pr=NULL""",
-        (key, fingerprint, json.dumps(source), stage, date.today().isoformat()),
-    )
-    move(db, key, stage, reason)
+            row = None
+    if row is None:
+        row = Work(id=key)
+        db.add(row)
+    row.fingerprint = fingerprint
+    row.source = source
+    row.received = date.today().isoformat()
+    row.pr = None
+    row.move(stage, reason, result)
     return True
 
 
-def retire_older_versions(db):
-    """Daily looks up the latest canonical arXiv record, even for an older queued version."""
-    with db:
-        db.execute("""
-            WITH ranked AS (
-                SELECT id, row_number() OVER (
-                    PARTITION BY json_extract(source, '$.arxiv')
-                    ORDER BY json_extract(source, '$.version') DESC,
-                             stage NOT IN ('initial', 'grading', 'research') DESC, stage DESC, id
-                ) AS position
-                FROM work
-                WHERE json_extract(source, '$.paper') IS NULL
-                  AND json_extract(source, '$.arxiv') IS NOT NULL
-                  AND json_extract(source, '$.version') > 0
-            )
-            UPDATE work SET stage='rejected', reason='Superseded arXiv version'
-            WHERE stage IN ('initial', 'grading', 'research') AND pr IS NULL
-              AND id IN (SELECT id FROM ranked WHERE position > 1)
-        """)
+def retire_older_versions(db: Session):
+    """Keep only the latest canonical arXiv version eligible for Daily."""
+    active = Work.stage.in_(("initial", "grading", "research"))
+    aid = Work.source["arxiv"].as_string()
+    version = Work.source["version"].as_integer()
+    rank = func.row_number().over(
+        partition_by=aid, order_by=(version.desc(), (~active).desc(), Work.stage.desc(), Work.id)
+    )
+    ranked = (
+        select(Work.id, rank.label("position"))
+        .where(Work.source["paper"].as_string().is_(None), aid.is_not(None), version > 0)
+        .cte()
+    )
+    older = select(ranked.c.id).where(ranked.c.position > 1)
+    with checkpoint(db):
+        db.execute(
+            update(Work)
+            .where(active, Work.pr.is_(None), Work.id.in_(older))
+            .values(stage="rejected", reason="Superseded arXiv version")
+        )
 
 
-def start_work(db, rows, stage):
-    """Commit in-flight candidates before network I/O. Retry interrupted work explicitly."""
-    with db:
+def start_work(db: Session, rows, stage: str):
+    """Claim a whole batch atomically before network I/O."""
+    with checkpoint(db):
         for row in rows:
             changed = db.execute(
-                "UPDATE work SET stage='waiting', resume_stage=? WHERE id=? AND fingerprint=? AND stage=?",
-                (stage, row["id"], row["fingerprint"], stage),
+                update(Work)
+                .where(Work.id == row.id, Work.fingerprint == row.fingerprint, Work.stage == stage)
+                .values(stage="waiting", resume_stage=stage)
             )
             if not changed.rowcount:
                 raise CwmError("Candidate changed during processing")

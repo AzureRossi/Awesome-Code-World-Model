@@ -12,7 +12,9 @@ from cwm.catalog.identifiers import identifier_key, paper_keys
 from cwm.github import GitHub, github_token
 from cwm.intake.sources import changed_text, normalized_title
 from cwm.maintenance import arxiv_revisions, conferences
-from cwm.maintenance.activity import activity_url, inspect_activity
+from cwm.maintenance.activity import inspect_activity
+from cwm.maintenance.db import checkpoint
+from cwm.maintenance.models import Work
 from cwm.maintenance.queue import MAX_WORKERS, enqueue, save, state
 from cwm.maintenance.release_links import filter_changes, release_links, resource_key
 
@@ -91,32 +93,23 @@ def preserve_followup(db, key, source, result, pr):
     """Keep an independently retryable manual task without disturbing a submitted PR."""
     if "paper" not in source or not ("changes" in source or "arxiv" in source):
         return False
-    leads = result.get("leads")
-    if leads is None:
-        # Legacy checkpoints stored the trigger and draft but no disposition.
-        leads = classify_updates(source, {}, result.get("draft", {}))
+    leads = result["leads"]
     if not leads["unresolved"]:
         return False
     followup = "followup:" + key
-    if db.execute("SELECT 1 FROM work WHERE id=?", (followup,)).fetchone():
+    if db.get(Work, followup):
         return False
-    enqueue(db, followup, source, "manual", "Unresolved maintenance leads")
-    db.execute(
-        "UPDATE work SET result=? WHERE id=?", (json.dumps({"leads": leads, "prior_pr": pr}), followup)
+    return enqueue(
+        db,
+        followup,
+        source,
+        "manual",
+        "Unresolved maintenance leads",
+        result={"leads": leads, "prior_pr": pr},
     )
-    return True
 
 
 def updates(db, papers, limit, make_reader=None):
-    if not state(db, "migrated:submitted_leads"):
-        with db:
-            for row in db.execute(
-                "SELECT id,source,result,pr FROM work WHERE stage='submitted' AND json_extract(source,'$.paper') IS NOT NULL AND json_extract(result,'$.leads') IS NULL"
-            ).fetchall():
-                preserve_followup(
-                    db, row["id"], json.loads(row["source"]), json.loads(row["result"] or "{}"), row["pr"]
-                )
-            save(db, "migrated:submitted_leads", True)
     today = date.today()
 
     def due(key):
@@ -151,11 +144,11 @@ def updates(db, papers, limit, make_reader=None):
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         for pid, current, changes, errors in pool.map(partial(inspect_paper, github=github), jobs):
             failed += errors
-            with db:
+            with checkpoint(db):
                 queued += persist(pid, current, changes)
                 if not errors:
                     save(db, "checked:" + pid, today.isoformat())
-    with db:
+    with checkpoint(db):
         for pid in list(conference_leads):
             queued += persist(pid, state(db, "links:" + pid, {}), {})
         if scan_conferences and not failures:
@@ -189,16 +182,16 @@ def classify_updates(source, before, draft):
     for origin, values in source.get("changes", {}).items():
         if origin == "activity":
             for lead in values:
-                url = activity_url(lead)
+                url = lead["url"]
                 if resource_facts(before, url) != resource_facts(draft, url) or any(
                     resource_key(r["url"]) in links and r.get("provenance") == url
                     for r in draft.get("resources", [])
                 ):
                     applied.append(lead)
             continue
-        if origin.startswith("access:"):
-            # A Hub access flag alone cannot establish a release.
-            record(f"{origin} {json.dumps(values, sort_keys=True)}", False)
+        if origin == "access":
+            # Access alone cannot establish a release.
+            unresolved.extend(values)
             continue
         for url in values:
             if origin == "conference":

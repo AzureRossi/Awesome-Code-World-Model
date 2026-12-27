@@ -50,11 +50,6 @@ def hub_signal(kind, name):
     return {key: row[key] for key in fields}
 
 
-def activity_url(lead):
-    """Read the resource link from current observations or older text checkpoints."""
-    return lead.partition(" ")[0] if isinstance(lead, str) else lead["url"]
-
-
 def inspect_activity(urls, previous, github=None):
     """Return successful observations, one lead per changed resource and a failure count."""
     current, leads, failed = {}, [], 0
@@ -86,7 +81,7 @@ def inspect_activity(urls, previous, github=None):
             failed += 1
             continue
         key = "activity:" + url
-        prior = previous.get(key, previous.get("access:" + url, {}))
+        prior = previous.get(key, {})
         current[key] = signal
         changes = {
             field: {"before": prior[field], "after": value}

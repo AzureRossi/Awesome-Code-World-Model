@@ -4,9 +4,10 @@ import json
 import time
 from collections import defaultdict
 from datetime import date
+from typing import Annotated
 from urllib.parse import urlencode
 
-from pydantic import MISSING, Field
+from pydantic import MISSING, Field, WithJsonSchema, create_model
 
 from cwm.agents.source_tools import SourceReader, fetch_arxiv_atom, inspected_evidence
 from cwm.catalog import CatalogIssue, paper_file
@@ -18,6 +19,7 @@ from cwm.catalog.validate import validate_catalog
 from cwm.intake.sources import changed_text, parse_atom
 from cwm.schema import PaperFacts, PaperPatch
 from cwm.schema.common import SourceModel, Unique
+from cwm.schema.details import TECHNICAL_GROUPS, TechnicalDetails
 from cwm.schema.identity import PublicationRecord
 
 
@@ -42,6 +44,31 @@ class FactCheckResult[FactsT: SourceModel](SourceModel):
     uncertainties: list[str] = Field(default_factory=list)
 
 
+class DiscoveryFacts(PaperFacts):
+    """Keep full validation but supply optional technical schemas only on demand."""
+
+    technical_details: (
+        Annotated[
+            TechnicalDetails,
+            WithJsonSchema(
+                {"type": "object", "description": "Use technical_schema to inspect module fields."}
+            ),
+        ]
+        | MISSING
+    ) = MISSING
+
+
+def technical_schema(modules: list[str]) -> dict:
+    """Return the JSON schema for selected technical_details modules in one call."""
+    allowed = {key for group in TECHNICAL_GROUPS.values() for key in group}
+    if not modules or not set(modules) <= allowed:
+        return {"available": sorted(allowed)}
+    fields = {key: TechnicalDetails.model_fields[key] for key in modules}
+    return create_model(
+        "SelectedDetails", **{k: (v.annotation, v) for k, v in fields.items()}
+    ).model_json_schema()
+
+
 class RevisionResult(FactCheckResult[PaperFacts]):
     confirm_revision: bool = Field(
         default=False,
@@ -56,7 +83,17 @@ def patch_model(metadata):
 
 
 def fact_check(
-    metadata, form, vocabularies, model, catalog, *, usage=None, reader=None, before=None, allow_draft=False
+    metadata,
+    form,
+    vocabularies,
+    model,
+    catalog,
+    *,
+    usage=None,
+    reader=None,
+    before=None,
+    allow_draft=False,
+    discovery=False,
 ):
     from pydantic_ai import PromptedOutput
     from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
@@ -64,7 +101,7 @@ def fact_check(
     from cwm.agents.llm import research
 
     taxonomy = catalog.get("taxonomy", {})
-    output = FactCheckResult[patch_model(metadata)]
+    output = FactCheckResult[DiscoveryFacts if discovery else patch_model(metadata)]
     context = dict(source=metadata, context=form)
     if not before:
         context["taxonomy"] = taxonomy_navigation(taxonomy)
@@ -104,6 +141,12 @@ def fact_check(
         draft = None
         if result.out_of_scope and (before or result.facts.present_fields):
             raise ValueError("Only mark a new work with empty facts as out of scope.")
+        if (
+            discovery
+            and result.out_of_scope
+            and not inspected_evidence(result.evidence, reader.inspected_urls)
+        ):
+            raise ValueError("Cite the inspected primary source supporting exclusion.")
         base = metadata
         if isinstance(result, RevisionResult):
             if not result.confirm_revision:
@@ -139,10 +182,10 @@ def fact_check(
     try:
         result = research(
             model,
-            "classify",
+            "discovery" if discovery else "classify",
             context,
             PromptedOutput(output),
-            tools=(lookup_objects,),
+            tools=(lookup_objects, technical_schema) if discovery else (lookup_objects,),
             usage=usage,
             reader=reader,
             validate=validate,

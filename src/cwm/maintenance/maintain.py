@@ -1,28 +1,30 @@
 """Shared scheduled maintenance and offline queue inspection."""
 
 import json
-import sqlite3
 import sys
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Event
 from typing import Literal
 from xml.etree.ElementTree import ParseError
 
+from sqlalchemy import func, or_, select, update
+
 from cwm import automation
 from cwm.agents import llm
-from cwm.agents.usage import run_summary
+from cwm.agents.usage import collect_usage
 from cwm.catalog.identifiers import identifier_index
 from cwm.catalog.json_source import digest
 from cwm.catalog.loader import load_catalog
 from cwm.catalog.validate import validate_catalog
 from cwm.errors import CwmError
 from cwm.maintenance import arxiv_revisions
+from cwm.maintenance.db import checkpoint, connect
+from cwm.maintenance.models import State, Work
 from cwm.maintenance.proposal_notes import proposal_notes
 from cwm.maintenance.queue import (
-    connect,
-    move,
     retire_older_versions,
     run_parallel,
     runtime,
@@ -31,12 +33,7 @@ from cwm.maintenance.queue import (
     state,
 )
 from cwm.maintenance.release_links import filter_changes
-from cwm.maintenance.screen import (
-    client,
-    record_usage,
-    screen,
-    usage,
-)
+from cwm.maintenance.screen import screen
 from cwm.maintenance.sync import RECENT_DAYS, daily_upvotes, sync
 from cwm.maintenance.updates import classify_updates, preserve_followup, updates
 
@@ -53,75 +50,69 @@ Action = Literal[
 ]
 
 
-TASK_FILTER = "(json_extract(source, '$.paper') IS NOT NULL) = ?"
+def task_filter(task):
+    paper = Work.source["paper"].as_string()
+    return paper.is_not(None) if task == "weekly" else paper.is_(None)
 
 
 def backlog(db, task):
-    return dict(
-        db.execute(
-            f"SELECT stage,count(*) FROM work WHERE {TASK_FILTER} AND stage IN ('ready','research','initial','grading','deferred','manual','waiting','retry') GROUP BY stage",
-            (task == "weekly",),
-        )
+    stages = ("ready", "research", "initial", "grading", "deferred", "manual", "waiting", "retry")
+    counts = (
+        select(Work.stage, func.count()).where(task_filter(task), Work.stage.in_(stages)).group_by(Work.stage)
     )
+    return dict(db.execute(counts).all())
 
 
 def summary(db, stage, limit):
-    records = [
-        dict(r)
-        for r in db.execute(
-            """SELECT id,stage,received,reason,pr,
-        json_extract(source,'$.title') title FROM work WHERE (? IS NULL OR stage=?)
-        ORDER BY received DESC,id LIMIT ?""",
-            (stage, stage, limit),
-        )
-    ]
+    recent = select(
+        Work.id,
+        Work.stage,
+        Work.received,
+        Work.reason,
+        Work.pr,
+        Work.source["title"].as_string().label("title"),
+    )
+    if stage is not None:
+        recent = recent.where(Work.stage == stage)
+    recent = recent.order_by(Work.received.desc(), Work.id).limit(limit)
+    cursors = select(State.key, State.value).where(State.key.startswith("through:"))
     return {
         "backlog": {name: backlog(db, name) for name in ("daily", "weekly")},
-        "usage": usage(db),
-        "sync_through": {
-            r[0]: json.loads(r[1])
-            for r in db.execute("SELECT key,value FROM state WHERE key LIKE 'through:%'")
-        },
-        "counts": dict(db.execute("SELECT stage,count(*) FROM work GROUP BY stage")),
-        "recent": records,
+        "sync_through": dict(db.execute(cursors).all()),
+        "counts": dict(db.execute(select(Work.stage, func.count()).group_by(Work.stage)).all()),
+        "recent": [dict(r) for r in db.execute(recent).mappings()],
     }
 
 
 def recover(db, key=None):
     """Resume failed batches and legacy waiting rows only on explicit retry."""
-    with db:
+    with checkpoint(db):
         if key:
-            row = db.execute("SELECT * FROM work WHERE id=?", (key,)).fetchone()
-            if (
-                not row
-                or row["stage"] not in ("retry", "waiting", "manual", "rejected", "deferred")
-                or row["pr"]
-            ):
+            row = db.get(Work, key)
+            if not row or row.stage not in ("retry", "waiting", "manual", "rejected", "deferred") or row.pr:
                 raise CwmError(
                     "Specify an unsubmitted waiting, manual, retry, deferred or rejected candidate"
                 )
             stage = (
-                row["resume_stage"]
-                if row["resume_stage"] in ("initial", "grading", "research")
-                else ("research" if "paper" in json.loads(row["source"]) else "initial")
+                row.resume_stage
+                if row.resume_stage in ("initial", "grading", "research")
+                else ("research" if "paper" in row.source else "initial")
             )
-            move(
-                db,
-                key,
-                stage,
-                "Explicit retry",
-                json.loads(row["result"] or "null") if stage == "grading" else None,
-            )
+            row.move(stage, "Explicit retry", row.result if stage == "grading" else None)
         else:
-            db.execute("""UPDATE work SET stage=resume_stage, resume_stage=NULL, reason='Explicit retry'
-                          WHERE stage IN ('waiting','retry') AND resume_stage IN ('initial','grading','research') AND pr IS NULL""")
+            db.execute(
+                update(Work)
+                .where(
+                    Work.stage.in_(("waiting", "retry")),
+                    Work.resume_stage.in_(("initial", "grading", "research")),
+                    Work.pr.is_(None),
+                )
+                .values(stage=Work.resume_stage, resume_stage=None, reason="Explicit retry")
+            )
 
 
 def inspect_queue(path, report, stage, limit, candidate, daily_limit):
-    with closing(
-        sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) if path.exists() else connect(":memory:")
-    ) as db:
-        db.row_factory = sqlite3.Row
+    with connect(path, readonly=True) if path.exists() else connect(":memory:") as db:
         report.update(summary(db, stage, limit or 20))
         if report["task"] == "weekly":
             queued = report["backlog"]["weekly"]
@@ -135,35 +126,25 @@ def inspect_queue(path, report, stage, limit, candidate, daily_limit):
                 daily_limit if report["action"] == "daily" else report["counts"].get("initial", 0)
             )
         if candidate:
-            row = db.execute("SELECT result,source FROM work WHERE id=?", (candidate,)).fetchone()
+            row = db.execute(select(Work.result, Work.source).where(Work.id == candidate)).one_or_none()
             if not row:
                 raise CwmError("Unknown candidate")
-            report["source"] = json.loads(row["source"])
-            report["result"] = json.loads(row["result"] or "null")
+            report["source"] = row.source
+            report["result"] = row.result
 
 
 def process(db, config, catalog, vocab, task, limit):
-    from openai import APIError
-    from pydantic_ai.exceptions import ModelAPIError
-
-    from cwm.maintenance.screen import ProviderRejected
-
-    first_call = db.execute("SELECT coalesce(max(id),0) FROM calls").fetchone()[0]
     result = {}
     try:
-        if task == "daily":
-            with client() as api:
-                result["screened"] = screen(db, api, config, limit or config.maintenance.daily_limit)
-        result["research"] = prepare(db, config, catalog, vocab, task=task)
-    except (APIError, ModelAPIError, ProviderRejected) as exc:
-        detail = llm.provider_error(exc)
+        with collect_usage() as rows:
+            if task == "daily":
+                result["screened"] = screen(db, llm.classify, config, limit or config.maintenance.daily_limit)
+            result["research"] = prepare(db, config, catalog, vocab, task=task)
+    except llm.ProviderError as exc:
         raise CwmError(
-            f"Processing stopped ({detail}). Check provider access, quota and waiting candidates before retry."
+            f"Processing stopped ({exc}). Check provider access, quota and waiting candidates before retry."
         ) from exc
-    finally:
-        result["run_usage"] = usage(db, first_call)
-        run_summary(result["run_usage"], partial="research" not in result)
-    return result
+    return dict(result, run_usage=rows)
 
 
 def run(
@@ -198,6 +179,8 @@ def run(
         "task": task,
         "categories": config.maintenance.categories,
     }
+    if task in ("daily", "weekly"):
+        report["research_limit"] = getattr(config.maintenance, f"{task}_research_limit")
     if dry_run or action == "status":
         inspect_queue(path, report, stage, limit, candidate, config.maintenance.daily_limit)
         print(json.dumps(report, indent=2))
@@ -215,7 +198,7 @@ def run(
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (folder / "run.lock").open("a") as lock, ExitStack() as stack:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        db = stack.enter_context(closing(connect(path)))
+        db = stack.enter_context(connect(path))
         if action == "retry":
             recover(db, candidate)
         elif action == "process" and backlog(db, task).get("ready"):
@@ -228,7 +211,7 @@ def run(
             if action in ("daily", "sync"):
                 report["sync"] = sync(db, papers, config, days)
                 votes = daily_upvotes(datetime.now(UTC).date())
-                with db:
+                with checkpoint(db):
                     save(db, "hf_upvotes", votes)
             elif action in ("weekly", "updates"):
                 report["updates"] = updates(db, papers, limit or len(papers))
@@ -261,16 +244,22 @@ def research_result(proposal, before, base, source, draft=None):
 
 
 def research_queue(db, task, *, today=None):
-    query = f"SELECT * FROM work WHERE stage='research' AND {TASK_FILTER}"
+    query = select(Work).where(Work.stage == "research", task_filter(task))
+    published = Work.source["published"].as_string()
     if task == "weekly":
-        return db.execute(
-            query
-            + """
-            ORDER BY (reason='relevant') DESC, (json_extract(source, '$.changes.publication') IS NOT NULL
-                     OR json_extract(source, '$.changes.conference') IS NOT NULL) DESC,
-                     received DESC, json_extract(source, '$.published') DESC, id""",
-            (True,),
-        ).fetchall()
+        publication = or_(
+            Work.source["changes", "publication"].as_string().is_not(None),
+            Work.source["changes", "conference"].as_string().is_not(None),
+        )
+        return db.scalars(
+            query.order_by(
+                (Work.reason == "relevant").desc(),
+                publication.desc(),
+                Work.received.desc(),
+                published.desc(),
+                Work.id,
+            )
+        ).all()
 
     votes = state(db, "hf_upvotes", {})
     today = today or datetime.now(UTC).date()
@@ -278,50 +267,46 @@ def research_queue(db, task, *, today=None):
     last = today.isoformat()
 
     def priority(row):
-        source = json.loads(row["source"])
+        source = row.source
         recent = first <= (source.get("published") or "") <= last
         return (
-            row["reason"] in ("core", "double_core"),  # Older checkpoints stored agreement separately.
+            row.reason == "core",
             recent,
             votes.get(source.get("arxiv"), 0),
         )
 
     # Stable sort preserves publication date and ID within each priority and vote count.
-    rows = db.execute(query + " ORDER BY json_extract(source, '$.published') DESC, id", (False,))
+    rows = db.scalars(query.order_by(published.desc(), Work.id))
     return sorted(rows, key=priority, reverse=True)
 
 
 def investigate(source, before, base, aid, records, catalog, vocab, stopped):
-    from pydantic_ai.usage import RunUsage
-
-    from cwm.agents.llm import get_model
     from cwm.intake.proposals import InvalidProposal, bibliography, fact_check
 
     try:
         metadata = base or bibliography(aid, set(records))
     except (ValueError, OSError, ParseError) as exc:
-        return None, ("retry", "Metadata fetch failed", {"error": str(exc)})
+        return ("retry", "Metadata fetch failed", {"error": str(exc)})
     # A peer may have hit a provider failure while this worker fetched metadata.
     if stopped.is_set():
-        return None, None
-    counts = RunUsage()
+        return None
     try:
         proposal, draft = fact_check(
             metadata,
             source if before else {},
             vocab,
-            get_model(),
+            llm.get_model(),
             catalog,
-            usage=counts,
             before=before,
             allow_draft=before is None,
+            discovery=before is None,
         )
-        return counts, research_result(proposal, before, base, source, draft)
+        return research_result(proposal, before, base, source, draft)
     except InvalidProposal as exc:
-        return counts, ("manual", str(exc), {"uncertainties": [str(exc)]})
-    except Exception as exc:
+        return ("manual", str(exc), {"uncertainties": [str(exc)]})
+    except Exception:
         stopped.set()
-        return counts, exc
+        raise
 
 
 def prepare(db, config, catalog, vocab, *, task):
@@ -336,40 +321,39 @@ def prepare(db, config, catalog, vocab, *, task):
     index = identifier_index(catalog["papers"])["by_external"]
     rows = research_queue(db, task)
 
-    budget = getattr(config.maintenance, f"{task}_research_usd")
-    spent = 0.0
+    limit = getattr(config.maintenance, f"{task}_research_limit")
+    claimed = 0
     stopped = Event()
 
     def submit(row):
+        nonlocal claimed
         if stopped.is_set():
             return None
         stats["attempted"] += 1
-        key = row["id"]
-        source = json.loads(row["source"])
+        key = row.id
+        source = deepcopy(row.source)
         aid = source.get("arxiv", key)
         before = records.get(source.get("paper"))
         if not before and ("arxiv:" + aid in index or "paper" in source):
-            with db:
-                move(db, key, "manual", "Reconcile changed identity")
+            with checkpoint(db):
+                row.move("manual", "Reconcile changed identity")
             return None
         if before and "changes" in source:
             source["changes"] = filter_changes(before, source["changes"])
             if not source["changes"] and not source.get("arxiv"):
-                with db:
+                with checkpoint(db):
                     # Filtering a stale lead must preserve the previous checkpoint result.
-                    db.execute(
-                        "UPDATE work SET stage='rejected', reason='No new resource leads' WHERE id=?", (key,)
-                    )
+                    row.move("rejected", "No new resource leads", row.result)
                 return None
         base = before
         is_revision = before is not None and "arxiv" in source
         if is_revision:
             try:
-                base, research = arxiv_revisions.revision(before, source, received=row["received"])
+                base, research = arxiv_revisions.revision(before, source, received=row.received)
                 if not research and not source.get("changes"):
                     if base == before:
-                        with db:
-                            move(db, key, "rejected", "Already current")
+                        with checkpoint(db):
+                            row.move("rejected", "Already current")
                         return None
                     validate_draft(catalog, vocab, base, before)
                     result = dict(
@@ -379,42 +363,33 @@ def prepare(db, config, catalog, vocab, *, task):
                         evidence=[arxiv_revisions.evidence(source)],
                         uncertainties=[],
                     )
-                    with db:
-                        move(db, key, "ready", "Verified arXiv metadata", result)
+                    with checkpoint(db):
+                        row.move("ready", "Verified arXiv metadata", result)
                     stats["prepared"] += 1
                     return None
             except ValueError as exc:
-                with db:
-                    move(db, key, "manual", "Revision conflict", {"error": str(exc)})
+                with checkpoint(db):
+                    row.move("manual", "Revision conflict", {"error": str(exc)})
                 return None
-        if spent >= budget:
-            stats["budget_reached"] = True
+        if claimed >= limit:
+            stats["limit_reached"] = True
             stats["attempted"] -= 1
             return None
         if not llm.api_key():
             raise CwmError("Set LLM_API_KEY before research")
         start_work(db, [row], "research")
+        claimed += 1
 
         return partial(investigate, source, before, base, aid, records, catalog, vocab, stopped)
 
-    def finish(row, outcome):
-        nonlocal spent
-        counts, decision = outcome
-        with db:
-            if counts and (counts.input_tokens or counts.output_tokens):
-                spent += record_usage(db, config, "research", counts, row["id"])
+    def finish(row, decision):
+        with checkpoint(db):
             if decision is None:
                 # No paid request started. Keep the original source, priority and result.
-                db.execute(
-                    "UPDATE work SET stage='research', resume_stage=NULL, reason=? WHERE id=?",
-                    (row["reason"], row["id"]),
-                )
-            elif not isinstance(decision, Exception):
-                move(db, row["id"], *decision)
+                row.move("research", row.reason, row.result)
+            else:
+                row.move(*decision)
                 stats["prepared"] += decision[0] == "ready"
-        if isinstance(decision, Exception):
-            # Commit reported usage and retain the ambiguous waiting state before stopping.
-            raise decision
 
     run_parallel(rows, submit, finish)
     return stats
@@ -423,18 +398,18 @@ def prepare(db, config, catalog, vocab, *, task):
 def open_pr(db, row, catalog, vocab, repo, cache=None):
     from cwm.intake.submit import InvalidProposal, submit_paper
 
-    result = json.loads(row["result"] or "null")
+    result = deepcopy(row.result)
     if not isinstance(result, dict) or not result.get("draft"):
-        with db:
-            move(db, row["id"], "manual", "Missing proposal result; inspect checkpoint")
+        with checkpoint(db):
+            row.move("manual", "Missing proposal result; inspect checkpoint")
         return False
     draft = result["draft"]
     before = next((p for p in catalog["papers"] if p["id"] == draft["id"]), None)
     if (digest(before) if before else None) != result["source_digest"]:
-        with db:
-            move(db, row["id"], "manual", "Formal record changed; reconcile before submission", result)
+        with checkpoint(db):
+            row.move("manual", "Formal record changed; reconcile before submission", result)
         return False
-    source = json.loads(row["source"])
+    source = deepcopy(row.source)
     leads = None
     if before and ("changes" in source or "arxiv" in source):
         if "changes" in source:
@@ -442,13 +417,13 @@ def open_pr(db, row, catalog, vocab, repo, cache=None):
         leads = classify_updates(source, before, draft)
         result["leads"] = leads
         if not leads["applied"]:
-            with db:
-                move(db, row["id"], "manual", "No detected change addressed", result)
+            with checkpoint(db):
+                row.move("manual", "No detected change addressed", result)
             return False
     notes = proposal_notes(before, draft, result, leads)
     if len(notes) > 24000:
-        with db:
-            move(db, row["id"], "manual", "Too many changes for one review", result)
+        with checkpoint(db):
+            row.move("manual", "Too many changes for one review", result)
         return False
     try:
         url, created = submit_paper(
@@ -461,23 +436,22 @@ def open_pr(db, row, catalog, vocab, repo, cache=None):
             cache=cache,
         )
     except InvalidProposal as exc:
-        with db:
-            move(db, row["id"], "manual", f"Catalog conflict: {exc}", result)
+        with checkpoint(db):
+            row.move("manual", f"Catalog conflict: {exc}", result)
         return False
-    with db:
+    with checkpoint(db):
         if created:
-            db.execute("UPDATE work SET pr=? WHERE id=?", (url, row["id"]))
-            preserve_followup(db, row["id"], source, result, url)
-        move(db, row["id"], "submitted" if created else "manual", url, result)
+            row.pr = url
+            preserve_followup(db, row.id, source, result, url)
+        row.move("submitted" if created else "manual", url, result)
     if created:
         print(f"Created {url}", file=sys.stderr, flush=True)
     return created
 
 
 def submit_ready(db, catalog, vocab, repo, *, task):
-    rows = db.execute(
-        f"SELECT * FROM work WHERE stage='ready' AND {TASK_FILTER} ORDER BY received,id",
-        (task == "weekly",),
-    ).fetchall()
+    rows = db.scalars(
+        select(Work).where(Work.stage == "ready", task_filter(task)).order_by(Work.received, Work.id)
+    ).all()
     cache = {}
     return sum(open_pr(db, row, catalog, vocab, repo, cache) for row in rows)

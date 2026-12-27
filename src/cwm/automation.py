@@ -9,7 +9,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
-    PositiveFloat,
+    PositiveInt,
     field_validator,
     model_validator,
 )
@@ -25,24 +25,26 @@ class Config(BaseModel):
     )
 
 
-class Model(Config):
-    name: str = Field(min_length=1)
-    input: PositiveFloat
-    cache_read: PositiveFloat
-    cache_write: PositiveFloat
-    output: PositiveFloat
+type ModelName = Annotated[str, Field(min_length=1)]
 
 
-class Tasks[T](Config):
-    initial: T
-    intake: T
-    review: T
+class Tasks(Config):
+    initial: ModelName
+    intake: ModelName
+    review: ModelName
+
+
+class Logfire(Config):
+    enabled: bool
+    include_content: bool
+    include_binary_content: bool
 
 
 class Agents(Config):
+    logfire: Logfire
     base_url: AnyHttpUrl
-    models: dict[Annotated[str, Field(min_length=1)], Model]
-    tasks: Tasks[str]
+    models: dict[ModelName, ModelName]
+    tasks: Tasks
 
     @field_validator("base_url")
     @classmethod
@@ -70,8 +72,8 @@ type FrozenList[T] = Annotated[
 
 
 class Maintenance(Config):
-    daily_research_usd: PositiveFloat
-    weekly_research_usd: PositiveFloat
+    daily_research_limit: PositiveInt
+    weekly_research_limit: PositiveInt
     daily_limit: int = Field(ge=1, le=1500)
     batch_size: int = Field(ge=1, le=40)
     categories: FrozenList[Annotated[str, Field(pattern=r"^[a-zA-Z.-]+$")]] = Field(min_length=1)
@@ -103,7 +105,8 @@ def read_config(name):
 
 
 class Settings(Policy):
-    models: Tasks[Model]
+    logfire: Logfire
+    models: Tasks
     base_url: AnyHttpUrl
 
 
@@ -115,7 +118,6 @@ def settings():
         maintenance=policy.maintenance,
         review=policy.review,
         base_url=agents.base_url,
-        models=Tasks[Model](
-            **{task: agents.models[alias] for task, alias in agents.tasks.model_dump().items()}
-        ),
+        logfire=agents.logfire,
+        models=Tasks(**{task: agents.models[alias] for task, alias in agents.tasks.model_dump().items()}),
     )

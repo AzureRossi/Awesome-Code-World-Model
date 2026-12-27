@@ -11,6 +11,7 @@ from urllib3.exceptions import HTTPError
 from cwm.catalog.identifiers import identifier_key, identifier_url, publication_links
 from cwm.catalog.json_source import decode_json, digest
 from cwm.intake.sources import normalized_title
+from cwm.maintenance.db import checkpoint
 from cwm.maintenance.queue import save, state
 from cwm.net import MAX_REDIRECTS, MAX_TEXT_BYTES, public_response, read_response
 
@@ -108,10 +109,6 @@ def matches(rows, papers):
 
 
 def unpack(lead):
-    """Older SQLite queues used a single string per conference."""
-    if isinstance(lead, str):
-        venue, year, *source = lead.split(maxsplit=2)
-        return venue, int(year), source[0] if source else ""
     return lead["venue"], lead["year"], lead.get("source", "")
 
 
@@ -192,7 +189,7 @@ def discover(db, papers):
                     raise ValueError("Unsupported edition size")
                 rows = fetch(f"{DATASET}/resolve/{revision}/{path}", entry["size"])
                 cache = {"version": version, "matches": matches(rows, eligible)}
-                with db:
+                with checkpoint(db):
                     save(db, key, cache)
         except errors as exc:
             print(f"Paper Copilot failed to read {path} ({type(exc).__name__})", file=sys.stderr)

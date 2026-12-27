@@ -14,6 +14,7 @@ import urllib3
 from cwm.catalog.identifiers import identifier_index
 from cwm.intake.sources import canonical_arxiv, fetch, normalized_title
 from cwm.maintenance.arxiv_revisions import revision
+from cwm.maintenance.db import checkpoint
 from cwm.maintenance.queue import enqueue, save, state
 from cwm.net import MAX_TEXT_BYTES, download
 from cwm.publishing.stars import valid_count
@@ -135,7 +136,7 @@ def sync(db, papers, config, days=None, reader=harvest):
                 end = min(start + timedelta(days=6), today)
                 # No cursor or queue mutation on a truncated window.
                 rows = list(reader(cat, start, end))
-                with db:
+                with checkpoint(db):
                     for row in rows:
                         aid = row["arxiv"]
                         pid = index.get("arxiv:" + aid)

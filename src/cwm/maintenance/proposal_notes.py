@@ -25,15 +25,19 @@ def evidence_line(item):
 
 def describe(lead, before, draft):
     if isinstance(lead, dict):
+        if "venue" in lead:
+            label = prose(f"{lead['venue']} {lead['year']}")
+            return label + (" · " + evidence_line(lead["source"]) if lead.get("source") else "")
+        if "access" in lead:
+            return f"Verify access and release status for {evidence_line(lead['url'])}."
         lines = [evidence_line(lead["url"])]
+        if lead.get("description"):
+            lines.append(prose(lead["description"]))
         for field, values in lead.get("changes", {}).items():
             lines.append(
                 f"  - {prose(field.replace('_', ' ').capitalize())} · {markdown_literal(values['before'])} → {markdown_literal(values['after'])}"
             )
         return "\n".join(lines)
-    if lead.startswith("access:"):
-        url = lead.removeprefix("access:").partition(" ")[0]
-        return f"Verify access and release status for {evidence_line(url)}."
     match = re.fullmatch(r"arXiv:(\d{4}\.\d{4,5})v(\d+)", lead)
     if not match:
         return evidence_line(lead)
