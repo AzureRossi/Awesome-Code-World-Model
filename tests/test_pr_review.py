@@ -307,7 +307,7 @@ def test_current_independent_approval(github, monkeypatch, capsys):
     check = dict(
         context="Paper review #7",
         state="success",
-        description=f"Base {BASE}",
+        description=f"Base {BASE} inputs {context.review_key(context.snapshot(github, 7, inspect=False))}",
         created_at="2026-12-22T10:00:00Z",
         creator=dict(login="github-actions[bot]"),
     )
@@ -350,6 +350,7 @@ def test_current_independent_approval(github, monkeypatch, capsys):
         (check, "context", "Paper review #8"),
         (check, "state", "pending"),
         (check, "description", f"Base {HEAD}"),
+        (check, "description", f"Base {BASE}"),
         (check, "creator", dict(login="owner")),
         (github.pr["user"], "login", "owner"),
     ]:
@@ -359,6 +360,9 @@ def test_current_independent_approval(github, monkeypatch, capsys):
                 approval.run(repository=REPOSITORY, pr=7)
     github.pr["user"] = dict(login=f"{automation.settings().review.submission_app}[bot]", type="Bot", id=1)
     github.pr["head"].update(ref="paper/intake-example", repo=dict(full_name=REPOSITORY))
+    check["description"] = (
+        f"Base {BASE} inputs {context.review_key(context.snapshot(github, 7, inspect=False))}"
+    )
     approval.run(repository=REPOSITORY, pr=7)
     github.pr["head"].update(ref="paper/issue-17", repo=dict(full_name=REPOSITORY))
     get = github.get
@@ -381,14 +385,13 @@ def test_submission_rejects_unexpected_app(monkeypatch):
         submit.submit_paper(REPOSITORY, {}, {}, {}, "notes")
 
 
-@pytest.mark.parametrize("legacy", [True, False])
-def test_maintenance_branch_requires_a_same_repository_bot(github, legacy):
-    bot = "github-actions[bot]" if legacy else f"{automation.settings().review.submission_app}[bot]"
+def test_maintenance_branch_requires_the_same_repository_app(github):
+    bot = f"{automation.settings().review.submission_app}[bot]"
     github.pr["user"] = dict(login=bot, type="Bot", id=1)
     head = github.pr["head"]
     head.update(ref="paper/intake-worldrender-abc123456789", repo=dict(full_name=REPOSITORY))
     assert context.original_contributor(github, github.pr) == bot
-    github.pr["user"]["login"] = "unknown[bot]"
+    github.pr["user"]["login"] = "github-actions[bot]"
     assert context.original_contributor(github, github.pr) is None
     github.pr["user"]["login"] = bot
     head["repo"]["full_name"] = FORK
@@ -744,76 +747,6 @@ def test_feedback_closes_required_edits_and_limits_optional_work(github):
     assert review.Report().verdict == "incomplete"
 
 
-def test_bot_dispatch_requires_approved_strict_run_and_consumes_revision_once(github, monkeypatch, tmp_path):
-    from cwm.review.approval import strict_ci_passed
-
-    bot = "github-actions[bot]"
-    github.pr.update(draft=False, user=dict(login=bot, type="Bot", id=1))
-    github.pr["head"].update(ref="paper/intake-example", repo=dict(full_name=REPOSITORY))
-    link = dict(number=7, head=dict(sha=HEAD), base=dict(sha=BASE))
-    run = dict(
-        id=123,
-        run_attempt=2,
-        actor=dict(login=bot),
-        triggering_actor=dict(login="owner"),
-        head_repository=dict(full_name=REPOSITORY),
-        head_sha=HEAD,
-        conclusion=None,
-        pull_requests=[link],
-    )
-    first = dict(conclusion="action_required")
-    job = dict(name="strict", conclusion="success")
-    statuses = []
-    pages, get = github.pages, github.get
-
-    def responses(path, params=None, **kw):
-        if path.endswith("/check.yml/runs"):
-            assert params == {"event": "pull_request", "head_sha": HEAD}
-            return [run]
-        if path.endswith(f"/runs/{run['id']}/jobs"):
-            return [job]
-        if path.endswith(f"/{HEAD}/statuses"):
-            return statuses
-        return pages(path, **kw)
-
-    github.pages = responses
-    github.get = lambda path, **kw: first if path.endswith("/runs/123/attempts/1") else get(path, **kw)
-    github.post = Mock()
-    monkeypatch.setattr(review, "GitHub", lambda *_: github)
-    monkeypatch.setenv("GITHUB_TOKEN", "offline")
-    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "result"))
-    for item, key, value in [
-        (first, "conclusion", "failure"),
-        (run, "id", 456),
-        (run, "run_attempt", 3),
-        (run, "conclusion", "cancelled"),
-        (run, "actor", dict(login="owner")),
-        (run, "triggering_actor", dict(login="contributor")),
-        (link["base"], "sha", HEAD),
-        (link["head"], "sha", BASE),
-        (job, "conclusion", "skipped"),
-        (job, "name", "draft"),
-        (job, "name", "validate"),
-        (github.pr["head"]["repo"], "full_name", FORK),
-    ]:
-        with monkeypatch.context() as m:
-            m.setitem(item, key, value)
-            with pytest.raises(api.GitHubError, match="approved CI"):
-                review.start(repository=REPOSITORY, pr=7, actor=bot, approved_ci="123")
-    github.post.assert_not_called()
-    # A finished validation job can dispatch while the workflow is still running, but cannot authorize merge.
-    assert not strict_ci_passed(github, context.snapshot(github, 7, inspect=False))
-    review.start(repository=REPOSITORY, pr=7, actor=bot, approved_ci="123")
-    assert (tmp_path / "result").read_text() == f"head={HEAD}\n"
-    run["conclusion"] = "success"
-    for state in ("pending", "failure", "success"):
-        statuses[:] = [
-            dict(context="Paper review #7", creator=dict(login=bot), state=state, description=f"Base {BASE}")
-        ]
-        review.start(repository=REPOSITORY, pr=7, actor=bot, approved_ci="123")
-    github.post.assert_called_once()
-
-
 def test_duplicate_ci_skips_existing_status_but_maintainer_can_retry(github, monkeypatch, tmp_path):
     github.pr["draft"] = False
     snap = context.snapshot(github, 7, inspect=False)
@@ -832,7 +765,8 @@ def test_duplicate_ci_skips_existing_status_but_maintainer_can_retry(github, mon
     github.post = Mock()
     monkeypatch.setattr(review, "automatic_ci", lambda *_: True)
     for state in ("success", "pending", "failure"):
-        rows.insert(0, dict(passed, state=state))
+        description = f"Base {BASE}" + (f" inputs {context.review_key(snap)}" if state == "success" else "")
+        rows.insert(0, dict(passed, state=state, description=description))
         review.start(repository=REPOSITORY, pr=7, head=HEAD, ci_run=123)
     with pytest.raises(api.GitHubError, match="Maintainer required"):
         review.start(repository=REPOSITORY, pr=7, head=HEAD)

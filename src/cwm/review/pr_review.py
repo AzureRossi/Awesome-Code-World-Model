@@ -16,7 +16,7 @@ from cwm.catalog.json_source import decode_json
 from cwm.catalog.taxonomy import parse_taxonomy, taxonomy_navigation
 from cwm.github import GitHub, GitHubError
 from cwm.review import markdown_literal
-from cwm.review.approval import automatic_ci, validated_run
+from cwm.review.approval import automatic_ci
 from cwm.review.pr_context import (
     ReviewRevision,
     authorize,
@@ -204,25 +204,6 @@ def check_hourly_limit(client, since, limit):
         raise GitHubError("Hourly review limit exceeded")
 
 
-def approved_bot_ci(client, snap, run_id):
-    """GitHub records approval of a bot PR as attempt 2 of an action_required run."""
-    if snap.author != "github-actions[bot]" or snap.head_repo != snap.repository or snap.mixed:
-        return False
-    run = validated_run(client, snap)
-    return bool(
-        run
-        and str(run["id"]) == run_id
-        and run["run_attempt"] == 2
-        and run["actor"]["login"] == snap.author
-        and run["head_repository"]["full_name"] == snap.head_repo
-        and run["head_sha"] == snap.head_sha
-        and run["conclusion"] in (None, "success")
-        and authorize(client, run["triggering_actor"]["login"])
-        and client.get(client.repo(f"/actions/runs/{run['id']}/attempts/1"))["conclusion"]
-        == "action_required"
-    )
-
-
 def review_comment(client, pr):
     return next(
         (
@@ -288,19 +269,13 @@ def start(
     pr: int,
     head: str | None = None,
     actor: str | None = None,
-    approved_ci: str | None = None,
     ci_run: int | None = None,
 ):
     client = GitHub(repository)
     snap = snapshot(client, pr, inspect=False)
     if not snap.paper_paths or snap.draft:
         return
-    if approved_ci:
-        if actor != "github-actions[bot]" or not approved_bot_ci(client, snap, approved_ci):
-            raise GitHubError("Expected approved CI for this bot PR revision")
-        if revision_status(client, snap):
-            return
-    elif ci_run is not None:
+    if ci_run is not None:
         if head != snap.head_sha:
             raise GitHubError("PR changed after CI")
         if snap.mixed or snap.invalid or not snap.contributor or not automatic_ci(client, snap, ci_run):

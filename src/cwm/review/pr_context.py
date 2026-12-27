@@ -59,10 +59,10 @@ def latest_status(client, number, head):
 def revision_status(client, snap):
     latest = latest_status(client, snap.number, snap.head_sha)
     if latest:
-        base = f"Base {snap.base_sha}"
-        description = latest.get("description")
-        # Pre-migration statuses remain valid only on their original head and base.
-        if description == base or description == f"{base} inputs {review_key(snap)}":
+        expected = f"Base {snap.base_sha}"
+        if latest["state"] == "success":
+            expected += f" inputs {review_key(snap)}"
+        if latest.get("description") == expected:
             return latest
     return None
 
@@ -88,11 +88,7 @@ def original_contributor(client, pr):
     """Resolve the human behind an issue-generated draft, without trusting its body."""
     user = pr.get("user") or {}
     login = user.get("login", "")
-    # Existing Actions-authored proposals still need independent approval.
-    if user.get("type") == "Bot" and login not in {
-        f"{automation.settings().review.submission_app}[bot]",
-        "github-actions[bot]",
-    }:
+    if user.get("type") == "Bot" and login != f"{automation.settings().review.submission_app}[bot]":
         return None
     if user.get("type") == "User" and LOGIN.fullmatch(login or ""):
         return login

@@ -15,9 +15,6 @@ on:
         description: Pull request number
         required: true
         type: number
-      approved_ci:
-        description: CI run ID for an approved Actions-created PR (automation only)
-        type: string
 permissions: {}
 # Ordinary comments must not cancel an ongoing paper review.
 concurrency:
@@ -65,7 +62,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          CI_RUN_ID: ${{ inputs.approved_ci }}
           CI_TITLE: ${{ github.event.workflow_run.display_title }}
           CI_ID: ${{ github.event.workflow_run.id }}
           CI_HEAD: ${{ github.event.workflow_run.head_sha }}
@@ -75,7 +71,6 @@ jobs:
             [[ "$body" =~ ^[[:space:]]*/review[[:space:]]*$ ]] || exit 0
           fi
           args=()
-          if [[ -n "$CI_RUN_ID" ]]; then args+=(--approved-ci "$CI_RUN_ID"); fi
           if [[ "$EVENT" == workflow_run ]]; then
             if [[ -z "$PR_NUMBER" ]]; then
               [[ "$CI_TITLE" =~ ^PR\ #([1-9][0-9]*)\ base\ [a-f0-9]{40}$ ]] || exit 0

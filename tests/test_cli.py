@@ -104,7 +104,7 @@ def test_internal_review_phases(monkeypatch, phase):
     monkeypatch.setattr(pr_review, "snapshot", snapshot)
     args = ["internal", "pr-review", phase, "--repository", "org/repo", "--pr", "7"]
     app(
-        args + (["--approved-ci", "123"] if phase == "start" else ["--file", "review.json", "--head", "abc"]),
+        args + (["--ci-run", "123"] if phase == "start" else ["--file", "review.json", "--head", "abc"]),
         result_action="return_value",
     )
     assert calls == [("org/repo", 7, phase != "start")]
