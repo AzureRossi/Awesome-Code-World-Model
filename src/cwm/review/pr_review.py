@@ -90,8 +90,8 @@ def check_coverage(snap, report):
         )
 
 
-def assess(snap, *, usage=None):
-    config = automation.settings().review
+def assess(snap, *, usage=None, config=None):
+    config = config or automation.settings().review
     if snap.invalid or snap.mixed:
         return Report(blockers=(snap.invalid + (["Separate unrelated changes."] if snap.mixed else []))[:12])
     if not config.enabled:
@@ -132,6 +132,7 @@ def assess(snap, *, usage=None):
             context,
             Report,
             reader=reader,
+            input_limit=config.max_input_tokens,
             validate=validate,
             taxonomy=tree,
             usage=usage,
@@ -317,7 +318,9 @@ def assess_revision(*, repository: str, pr: int, head: str, file: Path):
         since = (datetime.now(UTC) - timedelta(hours=1)).isoformat(timespec="seconds")
         check_hourly_limit(client, since, config.hourly_limit)
     file.write_text(
-        ReviewArtifact(inputs=review_key(snap), revision=snap.context, report=assess(snap)).model_dump_json()
+        ReviewArtifact(
+            inputs=review_key(snap), revision=snap.context, report=assess(snap, config=config)
+        ).model_dump_json()
     )
 
 
