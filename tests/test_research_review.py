@@ -120,6 +120,19 @@ def test_proxy_bypass_and_lowercase_precedence(monkeypatch):
     direct.assert_called_once()
 
 
+@pytest.mark.parametrize("mime,mb", [("application/pdf", 32), ("text/html", 1)])
+def test_download_limits_by_content_type(monkeypatch, mime, mb):
+    from contextlib import nullcontext
+
+    from cwm import net
+
+    response = Mock(status=200, headers={"Content-Type": mime})
+    response.read.return_value = b"data"
+    monkeypatch.setattr(net, "public_response", lambda _: nullcontext(response))
+    download("https://arxiv.org/pdf/1234.56789", 64 * 1024 * 1024)
+    response.read.assert_called_once_with(mb * 1024 * 1024)
+
+
 def test_tool_budget_timeout_and_failed_reads():
     calls = Mock(side_effect=subprocess.TimeoutExpired("trusted worker", 1))
     reader = SourceReader(max_calls=5, max_bytes=4, deadline=time.monotonic() + 30, transport=calls)

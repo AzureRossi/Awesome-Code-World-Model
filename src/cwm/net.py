@@ -9,7 +9,7 @@ from urllib.request import getproxies_environment, proxy_bypass_environment
 
 import urllib3
 
-MAX_RESPONSE_BYTES = 16 * 1024 * 1024
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 MAX_TEXT_BYTES = 1024 * 1024
 MAX_REDIRECTS = 4
 MAX_URL_LENGTH = 2048

@@ -138,7 +138,7 @@ def assess(snap, *, usage=None, config=None):
     )
     reader = SourceReader(
         max_calls=config.max_tool_calls,
-        max_bytes=30 * 1024 * 1024,
+        max_bytes=64 * 1024 * 1024,
         deadline=time.monotonic() + config.timeout_seconds,
     )
     model = get_model("review")
