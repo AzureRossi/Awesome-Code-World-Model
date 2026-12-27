@@ -155,7 +155,7 @@ For automation, use `cwm check --format json` for validation diagnostics. A nonz
 
 Run `uv run cwm preview` and open http://127.0.0.1:8000. Preview builds a temporary site offline using the saved community metrics. It leaves `data/metrics.json` and `dist/` untouched.
 
-For frontend development, run `npm --prefix frontend ci` once, then `uv run python frontend/preview.py`. Open http://127.0.0.1:8001 and refresh after each rebuild. The watcher rebuilds the frontend bundles in a temporary directory.
+For frontend development, run `npm --prefix frontend ci` once, then `uv run cwm preview --watch`. Refresh the browser after each rebuild. The watcher rebuilds the frontend bundles in a temporary directory.
 
 - `uv run cwm metrics` refreshes [data/metrics.json](data/metrics.json) locally. Set a read-only `GITHUB_TOKEN` for stars. Without it, only Hugging Face is refreshed. The command never submits changes.
 - `uv run cwm build` builds `dist/` offline. Open `dist/index.html` directly or run `uv run cwm serve`. The old `papers.html` link forwards queries to the index.

@@ -165,35 +165,28 @@ def identify(source: str, /, *, title: str | None = None, short_title: str | Non
 
 
 @app.command
-def preview(*, port: int = 8000):
-    """Build and serve a temporary local site."""
+def preview(*, port: int = 8000, watch: bool = False):
+    """Serve a temporary site. --watch rebuilds the site and frontend bundles on edits."""
     from tempfile import TemporaryDirectory
 
     from cwm.build import build_site_files, load
+    from cwm.preview import serve_site, watch_site
 
     with TemporaryDirectory() as tmp:
-        directory = Path(tmp) / "site"
-        build_site_files(load(), directory)
-        _serve(directory, port)
+        root = Path(tmp).resolve()
+        if watch:
+            watch_site(root, port)
+        else:
+            build_site_files(load(), root / "site")
+            serve_site(root / "site", port)
 
 
 @app.command
 def serve(*, port: int = 8000):
     """Serve an existing dist directory on localhost."""
-    _serve(ROOT / "dist", port)
+    from cwm.preview import serve_site
 
-
-def _serve(directory, port):
-    from functools import partial
-    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-
-    if not (directory / "index.html").is_file():
-        fail("Run cwm build first")
-    with ThreadingHTTPServer(
-        ("127.0.0.1", port), partial(SimpleHTTPRequestHandler, directory=str(directory))
-    ) as server:
-        print(f"http://127.0.0.1:{server.server_port}", flush=True)
-        server.serve_forever()
+    serve_site(ROOT / "dist", port)
 
 
 def main():
