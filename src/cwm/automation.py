@@ -86,6 +86,7 @@ class Review(Config):
     maintainers: FrozenList[Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,39}$")]]
     max_papers: int = Field(ge=1, le=8)
     max_tool_calls: int = Field(ge=1, le=30)
+    max_input_tokens: PositiveInt
     timeout_seconds: int = Field(ge=1, le=600)
     hourly_limit: int = Field(ge=1, le=100)
 

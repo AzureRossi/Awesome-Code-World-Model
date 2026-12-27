@@ -20,6 +20,7 @@ HEAD = "b" * 40
 REPOSITORY = "owner/library"
 FORK = "contributor/library"
 PAPER = "fixture-auto-review"
+IN_SCOPE = dict(decision="in_scope", reason="Replays actions against explicit scene state.")
 PATH = f"data/papers/{PAPER}.yaml"
 
 
@@ -423,14 +424,15 @@ def test_optional_review_notes_from_real_node(github, monkeypatch, catalog_data)
     monkeypatch.setattr(review, "get_model", lambda task: object())
     url = work["verification"]["source"]
 
-    def researched(*args, reader, validate, taxonomy, usage=None):
+    def researched(*args, reader, validate, taxonomy, input_limit, usage=None):
+        assert input_limit == policy.review.max_input_tokens
         assert "content" not in args[2]["taxonomy"][node]
         from cwm.catalog.taxonomy import taxonomy_context
 
         assert taxonomy_context(taxonomy, node)["node"]["content"]
         reader.inspected_urls.add(url)
         report = review.Report(
-            evidence=[dict(paper_id=work["id"], url=url, location="abstract")],
+            evidence=[dict(paper_id=work["id"], url=url, location="abstract", scope=IN_SCOPE)],
             taxonomy=[
                 dict(node=node, decision="agree", reason="Supported"),
                 dict(node="invalid", decision="suggest", reason="Ignore"),
@@ -498,9 +500,14 @@ def test_research_and_publication(github, monkeypatch, tmp_path, enabled):
         monkeypatch.setattr(
             review,
             "assess",
-            lambda s, *, config: review.Report(
+            lambda s, *, config=None: review.Report(
                 evidence=[
-                    dict(paper_id=PAPER, url=draft_record()["verification"]["source"], location="section 1")
+                    dict(
+                        paper_id=PAPER,
+                        url=draft_record()["verification"]["source"],
+                        location="section 1",
+                        scope=IN_SCOPE,
+                    )
                 ]
             ),
         )
@@ -514,6 +521,8 @@ def test_research_and_publication(github, monkeypatch, tmp_path, enabled):
     assert (tmp_path / "out").read_text().strip() == f"head={HEAD}"
     assert github.writes[0][1]["context"] == "Paper review #7"
     assert "## Automated paper review" in github.writes[1][1]["body"]
+    expected_scope = "🟢 In scope" if enabled else "Scope not assessed"
+    assert expected_scope in github.writes[1][1]["body"]
     assert github.writes[0][1]["state"] == "pending"
     assert github.writes[1][0].endswith("/issues/7/comments")
     assert github.writes[-1] == (
@@ -601,22 +610,28 @@ def test_each_changed_paper_requires_its_own_inspected_source(catalog_data, monk
     )
     urls = [p["verification"]["source"] for p in works]
     assert len(set(urls)) == 2
-    citations = [dict(paper_id=p["id"], url=url, location="Abstract") for p, url in zip(works, urls)]
+    citations = [
+        dict(paper_id=p["id"], url=url, location="Abstract", scope=IN_SCOPE) for p, url in zip(works, urls)
+    ]
     monkeypatch.setattr(review, "get_model", lambda task: object())
 
-    def offline(*args, reader, validate, taxonomy, usage=None):
+    def offline(*args, reader, validate, taxonomy, input_limit, usage=None):
         def inspect(url):
             reader.inspected_urls.add(url)
 
         inspect(urls[0])
         with pytest.raises(ValueError, match="missing ID"):
             validate(review.Report(evidence=citations[:1]))
-        with pytest.raises(ValueError, match="missing ID"):
+        with pytest.raises(ValueError, match="primary source"):
             validate(review.Report(evidence=[citations[0], dict(citations[1], url=urls[0])]))
         report = review.Report(evidence=citations)
         with pytest.raises(ValueError, match="inspected"):
             validate(report)
         inspect(urls[1])
+        with pytest.raises(ValueError, match="scope decision"):
+            validate(review.Report(evidence=[citations[0], dict(citations[1], scope=None)]))
+        with pytest.raises(ValueError, match="exactly one"):
+            validate(review.Report(evidence=citations + citations[:1]))
         validate(report)
         return report
 
@@ -723,9 +738,50 @@ def test_live_main_supersedes_cached_pr_base(github, monkeypatch):
     assert context.snapshot(github, 7, inspect=False).base_sha == github.main
 
 
+@pytest.mark.parametrize(
+    "decision,label,verdict",
+    [
+        ("in_scope", "In scope", "passed"),
+        ("out_of_scope", "Out of scope", "changes"),
+        ("uncertain", "Scope uncertain", "incomplete"),
+        (None, "Scope not assessed", "incomplete"),
+    ],
+)
+def test_scope_visible_before_fact_checks(decision, label, verdict):
+    from types import SimpleNamespace
+
+    snap = SimpleNamespace(
+        head_sha=HEAD,
+        base_sha=BASE,
+        invalid=[],
+        proposals=[dict(paper_id=key, before=None, after={}) for key in ("first", "second")],
+    )
+    evidence = [
+        dict(paper_id="first", url="https://example.org/a", location="Methods", scope=IN_SCOPE),
+        dict(
+            paper_id="second",
+            url="https://example.org/b",
+            location="Section 3",
+            scope=dict(decision=decision, reason="Check @team\n## Heading") if decision else None,
+        ),
+    ]
+    report = review.Report(evidence=evidence)
+    text = review.summary(snap, report)
+    assert report.verdict == verdict
+    assert text.index("Collection scope") < text.index(label) < text.index("P0 ")
+    assert "first" in text and "second" in text and "🟢 In scope" in text
+    assert ("P0 1" in text) == (decision == "out_of_scope")
+    if decision:
+        assert text.count("Check ＠team") == 1
+        assert "evidence 2" in text and "Section 3" in text and "@team" not in text
+    assert "Scope not assessed" in review.summary(snap, review.Report(incomplete=["Timeout"]))
+
+
 def test_feedback_closes_required_edits_and_limits_optional_work(github):
     snap = context.snapshot(github, 7)
-    evidence = [dict(paper_id="worldbind", url="https://worldbind.github.io/", location="Method")]
+    evidence = [
+        dict(paper_id="worldbind", url="https://worldbind.github.io/", location="Method", scope=IN_SCOPE)
+    ]
     first = review.Report(blockers=["Remove unsupported Blender engine attribution"], evidence=evidence)
     previous = review.summary(snap, first)
     assert "Changes required" in previous and "P1 1" in previous
@@ -734,7 +790,14 @@ def test_feedback_closes_required_edits_and_limits_optional_work(github):
     )
     assert "Resolved" in followup and "No required edits" in followup and "Blender" not in followup
     optional = review.Report(
-        evidence=[dict(paper_id="holodeck", url="https://arxiv.org/html/2312.09067", location="Table 2")],
+        evidence=[
+            dict(
+                paper_id="holodeck",
+                url="https://arxiv.org/html/2312.09067",
+                location="Table 2",
+                scope=IN_SCOPE,
+            )
+        ],
         corrections=["Clarify the Random baseline"],
     )
     assert optional.verdict == "passed"
@@ -876,7 +939,9 @@ def test_reuse_requires_unchanged_inputs_and_fresh_catalog(github, monkeypatch, 
     previous = copy.deepcopy(snap)
     previous.head_sha, previous.base_sha = old_head, old_base
     report = review.Report(
-        evidence=[dict(paper_id=PAPER, url="https://arxiv.org/abs/2610.99999", location="abstract")]
+        evidence=[
+            dict(paper_id=PAPER, url="https://arxiv.org/abs/2610.99999", location="abstract", scope=IN_SCOPE)
+        ]
     )
     comment = dict(user=prior["creator"], body=review.summary(previous, report))
     github.comments = lambda _: [comment]
@@ -949,3 +1014,91 @@ def test_review_queue_is_read_only(github, monkeypatch, capsys):
     assert row()["state"] == "check-ci"
     github.pr["draft"] = True
     assert row()["state"] == "draft"
+
+
+@pytest.mark.parametrize("trigger", ["tools", "tokens", "requests", "deadline", "parallel", "timeout"])
+def test_review_budget_and_cached_prefix(monkeypatch, trigger):
+    import json
+    from types import SimpleNamespace
+
+    import httpx
+    import openai
+    from pydantic_ai import RunUsage
+
+    monkeypatch.setattr(review, "parse_taxonomy", lambda root: ({}, []))
+    snap = SimpleNamespace(
+        proposals=[dict(before=None, after=draft_record(), paper_id=PAPER)],
+        invalid=[],
+        mixed=False,
+        nominations={},
+        suggestions="",
+    )
+    config = automation.settings().review
+    requests = []
+    usage = RunUsage()
+    if trigger in ("tools", "parallel"):
+        usage.tool_calls = config.max_tool_calls - 7
+    elif trigger == "tokens":
+        usage.input_tokens = int(config.max_input_tokens * 0.7) - 1
+    elif trigger == "requests":
+        usage.requests = 13
+    elif trigger in ("deadline", "timeout"):
+        config = config.model_copy(update={"timeout_seconds": 30 if trigger == "deadline" else 0})
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        n = len(requests)
+        if n == 1 and trigger != "deadline":
+            name, args = "read_taxonomy", {"node_id": "unknown"}
+        else:
+            name = "final_result"
+            args = {"incomplete": [f"{PAPER} lacks evidence"]} if n == 3 or trigger == "deadline" else {}
+        output = [
+            dict(
+                type="function_call",
+                id=f"fc_{n}_{i}",
+                call_id=f"call_{n}_{i}",
+                name=name,
+                arguments=json.dumps(args),
+                status="completed",
+            )
+            for i in range(8 if trigger == "parallel" else 1)
+        ]
+        return httpx.Response(
+            200,
+            json=dict(
+                id=f"resp_{n}",
+                created_at=1,
+                model=requests[-1]["model"],
+                object="response",
+                status="completed",
+                output=output,
+                usage=dict(input_tokens=20, output_tokens=10, total_tokens=30),
+            ),
+        )
+
+    client = openai.AsyncOpenAI(
+        api_key="offline", http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    )
+    monkeypatch.setattr(openai, "AsyncOpenAI", lambda **kwargs: client)
+    monkeypatch.setenv("LLM_API_KEY", "offline")
+    report = review.assess(snap, usage=usage, config=config)
+    assert report.verdict == "incomplete"
+    if trigger == "parallel":
+        assert len(requests) == 1 and "tool calls" in report.incomplete[0]
+        return
+    if trigger == "timeout":
+        assert not requests and "timed out" in report.incomplete[0]
+        return
+    if trigger != "deadline":
+        assert len(requests) == 3
+        assert requests[0]["max_output_tokens"] == 4000
+        assert requests[0]["tool_choice"] == "required"
+        assert "incomplete" in str(requests[2]["input"][-1])
+    for previous, current in zip(requests, requests[1:]):
+        assert current["instructions"] == previous["instructions"]
+        assert current["tools"] == previous["tools"]
+        assert current["input"][: len(previous["input"])] == previous["input"]
+    for request in requests[0 if trigger == "deadline" else 1 :]:
+        assert request["tool_choice"] == {"type": "function", "name": "final_result"}
+        assert request["max_output_tokens"] == 8000
