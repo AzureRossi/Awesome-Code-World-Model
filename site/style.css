@@ -591,9 +591,33 @@ body[data-mode=paper-index] .command-layout { padding-top:20px; grid-template-co
 
 /* Badges, always in this order: type, venue, HF rank, HF upvotes, stars. */
 .venue-tag, .rank-badge, .metric-badge { display:inline-flex; align-items:center; gap:4px; height:20px; padding:0 7px; border-radius:5px; font:700 11.5px/1 var(--font); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.venue-tag { height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.45; background:#fff0cd; color:#754400; }
+.venue-tag { height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.45; background:var(--surface-soft); color:var(--blue); }
 .topline-facts .venue-tag { min-height:20px; }
-.venue-tag.award { background:#754400; color:#fff6dc; }
+/* Recognition keeps the same footprint as the venue, including in narrow table cells. */
+.venue-tag.award {
+  min-height:20px; padding:1px 7px 1px 5px; font-weight:700;
+  color:light-dark(#a52362,#ffadd2); background:light-dark(#ffeaf3,#482a40);
+}
+.award[data-icon=orbit] { color:light-dark(#6330b9,#d2b3ff); background:light-dark(#f0eaff,#392e54); }
+.award[data-icon=diamond] {
+  color:light-dark(#005b55,#93ffdf);
+  background:linear-gradient(115deg,light-dark(#8cebd7,#10524e),light-dark(#d5fff1,#20423f) 46%,light-dark(#a7e6f2,#115461));
+  box-shadow:inset 0 0 0 1px light-dark(#27ac9580,#63e8cd66);
+  font-weight:750;
+}
+.award:is([data-icon=medal],[data-icon=laurel]) {
+  color:light-dark(#253e62,#edf5ff);
+  background:linear-gradient(115deg,light-dark(#b6cbe5,#2b405f),light-dark(#f5faff,#455b78) 32%,light-dark(#c1d3eb,#283b57) 63%,light-dark(#e6f0ff,#3d5371));
+  box-shadow:inset 0 0 0 1px #7893b5,inset 0 2px 0 light-dark(#ffffffb3,#ffffff24),0 1px 2px #15274c1c;
+  font-weight:800;
+}
+.award[data-icon=trophy] {
+  color:#ffe19b;
+  background:linear-gradient(115deg,#11182c,#403848 34%,#1b2035 60%,#0f1426);
+  box-shadow:inset 0 0 0 1px #d8ab60,inset 0 2px 0 #fff1ae40,0 1px 3px #10172b33;
+  font-weight:800;
+}
+.award[data-icon=trophy]::before { background:linear-gradient(#fff3ba,#efb446); }
 .rank-badge.strong { background:#fff; box-shadow:inset 0 0 0 1.5px #e8a400; color:#7a4a00; font-weight:800; }
 .rank-badge.listed { background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); color:var(--ink); font-weight:700; }
 .metric-badge { padding:0 3px; color:var(--muted); }
@@ -943,8 +967,7 @@ body[data-mode=taxonomy] .command-layout { gap:clamp(36px,5vw,76px); }
 .member-title .detail-link { font:inherit; }
 .member-reason { margin:0; padding:0; border:0; color:var(--muted); font:400 13.5px/1.4 var(--font); }
 .member-meta { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; color:var(--muted); font:500 13px var(--font); font-variant-numeric:tabular-nums; }
-.member-meta .venue-tag { padding:0; background:none; color:var(--muted); font:600 13px/1.45 var(--font); }
-.member-meta .venue-tag.award { color:var(--ink); font-style:italic; }
+.member-meta .venue-tag:not(.award) { padding:0; background:none; color:var(--muted); font:600 13px/1.45 var(--font); }
 .member-meta .card-links { flex:1 1 auto; min-width:0; margin-left:0; gap:8px; }
 .member-meta .icon-links { gap:2px 8px; }
 .member-meta .icon-link { font:600 13px/1.5 var(--font); color:var(--muted); }
