@@ -302,6 +302,11 @@ def investigate(source, before, base, aid, records, catalog, vocab, stopped):
             discovery=before is None,
         )
         return research_result(proposal, before, base, source, draft)
+    except llm.ProviderError as exc:
+        if exc.transient:
+            return ("retry", str(exc), None)
+        stopped.set()
+        raise
     except InvalidProposal as exc:
         return ("manual", str(exc), {"uncertainties": [str(exc)]})
     except Exception:

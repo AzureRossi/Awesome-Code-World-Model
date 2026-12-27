@@ -57,18 +57,26 @@ def api_key():
 class ProviderError(RuntimeError):
     """Sanitized provider failure safe for workflow diagnostics."""
 
+    def __init__(self, message, *, transient=False):
+        super().__init__(message)
+        self.transient = transient
+
 
 def provider_error(exc):
-    """Report the HTTP status without leaking request data or credentials."""
+    """Keep only the transport type or HTTP status, never the provider payload."""
+    from openai import APIConnectionError
+
+    cause = exc if isinstance(exc, APIConnectionError) else exc.__cause__
+    if isinstance(cause, APIConnectionError):
+        return ProviderError(type(cause).__name__, transient=True)
     status = getattr(exc, "status_code", None)
     if not status:
-        cause = exc.__cause__
-        if cause and type(cause).__name__ in {"APITimeoutError", "APIConnectionError"}:
-            return type(cause).__name__
-        return type(exc).__name__
+        return ProviderError(type(exc).__name__)
     body = getattr(exc, "body", None)
     code = body.get("code") if isinstance(body, dict) else None
-    return f"HTTP {status}" + (", provider credits exhausted" if code == "credit_balance_exhausted" else "")
+    if code == "credit_balance_exhausted":
+        return ProviderError(f"HTTP {status}, provider credits exhausted")
+    return ProviderError(f"HTTP {status}", transient=500 <= status < 600)
 
 
 def get_model(task="intake"):
@@ -129,7 +137,7 @@ async def responses_model(name, *, timeout):
                 name, provider=OpenAIProvider(openai_client=client), settings={"openai_store": False}
             )
     except (APIError, ModelAPIError) as exc:
-        raise ProviderError(provider_error(exc)) from None
+        raise provider_error(exc) from None
 
 
 def _run(model, stage, counts, execute, *, timeout):
@@ -260,4 +268,4 @@ def research(model, task, context, output, *, reader, validate, usage=None, taxo
         )
         return result.output
 
-    return _run(model, task, usage, execute, timeout=40)
+    return _run(model, task, usage, execute, timeout=90)
