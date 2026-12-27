@@ -1,0 +1,267 @@
+id: arxiv-2612-34189
+title: Motion Planning Before Pixel Synthesis in Image-to-Video Generation
+short_title: Motion Planning Before Pixel Synthesis in Image-to-Video Generation
+authors: [Qingran Cai, Huaiyu Wu, Shaobo Cui]
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.34189'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Augur predicts object motion from a first frame, then uses a rendered motion plan to guide video generation.
+  Simulated collision scenes provide training supervision and evaluation references.
+abstract: >-
+  Video diffusion models can render strikingly realistic collisions yet send objects flying, make them
+  vanish, or stop a collision chain early. Existing methods guide denoising with physical supervision
+  or supply external motion controls. We identify motion-state leakage as a shortcut in standard diffusion
+  training, which couples motion reasoning with pixel synthesis. At most noise levels, noisy target frames
+  reveal which objects move, allowing the denoiser to recover part of the collision outcome without inferring
+  it from the initial scene. Motivated by this finding, we present Augur, an image-to-video model that
+  plans motion before it paints the pixels. Given the first frame and prompt, a physicist pass groups
+  pixels into objects and predicts their motion, and a painter pass of the same model renders the video
+  along that plan. To supply object-level physics supervision at scale and evaluate collisions beyond
+  visual fidelity, we introduce ChainReaction-52K, with 52K videos of 13.7K simulated scenes spanning
+  420 mechanisms. Within the same mechanism, a small change in release height can determine whether a
+  ball reaches the next object. Per-object 3D trajectories supervise the plan and let us score which objects
+  move and in what direction. On held-out scenes, Augur achieves 18% to 54% higher direction-aware balanced
+  accuracy than four physics-aware methods and standard fine-tuning. It scores 83.2% on Cosmos3-Edge and
+  84.7% on Wan2.2-TI2V-5B while maintaining comparable visual quality.
+contributions:
+  - >-
+    Introduces a two-pass video model that predicts an object-level motion plan before generating pixels.
+  - >-
+    Constructs ChainReaction-52K and a held-out collision-outcome benchmark with per-object simulation
+    references.
+  - >-
+    Analyzes motion-state leakage in diffusion training and compares explicit planning with alternative
+    training strategies.
+
+track:
+  primary: method
+  secondary: [dataset, benchmark, analysis]
+tasks: [controlled_rendering, supervision]
+domains: [physical, video]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Parametric scene programs and simulation supply object identity, depth and motion targets for training.
+
+technical_details:
+  models:
+    - id: augur_cosmos
+      roles: [planner, generator]
+      name: Augur (Cosmos3-Edge)
+      architecture: >-
+        A shared video diffusion transformer with separate physicist and painter LoRA adapters and prediction
+        heads.
+      base_models: [Cosmos3-Edge]
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2 and 5.1–5.2, Table 2
+        checked: '2026-12-27'
+    - id: augur_wan
+      roles: [planner, generator]
+      name: Augur (Wan2.2-TI2V-5B)
+      architecture: >-
+        A shared video diffusion transformer with separate physicist and painter LoRA adapters and prediction
+        heads.
+      base_models: [Wan2.2-TI2V-5B]
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2 and 5.1–5.2, Table 2
+        checked: '2026-12-27'
+  proxies:
+    - id: simulated_transport_map
+      source: program
+      representation: Transport map derived from simulated motion for painter training.
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Figure 3 and section 4.2
+        checked: '2026-12-27'
+    - id: predicted_transport_map_cosmos
+      source: model
+      representation: >-
+        A fixed renderer converts predicted cell trajectories and depth into a coarse color transport
+        map with revealed-region flags.
+      model: augur_cosmos
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2–4.4
+        checked: '2026-12-27'
+    - id: predicted_transport_map_wan
+      source: model
+      representation: >-
+        A fixed renderer converts predicted cell trajectories and depth into a coarse color transport
+        map with revealed-region flags.
+      model: augur_wan
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2–4.4
+        checked: '2026-12-27'
+  conditioning:
+    - target: augur_cosmos
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      injection_methods: [feature_fusion]
+      injection: >-
+        A patch embedding of the fixed transport map is added to video tokens at every denoising step.
+      purpose: Guide the painter along the predicted object motion.
+      proxy: predicted_transport_map_cosmos
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2 and 4.4
+        checked: '2026-12-27'
+    - target: augur_cosmos
+      signal: proxy_video
+      role: input
+      stages: [training]
+      injection_methods: [feature_fusion]
+      injection: The painter learns using transport maps derived from simulated motion.
+      proxy: simulated_transport_map
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Figure 3 and sections 4.2–4.5
+        checked: '2026-12-27'
+    - target: augur_wan
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      injection_methods: [feature_fusion]
+      injection: >-
+        A patch embedding of the fixed transport map is added to video tokens at every denoising step.
+      purpose: Guide the painter along the predicted object motion.
+      proxy: predicted_transport_map_wan
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 4.2 and 4.4
+        checked: '2026-12-27'
+    - target: augur_wan
+      signal: proxy_video
+      role: input
+      stages: [training]
+      injection_methods: [feature_fusion]
+      injection: The painter learns using transport maps derived from simulated motion.
+      proxy: simulated_transport_map
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Figure 3 and sections 4.2–4.5
+        checked: '2026-12-27'
+  code_usage:
+    - note: >-
+        Parametric scene programs supply collision mechanisms for simulated rollouts and rendered training
+        and evaluation videos.
+      id: collision_scene_programs
+      role: scene
+      stages: [construction]
+      origin: authored
+      engines: [Genesis, Blender Cycles]
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Section 3 and Figure 2
+        checked: '2026-12-27'
+  datasets:
+    - id: chainreaction-52k
+      name: ChainReaction-52K
+      origin: new
+      scale:
+        - unit: videos
+          qualifier: exact
+          value: 51812
+        - unit: scenes
+          qualifier: exact
+          value: 13709
+        - unit: videos
+          purpose: training
+          qualifier: exact
+          value: 43487
+        - unit: videos
+          scope: Held-out collision-outcome benchmark
+          purpose: evaluation
+          qualifier: exact
+          value: 514
+      purpose: [training, evaluation]
+      modalities: [video, trajectory, depth, camera, text]
+      annotations: [Per-object 3D trajectories, Contacts, Depth, Camera parameters]
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Section 3, Videos and benchmark
+        checked: '2026-12-27'
+  evaluations:
+    - note: >-
+        On Cosmos3-Edge, the authors report direction-aware balanced accuracy of 0.832 for Augur and 0.708
+        for standard fine-tuning.
+      suite: ChainReaction-52K collision-outcome benchmark
+      role: used
+      models: [augur_cosmos]
+      datasets: [chainreaction-52k]
+      generalization: [new_scenes]
+      verification_scope: >-
+        Object motion state and displacement direction are compared with simulation references on 514
+        held-out videos; visual quality is also measured.
+      comparisons:
+        - label: Standard fine-tuning
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 5.1–5.2 and Table 2
+        checked: '2026-12-27'
+
+    - note: >-
+        On Wan2.2-TI2V-5B, the authors report direction-aware balanced accuracy of 0.847 for Augur and
+        0.596 for standard fine-tuning.
+      suite: ChainReaction-52K collision-outcome benchmark
+      role: used
+      models: [augur_wan]
+      datasets: [chainreaction-52k]
+      generalization: [new_scenes]
+      verification_scope: >-
+        Object motion state and displacement direction are compared with simulation references on 514
+        held-out videos; visual quality is also measured.
+      comparisons:
+        - label: Standard fine-tuning
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.34189v1
+        location: Sections 5.1–5.2 and Table 2
+        checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.34189
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34189v1
+      location: Sections 3–4
+      checked: '2026-12-27'
+    note: >-
+      Classification covers the method and simulation-derived supervision; other taxonomy placements were
+      not established.
+  technical_details:
+    note: >-
+      Covers both Augur configurations, transport-map conditioning, scene programs and the dataset.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34189v1
+      location: Sections 3–4 and 5.1, Figure 3 and Table 2
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34189v1
+      location: Sections 5.1–5.2
+      checked: '2026-12-27'
+    note: >-
+      Records the main held-out experiment, not the full comparison set, ablations or external benchmark.
+added: '2026-12-27'
