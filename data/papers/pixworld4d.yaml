@@ -1,0 +1,204 @@
+id: pixworld4d
+title: >-
+  PixWorld4D: Unified Video Generation and 4D Reconstruction through Gaussian Transport
+short_title: >-
+  PixWorld4D: Unified Video Generation and 4D Reconstruction through Gaussian Transport
+authors:
+  - Minchao Jiang
+  - Yuechuan Pu
+  - Hao Li
+  - Shuangkang Fang
+  - Teng Chen
+  - Cheng Chi
+  - Qizeng Jia
+  - Bing Wang
+  - Guang Chen
+  - Hangjun Ye
+  - Xiaoxuan Ma
+  - Wentao Zhu
+
+publications:
+  - type: preprint
+    date: '2026-12-21'
+    updated: '2026-12-21'
+    arxiv: '2612.34562'
+    version: v1
+published: '2026-12-21'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PixWorld4D jointly generates video and reconstructs a dynamic Gaussian scene from sparse monocular frames,
+  using flow-guided Gaussian transport and rendered scene feedback to couple the two.
+abstract: >-
+  Video generation and 4D Gaussian reconstruction provide complementary capabilities for modeling dynamic
+  worlds: the former offers strong temporal priors but lacks explicit geometry and cross-view consistency,
+  while the latter recovers a structured, renderable scene but struggles to infer continuous motion at
+  unobserved times from sparse observations. We present PixWorld4D, a unified framework that combines
+  video generation and 4D reconstruction. Given sparse observations from a monocular video, a shared video
+  backbone jointly predicts RGB frames and optical flow, while a Gaussian head predicts depth and per-pixel
+  3D Gaussians. To establish consistent correspondences between generated pixels and a time-varying 3D
+  scene representation, we propose Gaussian transport, which combines pixel correspondences from the generated
+  flow with reconstructed depth to propagate Gaussians from observed times to target times. This transport
+  converts generated pixel motion into explicit scene dynamics. The generated RGB frames and optical flow
+  thus provide continuous dynamic observations for the Gaussian scene, while renderings of the transported
+  Gaussians constrain video denoising with geometric structure and appearance details. This bidirectional
+  interaction allows PixWorld4D to recover a dynamic 4D scene from sparse observations and render it at
+  unobserved times and from novel viewpoints. Experiments on novel-view synthesis, tracking, and video
+  generation demonstrate the mutual benefits of coupling generation and reconstruction.
+contributions:
+  - >-
+    Jointly predicts RGB frames, optical flow, depth and per-pixel Gaussians using a shared video backbone.
+  - >-
+    Transports Gaussians using generated flow correspondences and reconstructed depth, then uses their
+    renderings to guide video denoising.
+
+track:
+  primary: method
+tasks: [visual_reconstruction, observation_rendering, controlled_rendering]
+domains: [video]
+taxonomy:
+  - node: world-reconstruction
+    reason: >-
+      The method recovers a renderable dynamic scene from sparse video observations and evaluates it at
+      unobserved times and viewpoints.
+
+technical_details:
+  reconstruction:
+    - note: >-
+        Refined generated optical-flow correspondences and predicted depth transport Gaussian centers;
+        learned residuals update attributes. Gaussians from observations on either side of a target time
+        are merged for rendering.
+      models: [pixworld4d]
+      observations: [rgb, camera]
+      target: Dynamic scene geometry and appearance at observed and unobserved times
+      geometry: >-
+        Per-pixel 3D Gaussians with depth-derived centers and predicted appearance attributes
+      evidence:
+        source: https://arxiv.org/html/2612.34562v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-27'
+  models:
+    - note: >-
+        The Wan backbone is adapted to pixel-space inputs; shared features feed RGB, optical-flow and
+        Gaussian heads.
+      id: pixworld4d
+      roles: [generator]
+      name: PixWorld4D
+      backbones: [Wan2.2]
+      paradigm: [diffusion, flow_matching]
+      generates: [rgb, flow, depth, geometry]
+      evidence:
+        source: https://arxiv.org/html/2612.34562v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-27'
+  proxies:
+    - id: transported_gaussians
+      source: model
+      representation: Time-varying Gaussian scene transported to target frames
+      modalities: [rgb, geometry]
+      model: pixworld4d
+      evidence:
+        source: https://arxiv.org/html/2612.34562v1
+        location: Sections 3.2–3.3
+        checked: '2026-12-27'
+  conditioning:
+    - target: pixworld4d
+      signal: rgb
+      role: input
+      stages: [inference]
+      timing: online
+      injection: >-
+        Below a noise threshold, the transported Gaussian rendering replaces the RGB branch's clean-image
+        estimate in the denoising ODE update.
+      purpose: >-
+        Guide video denoising with reconstructed scene appearance and geometry.
+      proxy: transported_gaussians
+      evidence:
+        source: https://arxiv.org/html/2612.34562v1
+        location: Section 3.3, Rendering-guided inference
+        checked: '2026-12-27'
+  evaluations:
+    - note: The authors report 23.84 PSNR for PixWorld4D versus 21.91 for MoVieS.
+      suite: DyCheck
+      task: Dynamic novel-view synthesis at unobserved timestamps
+      role: used
+      models: [pixworld4d]
+      stages: [rendering]
+      verification_scope: >-
+        Renderings at odd-indexed timestamps from the input camera are compared with reference images
+        using PSNR, SSIM and LPIPS.
+      comparisons:
+        - label: MoVieS
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.34562v1
+        location: Table 1 and Section 4.2
+        checked: '2026-12-27'
+    - note: >-
+        The authors report mPSNR 12.10 versus 11.00 for MoVieS; MoVieS has lower mLPIPS, 0.5165 versus
+        0.5278.
+      suite: DyCheck
+      task: Cross-camera novel-view synthesis
+      role: used
+      models: [pixworld4d]
+      stages: [rendering]
+      verification_scope: Cross-camera image metrics are computed over co-visible regions.
+      comparisons:
+        - label: MoVieS
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.34562v1
+        location: Table 2
+        checked: '2026-12-27'
+
+resources:
+  - id: project
+    kind: project
+    url: https://jamchaos.github.io/PixWorld4D/
+    provenance: https://arxiv.org/abs/2612.34562
+    role: official
+    reachability: reachable
+    checked: '2026-12-27'
+    evidence:
+      source: https://jamchaos.github.io/PixWorld4D/
+      location: Project title, authors and methodology
+      checked: '2026-12-27'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-27'
+  source: https://arxiv.org/abs/2612.34562
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34562v1
+      location: Abstract and Sections 1 and 3
+      checked: '2026-12-27'
+  resources:
+    evidence:
+      source: https://jamchaos.github.io/PixWorld4D/
+      location: Project page links and methodology
+      checked: '2026-12-27'
+    note: >-
+      The linked repository was not inspected; no code or weights release is asserted.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34562v1
+      location: Sections 3.1–3.3 and 4.1
+      checked: '2026-12-27'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.34562v1
+      location: Tables 1–2 and Sections 4.1–4.2
+      checked: '2026-12-27'
+    note: >-
+      Selected DyCheck results are recorded; the other evaluation datasets and tasks are not fully covered.
+added: '2026-12-27'
