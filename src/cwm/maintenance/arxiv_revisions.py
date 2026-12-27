@@ -45,6 +45,16 @@ def revision_date(preprint):
     return preprint.get("updated")
 
 
+def redundant_v1(prior, source):
+    """A missing v1 label alone does not justify a proposal."""
+    return (
+        "version" not in prior
+        and source.get("version") == 1
+        and bool(source.get("updated"))
+        and (prior.get("updated") or prior.get("date")) == source["updated"]
+    )
+
+
 def revision(paper, source, *, received=None):
     """Return the metadata-only draft and whether separate claims need research."""
     aid = source.get("arxiv")
@@ -91,9 +101,11 @@ def revision(paper, source, *, received=None):
         (doi and doi not in paper_keys(paper))
         or (source.get("journal") and not journal_recorded(paper, source))
     )
+    missing_abstract = bool(source.get("abstract") and not paper.get("abstract"))
+    if redundant_v1(prior, source) and not (publication or missing_abstract or source.get("changes")):
+        return paper, False
     if previous == str(version) and updated == last:
         # Feed rendering differences on a known version are not new revisions.
-        missing_abstract = bool(source.get("abstract") and not paper.get("abstract"))
         return paper, publication or missing_abstract
 
     url, location = _citation(source)

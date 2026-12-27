@@ -61,8 +61,8 @@ def test_verified_metadata_preserves_history_and_does_not_claim_full_reread():
 
 def test_known_and_missing_versions_on_same_day():
     initial = dict(SOURCE, updated=FIRST, version=1)
-    v1, research = revision(PAPER, initial)
-    assert not research and v1["publications"][0]["version"] == "v1"
+    v1, research = revision(PAPER, dict(initial, journal="New Journal (2024)"))
+    assert research and v1["publications"][0]["version"] == "v1"
     v2, research = revision(v1, dict(initial, version=2))
     assert not research and v2["publications"][0]["version"] == "v2"
     assert revision(v2, initial) == (v2, False)
@@ -143,3 +143,25 @@ def test_known_v1_date_is_implicit_but_new_leads_still_get_research():
     del paper["abstract"]
     assert revision(paper, source) == (paper, True)
     assert classify_updates(source, paper, dict(paper, abstract=source["abstract"]))["applied"]
+
+
+@pytest.mark.parametrize("dates", [{"date": FIRST}, {"updated": FIRST}, {"date": FIRST, "updated": FIRST}])
+def test_v1_waits_for_a_substantive_signal(dates):
+    from cwm.maintenance.updates import classify_updates
+
+    paper = deepcopy(PAPER)
+    paper["publications"][0] = dict(type="preprint", arxiv=AID, **dates)
+    source = dict(SOURCE, version=1, updated=FIRST)
+    assert revision(paper, source) == (paper, False)
+    assert classify_updates(source, paper, paper) == {"applied": [], "unresolved": []}
+    for field in ({"doi": "10.1234/new"}, {"journal": "New Journal (2024)"}):
+        signal = dict(source, **field)
+        draft, research = revision(paper, signal)
+        assert research and draft["publications"][0]["version"] == "v1"
+        assert draft["publications"][0]["evidence"]["source"].endswith("v1")
+        assert not classify_updates(signal, paper, draft)["applied"]
+    assert revision(paper, dict(source, version=2))[0]["publications"][0]["version"] == "v2"
+    del paper["abstract"]
+    draft, research = revision(paper, source)
+    assert research and draft["publications"][0]["version"] == "v1"
+    assert classify_updates(source, paper, dict(draft, abstract=source["abstract"]))["applied"]

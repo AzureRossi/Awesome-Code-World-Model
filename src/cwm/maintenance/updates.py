@@ -212,11 +212,15 @@ def classify_updates(source, before, draft):
 
         prior, proposed = preprint(before), preprint(draft)
         version = str(source["version"])
-        if (
-            str(prior.get("version", "")).removeprefix("v") != version
-            or arxiv_revisions.revision_date(prior) != source.get("updated")
-            or changed_text(before, source)
-        ):
+        if arxiv_revisions.redundant_v1(prior, source):
+            revision_signal = bool(source.get("abstract") and not before.get("abstract"))
+        else:
+            revision_signal = (
+                str(prior.get("version", "")).removeprefix("v") != version
+                or arxiv_revisions.revision_date(prior) != source.get("updated")
+                or changed_text(before, source)
+            )
+        if revision_signal:
             record(
                 f"arXiv:{aid}v{version}",
                 str(proposed.get("version", "")).removeprefix("v") == version
