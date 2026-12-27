@@ -185,8 +185,8 @@ def view_model(catalog, vocabularies, repository, *, citation=None):
         citation=citation,
         authors=" and ".join(f"{a['given-names']} {a['family-names']}" for a in citation["authors"]),
         year=str(citation["date-released"])[:4],
-        SITE_URL=pages_url(repository) if repository else "./",
-        GITHUB="https://github.com/" + repository if repository else "readme.html",
+        SITE_URL=pages_url(repository),
+        GITHUB="https://github.com/" + repository,
         UPSTREAM=upstream,
         UPSTREAM_GITHUB=citation["repository-code"],
         PAPERS=len(papers),
@@ -400,7 +400,7 @@ def write_site(view, machine, repository, out):
         ".nojekyll": "",
         "LICENSE": (ROOT / "LICENSE").read_text(),
     }
-    github = "https://github.com/" + (repository or view["UPSTREAM"]) + "/blob/main/"
+    github = view["GITHUB"] + "/blob/main/"
     files["taxonomy.html"] = redirect_page("Taxonomy", "index.html?mode=taxonomy")
     files["data-guide.html"] = redirect_page("Research scope", github + "src/cwm/agents/scope.md")
     files["readme.html"] = redirect_page("README", github + "README.md")
