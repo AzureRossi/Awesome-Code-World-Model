@@ -1,0 +1,173 @@
+id: demo2eval
+title: >-
+  Demo2Eval: From a Single Demonstration to Faithful Real-World Robot Policy Evaluation
+short_title: >-
+  Demo2Eval: From a Single Demonstration to Faithful Real-World Robot Policy Evaluation
+authors:
+  - Kaifeng Zheng
+  - Yiyang Jin
+  - Ziyang Gong
+  - Yun Hong
+  - Guantian Huang
+  - Xue Yang
+  - Minghuan Liu
+
+publications:
+  - type: preprint
+    date: '2026-12-20'
+    updated: '2026-12-20'
+    arxiv: '2612.33436'
+    version: v1
+published: '2026-12-20'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Demo2Eval reconstructs interactive robot environments from single demonstrations and evaluates policies
+  with asynchronous simulation that models deployment-time execution delays.
+abstract: >-
+  The high cost of real-world robot evaluation motivates simulation as a scalable proxy for assessing
+  policy performance. While recent advances in real-to-sim reconstruction have narrowed visual and physical
+  gaps between simulation and reality, faithfully reproducing how robots sense, compute, and act as the
+  physical world continues to evolve remains a major challenge. Guided by three core principles -- visual,
+  physical, and execution fidelity -- we present Demo2Eval, an automated framework that transforms a single
+  robot demonstration into a faithful simulation environment for real-world policy evaluation. Demo2Eval
+  couples a self-evolving agentic real-to-sim pipeline, which autonomously reconstructs and refines interactive
+  physical scenes while accumulating reusable construction skills, with an asynchronous execution runtime
+  that reproduces real-world sensing latency, ongoing world evolution during inference, and deployment-matched
+  low-level control. On DROID-10, Demo2Eval achieves state-of-the-art visual and physical reconstruction
+  quality through replay-driven self-evolution. Through systematic studies on RoboDojo across $π_{0.5}$
+  and OpenWAM, we uncover pronounced task- and policy-dependent discrepancies between synchronous and
+  asynchronous evaluation, with absolute success-rate shifts of up to 32%. Across five reconstructed real-world
+  tasks and two real-trained policies ($π_{0.5}$ and XR1), Demo2Eval improves Pearson correlation with
+  physical success rates from 0.885 to 0.932, raises Spearman rank correlation from 0.804 to 0.957, and
+  reduces MMRV from 0.133 to 0.040 over synchronous rollouts. These findings underscore the necessity
+  of jointly modeling physical scenes and real-world execution dynamics for reliable robot policy evaluation.
+contributions:
+  - >-
+    An agentic real-to-simulation pipeline reconstructs and refines interactive scenes while accumulating
+    reusable construction skills.
+  - >-
+    An asynchronous runtime models sensing latency, continued world evolution during inference and deployment-matched
+    low-level control.
+  - >-
+    Experiments compare synchronous and asynchronous policy evaluation and assess agreement with real-world
+    success rates.
+
+track:
+  primary: method
+tasks: [scene_construction, visual_reconstruction, executable_verification]
+domains: [physical, embodied]
+taxonomy:
+  - node: physical-scene-simulation
+    reason: Constructs and refines interactive physical scenes using replay.
+  - node: real-to-sim-identification
+    reason: Reconstructs simulation environments from real robot demonstrations.
+  - node: policy-evaluation
+    reason: >-
+      Runs robot policies in reconstructed environments and compares simulated success with physical success.
+
+technical_details:
+  world_states:
+    - note: >-
+        The simulated world continues to evolve while policy inference is running.
+      id: reconstructed_scene
+      scope: >-
+        Interactive reconstructed physical scene during robot-policy evaluation.
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/abs/2612.33436
+        location: Abstract, asynchronous execution runtime
+        checked: '2026-12-28'
+  reconstruction:
+    - world_states: [reconstructed_scene]
+      target: >-
+        An interactive physical simulation environment reconstructed from a single robot demonstration.
+      optimization: >-
+        Replay-driven refinement through the agentic real-to-simulation pipeline.
+      evidence:
+        source: https://arxiv.org/abs/2612.33436
+        location: Abstract, real-to-sim pipeline and DROID-10 results
+        checked: '2026-12-28'
+  agentic_construction:
+    refinement: >-
+      Autonomously reconstructs and refines scenes using replay-driven self-evolution while accumulating
+      reusable construction skills.
+    evidence:
+      source: https://arxiv.org/abs/2612.33436
+      location: Abstract, agentic real-to-sim pipeline
+      checked: '2026-12-28'
+  evaluations:
+    - suite: DROID-10
+      role: used
+      stages: [construction]
+      verification_scope: >-
+        Visual and physical reconstruction quality under replay-driven self-evolution.
+      evidence:
+        source: https://arxiv.org/abs/2612.33436
+        location: Abstract, DROID-10 results
+        checked: '2026-12-28'
+    - note: >-
+        The authors report task- and policy-dependent absolute success-rate shifts of up to 32 percentage
+        points.
+      suite: RoboDojo
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Synchronous versus asynchronous evaluation of π0.5 and OpenWAM across tasks.
+      comparisons:
+        - label: Synchronous evaluation
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.33436
+        location: Abstract, RoboDojo studies
+        checked: '2026-12-28'
+    - note: >-
+        Against synchronous rollouts, the authors report Pearson correlation increasing from 0.885 to
+        0.932, Spearman correlation from 0.804 to 0.957, and MMRV decreasing from 0.133 to 0.040.
+      task: Policy evaluation across five reconstructed real-world tasks
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Agreement between simulation and physical success rates for real-trained π0.5 and XR1 policies.
+      comparisons:
+        - label: Synchronous rollouts
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.33436
+        location: Abstract, five-task real-world comparison
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.33436
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33436
+      location: Title, authors and submission history
+      checked: '2026-12-28'
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33436
+      location: Abstract, framework and evaluation descriptions
+      checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33436
+      location: Abstract, reconstruction pipeline and asynchronous runtime
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33436
+      location: Abstract, DROID-10, RoboDojo and real-world task results
+      checked: '2026-12-28'
+added: '2026-12-28'
