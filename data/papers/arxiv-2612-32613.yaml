@@ -1,0 +1,146 @@
+id: arxiv-2612-32613
+title: >-
+  Developing Traffic Signal Digital Shadows from Roadside LiDAR and SPaT Data: Automated Network Reconstruction
+  and Vehicle Trajectory Replay
+short_title: >-
+  Developing Traffic Signal Digital Shadows from Roadside LiDAR and SPaT Data: Automated Network Reconstruction
+  and Vehicle Trajectory Replay
+authors:
+  - Justice Adjei Owusu
+  - Ali H. A. Al-dabbagh
+  - Bijoy Bhowmik
+  - Gurcan Comert
+  - Ali Karimoddini
+
+publications:
+  - type: preprint
+    date: '2026-12-19'
+    updated: '2026-12-19'
+    arxiv: '2612.32613'
+    version: v1
+published: '2026-12-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Reconstructs a SUMO intersection network from roadside LiDAR detections and replays recorded vehicle
+  trajectories with associated signal timing for offline traffic analysis.
+abstract: >-
+  In this paper, we present a pipeline that builds a traffic microsimulation model of a signalized intersection
+  with roadside Light Detection and Ranging (LiDAR) and Signal Phase and Timing (SPaT) data. The proposed
+  pipeline is implemented in Simulation of Urban Mobility (SUMO), where the traffic model of the intersection
+  is constructed and observed traffic movements are replayed in the simulation. The road geometry, junction
+  center, lane configuration, and stop bar positions are extracted from vehicle detections. The filtered
+  vehicle tracks are translated into simulated vehicles, and observed signal states are mapped to the
+  corresponding vehicle trajectories. The proposed pipeline works as a digital shadow of the physical
+  intersection, with data flowing in one direction from the intersection to the simulation model in an
+  offline manner. Six recordings of 30 minutes were used to assess the performance of the pipeline at
+  the intersection of East Market and Dudley Streets, Greensboro, NC, USA. 99.4% of the trajectories were
+  completed with a position root mean squared error (RMSE) between 0.76 meters (m) and 0.99 m across recordings.
+  The pipeline was able to produce 3,032 vehicle trajectories on a single reconstructed network from the
+  recordings. 95% of the trajectories were within 1.9 m of their observed position. The accuracy of the
+  vehicle count estimates from the LiDAR data against manual vehicle count estimates from camera recordings
+  was 93.7% on average across three recordings. The Waiting times from the replay matched the waiting
+  times in the recordings. In one recording, an approach with 21% green time had an average waiting time
+  of 14.0, seconds (s), compared to 2.0-2.3 s for approaches that had 64% green time. These results demonstrate
+  that fixed roadside sensing can anchor a simulation network and its demand with limited manual adjustments.
+contributions:
+  - >-
+    Derives road axes, junction geometry, lanes and stop bars from vehicle detections, with manual adjustments.
+  - >-
+    Replays recorded vehicle tracks in SUMO and associates them with observed signal phases.
+  - Demonstrates extraction of per-vehicle waiting times from the replay.
+
+track:
+  primary: method
+tasks: [scene_construction, state_execution]
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Reconstructs an executable intersection network from observations and tests it by replaying recorded
+      vehicle movements.
+
+technical_details:
+  world_states:
+    - note: >-
+        The replay script places vehicles at recorded LiDAR positions each step. Signal compliance, safe-distance
+        enforcement and autonomous lane changes are disabled; this is not a reactive traffic model.
+      id: intersection_replay
+      scope: >-
+        Offline SUMO replay of recorded vehicles on the reconstructed intersection network.
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [offline]
+      evidence:
+        source: https://arxiv.org/html/2612.32613v1
+        location: Sections 5.5 and 7
+        checked: '2026-12-28'
+  simulation:
+    - world_states: [intersection_replay]
+      engines: [SUMO]
+      mechanism: >-
+        TraCI spawns vehicles and applies recorded positions using moveToXY at each simulation step; observed
+        signal phases are associated with trajectories.
+      evidence:
+        source: https://arxiv.org/html/2612.32613v1
+        location: Sections 5.3–5.5
+        checked: '2026-12-28'
+  reconstruction:
+    - world_states: [intersection_replay]
+      observations: [trajectory]
+      target: Intersection road network and replayable vehicle trajectories
+      geometry: >-
+        Road axes are fitted from vehicle detections using singular value decomposition; the junction
+        center is estimated from their least-squares intersection. Lane and stop-bar geometry are derived
+        from detections and adjusted manually.
+      evidence:
+        source: https://arxiv.org/html/2612.32613v1
+        location: Sections 4.3–4.5
+        checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report 3,014 of 3,032 tracks completed, with per-recording position RMSE of 0.76–0.99
+        m. Mean LiDAR count accuracy was 93.7% across six approach-recording comparisons. Replay counts
+        equal LiDAR counts by construction.
+      task: Intersection network and trajectory replay validation
+      role: used
+      stages: [construction, system]
+      verification_scope: >-
+        Six half-hour recordings at one intersection use the same reconstructed network. Replayed positions
+        are compared with LiDAR detections; LiDAR vehicle counts are compared with manual camera counts
+        for three recordings.
+      evidence:
+        source: https://arxiv.org/html/2612.32613v1
+        location: Sections 6.1–6.3 and Tables 4–5
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.32613
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.32613v1
+      location: Sections 4–7
+      checked: '2026-12-28'
+    note: >-
+      Classification is limited to the supported reconstruction and replay work.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.32613v1
+      location: Sections 4–5 and 7
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.32613v1
+      location: Sections 6.1–6.4 and Tables 4–6
+      checked: '2026-12-28'
+added: '2026-12-28'
