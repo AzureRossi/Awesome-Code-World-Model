@@ -1,0 +1,120 @@
+id: r2-polgs
+title: >-
+  R2-PolGS: High-Fidelity Polarimetric Splatting via Roughness-Guided Illumination and Residual-Progressive
+  Densification
+short_title: >-
+  R2-PolGS: High-Fidelity Polarimetric Splatting via Roughness-Guided Illumination and Residual-Progressive
+  Densification
+authors: [Ruihao Chen, Jiahao Luo, Zhou Liu, Xiaoli Liu, Zhangji Lu]
+
+publications:
+  - type: preprint
+    date: '2026-12-19'
+    updated: '2026-12-19'
+    arxiv: '2612.31838'
+    version: v1
+published: '2026-12-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  R2-PolGS reconstructs reflective surfaces from polarimetric observations using roughness-guided illumination
+  and adaptive surfel densification for novel-view rendering.
+abstract: >-
+  3D Gaussian Splatting (3DGS) has emerged as a powerful paradigm for novel view synthesis. However, recovering
+  accurate shape on reflective surfaces remains challenging due to intricate light-surface interactions
+  and the lack of geometric constraints. While polarimetric imaging provides physical cues for surface
+  normal estimation, existing polarimetric 3DGS methods still face limitations. Their specular illumination
+  model relies on idealized assumptions that ignore surface roughness, and their densification strategy
+  fails to capture high-frequency details effectively. To overcome these limitations, we propose R2-PolGS,
+  a polarimetric Gaussian splatting framework for high-fidelity reflective surface reconstruction. Specifically,
+  we develop a Roughness-Guided Level-of-Detail Illumination (R-LOD) model that leverages mipmap environment
+  maps to dynamically sample different LOD based on learned per-surfel roughness, thereby achieving appearance
+  factorization. Furthermore, we introduce a polarized RPM Surfel densification strategy that incorporates
+  Residual-driven densification, Progressive gradient thresholding, and Multi-level polarimetric guidance,
+  enabling adaptive recovery of micro-geometry details. Extensive experiments on synthetic and real-world
+  datasets demonstrate that our method achieves state-of-the-art rendering quality and notably narrows
+  the geometric gap to implicit polarization reconstruction methods on reflective surfaces, in about 10
+  minutes of training.
+contributions:
+  - >-
+    Introduces roughness-guided level-of-detail sampling of mipmapped environment maps for appearance
+    factorization.
+  - >-
+    Uses residual-driven densification, progressive gradient thresholds and multilevel polarimetric guidance
+    to recover fine geometry.
+
+track:
+  primary: method
+tasks: [visual_reconstruction, observation_rendering]
+domains: [physical]
+taxonomy:
+  - node: inverse-graphics
+    reason: >-
+      Recovers surface geometry and appearance from observations for rendering new views.
+
+technical_details:
+  reconstruction:
+    - models: [r2-polgs]
+      observations: [image]
+      target: >-
+        Reflective surface geometry and appearance from polarimetric observations.
+      geometry: >-
+        Surfel representation adaptively densified using residuals, progressive gradient thresholds and
+        polarimetric guidance.
+      parameter_estimation: Learns per-surfel roughness to select illumination-map detail levels.
+      methods: [inverse_graphics]
+      evidence:
+        source: https://arxiv.org/abs/2612.31838
+        location: Abstract
+        checked: '2026-12-28'
+  models:
+    - id: r2-polgs
+      roles: [renderer]
+      name: R2-PolGS
+      architecture: >-
+        Polarimetric Gaussian splatting with surfel-based geometry and roughness-guided illumination.
+      evidence:
+        source: https://arxiv.org/abs/2612.31838
+        location: Abstract
+        checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report state-of-the-art rendering quality and a reduced geometry gap to implicit polarization
+        reconstruction methods; the abstract does not specify metrics or individual comparison results.
+      task: Reflective-surface reconstruction and novel-view rendering
+      role: used
+      models: [r2-polgs]
+      verification_scope: >-
+        Rendering quality and geometric reconstruction on synthetic and real-world datasets.
+      evidence:
+        source: https://arxiv.org/abs/2612.31838
+        location: Abstract, final sentence
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.31838
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.31838
+      location: Abstract
+      checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.31838
+      location: Abstract
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.31838
+      location: Abstract, final sentence
+      checked: '2026-12-28'
+added: '2026-12-28'
