@@ -1,0 +1,152 @@
+id: interharness
+title: >-
+  InterHarness: Agentic Synthesis of Diverse Dexterous Humanoid Loco-Manipulation
+short_title: >-
+  InterHarness: Agentic Synthesis of Diverse Dexterous Humanoid Loco-Manipulation
+authors:
+  - Yufei Zhu
+  - Runyi Yu
+  - Yinhuai Wang
+  - Xingyu Chen
+  - Tao Huang
+  - Mengyang Li
+  - Yushi Du
+  - Qifeng Chen
+  - Ping Tan
+  - Ruoli Dai
+  - Yuexin Ma
+  - Lei Han
+
+publications:
+  - type: preprint
+    date: '2026-12-18'
+    updated: '2026-12-18'
+    arxiv: '2612.29980'
+    version: v1
+published: '2026-12-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  InterHarness uses agent-written skill programs and simulation checks to synthesize humanoid-object interaction
+  trajectories without per-task demonstrations.
+abstract: >-
+  General-purpose humanoid loco-manipulation in human environments demands large-scale, diverse whole-body
+  interaction data with dexterous hand-object contact. Teleoperation demands skilled operators, while
+  motion capture or video retargeted to a robot imposes human contacts on a different body, leaving hands
+  inside objects and feet sliding. We present InterHarness, a simulation harness where a coding agent
+  synthesizes embodiment-native data without task demonstrations by writing programs over a growing skill
+  library. Each skill pairs code-planned kinematic references with physics-validated grasps on the robot's
+  own hand, a sparse whole-body tracker, and executable checks. A vision-language critic reviews rendered
+  rollouts, and the agent turns each critique into a new check, so passing programs scale unattended.
+  Our key insight is that composition lowers the cost of diversity: as the library grows, new complex
+  tasks reuse existing skills and accumulated checks, requiring less new code and critique. In one week,
+  the coding agent wrote more than 60 task programs for the G1 and H2 humanoids and SMPL-X, from pick-and-place
+  to mopping three rooms in one 190 s rollout, and produced over 70 h of checked data on the G1 alone.
+  Evaluated on the G1 and H2 against UMR-retargeted GRAB and OMOMO, InterHarness reduces hand-object penetration
+  from 30-47% to under 1% of frames and object floating from 10-35% to at most 1% of transport frames,
+  while achieving higher motion diversity. We hope InterHarness lowers the barrier to synthesizing functional
+  dexterous loco-manipulation data, turning a specialized, labor-intensive process into a routine task
+  anyone can accomplish effortlessly.
+contributions:
+  - >-
+    A coding agent composes reusable robot-native skills into task programs that generate whole-body interaction
+    trajectories.
+  - >-
+    Physics-validated grasps, a whole-body tracker and executable checks support trajectory generation;
+    a vision-language critic helps the agent add reusable checks.
+  - >-
+    The authors report more than 60 task programs across G1, H2 and SMPL-X and more than 70 hours of checked
+    G1 data.
+
+track:
+  primary: system
+tasks: [experience_generation, state_execution, verification]
+domains: [embodied, physical]
+
+technical_details:
+  simulation:
+    - note: >-
+        The skills plan robot-specific kinematic references; a sparse whole-body tracker follows keypoints
+        in simulation, while grasps are separately synthesized and validated in physics.
+      evidence:
+        source: https://arxiv.org/html/2612.29980v1
+        location: Section 1, InterHarness pipeline and Figure 1
+        checked: '2026-12-28'
+  code_usage:
+    - note: >-
+        The coding agent converts critic remarks into reusable measurements and checks, then revises programs
+        that fail.
+      id: executable_checks
+      role: verifier
+      stages: [construction]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.29980v1
+        location: Section 1, InterHarness pipeline and Figure 1
+        checked: '2026-12-28'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    planning: >-
+      A coding agent composes task programs from a growing library of robot-native skills.
+    refinement: >-
+      Failed checks trigger program revision; a separate vision-language critic reviews rendered rollouts,
+      and its remarks become checks for later programs.
+    evidence:
+      source: https://arxiv.org/html/2612.29980v1
+      location: Section 1, InterHarness pipeline and Figure 1
+      checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report penetration falling from 30–47% to under 1% of frames and floating from 10–35%
+        to at most 1% of transport frames, with higher motion diversity.
+      task: Humanoid-object contact and motion quality
+      role: used
+      verification_scope: >-
+        Hand-object penetration, object floating during transport and motion diversity on G1 and H2.
+      comparisons:
+        - label: UMR-retargeted GRAB and OMOMO
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.29980
+        location: Abstract
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.29980
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.29980
+      location: Title, authors and submission history
+      checked: '2026-12-28'
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.29980v1
+      location: Abstract and Section 1
+      checked: '2026-12-28'
+    note: >-
+      Classification is based on the abstract and introduction; no taxonomy placement is proposed.
+  technical_details:
+    note: >-
+      The inspected full-text passage was limited to the introduction and pipeline overview.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.29980v1
+      location: Section 1 and Figure 1
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.29980
+      location: Abstract, reported comparison with retargeted GRAB and OMOMO
+      checked: '2026-12-28'
+added: '2026-12-28'
