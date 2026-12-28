@@ -1,0 +1,148 @@
+id: scenepress
+title: >-
+  ScenePress: Fast, Low-Cost, Simulation-Ready Indoor Worlds from Lightweight LLMs
+short_title: >-
+  ScenePress: Fast, Low-Cost, Simulation-Ready Indoor Worlds from Lightweight LLMs
+authors:
+  - Yi-Hua Huang
+  - Yuting He
+  - Ziyi Yang
+  - Mingxian Lin
+  - Zi-Xin Zou
+  - Yan-Pei Cao
+  - Xiaojuan Qi
+
+publications:
+  - type: preprint
+    date: '2026-12-20'
+    updated: '2026-12-20'
+    arxiv: '2612.33100'
+    version: v1
+published: '2026-12-20'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  ScenePress uses lightweight language models and a CPU compiler to construct simulation-ready indoor
+  scenes, including articulated assets for robot interaction.
+abstract: >-
+  Robot policies need varied indoor worlds for training and unfamiliar layouts for testing. For a kitchen
+  retrieval task, each new layout must still have doors that open and shelves that hold graspable objects.
+  The cost and time of building each world limit the range of settings a policy can encounter. To control
+  scene-authoring costs, ScenePress supports lightweight language models through either low-cost APIs
+  or self-hosted open-weight deployments. Both use the same harness to turn prompts into simulation-ready
+  indoor scenes. The model chooses the furnishings and describes their appearance, supports and spatial
+  relations in a high-level language. These relations narrow the search for poses so a CPU compiler can
+  quickly lay out the room. When a placement fails a check, the compiler reports the violated rule and
+  can return a tested edit at the responsible source line. In PartKit, a lightweight model turns an asset
+  description into a retrieval query, selects a program and sets dimensions, style and part counts. The
+  program builds the visible parts, joints and interior supports from these shared settings. We generate
+  settings ranging from homes to pharmacies and robotics labs. On seven household prompts, median generation
+  time was 7.5 minutes and mean online cost was $0.16 per scene. We further validate the generated scenes
+  through robot task execution in simulation, demonstrating their utility as interactive environments
+  for embodied agents. The source code is available at https://github.com/VAST-AI-Research/ScenePress.
+contributions:
+  - >-
+    A language-model-driven scene-authoring harness expresses furnishings, supports and spatial relations
+    for CPU layout compilation.
+  - >-
+    Placement checks report violated rules and can return a tested edit at the responsible source line.
+  - >-
+    PartKit selects and parameterizes asset programs that build visible parts, joints and interior supports.
+
+track:
+  primary: method
+tasks: [scene_construction, environment_construction, verification]
+domains: [physical, embodied]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      Generates scene descriptions and uses parameterized programs to build articulated assets.
+  - node: agent-environment-construction
+    reason: >-
+      Constructs interactive indoor environments and validates them through simulated robot task execution.
+
+technical_details:
+  code_usage:
+    - note: >-
+        A CPU compiler uses specified spatial relations to narrow the search for object poses and reports
+        failed placement rules.
+      id: layout_compiler
+      role: solver
+      stages: [construction]
+      evidence:
+        source: https://arxiv.org/abs/2612.33100
+        location: Abstract, scene layout and placement checks
+        checked: '2026-12-28'
+    - note: >-
+        PartKit selects and parameterizes programs that construct visible parts, joints and interior supports.
+      id: partkit
+      role: scene
+      stages: [construction]
+      evidence:
+        source: https://arxiv.org/abs/2612.33100
+        location: Abstract, PartKit
+        checked: '2026-12-28'
+  evaluations:
+    - task: Robot task execution in generated indoor scenes
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        The authors report validating generated scenes through robot task execution in simulation.
+      evidence:
+        source: https://arxiv.org/abs/2612.33100
+        location: Abstract, final sentences
+        checked: '2026-12-28'
+  performance_note: >-
+    The authors report a median generation time of 7.5 minutes and mean online cost of $0.16 per scene
+    across seven household prompts.
+
+resources:
+  - id: code
+    kind: code
+    url: https://github.com/VAST-AI-Research/ScenePress
+    provenance: https://arxiv.org/abs/2612.33100
+    role: official
+    reachability: unreachable
+    checked: '2026-12-28'
+    evidence:
+      source: https://arxiv.org/abs/2612.33100
+      location: Abstract, source-code link
+      checked: '2026-12-28'
+    note: >-
+      The abstract identifies this as the source-code URL, but the repository returned HTTP 404 when requested.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.33100
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33100
+      location: Abstract
+      checked: '2026-12-28'
+  resources:
+    evidence:
+      source: https://arxiv.org/abs/2612.33100
+      location: Abstract, source-code link
+      checked: '2026-12-28'
+    status: partial
+    scope: [abstract]
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33100
+      location: Abstract, compiler and PartKit descriptions
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33100
+      location: >-
+        Abstract, reported scene-generation measurements and robot task validation
+      checked: '2026-12-28'
+added: '2026-12-28'
