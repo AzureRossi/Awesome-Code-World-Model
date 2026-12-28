@@ -1,0 +1,183 @@
+id: arxiv-2612-33252
+title: >-
+  Certified Exciting Trajectories to Identify the Limbs of a Full-Size Humanoid for Sim-to-Real Imitation
+short_title: >-
+  Certified Exciting Trajectories to Identify the Limbs of a Full-Size Humanoid for Sim-to-Real Imitation
+authors:
+  - Constant Roux
+  - Mathias Gatineau
+  - Vincent Bonnet
+  - Thomas Flayols
+  - Olivier Stasse
+  - Philippe Souères
+
+publications:
+  - type: preprint
+    date: '2026-12-20'
+    updated: '2026-12-20'
+    arxiv: '2612.33252'
+    version: v1
+published: '2026-12-20'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Designs short, nominally certified excitation trajectories to identify humanoid dynamics, then uses
+  the identified model to train imitation policies that transfer to the real robot.
+abstract: >-
+  Humanoid policies are often trained with the manufacturer's (CAD) model, which differs from the robot.
+  Classical exciting trajectories fix the duration and optimize a global criterion. We instead bound the
+  accuracy and the coupling of each parameter, and the duration becomes the result. We minimize it by
+  column generation over brief collision-free minimum-time motions. The certificate is checked before
+  the experiment, for a rigid model and a reference noise. On a simulated Unitree H1-2, certified trajectories
+  last 74 s for an arm and 24 s for the legs, at most half as long as literature designs, even with the
+  same prior on the products of inertia of the legs. On the robot, a leg design that misses the coupling
+  bound gives a model about 20% worse, while one that meets the certificate predicts as well as ours from
+  a longer motion. Our identified model, with flexible joints and load-dependent friction, divides the
+  torque error of the CAD model by four on the arm and two on the legs on exciting motions. Over 60 robot
+  runs, imitation policies trained with a model identified this way rather than the CAD one drift less,
+  track the base velocity better and use less mechanical work. Their joint angle errors grow by at most
+  0.2 degrees. Under the same generic randomization, the effort and base velocity gains remain. For each
+  of the 14 measures, the identified simulator is closer to the robot in at least two thirds of the runs.
+  Model and code: https://gepetto.github.io/robot-motion/certified-sysid/
+contributions:
+  - >-
+    Designs short collision-free excitation trajectories using column generation and per-parameter accuracy
+    and coupling bounds.
+  - >-
+    Estimates a physically constrained humanoid model with flexible joints and load-dependent friction
+    from robot recordings.
+  - >-
+    Compares identified-model and CAD-model policy training in simulation and on the physical humanoid.
+
+track:
+  primary: method
+tasks:
+  - system_identification
+  - physical_parameter_identification
+  - experience_generation
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Fits a physical robot model to recorded motion and torque measurements and tests predictions on
+      held-out trajectories.
+  - node: identifiability-coverage
+    reason: >-
+      Designs experiments around bounds on the precision and coupling of identifiable base parameters.
+  - node: learning-executable-worlds
+    reason: >-
+      Uses the identified dynamics in a simulator for imitation-policy training and tests transfer to
+      the robot.
+
+technical_details:
+  simulation:
+    - note: >-
+        Policies are trained in mjlab, a GPU-parallel simulator built on MuJoCo.
+      engines: [MuJoCo]
+      parameters: >-
+        The identified model supplies body and joint dynamics for imitation-policy training; the compared
+        models share manufacturer kinematics, collision geometry and rotor inertias.
+      evidence:
+        source: https://arxiv.org/html/2612.33252v1
+        location: Section 3.5, Simulated robot
+        checked: '2026-12-28'
+  reconstruction:
+    - note: >-
+        The certificate uses a rigid model and reference white torque noise; the fitted model additionally
+        includes joint flexibility, load-dependent friction and torque-measurement effects.
+      target: Inertial and joint-dynamics parameters of a Unitree H1-2 humanoid
+      parameter_estimation: >-
+        Calibrates motor-estimated torque using known payloads, then performs constrained Bayesian maximum-a-posteriori
+        estimation using a CAD prior. The torso is estimated separately from force-plate measurements.
+      optimization: >-
+        Excitation motions are assembled by column generation to meet nominal accuracy and parameter-coupling
+        bounds.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.33252v1
+        location: >-
+          Sections 3.1–3.4, especially Subsystems of the robot and Bayesian identification of the full
+          model
+        checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report arm torque error decreasing from 2.5 to 0.6 Nm and leg torque error from 2.6
+        to 1.3 Nm.
+      task: Held-out robot torque prediction
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Compares predicted joint torques on trajectories not used for fitting, and checks the static center
+        of pressure against a force plate.
+      comparisons:
+        - label: Manufacturer CAD model
+      evidence:
+        source: https://gepetto.github.io/robot-motion/certified-sysid/
+        location: On the robot
+        checked: '2026-12-28'
+    - note: >-
+        Across 60 robot runs, the authors report lower mechanical work and base drift for identified-model
+        policies; the identified simulator was closer to the robot on each of 14 measures in most runs.
+      task: Sim-to-real imitation-policy comparison
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Compares robot tracking, effort and simulator fidelity across CAD and identified-model training,
+        with and without the same domain randomization.
+      comparisons:
+        - label: CAD-model training
+      evidence:
+        source: https://gepetto.github.io/robot-motion/certified-sysid/
+        location: Imitation policies and Which simulator predicts the robot?
+        checked: '2026-12-28'
+
+resources:
+  - id: project
+    kind: project
+    url: https://gepetto.github.io/robot-motion/certified-sysid/
+    provenance: https://arxiv.org/abs/2612.33252
+    role: official
+    reachability: reachable
+    checked: '2026-12-28'
+    evidence:
+      source: https://gepetto.github.io/robot-motion/certified-sysid/
+      location: Header and The identified H1-2
+      checked: '2026-12-28'
+    note: >-
+      The project page describes code and H1-2 model resources; their artifact contents and access were
+      not independently inspected.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.33252
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.33252v1
+      location: Abstract and Sections 1 and 3
+      checked: '2026-12-28'
+  resources:
+    evidence:
+      source: https://gepetto.github.io/robot-motion/certified-sysid/
+      location: Header and The identified H1-2
+      checked: '2026-12-28'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.33252v1
+      location: Sections 3.1–3.5
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://gepetto.github.io/robot-motion/certified-sysid/
+      location: On the robot and Imitation policies
+      checked: '2026-12-28'
+added: '2026-12-28'
