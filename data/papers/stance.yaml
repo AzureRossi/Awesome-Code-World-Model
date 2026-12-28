@@ -1,0 +1,133 @@
+id: stance
+title: >-
+  STANCE: Contact-Routed World Models for Differentiable Humanoid Control
+short_title: >-
+  STANCE: Contact-Routed World Models for Differentiable Humanoid Control
+authors: [Xiaolei Chu, Guanren Zhou, Ziqi Wang, Khalid Mosalam]
+
+publications:
+  - type: preprint
+    date: '2026-12-18'
+    updated: '2026-12-18'
+    arxiv: '2612.30257'
+    version: v1
+published: '2026-12-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  STANCE constrains a differentiable humanoid world model’s joint residuals and contact forces to reduce
+  policy exploitation during model-based control.
+abstract: >-
+  Differentiable world models promise sample-efficient humanoid control, yet stiff analytical contacts
+  trigger stick-slip gradient spikes. Outside massive fixed-surface simulation, learned models, even grey-box
+  rigid-body hybrids, instead suffer gradient exploitation: policies score high in imagination yet collapse
+  in execution. A key structural cause is the unactuated floating base, whose momentum changes only via
+  gravity and ground contacts. Because black-box networks and existing grey-box hybrids decouple base
+  forces from supporting limbs, gradients outside visited states invent virtual pelvis forces or unphysical
+  leg loads. We therefore propose STANCE, a contact-routed world model restricting internal residuals
+  to actuated joints and external forces to ground-contact sites. Site forces decay smoothly in air, push
+  only upward, and obey surface friction, coupling base momentum to stance limbs without stick-slip spikes.
+  Across MuJoCo and Drake, STANCE curbs low-data exploitation over unconstrained networks, ensembles,
+  post-hoc projections, and analytical contacts, reaching target multi-clip accuracy in half the samples
+  and comparable wall-clock time. Controlled replay scaling further shows that while closed-loop recovery
+  rollouts stabilize unconstrained models on a visited flat surface, varied-friction training still fails
+  on unseen ice, where zero-data adaptation requires an analytical friction cone. Finally, STANCE resists
+  collapse when fine-tuning on one minute of dynamics-shifted data and supports dynamic-kick rollouts,
+  zero-data stiffness edits, and cross-gait generalization on offline real-humanoid logs.
+contributions:
+  - >-
+    Routes external forces through ground-contact sites and restricts internal residuals to actuated joints.
+  - >-
+    Tests low-data policy exploitation, friction generalization, dynamics shifts, and offline real-humanoid
+    rollouts.
+
+track:
+  primary: method
+tasks: [system_identification, experience_generation]
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      The model is tested on offline real-humanoid dynamics and cross-gait prediction.
+  - node: planning-adequacy
+    reason: >-
+      The paper studies discrepancies between imagined policy performance and execution.
+  - node: learning-executable-worlds
+    reason: The differentiable world model supports humanoid policy optimization.
+
+technical_details:
+  simulation:
+    - models: [stance]
+      mechanism: >-
+        Internal residuals are restricted to actuated joints; external forces are routed through ground-contact
+        sites.
+      contact: >-
+        Site forces decay smoothly in air, push only upward, and obey surface friction.
+      evidence:
+        source: https://arxiv.org/abs/2612.30257
+        location: Abstract, contact-routing constraints
+        checked: '2026-12-28'
+  models:
+    - note: A differentiable, contact-routed model for humanoid control.
+      id: stance
+      roles: [world_model]
+      name: STANCE
+      evidence:
+        source: https://arxiv.org/abs/2612.30257
+        location: Abstract, proposed STANCE model
+        checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report reaching target multi-clip accuracy in half the samples with comparable wall-clock
+        time; the abstract does not identify the exact reference configuration for that summary.
+      task: Low-data humanoid control across MuJoCo and Drake
+      role: used
+      models: [stance]
+      verification_scope: >-
+        Compares policy exploitation and multi-clip accuracy against unconstrained networks, ensembles,
+        post-hoc projections, and analytical contacts.
+      evidence:
+        source: https://arxiv.org/abs/2612.30257
+        location: Abstract, MuJoCo and Drake comparison
+        checked: '2026-12-28'
+    - note: >-
+        The authors report that varied-friction training of unconstrained models failed on unseen ice,
+        while zero-data adaptation required an analytical friction cone.
+      task: Friction and dynamics generalization
+      role: used
+      models: [stance]
+      verification_scope: >-
+        Tests unseen ice, fine-tuning on dynamics-shifted data, stiffness edits, and cross-gait rollouts
+        on offline real-humanoid logs.
+      evidence:
+        source: https://arxiv.org/abs/2612.30257
+        location: Abstract, replay scaling and generalization results
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.30257
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.30257
+      location: Abstract
+      checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.30257
+      location: Abstract, model and contact constraints
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.30257
+      location: Abstract, experimental results
+      checked: '2026-12-28'
+added: '2026-12-28'
