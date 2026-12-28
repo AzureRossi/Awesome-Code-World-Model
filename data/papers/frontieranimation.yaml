@@ -1,0 +1,158 @@
+id: frontieranimation
+title: >-
+  FrontierAnimation: Benchmarking the Limits of Coding Agents on Complex 2D and 3D Animation Tasks
+short_title: >-
+  FrontierAnimation: Benchmarking the Limits of Coding Agents on Complex 2D and 3D Animation Tasks
+authors:
+  - Qihang Peng
+  - Jiawen Qian
+  - Chunjiang Ge
+  - Yuchong Sun
+  - Chenye Yang
+  - Dian Zheng
+  - Xuhong Huang
+  - Hang Zhang
+  - Shuai Bai
+  - Que Shen
+  - Dayiheng Liu
+  - Hongsheng Li
+
+publications:
+  - type: preprint
+    date: '2026-12-20'
+    updated: '2026-12-20'
+    arxiv: '2612.33372'
+    version: v1
+published: '2026-12-20'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  FrontierAnimation benchmarks coding agents on constructing editable 2D and 3D animation programs, checking
+  rendered behavior and project state against task-specific requirements.
+abstract: >-
+  Coding agents create editable animations via iterative code-render-inspect loops, yet sustaining coherent
+  structural, causal, and cross-modal relations over time remains challenging. We introduce FrontierAnimation,
+  the first comprehensive animation generation benchmark tailored to models' empirical weaknesses, unifying
+  115 event- and fact-grounded 2D and 3D tasks across fourteen domains, four rendering stacks, three specification-first
+  instruction levels, and multimodal inputs. Cross-model filtering yields 1,437 binary criteria partitioning
+  nine diagnostic categories across structural kinematics, causal interaction, and scene presentation.
+  Our evaluation pairs prerequisite-gated rubric judging with anchored visual quality grading, grounding
+  decisions in visual and audio evidence and inspection of code and project state. Across 1,265 deliverables
+  from eleven frontier agents, Claude Opus 5.5 leads with an overall score of 70.1 out of 100, yet passes
+  only 47.3% of the Physical Dynamics criteria, where even the strongest model reaches just 50.2%. Substantial
+  gaps persist across all nine diagnostic categories, showing that these targeted weaknesses pose formidable
+  challenges to code-driven video generation. Human evaluation confirms reliable model comparison, with
+  rubric and overall scores exactly reproducing the human model ranking.
+contributions:
+  - >-
+    Introduces 115 grounded animation tasks spanning 2D and 3D, fourteen domains and four rendering stacks.
+  - >-
+    Defines prerequisite-gated rubrics and visual-quality grading grounded in rendered media, code and
+    project-state evidence.
+  - >-
+    Evaluates eleven coding agents and reports gaps between visual polish and relational faithfulness.
+
+track:
+  primary: benchmark
+tasks: [scene_construction, observation_rendering]
+domains: [video]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      Tasks require editable programs specifying scene structure and animation.
+
+technical_details:
+  code_usage:
+    - note: >-
+        Evaluated agents generate executable animation programs whose scene structure, timing and causal
+        relationships determine rendered output.
+      id: animation_programs
+      role: scene
+      stages: [construction]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.33372v1
+        location: Section 1, Introduction
+        checked: '2026-12-28'
+  benchmarks:
+    - id: frontieranimation
+      name: FrontierAnimation
+      input: >-
+        Specification-first instructions at three levels of specificity, with task-dependent text, image,
+        video, audio and structured-file inputs.
+      artifact: A rendered animation and its editable source project.
+      checks: >-
+        Prerequisite-gated binary rubrics assess structural, causal and presentation requirements using
+        visual, audio, code and project-state evidence; anchored grading assesses general visual quality.
+      caveat: >-
+        Tasks and criteria were filtered using cross-model pilots to target unresolved weaknesses, rather
+        than sampled to represent all animation work.
+      source: https://arxiv.org/html/2612.33372v1
+      stages: [construction, rendering]
+      reference_basis: >-
+        Event-complete real-world video grounding and fact-ledger grounding from domain sources.
+      outputs: [video, code]
+      scale:
+        - unit: tasks
+          scope: 40 2D and 75 3D tasks
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.33372v1
+            location: Section 1 and Appendix A.1
+            checked: '2026-12-28'
+          qualifier: exact
+          value: 115
+  evaluations:
+    - note: >-
+        The authors report 1,265 deliverables from eleven agents. Claude Opus 5.5 scored 70.1 overall
+        and passed 47.3% of Physical Dynamics criteria; the best agent on that category reached 50.2%.
+        Rubric and overall rankings matched the human model ranking in the reported human evaluation.
+      suite: FrontierAnimation
+      role: used
+      protocol:
+        paper: frontieranimation
+        benchmark: frontieranimation
+      stages: [construction, rendering]
+      verification_scope: >-
+        Rendered audiovisual behavior and project state are checked for task-specific structural, causal
+        and presentation requirements.
+      evidence:
+        source: https://arxiv.org/html/2612.33372v1
+        location: Abstract and Section 1, Introduction
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.33372
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.33372v1
+      location: Section 1, Introduction
+      checked: '2026-12-28'
+    note: >-
+      Classification covers the benchmark's executable animation construction objective.
+  technical_details:
+    note: >-
+      Records the benchmark protocol and generated scene code; individual agent configurations are not
+      cataloged.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.33372v1
+      location: Section 1 and Appendix A.1
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.33372v1
+      location: Abstract, Section 1 and Section 6
+      checked: '2026-12-28'
+    note: >-
+      Summarizes the reported main comparison and human-ranking result; detailed per-model results are
+      not cataloged.
+added: '2026-12-28'
