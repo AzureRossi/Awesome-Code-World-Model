@@ -145,7 +145,7 @@ def metrics():
 
 @app.command
 def sync_readme(*, format: Output = "text"):
-    """Regenerate README.md from the validated catalog."""
+    """Regenerate the English and Simplified Chinese READMEs from the validated catalog."""
     from cwm.build import sync_readme
 
     return report(sync_readme, format)

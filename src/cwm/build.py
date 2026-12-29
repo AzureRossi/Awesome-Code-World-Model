@@ -71,14 +71,18 @@ def load(repository=None, *, allow_draft=False):
 
 def sync_readme(source, *, check=False, base=None):
     view = view_model(source.public_catalog, source.vocabularies, source.repository, citation=source.citation)
-    content = render_readme(view)
-    path = ROOT / "README.md"
-    if path.exists() and path.read_text() == content:
-        return
+    documents = {
+        ROOT / name: render_readme(view, template=f"{name}.j2") for name in ("README.md", "README.zh-CN.md")
+    }
+    stale = [path for path, content in documents.items() if not path.exists() or path.read_text() != content]
     if not check:
-        path.write_text(content)
+        for path in stale:
+            path.write_text(documents[path])
         return
-    message = "README.md is out of date. Run uv run cwm sync-readme."
+    if not stale:
+        return
+    names = ", ".join(path.name for path in stale)
+    message = f"Generated documents out of date ({names}). Run uv run cwm sync-readme."
     if base and data_only_revision(base):
         return message
     raise CwmError(message)
