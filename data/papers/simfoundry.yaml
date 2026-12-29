@@ -1,0 +1,126 @@
+id: simfoundry
+title: >-
+  SimFoundry: Closed-Loop Simulation Generation with Embodied Program Validation
+short_title: >-
+  SimFoundry: Closed-Loop Simulation Generation with Embodied Program Validation
+authors: [Wei Liu, Jiaqi Cheng, Zhaoren Zhou, Shangze Li, Chuancheng Shi]
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44077'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  SimFoundry reconstructs manipulation-ready assets and iteratively reviews and executes generated robot-task
+  programs to produce validated simulation trajectories for policy learning.
+abstract: >-
+  Scaling bimanual robotic manipulation requires large-scale action trajectories, yet collecting such
+  data is costly. Existing simulation pipelines rely on labor-intensive asset annotation lacking manipulation
+  semantics, while LLM-generated task programs frequently fail during physical execution, incurring substantial
+  iterative simulation-debugging overhead. To address these issues, we present SimFoundry, a closed-loop
+  simulation generation framework that integrates automated manipulation-semantic asset construction with
+  embodied program validation. Starting from RGB observations, SimFoundry reconstructs simulation-ready
+  3D assets and predicts manipulation semantics, including contact regions and functional, approach, and
+  lateral axes to provide structured geometric context for program synthesis. A Generator-Reviewer-Executor
+  loop then iteratively refines a single program through pre-execution static review and simulator-grounded
+  failure diagnosis, generating validated trajectories under environment variation and robot-aware grasp
+  adaptation. Experiments show that our method improves program reliability, cross-embodiment execution
+  success, and refinement efficiency across 52 bimanual tasks and five embodiments, while effectively
+  facilitating real-robot policy learning.
+contributions:
+  - >-
+    Reconstructs simulation-ready 3D assets from RGB observations and predicts manipulation semantics
+    for program synthesis.
+  - >-
+    Refines a generated task program through static review and simulator-grounded failure diagnosis.
+  - >-
+    Generates validated trajectories with environment variation and robot-aware grasp adaptation.
+
+track:
+  primary: method
+tasks: [scene_construction, simulation_authoring, experience_generation]
+domains: [physical, embodied]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Validated simulation programs generate trajectories used for real-robot policy learning.
+
+technical_details:
+  reconstruction:
+    - observations: [rgb]
+      target: >-
+        Simulation-ready 3D manipulation assets with predicted contact regions and functional, approach
+        and lateral axes.
+      evidence:
+        source: https://arxiv.org/html/2612.44077
+        location: Abstract
+        checked: '2026-12-29'
+  code_usage:
+    - note: >-
+        A generated task program controls robot manipulation in simulation and is refined after review
+        and execution failures.
+      id: manipulation_program
+      role: solver
+      stages: [construction]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.44077
+        location: Abstract and Introduction, Figure 2 discussion
+        checked: '2026-12-29'
+  agentic_construction:
+    feedback: [execution, physical]
+    refinement: >-
+      A Generator-Reviewer-Executor loop refines a single evolving program; static review precedes simulator-grounded
+      failure diagnosis.
+    evidence:
+      source: https://arxiv.org/html/2612.44077
+      location: Abstract and Introduction, Figure 2 discussion
+      checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report improvements in program reliability, cross-embodiment execution success and
+        refinement efficiency; specific comparison groups and numerical results were not recorded.
+      task: >-
+        Bimanual manipulation program reliability, cross-embodiment execution and trajectory generation
+      role: used
+      stages: [system, downstream]
+      verification_scope: >-
+        The abstract reports experiments across 52 bimanual tasks and five embodiments, including refinement
+        efficiency and real-robot policy learning.
+      evidence:
+        source: https://arxiv.org/abs/2612.44077
+        location: Abstract
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44077
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44077
+      location: Abstract and Introduction
+      checked: '2026-12-29'
+    note: Classification is based on the abstract and inspected introduction.
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44077
+      location: Abstract and Introduction, Figure 2 discussion
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.44077
+      location: Abstract
+      checked: '2026-12-29'
+added: '2026-12-29'
