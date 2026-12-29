@@ -31,6 +31,42 @@ track:
   primary: method
 taxonomy: [proxy-conditioned-rendering]
 
+technical_details:
+  simulation:
+    - engines: [Pymunk]
+      contact: Coulomb friction
+      mechanism: Two-dimensional rigid-body dynamics
+      parameters: >-
+        Mass, elasticity and friction coefficient per object. Rotational inertia follows from mass and
+        fitted shape.
+      evidence:
+        source: https://arxiv.org/pdf/2409.18964v1
+        location: Section 3.1 and Section 4, Implementation details
+        checked: '2026-12-29'
+  code_usage:
+    - role: solver
+      stages: [inference]
+      note: >-
+        PhysGen runs a 2D rigid-body simulation for 120 steps and uniformly samples 16 frames for video
+        generation.
+      evidence:
+        source: https://arxiv.org/pdf/2409.18964v1
+        location: Section 3.1 and Section 4, Implementation details
+        checked: '2026-12-29'
+      engines: [Pymunk]
+  evaluations:
+    - task: Appearance and motion of generated rigid-body videos
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Compare generated and ground-truth videos using FID on frames and on colorized optical flow estimated
+        by RAFT.
+      note: PhysGen obtained 105.70 Image-FID and 30.20 Motion-FID.
+      evidence:
+        source: https://arxiv.org/pdf/2409.18964v1
+        location: Section 4.1 and Table 2
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -75,4 +111,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2409.18964v1
+      location: Section 3.1 and Section 4, Implementation details
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2409.18964v1
+      location: Section 4.1 and Table 2
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -34,6 +34,42 @@ track:
   primary: method
 taxonomy: [rule-induction]
 
+technical_details:
+  reconstruction:
+    - methods: [program_synthesis]
+      target: STRIPS operator preconditions and add/delete effects
+      optimization: >-
+        A classical plan first programs operator definitions, then applies the same operators to reach
+        the required final state from each observed initial state.
+      evidence:
+        source: https://arxiv.org/pdf/1903.01153v1
+        location: >-
+          Compilation following Figure 2, programming and validation actions, Figure 3
+        checked: '2026-12-29'
+  code_usage:
+    - role: hypothesis
+      stages: [construction]
+      note: >-
+        A PDDL action applies an operator according to the programmed precondition and effect flags.
+      languages: [PDDL]
+      evidence:
+        source: https://arxiv.org/pdf/1903.01153v1
+        location: >-
+          Compilation following Figure 2, programming and validation actions, Figure 3
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Recover STRIPS operators from labeled plans
+      verification_scope: >-
+        Measure precision and recall against reference operators in 12 domains, with and without static
+        predicates inferred from unchanged facts.
+      note: >-
+        Average precondition recall rose from 0.50 without static predicates to 0.74 with them.
+      evidence:
+        source: https://arxiv.org/pdf/1903.01153v1
+        location: Learning from labeled plans, Table 1
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -55,4 +91,19 @@ module_coverage:
       source: https://arxiv.org/pdf/1903.01153v1
       location: Abstract and section on learning STRIPS action models with planning
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1903.01153v1
+      location: >-
+        Compilation following Figure 2, programming and validation actions, Figure 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1903.01153v1
+      location: Learning from labeled plans, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

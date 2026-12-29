@@ -28,8 +28,31 @@ date_basis: arxiv_first_submission
 tldr: >-
   Surveys language-model applications to CAD including executable CAD code and parametric model generation.
 
+contributions:
+  - >-
+    Separates repair of code that cannot execute from refinement of a valid program whose geometry misses
+    the target. A global distance score gives little guidance about which local feature to edit.
+  - >-
+    Identifies the repeated use of DeepCAD-derived data as a limit on comparisons across design workflows
+    and calls for evaluation on more varied real designs.
+
 track:
   primary: survey
+
+technical_details:
+  evaluations:
+    - task: Compare evaluation criteria for language-model-generated CAD geometry.
+      verification_scope: >-
+        The survey distinguishes distances between shapes, part-level segmentation scores and the share
+        of outputs that are invalid.
+      note: >-
+        Studies that both report Chamfer distance can test different properties. One also measures part
+        segmentation accuracy and mean IoU, while another measures solid overlap and invalidity. A global
+        distance gives little information about which feature to repair.
+      evidence:
+        source: https://arxiv.org/pdf/2505.08137v2
+        location: Section 6, CAD Evaluation, first paragraph, and Section 8.5.2
+        checked: '2026-12-29'
 
 resources:
   - id: code
@@ -65,9 +88,12 @@ module_coverage:
     status: partial
     scope: [full_text]
     evidence:
-      source: https://arxiv.org/pdf/2505.08137v2
-      location: Section 4
-      checked: '2026-12-29'
+      - source: https://arxiv.org/pdf/2505.08137v2
+        location: Section 4
+        checked: '2026-12-29'
+      - source: https://arxiv.org/pdf/2505.08137v2
+        location: Section 4 on code generation, Section 6 and Sections 8.5.2–8.5.3
+        checked: '2026-12-29'
   resources:
     evidence:
       - source: https://github.com/lichengzhanguom/LLMs-CAD-Survey-Taxonomy
@@ -75,4 +101,11 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2505.08137v2
+      location: Section 6, CAD Evaluation, first paragraph, and Section 8.5.2
+      checked: '2026-12-29'
 added: '2026-12-29'

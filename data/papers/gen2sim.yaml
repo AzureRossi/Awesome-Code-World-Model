@@ -33,6 +33,44 @@ track:
   primary: method
 taxonomy: [agent-environment-construction, agent-environments-curricula]
 
+technical_details:
+  models:
+    - id: policy
+      roles: [policy]
+      note: >-
+        The policy takes privileged simulation state and predicts gripper targets. Inverse kinematics
+        and a PID controller convert them to joint torques.
+      evidence:
+        source: https://arxiv.org/pdf/2310.18308v1
+        location: Sections III-B–C and IV-B
+        checked: '2026-12-29'
+  agentic_construction:
+    execution_environment: Isaac Gym
+    planning: >-
+      Given a microwave example, the language model proposes tasks for scene assets, decomposes them and
+      writes Python rewards per subtask.
+    note: >-
+      PPO learns subtasks in order. Each new policy starts near the terminal states reached by its predecessor
+      so the policies can run in sequence.
+    evidence:
+      source: https://arxiv.org/pdf/2310.18308v1
+      location: Sections III-B–C and IV-B
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Manipulation with generated rewards
+      verification_scope: >-
+        Train a mobile Franka Panda in Isaac Gym with privileged state, then replay joint trajectories
+        from a simulated lab replica on the physical robot.
+      note: >-
+        The authors report successful task execution with open-loop trajectory transfer. They give no
+        aggregate success rate.
+      evidence:
+        source: https://arxiv.org/pdf/2310.18308v1
+        location: Sections IV-B–D, Figure 4
+        checked: '2026-12-29'
+      models: [policy]
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -54,4 +92,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2310.18308v1
       location: Abstract and PDF page 6
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2310.18308v1
+      location: Sections III-B–C and IV-B
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2310.18308v1
+      location: Sections IV-B–D, Figure 4
+      checked: '2026-12-29'
 added: '2026-12-28'

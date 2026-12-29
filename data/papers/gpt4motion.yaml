@@ -46,6 +46,66 @@ track:
   primary: method
 taxonomy: [proxy-conditioned-rendering]
 
+technical_details:
+  models:
+    - id: sdxl
+      name: Stable Diffusion XL
+      roles: [renderer]
+      architecture: >-
+        Two ControlNets process Canny edges and depth separately. Their intermediate outputs are summed
+        to condition SDXL, whose U-Net uses cross-frame attention.
+      paradigm: [diffusion]
+      evidence:
+        source: https://arxiv.org/pdf/2311.12631v3
+        location: Sections 3.2–3.3, Figures 2–3
+        checked: '2026-12-29'
+  proxies:
+    - id: depth
+      modalities: [depth]
+      engine: Blender
+      representation: Per-frame simulated scene depth.
+      evidence:
+        source: https://arxiv.org/pdf/2311.12631v3
+        location: Sections 3.2–3.3, Figures 2–3
+        checked: '2026-12-29'
+  conditioning:
+    - target: sdxl
+      proxy: depth
+      signal: depth
+      stages: [inference]
+      injection_methods: [control_branch]
+      evidence:
+        source: https://arxiv.org/pdf/2311.12631v3
+        location: Sections 3.2–3.3, Figures 2–3
+        checked: '2026-12-29'
+  code_usage:
+    - role: proxy
+      stages: [inference]
+      note: >-
+        GPT-4 receives Blender helper functions, assets and camera placement in the prompt. The resulting
+        script simulates the scene and renders edge and depth sequences.
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/pdf/2311.12631v3
+        location: Sections 3.2–3.3, Figures 2–3
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Physical motion video generation
+      verification_scope: >-
+        Compare motion smoothness, prompt alignment and temporal flickering against four text-to-video
+        baselines.
+      note: >-
+        GPT4Motion scored 0.993 ± 0.003 for motion smoothness, 0.260 ± 0.022 for CLIP and 0.990 ± 0.006
+        for temporal flickering.
+      evidence:
+        source: https://arxiv.org/pdf/2311.12631v3
+        location: Section 4.3, Table 1
+        checked: '2026-12-29'
+      models: [sdxl]
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -67,4 +127,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2311.12631v3
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2311.12631v3
+      location: Sections 3.2–3.3, Figures 2–3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2311.12631v3
+      location: Section 4.3, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

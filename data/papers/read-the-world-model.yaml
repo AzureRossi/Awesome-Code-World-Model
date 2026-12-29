@@ -51,6 +51,33 @@ domains: [general]
 taxonomy: [planning-world-models]
 
 technical_details:
+  code_usage:
+    - role: transition
+      origin: existing
+      stages: [construction]
+      note: >-
+        The coding agent reads the existing environment implementation to trace how actions change states
+        and rewards. It turns these rules into an executable policy. In offline development it can compare
+        candidate actions with recorded trajectories to revise the policy.
+      evidence:
+        source: https://arxiv.org/pdf/2611.34656v1
+        location: Sections 3.1–3.2, Definition 1
+        checked: '2026-12-29'
+  evaluations:
+    - suite: D4RL
+      task: Offline policy synthesis on Maze2D umaze, medium and large
+      role: used
+      verification_scope: >-
+        Construct three policies independently per task from fixed offline data and environment source
+        without additional interaction. Evaluate each policy over 100 episodes on held-out seeds and withhold
+        scores from the coding agent.
+      note: >-
+        PS-RWM averaged 176.9 normalized points across the three Maze2D tasks, compared with 62.0 for
+        CQL.
+      evidence:
+        source: https://arxiv.org/pdf/2611.34656v1
+        location: Sections 3.2 and 4.1–4.2, Table 2 (Maze2D)
+        checked: '2026-12-29'
   code_roles: [transition, hypothesis]
   world_representation:
     representations: [program_model]
@@ -65,9 +92,12 @@ resources_note: >-
   absence here is not proof that none exists.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.34656
+  basis: full_text
+  checked: '2026-12-29'
+  source: https://arxiv.org/pdf/2611.34656v1
+  reading_scope: >-
+    Selected passages on the method (Sections 3.1–3.2, Definition 1) and evaluation (Sections 3.2 and
+    4.1–4.2, Table 2 (Maze2D)).
 module_coverage:
   classification:
     status: partial
@@ -80,4 +110,18 @@ module_coverage:
       Primary track only. Inclusion or scope pending editorial decision. Scope boundary requires adjudication:
       source environment rules guide policy construction and Kitchen source-derived labels organize demonstrations;
       existing environments are not newly constructed or recovered.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.34656v1
+      location: Sections 3.1–3.2, Definition 1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.34656v1
+      location: Sections 3.2 and 4.1–4.2, Table 2 (Maze2D)
+      checked: '2026-12-29'
 added: '2026-12-08'

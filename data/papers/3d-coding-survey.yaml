@@ -84,6 +84,10 @@ contributions:
     Proposes a four-stage counterfactual editability protocol combining budget and cue disclosure, resting
     audits, explicit intent contracts, and held-out interventions.
 
+  - >-
+    Of the 71 benchmark suites surveyed, only CADEngBench partially tests a held-out intervention on a
+    generated program without source rewriting. Its test covers parameter sweeps.
+
 track:
   primary: survey
   secondary: [analysis]
@@ -92,6 +96,38 @@ taxonomy:
     reason: >-
       Sections 1.2–1.5 and 7.1–7.3 distinguish executable scene representations, transitions, and verification
       with counterfactual editability.
+
+technical_details:
+  benchmarks:
+    - id: counterfactual-editability
+      name: Counterfactual editability protocol
+      input: >-
+        A generated program, its declared editing interface and a contract specifying which properties
+        must change or stay fixed.
+      artifact: >-
+        The original output and outputs produced by re-executing the program under held-out interventions.
+      checks: >-
+        Record access and budget, assess the resting output, declare design intent, then measure the requested
+        change and unintended drift.
+      caveat: >-
+        The procedure requires an explicit intent contract. Agreement at the original settings cannot
+        establish editability.
+      source: https://arxiv.org/pdf/2612.17181v2
+  evaluations:
+    - role: proposed
+      task: Test whether a generated 3D program preserves intent under edits
+      verification_scope: >-
+        Apply held-out changes through the existing interface without asking a model to rewrite the source.
+      note: >-
+        The resize and hinge examples illustrate failures that similar initial geometry can conceal. The
+        survey proposes this protocol for future comparisons.
+      evidence:
+        source: https://arxiv.org/pdf/2612.17181v2
+        location: Section 7.3, Counterfactual Editability Protocol
+        checked: '2026-12-29'
+      protocol:
+        paper: 3d-coding-survey
+        benchmark: counterfactual-editability
 
 resources:
   - id: project
@@ -132,9 +168,12 @@ module_coverage:
     status: partial
     scope: [full_text]
     evidence:
-      source: https://arxiv.org/pdf/2612.17181v2
-      location: Sections 1.2–1.5, 5.5, 7.3 and 10
-      checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.17181v2
+        location: Sections 1.2–1.5, 5.5, 7.3 and 10
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.17181v2
+        location: Section 7.1, verification coverage and counterfactual checks
+        checked: '2026-12-29'
     note: >-
       Survey framing, six benchmark tiers and proposed protocol checked; surveyed systems are not introduced
       by this paper.
@@ -152,9 +191,12 @@ module_coverage:
     status: partial
     scope: [full_text]
     evidence:
-      source: https://arxiv.org/pdf/2612.17181v2
-      location: Sections 7.1–7.3, Figures 9–10 and Section 10
-      checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.17181v2
+        location: Sections 7.1–7.3, Figures 9–10 and Section 10
+        checked: '2026-12-23'
+      - source: https://arxiv.org/pdf/2612.17181v2
+        location: Section 7.3, Counterfactual Editability Protocol
+        checked: '2026-12-29'
     note: >-
       Verification channel analysis and proposed counterfactual editability protocol checked; no independently
       verified benchmark release asserted.

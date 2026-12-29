@@ -48,6 +48,38 @@ track:
   primary: system
 taxonomy: [agent-environments-curricula, policy-evaluation]
 
+technical_details:
+  simulation:
+    - engines: [Minecraft]
+      mechanism: >-
+        Task configuration sets inventory, spawn terrain and weather. A deterministic function of simulator
+        state checks success for programmatic tasks.
+      evidence:
+        source: https://arxiv.org/pdf/2206.08853v2
+        location: Sections 2 and 2.1
+        checked: '2026-12-29'
+  code_usage:
+    - role: environment
+      stages: [interaction, training]
+      note: >-
+        MineDojo extends MineRL with a common observation and action interface across Minecraft tasks.
+      evidence:
+        source: https://arxiv.org/pdf/2206.08853v2
+        location: Sections 2 and 2.1
+        checked: '2026-12-29'
+      engines: [Minecraft]
+  evaluations:
+    - role: used
+      task: >-
+        Agreement with human judgments of creative task success on Find Nether Portal
+      note: >-
+        MineCLIP achieved F1 scores of 98.7% with attention pooling and 100% with average pooling. The
+        OpenAI CLIP baseline scored 48.7%.
+      evidence:
+        source: https://arxiv.org/pdf/2206.08853v2
+        location: Section 4.2, Table 2, Find Nether Portal
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -93,4 +125,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2206.08853v2
+      location: Sections 2 and 2.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2206.08853v2
+      location: Section 4.2, Table 2, Find Nether Portal
+      checked: '2026-12-29'
 added: '2026-12-29'

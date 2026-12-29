@@ -40,6 +40,39 @@ track:
   primary: system
 taxonomy: [game-authoring-playability]
 
+technical_details:
+  code_usage:
+    - role: verifier
+      stages: [construction]
+      note: >-
+        The engine compiles generated games. Breadth-first search checks each level until it finds a solution
+        or explores one million unique nodes.
+      evidence:
+        source: https://arxiv.org/pdf/2506.06524v1
+        location: Figure 1 and the generation procedure following it
+        checked: '2026-12-29'
+      languages: [PuzzleScript]
+      engines: [PuzzleScript]
+  agentic_construction:
+    refinement: >-
+      The model receives its previous code, compiler diagnostics and search feedback. The loop allows
+      ten attempts and seeks a solution longer than ten steps for every level.
+    execution_environment: PuzzleScript
+    evidence:
+      source: https://arxiv.org/pdf/2506.06524v1
+      location: Figure 1 and the generation procedure following it
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: GPT-4o game generation with different prompting strategies
+      note: >-
+        Across the four prompting settings, 60–100% of games compiled. Only 0–10% met the stricter requirement
+        that every level have a solution longer than ten moves.
+      evidence:
+        source: https://arxiv.org/pdf/2506.06524v1
+        location: Section IV and Table I, few-shot and chain-of-thought prompting
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -61,4 +94,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2506.06524v1
       location: Abstract and PDF page 4
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.06524v1
+      location: Figure 1 and the generation procedure following it
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.06524v1
+      location: Section IV and Table I, few-shot and chain-of-thought prompting
+      checked: '2026-12-29'
 added: '2026-12-28'

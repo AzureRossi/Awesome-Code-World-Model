@@ -45,6 +45,48 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-llm-play
+      scope: >-
+        PuzzleScript rules match and rewrite objects on a grid in order, repeating each rule until it
+        stops changing the state. Win conditions test object presence or overlap.
+      representation: [symbolic_state]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2508.16821v2
+        location: Sections III and IV.A, IV.C (LLM experiments), Figure 7c
+        checked: '2026-12-29'
+  benchmarks:
+    - id: llm-play
+      name: PuzzleJAX language model play
+      input: >-
+        An ASCII grid, symbol legend, game rules and the available actions with their meanings.
+      artifact: The player selects actions for up to 100 steps per episode.
+      checks: >-
+        Run the actions in the compiled game and measure how often the level satisfies its win conditions
+        over ten independent runs per level.
+      caveat: >-
+        The reported language model experiment covers 12 games. Performance varies substantially by game.
+      source: https://arxiv.org/pdf/2508.16821v2
+  evaluations:
+    - suite: PuzzleJAX
+      role: used
+      protocol:
+        paper: puzzlejax
+        benchmark: llm-play
+      task: Evaluate o3-mini as a puzzle player.
+      split: Levels of the 12 selected games, ten trials per level.
+      verification_scope: Per-game win rate under a 100-step limit.
+      note: o3-mini won 100% of trials in Slidings and 50% in Sokoban Basic.
+      evidence:
+        source: https://arxiv.org/pdf/2508.16821v2
+        location: >-
+          Figure 7c and accompanying discussion of reasoning and non-reasoning LLMs
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -66,4 +108,19 @@ module_coverage:
       source: https://arxiv.org/pdf/2508.16821v2
       location: Abstract and PDF page 9
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2508.16821v2
+      location: Sections III and IV.A, IV.C (LLM experiments), Figure 7c
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2508.16821v2
+      location: >-
+        Figure 7c and accompanying discussion of reasoning and non-reasoning LLMs
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -43,6 +43,56 @@ track:
   primary: method
 taxonomy: [real-to-sim-identification]
 
+technical_details:
+  world_states:
+    - id: object
+      representation: [geometry, physical_parameters]
+      note: >-
+        The reconstructed object carries a spatially varying elastic material field.
+      evidence:
+        source: https://arxiv.org/pdf/2201.04623v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-29'
+      dynamics: [physics]
+  simulation:
+    - world_states: [object]
+      mechanism: >-
+        The simulator treats the object as an isotropic nonlinear Neo-Hookean solid.
+      parameters: >-
+        A spatially varying pair of Lamé parameters controls the local elastic response.
+      evidence:
+        source: https://arxiv.org/pdf/2201.04623v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-29'
+  reconstruction:
+    - world_states: [object]
+      target: >-
+        Object deformation under an air stream and material parameters for simulating new interactions.
+      evidence:
+        source: https://arxiv.org/pdf/2201.04623v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-29'
+      observations: [video]
+      geometry: >-
+        NR-NeRF couples a canonical radiance field with a learned ray deformation to recover temporally
+        corresponding points.
+      methods: [parameter_fitting]
+  evaluations:
+    - role: used
+      task: Reproduce deformations on held-out PLUSH captures
+      verification_scope: >-
+        Measure pointwise Euclidean distance between simulated and reconstructed clouds, averaged over
+        points and frames.
+      note: >-
+        The mean error across 12 objects was 4.4 mm. Excluding Pony and Serpentine reduced the reported
+        mean to 2.5 mm.
+      evidence:
+        source: https://arxiv.org/pdf/2201.04623v1
+        location: Sections 4.1–4.2 and Table 1
+        checked: '2026-12-29'
+      stages: [state_transition]
+      suite: PLUSH
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -63,4 +113,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2201.04623v1
       location: Sections 3.1–3.5
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2201.04623v1
+      location: Sections 3.1–3.4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2201.04623v1
+      location: Sections 4.1–4.2 and Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

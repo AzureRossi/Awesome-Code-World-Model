@@ -40,6 +40,43 @@ track:
   primary: method
 taxonomy: [real-to-sim-identification]
 
+technical_details:
+  simulation:
+    - solvers: [Material Point Method]
+      mechanism: >-
+        Differentiable particle dynamics transport the radiance field. An Eulerian grid supports collision
+        handling and rendering.
+      evidence:
+        source: https://arxiv.org/pdf/2303.05512v1
+        location: Figure 1, p. 3
+        checked: '2026-12-29'
+  reconstruction:
+    - observations: [video]
+      methods: [inverse_graphics, parameter_fitting]
+      target: Object geometry and material properties from posed multiview videos.
+      geometry: >-
+        The first frame initializes a voxel radiance field whose properties are sampled onto material
+        points.
+      optimization: >-
+        Gradients pass through rendering and material point simulation. L-BFGS estimates initial velocity
+        and Adam fits the other physical parameters.
+      evidence:
+        source: https://arxiv.org/pdf/2303.05512v1
+        location: Figure 1, §3 and System Identification Pipeline, p. 7
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Recover physical parameters for nine synthetic scenes.
+      verification_scope: >-
+        Compare optimized parameters with simulation ground truth and the initial guess.
+      note: >-
+        For Trophy, the estimated sand friction angle moved from 10° to 36.1° against a true value of
+        40°.
+      evidence:
+        source: https://arxiv.org/pdf/2303.05512v1
+        location: §5.2 and Table 1, Trophy row
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -84,4 +121,19 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2303.05512v1
+      location: >-
+        Figure 1, §3 and System Identification Pipeline, p. 7 and Figure 1, p. 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2303.05512v1
+      location: §5.2 and Table 1, Trophy row
+      checked: '2026-12-29'
 added: '2026-12-28'

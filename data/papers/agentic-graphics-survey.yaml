@@ -57,6 +57,10 @@ contributions:
     Synthesizes benchmarks and design tradeoffs across 2D graphics, static 3D objects, CAD and scenes,
     and dynamic articulation, animation and simulation, and discusses open problems.
 
+  - >-
+    The survey agent keeps paper versions and cited annotations across runs. Its automated checks validate
+    required fields and label consistency. They leave the correctness of the classifications open.
+
 track:
   primary: survey
   secondary: [system, analysis]
@@ -65,6 +69,25 @@ taxonomy:
     reason: >-
       Sections 2–9 synthesize agentic graphics execution, observation, evaluation and iterative revision,
       including scene and physical programs.
+
+technical_details:
+  datasets:
+    - id: literature
+      name: Agentic graphics literature corpus
+      origin: new
+      scale:
+        - value: 350
+          unit: samples
+          qualifier: exact
+          scope: Papers published from 2024 through September 2026
+      modalities: [text]
+      annotations: [Design taxonomy labels, Limitations, Source locations]
+      evidence:
+        source: https://arxiv.org/html/2611.01860v1
+        location: Sections 4.1–4.2.1, Figure 4 and Table 1
+        checked: '2026-12-29'
+      note: >-
+        GPT-6 Astra compiled the corpus. Humans subsequently checked relevance.
 
 verification:
   basis: full_text
@@ -87,9 +110,12 @@ module_coverage:
     status: partial
     scope: [abstract, full_text]
     evidence:
-      source: https://arxiv.org/html/2611.01860v1
-      location: Sections 2–9
-      checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.01860v1
+        location: Sections 2–9
+        checked: '2026-12-23'
+      - source: https://arxiv.org/html/2611.01860v1
+        location: Sections 4.1–4.2.1, Figure 4 and Table 1
+        checked: '2026-12-29'
     note: >-
       Survey inclusion and scope checked; this work synthesizes a broader field than executable world
       models.
@@ -113,4 +139,11 @@ module_coverage:
     note: >-
       Read reported corpus analysis and survey of other benchmarks; do not treat surveyed benchmarks as
       introduced or run by this report.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2611.01860v1
+      location: Sections 4.1–4.2.1, Figure 4 and Table 1
+      checked: '2026-12-29'
 added: '2026-12-15'

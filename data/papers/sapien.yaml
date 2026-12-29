@@ -48,6 +48,42 @@ track:
   primary: system
 taxonomy: [physical-scene-simulation]
 
+technical_details:
+  simulation:
+    - engines: [PhysX 4.1]
+      mechanism: >-
+        SAPIEN supports rigid-body dynamics and robot articulations with force and proportional-derivative
+        control.
+      joint_constraints: >-
+        The dynamic joint system uses PhysX joints to drive bodies toward their constraints.
+      evidence:
+        source: https://arxiv.org/pdf/2003.08515v1
+        location: Section 3.1, Figure 2
+        checked: '2026-12-29'
+  code_usage:
+    - role: environment
+      stages: [interaction]
+      note: >-
+        The ROS interface exposes direct force control, ROS controllers and motion planning for simulated
+        robots.
+      evidence:
+        source: https://arxiv.org/pdf/2003.08515v1
+        location: Section 3.1, Figure 2
+        checked: '2026-12-29'
+      engines: [SAPIEN]
+  evaluations:
+    - role: used
+      task: >-
+        Heuristic cabinet manipulation with a flying gripper and a success threshold of 90% of joint travel
+      note: >-
+        With ground-truth visual information, drawer pulling succeeded in 95.3% of trials. The door-opening
+        pipeline using position-based visual servoing succeeded in 81.8%.
+      evidence:
+        source: https://arxiv.org/pdf/2003.08515v1
+        location: >-
+          Section 4.2, Door-opening and Drawer-pulling and Heuristic Based Manipulation
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -69,4 +105,19 @@ module_coverage:
       source: https://arxiv.org/pdf/2003.08515v1
       location: Abstract and PDF page 8
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2003.08515v1
+      location: Section 3.1, Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2003.08515v1
+      location: >-
+        Section 4.2, Door-opening and Drawer-pulling and Heuristic Based Manipulation
+      checked: '2026-12-29'
 added: '2026-12-28'

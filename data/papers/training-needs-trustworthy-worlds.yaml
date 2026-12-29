@@ -26,6 +26,53 @@ track:
   primary: method
 taxonomy: [agent-environment-construction, agent-environments-curricula]
 
+technical_details:
+  world_states:
+    - id: backend
+      representation: [program_variables]
+      note: >-
+        Session variables and database records persist across interactions. Failed validation leaves the
+        preceding state intact.
+      evidence:
+        source: https://arxiv.org/pdf/2608.21898v2
+        location: Section 4, Figure 3 and Equation 11
+        checked: '2026-12-29'
+  code_usage:
+    - role: transition
+      world_state: backend
+      stages: [interaction]
+      note: >-
+        Only marked events can write to the backend. A validator checks preconditions, permitted fields,
+        the schema and invariants before committing a proposed change.
+      evidence:
+        source: https://arxiv.org/pdf/2608.21898v2
+        location: Section 4, Figure 3 and Equation 11
+        checked: '2026-12-29'
+    - role: verifier
+      stages: [training]
+      world_state: backend
+      note: >-
+        Predicates compiled from the task constraints measure intermediate progress for PPO. Rejected
+        updates incur a penalty.
+      evidence:
+        source: https://arxiv.org/pdf/2608.21898v2
+        location: Section 4, Figure 3 and Equation 11
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Verify executability of generated web tasks
+      verification_scope: >-
+        Check whether a bounded action trace can satisfy the task and whether backend updates violate
+        state invariants.
+      note: >-
+        The feasible fraction rose from 48.6% without verification to 94.8% with verification and repair.
+        State violations fell from 18.7% to 2.8%.
+      evidence:
+        source: https://arxiv.org/pdf/2608.21898v2
+        location: Section 5.2, RQ1 and Table 1
+        checked: '2026-12-29'
+      stages: [system]
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -47,4 +94,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2608.21898v2
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.21898v2
+      location: Section 4, Figure 3 and Equation 11
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2608.21898v2
+      location: Section 5.2, RQ1 and Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

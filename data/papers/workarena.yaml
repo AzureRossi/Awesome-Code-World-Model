@@ -45,6 +45,50 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-servicenow
+      scope: >-
+        Form submissions create database records whose field values validators query. List filters and
+        sort operations change client-side views checked against requested conditions.
+      representation: [explicit_state]
+      ownership: [external_environment]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2403.07718v5
+        location: Sections 3.1 and 5.2, Table 6
+        checked: '2026-12-29'
+  benchmarks:
+    - id: servicenow
+      name: WorkArena ServiceNow tasks
+      input: >-
+        A workplace request and a configured ServiceNow instance accessible through the browser.
+      artifact: >-
+        The agent operates the interface to change records or views, navigate or submit an answer.
+      checks: >-
+        Task validators inspect database entries, client-side list conditions, navigation state or answers
+        against expected values.
+      caveat: >-
+        The suite contains 19,912 instances. The reported experiments sample ten seeds per task.
+      source: https://arxiv.org/pdf/2403.07718v5
+  evaluations:
+    - suite: WorkArena
+      role: used
+      protocol:
+        paper: workarena
+        benchmark: servicenow
+      task: Evaluate the GPT-4o browser agent on ServiceNow.
+      split: All 33 WorkArena tasks, ten seeds per task.
+      verification_scope: >-
+        Mean success rate and standard error estimated with 1,000 stratified bootstrap samples.
+      note: >-
+        GPT-4o achieved 42.7% success with a standard error of 1.5 percentage points.
+      evidence:
+        source: https://arxiv.org/pdf/2403.07718v5
+        location: Section 5.2 and Table 2, WorkArena row
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -64,5 +108,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2403.07718v5
       location: Section 3.1
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.07718v5
+      location: Sections 3.1 and 5.2, Table 6
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.07718v5
+      location: Section 5.2 and Table 2, WorkArena row
       checked: '2026-12-29'
 added: '2026-12-29'

@@ -48,6 +48,51 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-visual-matching
+      scope: >-
+        SAPIEN simulates the robot and foreground objects. Visual matching composites them against an
+        inpainted background from a real evaluation video.
+      representation: [geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2405.05941v1
+        location: Sections III.B, IV.B and V, Figure 5
+        checked: '2026-12-29'
+  benchmarks:
+    - id: visual-matching
+      name: SIMPLER visual matching
+      input: >-
+        Robot manipulation policies, corresponding hardware trials and simulated tasks with camera views
+        matched to the real setup.
+      artifact: >-
+        Policy rollouts yield simulated task success rates to compare with hardware success rates.
+      checks: >-
+        For each task, compute Pearson correlation across policies and mean maximum rank violation (MMRV).
+        The latter averages each policy’s worst real success-rate gap among pairs ranked incorrectly in
+        simulation.
+      caveat: >-
+        Rank agreement measures relative performance. The suite focuses on largely rigid objects that
+        physics engines can model reasonably well.
+      source: https://arxiv.org/pdf/2405.05941v1
+  evaluations:
+    - suite: SIMPLER
+      role: used
+      protocol:
+        paper: simpler
+        benchmark: visual-matching
+      task: Compare simulated and real policy success rates under visual matching.
+      split: WidowX BridgeData V2 tasks in Figure 7.
+      verification_scope: Compute each metric per task, then average across tasks.
+      note: The authors report mean Pearson r of 0.890 and mean MMRV of 0.014.
+      evidence:
+        source: https://arxiv.org/pdf/2405.05941v1
+        location: Figure 7 and Table V
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -93,4 +138,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2405.05941v1
+      location: Sections III.B, IV.B and V, Figure 5
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2405.05941v1
+      location: Figure 7 and Table V
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -49,6 +49,38 @@ track:
   primary: system
 taxonomy: [scene-asset-programs]
 
+technical_details:
+  acceleration:
+    - techniques: [BVH caching, Plane hashing, Move filtering, Placeholder optimization]
+      note: >-
+        The arrangement solver uses simulated annealing to accept or reject proposed changes based on
+        constraint losses. Placeholder boxes defer mesh generation until needed.
+      evidence:
+        source: https://arxiv.org/pdf/2406.11824v1
+        location: Sections 3.2–3.3 and 4.1, Figure 9
+        checked: '2026-12-29'
+  code_usage:
+    - role: scene
+      stages: [construction]
+      note: >-
+        Python constraints encode required spatial relationships and preferences for the placement of
+        procedural assets.
+      evidence:
+        source: https://arxiv.org/pdf/2406.11824v1
+        location: Sections 3.2–3.3 and 4.1, Figure 9
+        checked: '2026-12-29'
+      languages: [Python]
+  evaluations:
+    - role: used
+      task: >-
+        Runtime of the arrangement solver over 20 random scenes with 5,000 steps each
+      note: >-
+        The full solver ran about three times as fast as the unoptimized version.
+      evidence:
+        source: https://arxiv.org/pdf/2406.11824v1
+        location: Table 3, Figure 15 and solver optimization ablation
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -94,4 +126,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.11824v1
+      location: Sections 3.2–3.3 and 4.1, Figure 9
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.11824v1
+      location: Table 3, Figure 15 and solver optimization ablation
+      checked: '2026-12-29'
 added: '2026-12-28'

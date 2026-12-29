@@ -41,6 +41,47 @@ track:
   primary: dataset
 taxonomy: [rule-induction]
 
+technical_details:
+  code_usage:
+    - role: transition
+      origin: generated
+      languages: [PDDL]
+      stages: [evaluation]
+      note: >-
+        Given a procedure and a domain header, the language model predicts action parameters, preconditions
+        and effects for use by a planner.
+      evidence:
+        source: https://arxiv.org/pdf/2403.00092v2
+        location: Figure 2, dataset construction and annotation description
+        checked: '2026-12-29'
+  datasets:
+    - id: procedures
+      name: Proc2PDDL
+      origin: new
+      modalities: [text, code]
+      annotations: [PDDL domain files, PDDL problem files]
+      evidence:
+        source: https://arxiv.org/pdf/2403.00092v2
+        location: Figure 2, dataset construction and annotation description
+        checked: '2026-12-29'
+      scale_note: 27 domain files and 95 associated problem files.
+      note: >-
+        The source material consists of wikiHow procedures. Annotators specify the action models and planning
+        problems.
+  evaluations:
+    - role: used
+      task: Generate planning actions from procedural text
+      verification_scope: >-
+        Compare predicted actions with annotations and solve associated problems. Errors, missing plans
+        and runs exceeding 30 seconds count as failures.
+      note: >-
+        GPT-4o with ZPD instructions reached 21% action accuracy and solved 45% of the problems.
+      evidence:
+        source: https://arxiv.org/pdf/2403.00092v2
+        location: Table 2 and discussion of intrinsic and extrinsic results
+        checked: '2026-12-29'
+      datasets: [procedures]
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -60,5 +101,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2403.00092v2
       location: PDF pp. 2, 5
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.00092v2
+      location: Figure 2, dataset construction and annotation description
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.00092v2
+      location: Table 2 and discussion of intrinsic and extrinsic results
       checked: '2026-12-29'
 added: '2026-12-29'

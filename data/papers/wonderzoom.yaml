@@ -33,6 +33,45 @@ tldr: >-
 track:
   primary: method
 
+technical_details:
+  world_states:
+    - id: multiscale
+      representation: [geometry]
+      note: >-
+        Each Gaussian surfel retains the scale of its creation view. Opacity modulation uses that scale
+        to control visibility as the camera zooms.
+      evidence:
+        source: https://arxiv.org/pdf/2512.09164v1
+        location: >-
+          Sections 3.1–3.2, scale-adaptive Gaussian surfels and progressive detail synthesis
+        checked: '2026-12-29'
+  reconstruction:
+    - world_states: [multiscale]
+      target: >-
+        A finer scene from the coarser representation, target view and text prompt.
+      optimization: >-
+        The synthesized RGB and depth initialize new surfels. Photometric fitting adjusts opacity, orientation
+        and size while holding position, color and native scale fixed.
+      evidence:
+        source: https://arxiv.org/pdf/2512.09164v1
+        location: >-
+          Sections 3.1–3.2, scale-adaptive Gaussian surfels and progressive detail synthesis
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Human preference for zoomed scene extensions
+      verification_scope: >-
+        Two-alternative comparisons assess zoom-in accuracy, visual quality and prompt match at newly
+        generated scales.
+      note: >-
+        For zoom-in accuracy, raters preferred WonderZoom in 80.7% of comparisons with WonderWorld and
+        76.1% with Voyager.
+      evidence:
+        source: https://arxiv.org/pdf/2512.09164v1
+        location: Section 4.1 and Table 2
+        checked: '2026-12-29'
+      stages: [rendering]
+
 resources:
   - id: project
     kind: project
@@ -77,4 +116,19 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2512.09164v1
+      location: >-
+        Sections 3.1–3.2, scale-adaptive Gaussian surfels and progressive detail synthesis
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2512.09164v1
+      location: Section 4.1 and Table 2
+      checked: '2026-12-29'
 added: '2026-12-29'

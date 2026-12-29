@@ -33,6 +33,43 @@ track:
   primary: method
 taxonomy: [executable-reasoning]
 
+technical_details:
+  models:
+    - id: parser
+      roles: [generator]
+      name: NS-CL semantic parser
+      generates: [code]
+      architecture: >-
+        A sequence-to-tree parser maps a question to a hierarchy of DSL operations. The executor applies
+        them to object features extracted from the image to produce an answer.
+      evidence:
+        source: https://arxiv.org/pdf/1904.12584v1
+        location: Figure 2, pp. 4–5 and Algorithm 1
+        checked: '2026-12-29'
+    - id: perception
+      roles: [encoder]
+      backbones: [Mask R-CNN]
+      architecture: >-
+        The perception module detects objects and extracts one feature representation per object for symbolic
+        execution.
+      evidence:
+        source: https://arxiv.org/pdf/1904.12584v1
+        location: Visual perception, p. 4
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Answer visual questions on the CLEVR validation split.
+      verification_scope: >-
+        Measure answer accuracy overall and by question type with zero annotated training programs.
+      note: NS-CL achieved 98.9% overall accuracy and 98.2% on counting questions.
+      evidence:
+        source: https://arxiv.org/pdf/1904.12584v1
+        location: Table 4 and validation discussion, pp. 7–8
+        checked: '2026-12-29'
+      suite: CLEVR
+
+      models: [parser, perception]
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -52,5 +89,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/1904.12584v1
       location: Section 3.1
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1904.12584v1
+      location: Figure 2, pp. 4–5 and Algorithm 1 and Visual perception, p. 4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1904.12584v1
+      location: Table 4 and validation discussion, pp. 7–8
       checked: '2026-12-29'
 added: '2026-12-29'

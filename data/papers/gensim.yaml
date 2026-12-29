@@ -43,6 +43,45 @@ track:
   primary: method
 taxonomy: [agent-environment-construction, agent-environments-curricula]
 
+technical_details:
+  code_usage:
+    - role: environment
+      stages: [training]
+      note: >-
+        Generated task classes supply demonstrations. The simulator checks that execution reaches every
+        subgoal and earns the full reward.
+      languages: [Python]
+      engines: [PyBullet]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/pdf/2310.01361v2
+        location: Sections 2.1–2.2 and 3.1, Figure 6, Appendices D.2 and D.5
+        checked: '2026-12-29'
+  agentic_construction:
+    planning: >-
+      An exploratory prompt chain separates proposing a task from writing its simulation code. A library
+      seeded with human tasks supplies examples for the coding prompt.
+    refinement: >-
+      The language model compares a candidate with stored tasks and combines multiple judgments to decide
+      whether to add it to the library.
+    feedback: [execution, task]
+    evidence:
+      source: https://arxiv.org/pdf/2310.01361v2
+      location: Sections 2.1–2.2 and 3.1, Figure 6, Appendices D.2 and D.5
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Transfer to physical manipulation
+      verification_scope: >-
+        Fine-tune simulation-pretrained policies for 50 epochs using real data and evaluate ten trials
+        per task across 12 tasks on an XArm-7 with a suction gripper.
+      note: >-
+        The policy pretrained on 70 GPT-4-generated tasks achieved 62.5% average success after adaptation.
+      evidence:
+        source: https://arxiv.org/pdf/2310.01361v2
+        location: Section 3.3, Table 1
+        checked: '2026-12-29'
+
 resources:
   - id: code
     kind: code
@@ -88,4 +127,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2310.01361v2
+      location: Sections 2.1–2.2 and 3.1, Figure 6, Appendices D.2 and D.5
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2310.01361v2
+      location: Section 3.3, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

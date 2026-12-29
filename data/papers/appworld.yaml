@@ -45,6 +45,47 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        App APIs read and modify SQLite records. Each task variant sets up an initial database state against
+        which tests can detect unintended edits.
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2407.18901v1
+        location: Sections 2, 3.1–3.2 and Figure 3
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: AppWorld
+      input: >-
+        A user instruction, initialized apps and access to API documentation and an interactive code environment.
+      artifact: Agent code calling app APIs and the resulting changes to user data.
+      checks: >-
+        Task Goal Completion requires passing all state-based tests, including collateral damage checks.
+        Scenario Goal Completion requires passing every task variant in the scenario.
+      caveat: >-
+        A single failed variant invalidates an entire scenario even when the other variants succeed.
+      source: https://arxiv.org/pdf/2407.18901v1
+  evaluations:
+    - suite: AppWorld
+      task: Run ReAct with GPT-4o and predicted APIs.
+      role: used
+      protocol:
+        paper: appworld
+        benchmark: protocol
+      verification_scope: >-
+        Measure task and scenario completion separately on the normal and challenge test sets.
+      note: >-
+        Task and scenario completion were 48.8% and 32.1% on Test-N and 30.2% and 13.0% on Test-C.
+      evidence:
+        source: https://arxiv.org/pdf/2407.18901v1
+        location: Sections 4.1–4.2 and Table 3, ReAct with GPT-4o
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -66,4 +107,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2407.18901v1
       location: Abstract and PDF page 3
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2407.18901v1
+      location: Sections 2, 3.1–3.2 and Figure 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2407.18901v1
+      location: Sections 4.1–4.2 and Table 3, ReAct with GPT-4o
+      checked: '2026-12-29'
 added: '2026-12-28'

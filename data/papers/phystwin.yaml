@@ -42,6 +42,39 @@ track:
   primary: method
 taxonomy: [real-to-sim-identification]
 
+technical_details:
+  simulation:
+    - mechanism: Differentiable spring–mass dynamics
+      parameters: Per-spring stiffness and collision parameters.
+      evidence:
+        source: https://arxiv.org/pdf/2503.17973v1
+        location: Section 4.2
+        checked: '2026-12-29'
+  code_usage:
+    - role: solver
+      stages: [construction]
+      note: >-
+        A sampling search initializes spring topology and physical parameters under uniform stiffness.
+        Gradient descent through a differentiable spring–mass simulator then fits individual spring stiffnesses
+        and collision parameters.
+      evidence:
+        source: https://arxiv.org/pdf/2503.17973v1
+        location: Section 4.2
+        checked: '2026-12-29'
+  evaluations:
+    - task: Resimulation of observed deformable object motion
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        Replay the observed control point positions and measure tracking error against annotated trajectories.
+      note: >-
+        PhysTwin obtained a tracking error of 0.009, compared with 0.022 for GS-Dynamics and 0.050 for
+        Spring-Gaus.
+      evidence:
+        source: https://arxiv.org/pdf/2503.17973v1
+        location: Sections 5.1–5.2, Table 1, Reconstruction & Resimulation
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -86,4 +119,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2503.17973v1
+      location: Section 4.2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2503.17973v1
+      location: Sections 5.1–5.2, Table 1, Reconstruction & Resimulation
+      checked: '2026-12-29'
 added: '2026-12-28'

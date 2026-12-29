@@ -41,6 +41,47 @@ tldr: >-
 track:
   primary: benchmark
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        PDDL objects and propositions describe the initial scene. Domain actions specify preconditions
+        and effects that update the symbolic state during plan validation.
+      representation: [symbolic_state]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2407.03321v2
+        location: Sections 3.1–3.2 and 4.1–4.2, Figure 2
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: Planetarium
+      input: >-
+        Natural language descriptions of initial and goal scenes in Blocks World, Gripper or Floor Tile.
+      artifact: A generated PDDL problem file for the specified domain.
+      checks: >-
+        Parse the problem, find and validate a plan with VAL checking its execution, then compare the
+        problem with the reference via goal completion and graph isomorphism.
+      caveat: >-
+        Equivalence checks assume shared domain actions. A plan can solve an incorrectly translated problem.
+      source: https://arxiv.org/pdf/2407.03321v2
+  evaluations:
+    - suite: Planetarium
+      task: Zero-shot GPT-4o translation into PDDL.
+      role: used
+      protocol:
+        paper: planetarium
+        benchmark: protocol
+      verification_scope: >-
+        Measure parseability, solvability and equivalence to the reference separately across test domains.
+      note: >-
+        Of the generated problems, 96.1% were parseable, 94.4% solvable and 24.8% semantically correct.
+      evidence:
+        source: https://arxiv.org/pdf/2407.03321v2
+        location: Abstract, Section 5 and Figure 3, zero-shot GPT-4o
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -60,5 +101,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2407.03321v2
       location: PDF p. 8
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2407.03321v2
+      location: Sections 3.1–3.2 and 4.1–4.2, Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2407.03321v2
+      location: Abstract, Section 5 and Figure 3, zero-shot GPT-4o
       checked: '2026-12-29'
 added: '2026-12-29'

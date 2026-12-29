@@ -44,6 +44,43 @@ track:
   primary: method
 taxonomy: [agent-environments-curricula]
 
+technical_details:
+  models:
+    - id: adversary
+      roles: [policy, generator]
+      name: PAIRED adversary
+      note: >-
+        The adversary samples environment parameters for both agents. Its reinforcement learning reward
+        is the antagonist’s discounted return minus the protagonist’s return in that environment. The
+        protagonist learns with the opposite reward.
+      evidence:
+        source: https://arxiv.org/pdf/2012.02096v2
+        location: Algorithm 1, p. 6
+        checked: '2026-12-29'
+    - id: protagonist
+      roles: [policy]
+      name: PAIRED protagonist
+      architecture: >-
+        A recurrent neural network trained with PPO acts from a restricted field of view in the navigation
+        experiments.
+      evidence:
+        source: https://arxiv.org/pdf/2012.02096v2
+        location: §5.1, p. 7
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: >-
+        Transfer trained navigation policies to human-designed Labyrinth and Maze layouts.
+      verification_scope: Measure the fraction of trials solved without further training.
+      note: >-
+        PAIRED solved 40% of Labyrinth trials and 18% of Maze trials. Minimax solved 10% and 0%, respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2012.02096v2
+        location: Zero-shot navigation transfer, pp. 8–9, panels (e) and (f)
+        checked: '2026-12-29'
+
+      models: [protagonist]
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -65,4 +102,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2012.02096v2
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2012.02096v2
+      location: Algorithm 1, p. 6 and §5.1, p. 7
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2012.02096v2
+      location: Zero-shot navigation transfer, pp. 8–9, panels (e) and (f)
+      checked: '2026-12-29'
 added: '2026-12-28'

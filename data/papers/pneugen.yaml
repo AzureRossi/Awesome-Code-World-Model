@@ -38,6 +38,33 @@ domains: [physical, embodied]
 taxonomy: [physical-scene-simulation]
 
 technical_details:
+  agentic_construction:
+    strategy: [multi_agent]
+    planning: >-
+      The designer proposes batches of typed JSON programs. CadQuery constructs the geometry and Gmsh
+      meshes it for corotational linear finite-element simulation in SOFA.
+    tools: [CadQuery, Gmsh, SOFA]
+    refinement: >-
+      A separate critic reviews simulation feedback and recommends changes through a shared design history.
+      The designer can adjust parameters, revise the structure or try another arrangement.
+    evidence:
+      source: https://arxiv.org/pdf/2611.13344v1
+      location: Sections III-B and IV-B–C, design proposals and simulation settings
+      checked: '2026-12-29'
+  evaluations:
+    - task: Design pneumatic grippers for YCB objects.
+      role: used
+      verification_scope: >-
+        The search scores each feasible design over three perturbed trials with lifting, shaking and settling.
+        The selected design then undergoes ten additional noisy trials to measure the fraction of successful
+        grasps.
+      note: >-
+        At the matched simulation budget, mean simulated hold rate on YCB objects was 0.84 ± 0.04 for
+        PneuGen and 0.38 ± 0.08 for CMA-ES (mean ± SEM).
+      evidence:
+        source: https://arxiv.org/pdf/2611.13344v1
+        location: Sections IV-C.1 and V-A, Table I, YCB row
+        checked: '2026-12-29'
   code_roles: [scene, solver]
   world_representation:
     representations: [scene_program, physics_program]
@@ -66,4 +93,18 @@ module_coverage:
     note: >-
       Primary track only. Inclusion or scope pending editorial decision. Inclusion is borderline because
       FEM generation supports physical robot design rather than constituting the central research objective.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.13344v1
+      location: Sections III-B and IV-B–C, design proposals and simulation settings
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.13344v1
+      location: Sections IV-C.1 and V-A, Table I, YCB row
+      checked: '2026-12-29'
 added: '2026-11-24'

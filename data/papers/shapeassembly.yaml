@@ -41,6 +41,43 @@ track:
   primary: method
 taxonomy: [scene-asset-programs, inverse-graphics]
 
+technical_details:
+  world_states:
+    - id: assembly
+      representation: [geometry]
+      ownership: [program]
+      scope: Cuboid geometry after executing each assembly instruction.
+      evidence:
+        source: https://arxiv.org/pdf/2009.08026v1
+        location: Section 4 and Table 1
+        checked: '2026-12-29'
+  code_usage:
+    - role: scene
+      stages: [construction]
+      note: >-
+        Generated ShapeAssembly programs instantiate cuboids. An attach instruction can translate, rotate
+        or resize a cuboid to satisfy the specified contact, and macros expand into instructions that
+        execute immediately.
+      evidence:
+        source: https://arxiv.org/pdf/2009.08026v1
+        location: Section 4 and Table 1
+        checked: '2026-12-29'
+      origin: generated
+      languages: [ShapeAssembly]
+      world_state: assembly
+  evaluations:
+    - task: Structural integrity of generated chairs
+      role: used
+      stages: [construction]
+      verification_scope: >-
+        Check whether every leaf part connects to the ground through the assembly and whether the chair
+        stays upright under gravity and small applied forces.
+      note: For the full model, 94.5% of chairs were rooted and 84.7% were stable.
+      evidence:
+        source: https://arxiv.org/pdf/2009.08026v1
+        location: Section 7.1.1, Table 2, Chair
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -62,4 +99,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2009.08026v1
       location: Abstract and PDF page 4
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2009.08026v1
+      location: Section 4 and Table 1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2009.08026v1
+      location: Section 7.1.1, Table 2, Chair
+      checked: '2026-12-29'
 added: '2026-12-28'

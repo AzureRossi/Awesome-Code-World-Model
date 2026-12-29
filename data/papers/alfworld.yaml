@@ -39,6 +39,36 @@ track:
   primary: system
 taxonomy: [agent-environments-curricula]
 
+technical_details:
+  simulation:
+    - engines: [TextWorld]
+      mechanism: >-
+        PDDL actions update the symbolic household state. Grammar templates turn the state into observations.
+      evidence:
+        source: https://arxiv.org/pdf/2010.03768v2
+        location: Section 2 and Appendix C (PDDL domain)
+        checked: '2026-12-29'
+  code_usage:
+    - role: environment
+      stages: [training, interaction]
+      note: Each ALFRED scene becomes a text game through its PDDL description.
+      evidence:
+        source: https://arxiv.org/pdf/2010.03768v2
+        location: Section 2 and Appendix C (PDDL domain)
+        checked: '2026-12-29'
+      languages: [PDDL]
+      engines: [TextWorld]
+  evaluations:
+    - role: used
+      task: Zero-shot transfer from TextWorld to embodied ALFRED tasks
+      note: >-
+        Averaged over three evaluation runs, BUTLER succeeded on 19% of seen and 10% of unseen tasks.
+        Seq2Seq achieved 6% and 5%, respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2010.03768v2
+        location: Section 4.1, Table 2 (All Tasks)
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -58,5 +88,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2010.03768v2
       location: Sections 2 and 3
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2010.03768v2
+      location: Section 2 and Appendix C (PDDL domain)
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2010.03768v2
+      location: Section 4.1, Table 2 (All Tasks)
       checked: '2026-12-29'
 added: '2026-12-29'

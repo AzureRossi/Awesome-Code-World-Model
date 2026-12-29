@@ -39,6 +39,38 @@ track:
   primary: method
 taxonomy: [physical-scene-simulation]
 
+technical_details:
+  simulation:
+    - solvers: [Material Point Method]
+      mechanism: >-
+        Particle positions, velocities and deformation gradients evolve on the material points.
+      evidence:
+        source: https://arxiv.org/pdf/2311.12198v3
+        location: Sections 3.3–3.5
+        checked: '2026-12-29'
+  code_usage:
+    - role: solver
+      stages: [inference]
+      note: >-
+        The material point method advances Gaussian centers and tracks a deformation gradient per particle.
+        The gradient transforms the Gaussian covariance and supplies the rotation for view-dependent shading.
+      evidence:
+        source: https://arxiv.org/pdf/2311.12198v3
+        location: Sections 3.3–3.5
+        checked: '2026-12-29'
+  evaluations:
+    - task: Lattice deformation of synthetic objects
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Fit each scene from 100 undeformed views and measure PSNR against 100 BlenderNeRF views per deformation.
+      note: >-
+        On the bent Wolf, PhysGaussian reached 26.96 dB against 26.77 dB with fixed covariance.
+      evidence:
+        source: https://arxiv.org/pdf/2311.12198v3
+        location: Section 4.2, Table 1
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -83,4 +115,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2311.12198v3
+      location: Sections 3.3–3.5
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2311.12198v3
+      location: Section 4.2, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

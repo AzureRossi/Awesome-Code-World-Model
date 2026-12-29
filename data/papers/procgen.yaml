@@ -33,6 +33,50 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation, agent-environments-curricula]
 
+technical_details:
+  world_states:
+    - id: state-level-generalization
+      scope: >-
+        CoinRun starts the player on the left. Moving enemies and stationary saws obstruct the path to
+        the coin on the right, and falling into a chasm kills the player.
+      representation: [program_variables]
+      ownership: [simulator]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/1912.01588v2
+        location: Sections 2.1–2.2 and 3.3, Appendix A.1
+        checked: '2026-12-29'
+  benchmarks:
+    - id: level-generalization
+      name: Procgen level generalization
+      input: 64 × 64 RGB frames from procedurally generated levels across 16 games.
+      artifact: A policy selects among 15 discrete actions at each step.
+      checks: >-
+        Compare mean single-level episodic return on training and unseen levels. For cross-game aggregation,
+        normalize returns using game-specific bounds before averaging.
+      caveat: >-
+        A small train–test gap can occur when the agent performs poorly on both splits.
+      source: https://arxiv.org/pdf/1912.01588v2
+  evaluations:
+    - suite: Procgen
+      role: used
+      protocol:
+        paper: procgen
+        benchmark: level-generalization
+      task: >-
+        Train PPO for 200 million steps per training set and measure generalization as the number of distinct
+        levels varies.
+      split: 100 to 100,000 training levels per game, with held-out test levels.
+      verification_scope: Mean raw episode returns on training and test levels over four seeds.
+      note: >-
+        The authors report that closing the generalization gap required as many as 10,000 training levels
+        in some environments.
+      evidence:
+        source: https://arxiv.org/pdf/1912.01588v2
+        location: Section 3.1, Figure 2
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -52,5 +96,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/1912.01588v2
       location: Section 2.2
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1912.01588v2
+      location: Sections 2.1–2.2 and 3.3, Appendix A.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1912.01588v2
+      location: Section 3.1, Figure 2
       checked: '2026-12-29'
 added: '2026-12-29'

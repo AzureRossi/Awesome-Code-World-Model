@@ -27,6 +27,41 @@ track:
   primary: method
 taxonomy: [planning-adequacy]
 
+technical_details:
+  code_usage:
+    - role: verifier
+      stages: [evaluation]
+      note: >-
+        D-VAL uses a planner and Z3 to check functional equivalence. It decodes a satisfying assignment
+        of operator variables into a consistent mapping between domains with matching predicate counts
+        and arities.
+      engines: [Z3]
+      evidence:
+        source: https://arxiv.org/pdf/2104.14602v2
+        location: Introduction, Section 9, Eq. (9) and Section 17
+        checked: '2026-12-29'
+    - role: transition
+      stages: [evaluation]
+      note: The input operators describe typed STRIPS domains.
+      languages: [PDDL]
+      evidence:
+        source: https://arxiv.org/pdf/2104.14602v2
+        location: Introduction, Section 9, Eq. (9) and Section 17
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Planning domain equivalence
+      verification_scope: >-
+        Compare original IPC domains with modified versions across 75 validation tasks and record verdicts
+        and CPU time.
+      note: >-
+        D-VAL decided all simple cases and equivalent complex cases in under 43 seconds each. It returned
+        inconclusive verdicts for some complex cases expected to be inequivalent.
+      evidence:
+        source: https://arxiv.org/pdf/2104.14602v2
+        location: Section 16.1, Tables 3 and 5–16
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -48,4 +83,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2104.14602v2
       location: Abstract and PDF page 4
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2104.14602v2
+      location: Introduction, Section 9, Eq. (9) and Section 17
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2104.14602v2
+      location: Section 16.1, Tables 3 and 5–16
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -51,6 +51,42 @@ track:
   primary: system
 taxonomy: [scene-asset-programs]
 
+technical_details:
+  code_usage:
+    - role: scene
+      stages: [construction, training]
+      note: >-
+        A transpiler converts Blender node graphs into Python. The generator samples camera poses, creates
+        meshes and applies procedural materials before rendering.
+      evidence:
+        source: https://arxiv.org/html/2306.09310v2
+        location: >-
+          Section 3, Figures 3 and 13, and the stereo matching experiment accompanying Table 3
+        checked: '2026-12-29'
+      languages: [Python]
+      engines: [Blender]
+  datasets:
+    - id: infinigen-stereo
+      name: Infinigen 30K
+      origin: new
+      evidence:
+        source: https://arxiv.org/html/2306.09310v2
+        location: >-
+          Section 3, Figures 3 and 13, and the stereo matching experiment accompanying Table 3
+        checked: '2026-12-29'
+      note: >-
+        The authors generated 30,000 rectified image pairs with stereo ground truth to train RAFT-Stereo
+        from scratch.
+  evaluations:
+    - role: used
+      task: Stereo matching on the Middlebury validation set
+      note: >-
+        RAFT-Stereo trained on Infinigen 30K had a mean Bad 3.0 error of 29.7%.
+      evidence:
+        source: https://arxiv.org/html/2306.09310v2
+        location: Table 3, Ours (Infinigen 30K) row
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -96,4 +132,19 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2306.09310v2
+      location: >-
+        Section 3, Figures 3 and 13, and the stereo matching experiment accompanying Table 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2306.09310v2
+      location: Table 3, Ours (Infinigen 30K) row
+      checked: '2026-12-29'
 added: '2026-12-28'

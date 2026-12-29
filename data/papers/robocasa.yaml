@@ -41,6 +41,40 @@ track:
   primary: system
 taxonomy: [agent-environment-construction, agent-environments-curricula]
 
+technical_details:
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        MimicGen transforms segments of a human demonstration to match object poses in a new scene. The
+        simulated robot follows the assembled trajectory to test task completion.
+      evidence:
+        source: https://arxiv.org/pdf/2406.02523v1
+        location: >-
+          Sections III–IV, RoboCasa simulation and MimicGen trajectory generation
+        checked: '2026-12-29'
+  code_usage:
+    - role: environment
+      stages: [interaction, training]
+      note: >-
+        RoboCasa executes candidate robot trajectories in simulated kitchens and retains successful demonstrations.
+      evidence:
+        source: https://arxiv.org/pdf/2406.02523v1
+        location: >-
+          Sections III–IV, RoboCasa simulation and MimicGen trajectory generation
+        checked: '2026-12-29'
+      engines: [MuJoCo]
+  evaluations:
+    - role: used
+      task: >-
+        Multi-task policy success on unseen object instances across five fixed evaluation scenes
+      note: >-
+        With 50 trials per task, success averaged 28.8% after training on human demonstrations and 47.6%
+        after training on the full generated dataset.
+      evidence:
+        source: https://arxiv.org/pdf/2406.02523v1
+        location: Section V, Figure 7
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -86,4 +120,19 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.02523v1
+      location: >-
+        Sections III–IV, RoboCasa simulation and MimicGen trajectory generation
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.02523v1
+      location: Section V, Figure 7
+      checked: '2026-12-29'
 added: '2026-12-28'

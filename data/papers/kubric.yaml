@@ -69,6 +69,40 @@ track:
   primary: system
 taxonomy: [scene-asset-programs]
 
+technical_details:
+  simulation:
+    - engines: [PyBullet]
+      mechanism: >-
+        Rigid-body simulation yields object trajectories that Kubric converts into keyframes, alongside
+        a list of collision events.
+      evidence:
+        source: https://arxiv.org/pdf/2203.03570v1
+        location: Section 3.2, Figure 3
+        checked: '2026-12-29'
+  code_usage:
+    - role: scene
+      stages: [construction, training]
+      note: >-
+        A Python worker shares the scene between the physics backend and the Blender renderer to produce
+        annotated sequences.
+      evidence:
+        source: https://arxiv.org/pdf/2203.03570v1
+        location: Section 3.2, Figure 3
+        checked: '2026-12-29'
+      languages: [Python]
+      engines: [Blender]
+  evaluations:
+    - role: used
+      task: >-
+        Optical flow after pretraining RAFT with manually selected rendering parameters
+      note: >-
+        On KITTI-15, Kubric pretraining yielded an average endpoint error of 4.82 and an error rate of
+        16.9%, versus 7.63 and 38.5% for FlyingChairs.
+      evidence:
+        source: https://arxiv.org/pdf/2203.03570v1
+        location: Section 4, Table 4
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -90,4 +124,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2203.03570v1
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2203.03570v1
+      location: Section 3.2, Figure 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2203.03570v1
+      location: Section 4, Table 4
+      checked: '2026-12-29'
 added: '2026-12-28'

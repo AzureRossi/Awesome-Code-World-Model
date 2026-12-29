@@ -39,6 +39,50 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        The deterministic 2D simulator keeps static bodies fixed and advances dynamic rigid bodies under
+        gravity, friction and collisions after placement.
+      representation: [geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/pdf/1908.05656v1
+        location: Section 3, especially Sections 3.1–3.3
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: PHYRE-B and PHYRE-2B
+      input: >-
+        An initial arrangement of bodies and a designated pair that must touch.
+      artifact: >-
+        One placement specifying position and radius for one ball in PHYRE-B or two balls in PHYRE-2B.
+      checks: >-
+        Reject overlaps and out-of-bounds placements. Simulate without further actions and require at
+        least three seconds of contact. AUCCESS weights success at attempt k by log(k+1) minus log(k)
+        for k from 1 to 100.
+      caveat: >-
+        Online agents can learn from up to 100 attempts per task even when computing success for smaller
+        attempt budgets.
+      source: https://arxiv.org/pdf/1908.05656v1
+  evaluations:
+    - suite: PHYRE-B and PHYRE-2B
+      task: Online DQN on unseen task templates.
+      role: used
+      protocol:
+        paper: phyre
+        benchmark: protocol
+      verification_scope: >-
+        Average AUCCESS across ten folds for the single-ball and two-ball tiers in the cross-template
+        split.
+      note: DQN-O achieved 56.2% AUCCESS on PHYRE-B and 39.6% on PHYRE-2B.
+      evidence:
+        source: https://arxiv.org/pdf/1908.05656v1
+        location: Sections 4.2–4.3 and Table 1a, cross-template DQN-O
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -60,4 +104,18 @@ module_coverage:
       source: https://arxiv.org/pdf/1908.05656v1
       location: Abstract and PDF page 8
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1908.05656v1
+      location: Section 3, especially Sections 3.1–3.3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1908.05656v1
+      location: Sections 4.2–4.3 and Table 1a, cross-template DQN-O
+      checked: '2026-12-29'
 added: '2026-12-28'

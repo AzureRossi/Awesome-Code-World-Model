@@ -43,6 +43,39 @@ track:
   primary: system
 taxonomy: [scientific-engineering-simulation]
 
+technical_details:
+  code_usage:
+    - role: solver
+      stages: [construction]
+      note: >-
+        ChatCFD configures and runs OpenFOAM cases, checking file dependencies and field dimensions before
+        simulation.
+      evidence:
+        source: https://arxiv.org/pdf/2506.02019v3
+        location: Sections 2.3–2.4 and Figure 2
+        checked: '2026-12-29'
+      engines: [OpenFOAM]
+  agentic_construction:
+    refinement: >-
+      DeepSeek-V3 identifies implicated files, DeepSeek-R1 suggests corrections using tutorial cases and
+      error details, and DeepSeek-V3 edits the files. Recurring errors trigger reflection on prior edits.
+    execution_environment: OpenFOAM
+    evidence:
+      source: https://arxiv.org/pdf/2506.02019v3
+      location: Sections 2.3–2.4 and Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: >-
+        Converged execution on 205 OpenFOAM tutorial and wiki cases plus 110 perturbed variants
+      note: >-
+        ChatCFD reported 82.1% operational success across the 315 cases. This measure requires error-free
+        configuration and convergence.
+      evidence:
+        source: https://arxiv.org/pdf/2506.02019v3
+        location: Section 3, opening results summary
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -63,4 +96,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2506.02019v3
       location: Sections 2.3–2.4 and 3
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.02019v3
+      location: Sections 2.3–2.4 and Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.02019v3
+      location: Section 3, opening results summary
+      checked: '2026-12-29'
 added: '2026-12-28'

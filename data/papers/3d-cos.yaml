@@ -30,6 +30,43 @@ track:
   primary: analysis
 taxonomy: [inverse-graphics]
 
+technical_details:
+  reconstruction:
+    - observations: [rgb]
+      methods: [program_synthesis]
+      target: >-
+        An executable Blender script that reconstructs the object in a single input view.
+      evidence:
+        source: https://arxiv.org/pdf/2606.10478v1
+        location: Section 3, Problem setup and Agent workflow, and Section 4.1.2
+        checked: '2026-12-29'
+  code_usage:
+    - role: hypothesis
+      origin: generated
+      stages: [construction, evaluation]
+      engines: [Blender]
+      languages: [Python]
+      note: >-
+        The study contrasts four direct prompting strategies with an agent that writes code for individual
+        components.
+      evidence:
+        source: https://arxiv.org/pdf/2606.10478v1
+        location: Section 3, Problem setup and Agent workflow, and Section 4.1.2
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Reconstruct ModelNet10 objects from a single RGB view
+      verification_scope: >-
+        Measure 3D geometry and agreement with the input silhouette. MeshCoder receives ground-truth point
+        clouds, so its inputs differ from those of the vision-language models.
+      note: >-
+        Few-shot Gemini 3 Pro reached Chamfer distance 0.0249 and F-score 0.8532 at the 5% threshold.
+        MeshCoder reached 0.0442 and 0.7053.
+      evidence:
+        source: https://arxiv.org/pdf/2606.10478v1
+        location: Section 4.1.2 and Table 1
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -51,4 +88,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2606.10478v1
       location: Abstract and PDF page 9
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2606.10478v1
+      location: Section 3, Problem setup and Agent workflow, and Section 4.1.2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2606.10478v1
+      location: Section 4.1.2 and Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -33,6 +33,43 @@ track:
   primary: method
 taxonomy: [rule-induction]
 
+technical_details:
+  simulation:
+    - mechanism: >-
+        The spatially varying Kuramoto–Sivashinsky equation generates the identification data on a periodic
+        domain from −20 to 20.
+      parameters: >-
+        The solver advances 512 grid points for 1,024 steps to t = 200. Only the second half enters identification.
+      evidence:
+        source: https://arxiv.org/pdf/1806.00732v1
+        location: Eq. (15), p. 12
+        checked: '2026-12-29'
+  reconstruction:
+    - methods: [parameter_fitting]
+      target: A sparse PDE with coefficients varying over time or space.
+      parameter_estimation: >-
+        SGTR groups coefficients of the same candidate term across time steps or spatial locations. It
+        thresholds group norms after normalizing candidate functions so that terms share a support pattern
+        across locations.
+      evidence:
+        source: https://arxiv.org/pdf/1806.00732v1
+        location: Group thresholding and normalization, p. 7
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: >-
+        Identify the spatially varying Kuramoto–Sivashinsky equation from 512 snapshots on a 512-point
+        grid.
+      verification_scope: >-
+        Test active-term recovery and coefficient accuracy separately under added noise.
+      note: >-
+        At 0.01% noise SGTR recovered the active terms with substantial coefficient error. At 1% noise
+        it failed to recover the active terms.
+      evidence:
+        source: https://arxiv.org/pdf/1806.00732v1
+        location: Figures 9–10 and discussion, pp. 12–13
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -52,5 +89,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/1806.00732v1
       location: Sections 2 and 3
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1806.00732v1
+      location: Group thresholding and normalization, p. 7 and Eq. (15), p. 12
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1806.00732v1
+      location: Figures 9–10 and discussion, pp. 12–13
       checked: '2026-12-29'
 added: '2026-12-29'

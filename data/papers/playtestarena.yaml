@@ -47,6 +47,48 @@ track:
   primary: benchmark
 taxonomy: [game-authoring-playability]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        Each generated browser game runs its own interaction rules. The evaluator sends clicks and keystrokes
+        and observes changes on screen, such as whether spawned enemies move toward the player.
+      representation: [execution_state]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2605.28258v2
+        location: Sections 3–4 and Figure 3
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: PlaytestArena
+      input: >-
+        A game generation prompt and, for independent scoring, a human-authored rubric tied to the prompt.
+      artifact: >-
+        A playable browser game and the gameplay trajectory obtained by interacting with it.
+      checks: >-
+        A separate GPT-5.5 GUI judge marks each observable criterion pass or fail. The score is the fraction
+        passed, with 1,548 criteria across 200 games.
+      caveat: >-
+        The Play2Code development playtester receives no scoring rubric. The final judge can assess behavior
+        only through its own gameplay.
+      source: https://arxiv.org/pdf/2605.28258v2
+  evaluations:
+    - suite: PlaytestArena
+      task: Compare generation methods using the GPT-5.4 backbone.
+      role: used
+      protocol:
+        paper: playtestarena
+        benchmark: protocol
+      verification_scope: >-
+        Average rubric pass rates across genres under independent GPT-5.5 playtesting.
+      note: Play2Code averaged 72.3%, OpenGame 55.7% and Direct LLM 31.6%.
+      evidence:
+        source: https://arxiv.org/pdf/2605.28258v2
+        location: Section 5 and Table 3, GPT-5.4 average row
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -92,4 +134,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2605.28258v2
+      location: Sections 3–4 and Figure 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2605.28258v2
+      location: Section 5 and Table 3, GPT-5.4 average row
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -36,6 +36,52 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-science-tasks
+      scope: >-
+        The thermal simulation assigns temperatures and material properties to objects. Placing objects
+        in the same container allows conductive heat transfer between them at each step.
+      representation: [program_variables]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2203.07540v2
+        location: Sections 3 and 3.1, Tasks and Goals and Rewards paragraphs, Table 1
+        checked: '2026-12-29'
+  benchmarks:
+    - id: science-tasks
+      name: ScienceWorld task variations
+      input: >-
+        A science task description and text observations from an interactive household environment.
+      artifact: >-
+        The agent issues text commands drawn from 25 action types, including moving objects and using
+        instruments.
+      checks: >-
+        Track required and optional subgoals and normalize the score for each task to the interval from
+        0 to 1.
+      caveat: >-
+        Each task offers 2 to 15 optional subgoals, so the mean score includes partial credit.
+      source: https://arxiv.org/pdf/2203.07540v2
+  evaluations:
+    - suite: ScienceWorld
+      role: used
+      protocol:
+        paper: scienceworld
+        benchmark: science-tasks
+      task: Evaluate DRRN on previously unseen task variations.
+      split: >-
+        Variations within each task are split 50% for training, 25% for development and 25% for testing.
+      verification_scope: >-
+        Average normalized test score across 30 tasks, using five seeds and the last 10% of evaluation
+        episodes for online RL.
+      note: DRRN achieved a mean score of 0.17.
+      evidence:
+        source: https://arxiv.org/pdf/2203.07540v2
+        location: Table 2, Average row and caption, Results paragraph
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -55,5 +101,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2203.07540v2
       location: Sections 3 and 3.1
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2203.07540v2
+      location: Sections 3 and 3.1, Tasks and Goals and Rewards paragraphs, Table 1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2203.07540v2
+      location: Table 2, Average row and caption, Results paragraph
       checked: '2026-12-29'
 added: '2026-12-29'
