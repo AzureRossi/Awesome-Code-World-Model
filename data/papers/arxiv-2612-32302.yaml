@@ -1,0 +1,113 @@
+id: arxiv-2612-32302
+title: >-
+  Concurrent Learning for Allocation Map Identification in Geometric Adaptive Control of Multirotors
+short_title: >-
+  Concurrent Learning for Allocation Map Identification in Geometric Adaptive Control of Multirotors
+authors: [Ahmed Ali, Ayham Alharbat, Chiara Gabellieri, Antonio Franchi]
+
+publications:
+  - type: preprint
+    date: '2026-12-19'
+    updated: '2026-12-19'
+    arxiv: '2612.32302'
+    version: v1
+published: '2026-12-19'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Identifies a multirotor’s rotor-to-wrench allocation map online during pose tracking, using sensor histories
+  and a manifold-constrained adaptive law.
+abstract: >-
+  We propose an integral concurrent-learning geometric adaptive law that identifies the unknown allocation
+  map of a fully-actuated multirotor on its natural manifold while the robot tracks a desired SE(3) pose.
+  The law combines tracking and momentum errors with a damped Riemannian Gauss-Newton step computed from
+  records of angular velocity, linear acceleration, and measured rotor speeds. The adaptive law estimates
+  each rotor's thrust direction, effective moment arm, thrust coefficient, and reaction-drag coefficient
+  while respecting their underlying manifolds and the map surjectivity. For constant rotor parameters,
+  we prove local uniform exponential stability of a tube for the tracking and the reference-wrench residual
+  errors during data acquisition. Once this acquired data becomes informative, local uniform exponential
+  convergence of the tracking and allocation map errors to zero, without persistent excitation, results.
+  We evaluate the law in closed-loop simulations with sensor noise and large initial parameter errors
+  ranging from 53% to 95%. After only 5 s of adaptation, the maximum relative error across all rotor parameters
+  has decreased by 93.5% for the omnidirectional Octarotor and by 99.0% for the fully actuated Hexarotor
+  while the tracking errors fall below 1 cm and 1 degree within 0.851 s for the Octarotor and 1.016 s
+  for the Hexarotor from the adaptation start.
+contributions:
+  - >-
+    Estimates each rotor’s thrust direction, effective moment arm, thrust coefficient and reaction-drag
+    coefficient while preserving physical constraints on the allocation map.
+  - >-
+    Combines tracking and momentum errors with a damped Riemannian Gauss–Newton update from recorded sensor
+    and rotor-input data.
+  - >-
+    Proves local convergence under stated assumptions, including constant parameters and a sufficiently
+    informative finite input history.
+
+track:
+  primary: method
+tasks: [system_identification, physical_parameter_identification]
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Infers a physically parameterized actuator model from motion and rotor-input observations.
+
+technical_details:
+  reconstruction:
+    - note: >-
+        The estimated map feeds the controller’s allocator. Full map identification requires a sufficiently
+        informative retained input history under the stated model assumptions.
+      target: Multirotor allocation map from rotor inputs to body wrench
+      parameter_estimation: >-
+        Online estimation of rotor thrust directions, effective moment arms, thrust coefficients and reaction-drag
+        coefficients from angular velocity, specific force and rotor-input histories.
+      optimization: >-
+        Integral concurrent learning with a damped Riemannian Gauss–Newton step and projection onto the
+        admissible parameter manifold.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.32302v1
+        location: Sections I and III-B–III-C
+        checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report that, after five seconds of adaptation, maximum relative rotor-parameter error
+        decreased by 93.5% for the octarotor and 99.0% for the hexarotor.
+      task: Closed-loop allocation-map identification and pose tracking
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Ten-second simulations of an octarotor and a hexarotor with measurement noise, disturbances, input
+        saturation and large initial parameter errors; checks tracking and rotor-parameter errors.
+      evidence:
+        source: https://arxiv.org/html/2612.32302v1
+        location: Abstract and Section V, Numerical Simulations
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.32302
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.32302v1
+      location: Sections I–III
+      checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.32302v1
+      location: Sections II–III
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.32302v1
+      location: Section V, Numerical Simulations
+      checked: '2026-12-28'
+added: '2026-12-28'
