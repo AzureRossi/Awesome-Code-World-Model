@@ -1,0 +1,216 @@
+id: worldrua
+title: 'WorldRUA: Zero-Shot Robot-Use Agents with a Built-in World Model'
+short_title: 'WorldRUA: Zero-Shot Robot-Use Agents with a Built-in World Model'
+authors:
+  - Guangyang Wu
+  - Zhibin Qin
+  - Wenting Luan
+  - Xiufeng Song
+  - Wenzhen Li
+  - Xinchao Wang
+  - Yongbin Zheng
+  - Xiaohong Liu
+
+publications:
+  - type: preprint
+    date: '2026-12-23'
+    updated: '2026-12-28'
+    arxiv: '2612.38306'
+    version: v2
+published: '2026-12-23'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  WorldRUA builds and retains a task-focused geometric scene model, rehearsing robot-control programs
+  in it before executing selected steps on a robot.
+abstract: >-
+  Robot-use agents let an off-the-shelf language-model agent operate a robot through software, with no
+  robot data and no training. A coding agent, however, owes much of its competence to its environment:
+  a repository keeps what it has learned, and tests check a change before it ships. A robot's world offers
+  neither and has no undo, so robot-use agents learn by trial and error on the robot and largely relearn
+  in every task. We argue that the agent should grow its own world model while it acts, and present WorldRUA,
+  which rehearses every program in this model and runs on the robot only the steps that the rehearsal
+  certifies as safe. Growing the model raises three questions. How much to model: only enough to decide
+  the next step, a criterion we call plan sufficiency, which yields a foveated model, coarse everywhere
+  and precise where the next contact depends on it. When to look: only when a step cannot be certified;
+  the model then names what is in doubt, and the agent actively moves a camera to find out. What to keep:
+  the model itself, which is persistent and stays with the scene, so later tasks start from what is already
+  known. On RoboTwin 2.0, WorldRUA succeeds in 90.6% of episodes, against 85.0% for the strongest robot-use
+  agent with the same agent model, and takes 37% less time per episode. The gain holds with a weaker open-weights
+  agent model, with which WorldRUA takes 58% fewer environment steps than the same baseline on LIBERO-PRO.
+  Relative to the stronger model, the weaker one doubles the model calls but adds only a tenth more environment
+  steps: its extra trial and error stays in the world model, off the robot. On a real dual-arm robot,
+  the same system completes 8 of 12 trials across three multi-stage tasks without human intervention,
+  against 5 for the best prior robot-use agent, and scene memory makes later tasks in a familiar scene
+  1.7x faster.
+contributions:
+  - >-
+    Introduces a robot-use harness that rehearses language-model-generated programs before committing
+    actions.
+  - >-
+    Builds geometry to the precision needed for the next contact, requesting active camera views when
+    a step cannot be decided.
+  - >-
+    Retains scene knowledge across tasks and updates the model after physical interaction.
+
+track:
+  primary: system
+tasks: [scene_construction, visual_reconstruction, planning, verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      Rehearsal in the reconstructed scene determines which robot actions can proceed.
+  - node: real-to-sim-identification
+    reason: >-
+      The system reconstructs and updates an interactive scene model from camera observations for manipulation.
+
+technical_details:
+  world_states:
+    - note: >-
+        The model represents objects with detailed geometry where needed and rough blocks elsewhere. It
+        is retained across tasks and updated after physical actions and further looks; this is distinct
+        from visual appearance memory.
+      id: scene_model
+      scope: >-
+        The harness's reconstructed scene model for robot manipulation and rehearsal.
+      representation: [geometry]
+      ownership: [program]
+      interaction: [closed_loop]
+      evidence:
+        - source: https://wuro-ai.github.io/WorldRUA/
+          location: >-
+            Harness and Features: reconstruction on demand and updated after every touch
+          checked: '2026-12-29'
+        - source: https://arxiv.org/abs/2612.38306
+          location: 'Abstract: persistent scene model'
+          checked: '2026-12-29'
+  reconstruction:
+    - world_states: [scene_model]
+      observations: [camera]
+      target: Task-relevant geometry in the robot's workspace
+      geometry: >-
+        Active camera views refine objects near anticipated contact while other objects remain coarsely
+        represented.
+      evidence:
+        source: https://wuro-ai.github.io/WorldRUA/
+        location: 'Features: active perception and reconstruction on demand'
+        checked: '2026-12-29'
+  agentic_construction:
+    planning: >-
+      The agent writes a short robot-control program; the harness rehearses it in the scene model before
+      committing passing steps.
+    execution_environment: Robot-use harness with an internally reconstructed scene model
+    refinement: >-
+      A rehearsal that cannot decide prompts another camera view; the agent can revise an infeasible program.
+    evidence:
+      source: https://wuro-ai.github.io/WorldRUA/
+      location: 'Harness: look, model, rehearse and act loop'
+      checked: '2026-12-29'
+  training:
+    note: >-
+      The authors describe robot-use operation without robot data or additional training; the language
+      model itself is off-the-shelf.
+    status: training_free
+    evidence:
+      source: https://arxiv.org/abs/2612.38306
+      location: Abstract, opening sentence
+      checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report 90.6% success versus 85.0% for the strongest same-model robot-use baseline,
+        and 37% less time per episode.
+      suite: RoboTwin 2.0
+      role: used
+      stages: [system, downstream]
+      verification_scope: >-
+        Robot manipulation episode success and time against robot-use agents using the same agent model.
+      evidence:
+        source: https://arxiv.org/abs/2612.38306
+        location: 'Abstract: RoboTwin results'
+        checked: '2026-12-29'
+    - note: The authors report 58% fewer environment steps than the same baseline.
+      suite: LIBERO-PRO
+      role: used
+      stages: [system, downstream]
+      verification_scope: Environment steps with a weaker open-weights agent model.
+      evidence:
+        source: https://arxiv.org/abs/2612.38306
+        location: 'Abstract: LIBERO-PRO results'
+        checked: '2026-12-29'
+    - note: >-
+        The authors report 8 of 12 trials completed versus 5 for the best prior robot-use agent, and 1.7
+        times faster later tasks in a familiar scene.
+      task: Real dual-arm robot manipulation across three multi-stage tasks
+      role: used
+      stages: [system, downstream]
+      generalization: [long_horizon]
+      verification_scope: >-
+        Trial completion without human intervention and reuse of scene memory across tasks.
+      evidence:
+        source: https://arxiv.org/abs/2612.38306
+        location: 'Abstract: real-robot and scene-memory results'
+        checked: '2026-12-29'
+
+resources:
+  - id: project
+    kind: project
+    url: https://wuro-ai.github.io/WorldRUA/
+    provenance: https://arxiv.org/abs/2612.38306
+    role: official
+    reachability: reachable
+    checked: '2026-12-29'
+    evidence:
+      source: https://arxiv.org/abs/2612.38306
+      location: 'Comments: project page'
+      checked: '2026-12-29'
+  - id: code
+    kind: code
+    url: https://github.com/WURO-AI/WorldRUA
+    provenance: https://wuro-ai.github.io/WorldRUA/
+    role: official
+    reachability: reachable
+    checked: '2026-12-29'
+    evidence:
+      source: https://github.com/WURO-AI/WorldRUA
+      location: Repository description and root file listing
+      checked: '2026-12-29'
+    note: >-
+      Public repository with agent, robot, runner and other implementation directories; completeness relative
+      to all experiments was not established.
+resources_checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.38306
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://wuro-ai.github.io/WorldRUA/
+      location: Harness and Features
+      checked: '2026-12-29'
+  resources:
+    evidence:
+      source: https://github.com/WURO-AI/WorldRUA
+      location: Repository description and root file listing
+      checked: '2026-12-29'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://wuro-ai.github.io/WorldRUA/
+      location: Harness and Features
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2612.38306
+      location: 'Abstract: reported benchmark and real-robot results'
+      checked: '2026-12-29'
+added: '2026-12-29'
