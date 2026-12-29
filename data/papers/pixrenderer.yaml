@@ -1,0 +1,160 @@
+id: pixrenderer
+title: 'PixRenderer: VAE-Free Streaming Generative Reference Rendering'
+short_title: 'PixRenderer: VAE-Free Streaming Generative Reference Rendering'
+authors:
+  - Guian Fang
+  - Dongyue Lu
+  - Shengju Qian
+  - Hanlin Chen
+  - Dixuan Lin
+  - Junchao Huang
+  - Lutao Jiang
+  - Yuchao Gu
+  - Xin Wang
+  - Mike Zheng Shou
+
+publications:
+  - type: preprint
+    date: '2026-12-24'
+    updated: '2026-12-28'
+    arxiv: '2612.41443'
+    version: v2
+published: '2026-12-24'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PixRenderer is a streaming generative renderer that uses structural references to turn rough engine
+  or simulator output into photorealistic video without a VAE at inference.
+abstract: >-
+  Generative reference renderers turn the rough output of a game engine or simulator into photorealistic
+  video. Interactive use asks for efficiency, since each chunk must appear with little delay, and for
+  controllability, since a reference can be anything from a precise depth map to a few coarse boxes. The
+  3D VAE in current renderers works against both: it slows down the input, tints the output with the colours
+  of the reference, and takes longer to decode a chunk than few-step denoising takes to generate it. We
+  present PixRenderer, a 5B VAE-free streaming generative renderer that runs entirely without one at inference.
+  For the input, VAE-Free In-Context Structure Conditioning learns geometry from references with randomly
+  changed colours and reuses the encoded structure across denoising steps, while a user-set adherence
+  strength decides how closely each reference is followed, even after distillation to four steps. For
+  the output, a Feature-Coupled Streaming Decoder maps the internal features of the frozen backbone straight
+  to pixels with 2D convolutions and fuses them over time to keep motion smooth. At the same overall quality
+  as an otherwise identical model with the 3D VAE, PixRenderer runs twice as fast on a single GPU, needs
+  nearly half the peak memory, and responds 2.3x sooner. On two workstation GPUs, it reaches real time
+  at 25.65 FPS. It also outperforms streaming renderers of similar size in general rendering, long-horizon
+  rollouts, and geometry-conflict control, showing that speed need not come at the expense of quality
+  or control.
+contributions:
+  - >-
+    VAE-free in-context structure conditioning learns geometry from color-randomized references and exposes
+    an adjustable reference-adherence strength.
+  - >-
+    A feature-coupled streaming decoder maps backbone features to pixels with 2D convolutions and temporal
+    fusion.
+
+track:
+  primary: method
+tasks: [controlled_rendering, observation_rendering]
+domains: [video]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      The renderer uses structural references, including rough engine or simulator output, to control
+      generated video.
+
+technical_details:
+  models:
+    - note: The authors describe a 5B renderer that uses no VAE at inference.
+      id: pixrenderer
+      roles: [renderer]
+      name: PixRenderer
+      generates: [video]
+      streaming: true
+      evidence:
+        source: https://arxiv.org/abs/2612.41443
+        location: Abstract, PixRenderer and inference description
+        checked: '2026-12-29'
+    - id: streaming_decoder
+      roles: [decoder]
+      name: Feature-Coupled Streaming Decoder
+      architecture: >-
+        2D convolutions map frozen-backbone features directly to pixels, with temporal fusion for motion
+        smoothness.
+      evidence:
+        source: https://arxiv.org/abs/2612.41443
+        location: Abstract, output decoder description
+        checked: '2026-12-29'
+  acceleration:
+    - models: [pixrenderer]
+      evidence:
+        source: https://arxiv.org/abs/2612.41443
+        location: Abstract, structure conditioning and four-step distillation
+        checked: '2026-12-29'
+      sampling_steps: 4
+      few_step_distillation: true
+      cache: Encoded reference structure is reused across denoising steps.
+  video_generation:
+    models: [pixrenderer]
+    configurations:
+      - note: >-
+          Author-reported result on two workstation GPUs; the abstract does not specify GPU models or
+          resolution.
+        id: two_gpu_streaming
+        models: [pixrenderer]
+        evidence:
+          source: https://arxiv.org/abs/2612.41443
+          location: Abstract, two-workstation-GPU throughput
+          checked: '2026-12-29'
+        streaming: true
+        real_time: true
+        generation_throughput: 25.65
+  evaluations:
+    - note: >-
+        The abstract reports that PixRenderer outperforms similarly sized streaming renderers on the listed
+        rendering tests.
+      task: Generative reference rendering
+      role: used
+      models: [pixrenderer]
+      stages: [rendering]
+      generalization: [long_horizon]
+      verification_scope: >-
+        General rendering, long-horizon rollouts, geometry-conflict control, and efficiency against a
+        VAE-equipped counterpart and similarly sized streaming renderers.
+      evidence:
+        source: https://arxiv.org/abs/2612.41443
+        location: Abstract, final two sentences
+        checked: '2026-12-29'
+  performance_note: >-
+    The authors report comparable overall quality to an otherwise identical 3D-VAE model, twice the speed
+    on one GPU, nearly half the peak memory, and 2.3 times faster response. They report 25.65 FPS on two
+    workstation GPUs.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.41443
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.41443
+      location: Abstract, opening description and method
+      checked: '2026-12-29'
+    note: >-
+      Classification is based on the abstract; tested integrations were not independently established.
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.41443
+      location: Abstract, conditioning and decoder descriptions
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.41443
+      location: Abstract, efficiency and rendering comparisons
+      checked: '2026-12-29'
+    note: >-
+      Detailed protocols, hardware models, resolution and comparison rows were not inspected.
+added: '2026-12-29'
