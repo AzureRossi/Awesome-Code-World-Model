@@ -1,0 +1,141 @@
+id: arxiv-2612-44085
+title: >-
+  Configuration Control of Underactuated Soft Manipulators Using Discrete Elastic Rod Dynamics
+short_title: >-
+  Configuration Control of Underactuated Soft Manipulators Using Discrete Elastic Rod Dynamics
+authors: [Beibei Liu, Akua K. Dickson, Andrew P. Sabelhaus]
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44085'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A discrete-elastic-rod force model computes feedforward pressures and feedback corrections for regulating
+  an underactuated soft manipulator under gravity.
+abstract: >-
+  Soft robots are highly deformable and compliant to external loading, making accurate modeling and control
+  challenging. Many existing control-oriented models rely on the piecewise constant curvature (PCC) assumption
+  to reduce computational complexity. However, most soft robots operate under non-PCC loading, e.g. gravity.
+  Higher-fidelity approaches, such as Cosserat rod models, can capture these deformations but often require
+  computationally intensive numerical solutions. To address this trade-off, this paper proposes a loading-aware
+  modeling and control framework for underactuated soft robots based on the Discrete Elastic Rod (DER)
+  formulation. The proposed framework explicitly incorporates external loads into the DER dynamics while
+  retaining a low-dimensional actuation mapping. Based on this formulation, we develop a feedforward controller
+  for the loaded equilibrium regulation and a feedback controller for compensating residual configuration
+  errors. Experimental validation on a two-segment pneumatic soft robot demonstrates that the proposed
+  feedforward controller achieves mean position errors below 1 cm in configurations where PCC-based control
+  exhibits substantial errors. Incorporating feedback further reduces steady-state errors across all four
+  tested configurations, with improvements of up to 48.3%. To the best of our knowledge, this is the first
+  DER-based feedback control framework with theoretical stability guarantees for full-configuration regulation
+  of underactuated soft manipulators under external loading.
+contributions:
+  - >-
+    Extends a control-oriented discrete-elastic-rod model with external loading and a low-dimensional
+    actuation mapping.
+  - >-
+    Uses the model’s equilibrium forces to compute feedforward pressures, then adds configuration feedback
+    projected onto the available actuation subspace.
+  - >-
+    Tests the predicted pressures and resulting configurations on a two-segment pneumatic robot against
+    a piecewise-constant-curvature baseline.
+
+track:
+  primary: method
+tasks: [verification]
+domains: [physical, embodied]
+
+technical_details:
+  simulation:
+    - mechanism: >-
+        A discrete elastic rod represents the robot as nodes and elastic edges. Internal elastic forces,
+        damping, gravity applied at the nodes, and configuration-dependent actuation forces define its
+        dynamics. The controller evaluates the force model at a desired configuration and uses a pseudoinverse
+        to compute an equilibrium input.
+      constraints: >-
+        Piecewise constant curvature supplies a nominal actuation-force mapping but is not imposed as
+        a constraint on the full rod dynamics.
+      evidence:
+        source: https://arxiv.org/html/2612.44085v1
+        location: Sections II-B and II-C, especially equations 4–6
+        checked: '2026-12-29'
+  reconstruction:
+    - observations: [pose]
+      target: Approximate rod nodal configuration for feedback control
+      geometry: >-
+        Five AprilTags provide orientations for four reconstruction intervals, each approximated by a
+        constant-curvature arc with prescribed edge lengths. The approximation does not impose constant
+        curvature on the physical robot.
+      evidence:
+        source: https://arxiv.org/html/2612.44085v1
+        location: Section III-A, Configuration Reconstruction
+        checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report that DER feedforward achieved final mean errors below 1 cm at setpoints 1 and
+        3, where the PCC controller had substantial errors. Larger DER residual errors remained at setpoints
+        2 and 4.
+      task: Model-based feedforward configuration regulation under gravity
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Four physical robot setpoints; mean position error across four AprilTags on the deformable body.
+        One trial per setpoint and model compared DER and PCC feedforward inputs.
+      comparisons:
+        - label: PCC feedforward control
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.44085v1
+        location: Sections IV-B and IV-C, Figure 6 and Table I
+        checked: '2026-12-29'
+    - note: >-
+        The authors report lower mean steady-state error with feedback at all four setpoints, with reductions
+        of 46.2% and 48.3% at setpoints 2 and 4.
+      task: Feedforward versus feedforward-plus-feedback configuration regulation
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Four setpoints on the same physical robot, with five repeated trials per controller and setpoint;
+        mean steady-state AprilTag position error.
+      comparisons:
+        - label: DER feedforward only
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.44085v1
+        location: Sections IV-B and IV-D, Figure 7 and Table II
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44085
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44085v1
+      location: Sections II-C and IV-B–IV-D
+      checked: '2026-12-29'
+    note: >-
+      The force model is tested through physically applied model-computed inputs; no narrower taxonomy
+      placement is asserted.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44085v1
+      location: Sections II-B–II-C and III-A
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44085v1
+      location: Sections IV-B–IV-D, Figures 6–7 and Tables I–II
+      checked: '2026-12-29'
+added: '2026-12-29'
