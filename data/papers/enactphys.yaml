@@ -1,0 +1,203 @@
+id: enactphys
+title: 'EnactPhys: Executing Evolving Physical Processes in Video Diffusion'
+short_title: 'EnactPhys: Executing Evolving Physical Processes in Video Diffusion'
+authors:
+  - Zhaoyi Zhang
+  - Sitong Fang
+  - Jiayi Zhou
+  - Yaodong Yang
+  - Juntao Dai
+  - Jiaming Ji
+  - Boyuan Chen
+
+publications:
+  - type: preprint
+    date: '2026-12-18'
+    updated: '2026-12-18'
+    arxiv: '2612.29952'
+    version: v1
+published: '2026-12-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  EnactPhys guides video diffusion with evolving, parameter-conditioned object states; PhysDelta evaluates
+  whether generated motion responds accurately and selectively to physical controls.
+abstract: >-
+  Physical control in video generation requires translating user-specified parameters into corresponding
+  motion responses. These responses arise through an evolving physical process in which parameter effects
+  depend on the current state. Existing parameter-conditioning approaches leave this intermediate process
+  largely implicit. Motivated by this task structure, we introduce EnactPhys, a video diffusion architecture
+  for state-mediated physical-process execution. In our rigid-body instantiation, object states evolve
+  through parameter-conditioned updates and inter-object interactions. We also introduce PhysDelta, a
+  benchmark that jointly measures the accuracy and selectivity of physical control in simulation and matched
+  real-world experiments. EnactPhys leads all four PhysDelta control metrics, improving over the strongest
+  baseline for each metric by 15.0%--37.7%, while maintaining competitive video quality and physical plausibility.
+  It achieves the highest Verified Score on Physics-IQ (Solid Mechanics) among the evaluated methods,
+  and ranks first in Invariance Score and second in Dynamical Score on MORPHEUS. State intervention experiments
+  further show that learned state transformations transfer to held-out inputs and steer generated motion
+  toward that induced by the target parameters, while keeping the original physical parameters fixed.
+  Project page: https://enactphys.github.io.
+contributions:
+  - >-
+    Introduces object-state updates and contact-gated interactions that guide video denoising under physical
+    parameter controls.
+  - >-
+    Introduces PhysDelta to measure physical-control accuracy and selectivity against simulated and matched
+    real-world experiments.
+  - >-
+    Tests interventions on learned states while holding the original physical parameters fixed.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [state_execution, controlled_rendering]
+domains: [physical, video]
+
+technical_details:
+  world_states:
+    - note: >-
+        Temporal attention updates each object’s latent states jointly across video time. Physical parameters
+        and object interactions guide these updates as the adapted blocks refine the states during denoising.
+      id: object_states
+      scope: >-
+        Per-object latent state sequences in the rigid-body video-generation instantiation.
+      representation: [neural_state]
+      ownership: [learned_model]
+      models: [enactphys]
+      dynamics: [learned]
+      evidence:
+        - source: https://enactphys.github.io
+          location: >-
+            Method: Object State Modeling, Object State Evolution, and Video–State Exchange
+          checked: '2026-12-28'
+        - source: https://arxiv.org/html/2612.29952
+          location: 'Abstract: state intervention experiments'
+          checked: '2026-12-28'
+        - source: https://arxiv.org/html/2612.29952v1
+          location: Section 3.1, Figure 2, object state evolution and video–state exchange
+          checked: '2026-12-29'
+  models:
+    - id: enactphys
+      roles: [generator]
+      name: EnactPhys
+      architecture: >-
+        Video diffusion with a reader, evolving object states, and a writer that guides denoising.
+      paradigm: [diffusion]
+      generates: [video]
+      evidence:
+        source: https://enactphys.github.io
+        location: >-
+          Method: Object State Modeling, Object State Evolution, and Video–State Exchange
+        checked: '2026-12-28'
+  conditioning:
+    - target: enactphys
+      signal: latent
+      role: input
+      stages: [inference]
+      timing: online
+      injection: >-
+        The Writer injects evolved latent object states into the corresponding video regions during denoising.
+      purpose: >-
+        Control generated motion through parameter-conditioned object evolution.
+      evidence:
+        source: https://arxiv.org/html/2612.29952v1
+        location: Section 3.1, Figure 2, object state evolution and video–state exchange
+        checked: '2026-12-29'
+  benchmarks:
+    - id: physdelta
+      name: PhysDelta
+      input: >-
+        Physical parameter controls and matched simulation and real-world experimental conditions.
+      artifact: Generated videos and their object-motion responses.
+      checks: Accuracy and selectivity of physical control.
+      caveat: >-
+        The reported metrics evaluate control responses; they do not by themselves establish that the
+        learned states uniquely identify physical mechanisms.
+      source: https://arxiv.org/abs/2612.29952
+  evaluations:
+    - note: >-
+        The authors report that EnactPhys leads all four control metrics, improving by 15.0%–37.7% over
+        the strongest baseline for each metric.
+      suite: PhysDelta
+      role: used
+      models: [enactphys]
+      verification_scope: >-
+        Physical-control accuracy and selectivity in simulation and matched real-world experiments.
+      evidence:
+        source: https://arxiv.org/abs/2612.29952
+        location: 'Abstract: PhysDelta benchmark and results'
+        checked: '2026-12-28'
+    - note: >-
+        The authors report transfer to held-out inputs and motion steering toward the target-parameter
+        response.
+      task: Learned-state interventions on held-out inputs
+      role: used
+      models: [enactphys]
+      verification_scope: >-
+        Whether learned state transformations steer generated motion while the original physical parameters
+        remain fixed.
+      evidence:
+        source: https://arxiv.org/abs/2612.29952
+        location: 'Abstract: state intervention experiments'
+        checked: '2026-12-28'
+
+resources:
+  - id: project
+    kind: project
+    url: https://enactphys.github.io
+    provenance: https://arxiv.org/abs/2612.29952
+    role: official
+    reachability: reachable
+    checked: '2026-12-28'
+    evidence:
+      source: https://arxiv.org/abs/2612.29952
+      location: 'Abstract: project-page link'
+      checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.29952
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.29952
+      location: Title, authors, and submission history
+      checked: '2026-12-28'
+  classification:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.29952
+        location: Abstract and Figure 1
+        checked: '2026-12-28'
+      - source: https://enactphys.github.io
+        location: Method
+        checked: '2026-12-28'
+  resources:
+    evidence:
+      source: https://enactphys.github.io
+      location: 'Header: GitHub, Models, and Dataset links'
+      checked: '2026-12-28'
+    status: partial
+    scope: [abstract, official_resources]
+  technical_details:
+    status: partial
+    scope: [abstract, official_resources, full_text]
+    evidence:
+      - source: https://enactphys.github.io
+        location: 'Method: object states, evolution, and video–state exchange'
+        checked: '2026-12-28'
+      - source: https://arxiv.org/html/2612.29952v1
+        location: Section 3.1, Figure 2, object state evolution and video–state exchange
+        checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.29952
+      location: 'Abstract: PhysDelta results and state interventions'
+      checked: '2026-12-28'
+added: '2026-12-28'
