@@ -1,0 +1,136 @@
+id: arxiv-2612-44233
+title: Harnessing General Foundation Models as World Models
+short_title: Harnessing General Foundation Models as World Models
+authors: [Zongtan Li, Peng Shu, Hanqi Jiang, Tianming Liu]
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44233'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A prediction harness selects or combines local programs and a frozen foundation model, and tests proposed
+  programs against past interactions to expand its library.
+abstract: >-
+  A foundation model can forecast the effects of an action, but repeated calls make it costly to compare
+  many actions. We present a harness for physical prediction from structured observations. It uses past
+  errors and task rules to choose a local program, a frozen foundation model or a blend. It can also expand
+  its program library by testing new proposals on past interactions. Across five models on 36 simulated
+  systems, the harness skipped 37 of 108 calls per model and used 23% to 34% fewer inference tokens than
+  direct prediction. Mean scores rose for all five models. After revising the tools, we tested GPT-6.3
+  Astra on 36 new systems from the same families. The harness scored 76.39 against 73.08 for direct prediction
+  and used 41% fewer tokens. In separate experiments, new programs offered little gain over reselecting
+  existing programs for robot force prediction. Across eight synthetic dynamics families, expanding a
+  small linear library raised the mean score from 70.28 to 96.26. This gain was uncertain across families,
+  and proposals without explicit errors scored 96.32. For collisions, expanding the set of simulated bodies
+  at contact preserves discrete trajectories under stated assumptions.
+contributions:
+  - >-
+    Routes physical-prediction queries among local programs, a foundation model and blends using past
+    errors and task rules.
+  - >-
+    Tests proposed programs on past interactions to expand a prediction library.
+  - >-
+    Evaluates prediction accuracy and inference-token use across simulated systems, with separate program-expansion
+    experiments.
+
+track:
+  primary: method
+tasks: [rule_induction]
+domains: [physical]
+taxonomy:
+  - node: rule-induction
+    reason: >-
+      The harness tests proposed physical-dynamics programs against interaction history.
+
+technical_details:
+  code_usage:
+    - note: >-
+        The harness can select a local program for physical prediction; proposed additions are tested
+        against past interactions.
+      id: local_prediction_programs
+      role: hypothesis
+      stages: [inference, evaluation]
+      origin: existing
+      evidence:
+        source: https://arxiv.org/abs/2612.44233
+        location: Abstract
+        checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report higher mean scores for all five models, 37 of 108 calls skipped per model,
+        and 23%–34% fewer inference tokens.
+      task: Physical prediction across 36 simulated systems
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Prediction scores and inference-token use across five foundation models, compared with direct
+        prediction.
+      comparisons:
+        - label: Direct prediction
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.44233
+        location: Abstract
+        checked: '2026-12-29'
+    - note: >-
+        After tool revisions, the authors report a score of 76.39 versus 73.08 for direct GPT-6.3 Astra
+        prediction, with 41% fewer tokens.
+      task: Physical prediction on 36 new systems from the same families
+      role: used
+      stages: [system]
+      comparisons:
+        - label: Direct prediction
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.44233
+        location: Abstract
+        checked: '2026-12-29'
+    - note: >-
+        The authors report an increase from 70.28 to 96.26, but the gain was uncertain across families;
+        proposals without explicit errors scored 96.32.
+      task: Program-library expansion across eight synthetic dynamics families
+      role: used
+      stages: [construction, state_transition]
+      verification_scope: >-
+        Effect of expanding a small linear program library on mean prediction score.
+      evidence:
+        source: https://arxiv.org/abs/2612.44233
+        location: Abstract
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44233
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.44233
+      location: Abstract
+      checked: '2026-12-29'
+    note: >-
+      Classification is based on the abstract; the full text was unavailable.
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.44233
+      location: Abstract
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.44233
+      location: Abstract
+      checked: '2026-12-29'
+    note: >-
+      Experimental details and score definitions were not available from the full text.
+added: '2026-12-29'
