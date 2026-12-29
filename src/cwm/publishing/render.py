@@ -196,8 +196,8 @@ def view_model(catalog, vocabularies, repository, *, citation=None):
     )
 
 
-def render_readme(view):
-    """The tracked README always belongs to the upstream project, even on fork CI."""
+def render_readme(view, *, template="README.md.j2"):
+    """Both tracked READMEs belong to the upstream project, even on fork CI."""
     view = {**view, "SITE_URL": pages_url(view["UPSTREAM"]), "GITHUB": view["UPSTREAM_GITHUB"]}
     papers_by_id = {p["id"]: p for p in view["papers"]}
     # Match the unfiltered Paper Index segments, including papers without a primary track.
@@ -210,11 +210,10 @@ def render_readme(view):
     ]
     return (
         templates()
-        .get_template("README.md.j2")
+        .get_template(template)
         .render(
             **view,
             tracks=tracks,
-            resource_badges=RESOURCE_BADGES.values(),
             papers_by_id=papers_by_id,
             topic_nodes=topic_nodes,
             recent_window=recent_paper_window(view["papers"], days=7, min_visible=6),
@@ -282,15 +281,14 @@ RESOURCE_BADGES = {
 
 
 def resource_link(label, url):
-    badge = RESOURCE_BADGES.get(label)
-    text = f"![{label}][badge-{badge}]" if badge else label
-    return f"[{text}]({url})"
+    if badge := RESOURCE_BADGES.get(label):
+        # Match GitHub's vertically centered <kbd> dates without offsetting the text baseline.
+        label = f'<img src=".github/badges/{badge}.svg" alt="{label}" align="absmiddle" height="20">'
+    return f"[{label}]({url})"
 
 
 def readme_metadata(date_label, resources):
-    if not resources:
-        return date_label
-    return f"<sup>{date_label}</sup> &nbsp;<sub>{resources}</sub>"
+    return f"{date_label} &nbsp;{resources}" if resources else date_label
 
 
 def news_links(entry, site_url):
