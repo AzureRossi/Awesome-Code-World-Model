@@ -1,0 +1,201 @@
+id: waifu2d
+title: 'Waifu2D: We Animate Illustrations For You'
+short_title: 'Waifu2D: We Animate Illustrations For You'
+authors: [Hanke Chen, Bo Zhu]
+institutions: [Georgia Institute of Technology, 'Neko, Inc.']
+
+publications:
+  - type: preprint
+    date: '2026-12-12'
+    updated: '2026-12-12'
+    arxiv: '2612.20310'
+    version: v1
+published: '2026-12-12'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Waifu2D turns an illustration and a generated motion reference into an editable, interactive 2D character
+  rig, using agentic checks and a runtime that combines animation with residual physics.
+abstract: >-
+  In VTubing, visual novels and 2D games, illustrated characters are animated through hand-built rigs.
+  An artist cuts the image into layers and keyframes how each deforms. Image-to-video models skip this
+  labor but output fixed clips that cannot react to input. We present Waifu2D, an agentic system that
+  turns one illustration into an executable, interactive 2D character by using a generated video as a
+  motion reference. In Asset Preparation, a harness has VLM and image-model agents build and repair layered
+  textures, a rig and physical parameters until checks pass or a repeated failure reaches the limit, and
+  Rendering & Simulation executes them in real time. The resulting characters follow the motion of the
+  video and respond to interactions beyond it, including face capture. Unlike prior decomposition methods
+  and an agent without our harness, Waifu2D keeps fine line art, completes hidden surfaces and moves naturally
+  under interaction.
+contributions:
+  - >-
+    An agentic preparation harness constructs and repairs layered textures, rigs, keyframes and physical
+    parameters using execution checks and visual review.
+  - >-
+    A fixed runtime combines skeletal animation, interactive controls and residual physics to animate
+    characters beyond their reference clips.
+  - >-
+    Experiments compare layer quality and video reconstruction with prior methods and examine the effect
+    of the harness.
+
+track:
+  primary: system
+tasks:
+  - scene_construction
+  - simulation_authoring
+  - state_execution
+  - observation_rendering
+domains: [video]
+taxonomy:
+  - node: scene-asset-programs
+    reason: >-
+      The system constructs editable layered character assets, rigs and animation controls that a runtime
+      executes.
+
+technical_details:
+  world_states:
+    - note: >-
+        The runtime retains position and velocity for each physics-cage node. Dragging and wind alter
+        the simulated motion; skeletal animation and user-pose controls also move the rig.
+      id: character_runtime
+      scope: >-
+        Interactive 2D character runtime, including its animated rig and residual-physics cages.
+      representation: [program_variables, geometry]
+      ownership: [simulator]
+      dynamics: [script, physics]
+      interaction: [editable, action]
+      evidence:
+        source: https://arxiv.org/html/2612.20310v1
+        location: Sections 3.3.1 and 3.3.4, skeletal animation and simulated state
+        checked: '2026-12-28'
+  simulation:
+    - world_states: [character_runtime]
+      solvers: [XPBD]
+      mechanism: >-
+        Residual cage motion is transported with the animated mesh, then updated by springs, damping,
+        wind drag and constraints. This avoids simulating the reference animation's sway twice.
+      evidence:
+        source: https://arxiv.org/html/2612.20310v1
+        location: Section 3.3.4, Residual physics
+        checked: '2026-12-28'
+  code_usage:
+    - note: >-
+        Fixed runtime code executes the generated assets, skeletal animation and residual physics.
+      id: character_runtime_code
+      role: transition
+      stages: [interaction]
+      world_state: character_runtime
+      evidence:
+        source: https://arxiv.org/html/2612.20310v1
+        location: Figure 2 and Section 3.3, Rendering & Simulation
+        checked: '2026-12-28'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    tools:
+      - Preflight checks
+      - Compilation and rendering
+      - Numeric geometry and RGBA checks
+    refinement: >-
+      On failure, a fresh author receives diagnostics, the previous output and labeled images for repair.
+      A module advances when checks pass or repeated failure reaches the limit.
+    evidence:
+      source: https://arxiv.org/html/2612.20310v1
+      location: Section 3.1, Agentic harness
+      checked: '2026-12-28'
+  evaluations:
+    - task: Character layer decomposition
+      role: used
+      stages: [construction, rendering]
+      verification_scope: >-
+        Part counts, sharpness and image-quality scores across eight generated characters.
+      comparisons:
+        - note: >-
+            The authors report 60.6 versus 17.5 layers per character and higher reported sharpness and
+            image-quality scores for Waifu2D.
+          label: See-through
+      evidence:
+        source: https://arxiv.org/html/2612.20310v1
+        location: Section 4.2, Layer decomposition, and Table 1
+        checked: '2026-12-28'
+    - task: Motion-reference video reconstruction
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        PSNR, SSIM and LPIPS within character masks, averaged over four characters.
+      comparisons:
+        - note: >-
+            It matched the reference video more closely, although the paper reports that its motion-based
+            layers lack the semantic parts needed for further rigging.
+          label: Deformable Sprites
+        - note: >-
+            The animated rig matched the reference more closely than its own still first frame.
+          label: Waifu2D, frame 0 held
+          kind: ablation
+        - label: Without harness
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.20310v1
+        location: Section 4.2, Video reconstruction, and Table 2
+        checked: '2026-12-28'
+
+resources:
+  - id: project_demo
+    kind: demo
+    url: https://waifu2d.com
+    provenance: https://arxiv.org/abs/2612.20310
+    role: official
+    reachability: reachable
+    checked: '2026-12-28'
+    evidence:
+      source: https://waifu2d.com
+      location: Character viewer, examples and product waitlist
+      checked: '2026-12-28'
+    note: >-
+      The page presents an interactive character viewer and example artwork; it also offers a waitlist
+      for the product.
+resources_checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.20310
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.20310v1
+      location: Abstract, Figures 1–2 and Section 3
+      checked: '2026-12-28'
+    note: >-
+      Scene and asset construction is a strong match; other topics were not exhaustively classified.
+  resources:
+    evidence:
+      source: https://waifu2d.com
+      location: Character viewer, example artwork and waitlist
+      checked: '2026-12-28'
+    note: >-
+      The demo page was inspected; release status of the full construction pipeline and assets was not
+      established.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Records selected construction, runtime-state and simulation distinctions, not every component or
+      parameter.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.20310v1
+      location: Sections 3.1 and 3.3
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.20310v1
+      location: Section 4.2 and Tables 1–2
+      checked: '2026-12-28'
+    note: Records two comparisons; the full ablation suite was not collected.
+added: '2026-12-28'
