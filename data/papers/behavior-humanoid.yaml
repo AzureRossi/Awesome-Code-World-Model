@@ -1,0 +1,175 @@
+id: behavior-humanoid
+title: >-
+  BEHAVIOR Humanoid: A Large-scale Loco-manipulation Simulation Benchmark for Whole-body Intelligence
+short_title: >-
+  BEHAVIOR Humanoid: A Large-scale Loco-manipulation Simulation Benchmark for Whole-body Intelligence
+authors:
+  - Pengyu Mo
+  - Po-Yun Cheng
+  - Chao-Chin Cheng
+  - Yu-Wei Lin
+  - Junying Wang
+  - Evans Han
+  - Peter Xu
+  - Shaofeng Yin
+  - Yue Wang
+  - Ruohan Zhang
+  - C. Karen Liu
+  - Yanjie Ze
+  - Jiajun Wu
+institutions:
+  - Stanford University
+  - University of Southern California
+  - Northwestern University
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44088'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  BEHAVIOR Humanoid benchmarks whole-body humanoid policies on 50 simulated, multi-stage daily tasks and
+  provides teleoperated demonstrations for policy training.
+abstract: >-
+  Many everyday tasks in human environments require coordinated whole-body motion of legs and hands. Humanoid
+  robots are well suited to these tasks because their embodiment fits spaces and objects designed for
+  humans. Humanoid policies are evolving rapidly, but progress on whole-body tasks is challenging to measure
+  without a common benchmark. Simulation has become a standard tool for benchmarking robot policies at
+  scale, yet existing large-scale benchmarks mainly target tabletop arms and wheeled mobile manipulators.
+  The few humanoid benchmarks cover only a handful of simple tasks with limited locomotion diversity,
+  decouple upper- and lower-body control, or lack human whole-body demonstrations. We introduce BEHAVIOR
+  Humanoid, a large-scale simulation benchmark for humanoid loco-manipulation and whole-body intelligence.
+  It contains 50 multi-stage daily tasks across five scenes, each defined in the BEHAVIOR Humanoid Domain
+  Definition Language (BHDDL) with configurable domain randomization. To support training and fine-tuning
+  whole-body policies, we also provide 200 demonstrations per task, about 160.5 hours, collected by teleoperation
+  using the SONIC whole-body controller. Evaluating state-of-the-art visuomotor policies, we find that
+  training on demonstrations from many tasks raises mean success for every model over single-task training,
+  yet the best policy completes only about a third of its trials. Tasks that combine whole-body coordination
+  with long-horizon execution thus remain largely unsolved for current visuomotor policies, and these
+  policies are especially fragile under unseen objects, textures, and lighting and in sim-to-real transfer.
+  Agentic policies built on GPT-6.3 Astra with SONIC also rarely succeed. The datasets and source code
+  are available on the project website: http://behavior-humanoid.stanford.edu/
+contributions:
+  - >-
+    Defines 50 multi-stage tasks across five scenes in BHDDL, with configurable domain randomization.
+  - >-
+    Collects 200 teleoperated demonstrations per task using the SONIC whole-body controller, totaling
+    approximately 160.5 hours.
+  - >-
+    Evaluates visuomotor and agentic policies, including tests involving unseen objects, textures and
+    lighting.
+
+track:
+  primary: benchmark
+  secondary: [dataset]
+tasks: [environment_construction, verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: policy-evaluation
+    reason: >-
+      The benchmark runs humanoid policies on simulated manipulation tasks and measures task success.
+
+technical_details:
+  datasets:
+    - id: humanoid-demonstrations
+      name: BEHAVIOR Humanoid demonstrations
+      origin: new
+      scale:
+        - unit: hours
+          scope: Teleoperated demonstrations across the benchmark tasks
+          qualifier: approximate
+          value: 160.5
+      purpose: [demonstration, training]
+      evidence:
+        source: https://arxiv.org/abs/2612.44088
+        location: Abstract, demonstration collection and training
+        checked: '2026-12-29'
+      scale_note: 200 demonstrations for each of 50 tasks, or 10,000 demonstrations.
+      note: Collected by teleoperation using the SONIC whole-body controller.
+  benchmarks:
+    - id: behavior-humanoid
+      name: BEHAVIOR Humanoid
+      input: >-
+        Humanoid policies evaluated on multi-stage daily tasks in simulated scenes.
+      artifact: >-
+        A 50-task simulation benchmark with BHDDL task definitions and configurable domain randomization.
+      checks: Task success for whole-body loco-manipulation policies.
+      caveat: >-
+        The inspected abstract does not specify the implementation of each task-success check.
+      source: https://arxiv.org/abs/2612.44088
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 50
+        - unit: scenes
+          qualifier: exact
+          value: 5
+  evaluations:
+    - note: >-
+        The authors report that multi-task demonstration training improves mean success for every tested
+        visuomotor model over single-task training, but the best policy completes only about a third of
+        trials. Agentic policies using GPT-6.3 Astra and SONIC also rarely succeed.
+      suite: BEHAVIOR Humanoid
+      task: Whole-body loco-manipulation across multi-stage daily tasks
+      role: used
+      generalization: [new_entities, long_horizon]
+      verification_scope: >-
+        Policy task success, including settings with unseen objects, textures and lighting; the abstract
+        also reports sim-to-real transfer tests.
+      evidence:
+        source: https://arxiv.org/abs/2612.44088
+        location: Abstract, policy evaluation results
+        checked: '2026-12-29'
+
+resources:
+  - id: project
+    kind: project
+    url: https://behavior-humanoid.stanford.edu/
+    provenance: https://arxiv.org/abs/2612.44088
+    role: official
+    reachability: reachable
+    checked: '2026-12-29'
+    evidence:
+      source: https://behavior-humanoid.stanford.edu/
+      location: Title, author list and paper link
+      checked: '2026-12-29'
+resources_checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44088
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2612.44088
+      location: Abstract, benchmark purpose and policy evaluation
+      checked: '2026-12-29'
+  resources:
+    evidence:
+      source: https://behavior-humanoid.stanford.edu/
+      location: 'Header links: Paper, Code Soon and Dataset Soon'
+      checked: '2026-12-29'
+    status: partial
+    scope: [abstract, official_resources]
+  technical_details:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2612.44088
+      location: Abstract, benchmark and demonstrations
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.44088
+      location: Abstract, policy comparisons and generalization
+      checked: '2026-12-29'
+added: '2026-12-29'
