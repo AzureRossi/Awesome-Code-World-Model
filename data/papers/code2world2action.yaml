@@ -1,0 +1,241 @@
+id: code2world2action
+title: 'Code2World2Action: Code-Guided World Action Models'
+short_title: 'Code2World2Action: Code-Guided World Action Models'
+authors: [Wenrui Bao, Xinxin Liu, Bin Ren, Yunhao Ge, Yuzhang Shang]
+
+publications:
+  - type: preprint
+    date: '2026-12-25'
+    updated: '2026-12-25'
+    arxiv: '2612.42338'
+    version: v1
+published: '2026-12-25'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Coding-WAM tests agent-written robot plans in a reconstructed physics twin, then uses a rendered successful
+  rollout to guide a world action model in closed-loop manipulation.
+abstract: >-
+  World action models (WAMs) control robots by predicting a video of how a manipulation task will unfold
+  and acting on this prediction. To generate this video, the model must infer a feasible sequence of robot
+  motions from a language instruction. Errors in the predicted motion can then propagate to the robot's
+  actions. Recent methods guide the prediction with a human video of the task, but the WAM must still
+  adapt the shown motion to the robot's embodiment and current scene. We instead follow a Code2World2Action
+  pipeline, in which a coding agent solves the task in code and in a simulated world before the robot
+  acts. This brings test-time reasoning and physics-based verification to the WAM. Our method, Coding-WAM,
+  builds a physics twin of the current scene from a single RGB-D image. The agent translates the instruction
+  into a program and revises it in the twin until the simulated robot completes the task. We render the
+  successful rollout from the robot's viewpoint as a twin video, which the WAM follows in closed loop
+  using live observations. The twin video thus carries a plan tested in code to the WAM's learned control,
+  so the same policy handles unseen tasks and layouts without new human videos. Across seven unseen RoboTwin
+  2.0 tasks, the same WAM achieves a mean success rate of 61.6% with twin videos and 54.6% with human
+  videos when fine-tuned on the same robot episodes. On a real robot, Coding-WAM places a previously unseen
+  can at the specified target in 24 of 30 trials across novel layouts.
+contributions:
+  - >-
+    Constructs a coarse physics twin and iteratively edits, executes and checks task programs before robot
+    execution.
+  - >-
+    Uses a rendered, simulation-verified rollout as the reference for a closed-loop video-action policy.
+  - >-
+    Fine-tunes the policy using hindsight twin videos rendered from demonstration replays.
+
+track:
+  primary: method
+tasks: [scene_construction, planning, verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      A coding agent tests candidate manipulation plans in a physics twin before a policy acts.
+
+technical_details:
+  world_states:
+    - id: physics-twin
+      scope: >-
+        Per-episode simulated robot, table and reconstructed object primitives used for plan verification.
+      representation: [geometry, explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [editable, action]
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: Section 3.2, Twin construction and The task program
+        checked: '2026-12-29'
+  simulation:
+    - world_states: [physics-twin]
+      engines: [MuJoCo]
+      mechanism: >-
+        Robot skill waypoints execute in physics; the runner checks final-state predicates and replays
+        plans with perturbed object poses.
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: Section 3.2, The task program and Verification in physics
+        checked: '2026-12-29'
+  reconstruction:
+    - world_states: [physics-twin]
+      observations: [rgb, depth]
+      target: Coarse robot manipulation scene for test-time plan verification.
+      geometry: >-
+        Back-projects depth, removes the table plane and robot, and fits simple primitives to remaining
+        segments; the agent can edit the result.
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: Section 3.2, Twin construction and The task program
+        checked: '2026-12-29'
+  models:
+    - id: wam
+      roles: [policy]
+      name: Coding-WAM policy
+      base_models: [Zero-WAM, Wan2.2-TI2V-5B]
+      generates: [video, action]
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: >-
+          Sections 3.1 and 3.3, In-context world action models and Closed-loop execution
+        checked: '2026-12-29'
+  proxies:
+    - id: twin-video
+      source: engine
+      representation: >-
+        Accepted simulated rollout rendered from the calibrated robot head-camera pose and resampled to
+        61 frames.
+      modalities: [video]
+      rendering: simulation
+      world_states: [physics-twin]
+      engine: MuJoCo
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: Section 3.2, Rendering the reference
+        checked: '2026-12-29'
+  conditioning:
+    - target: wam
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: precomputed
+      injection_methods: [context_reference]
+      injection: >-
+        VAE-encoded reference frames are prepended as clean prefix tokens; only the video stream attends
+        to them.
+      purpose: Convey the tested task plan to the policy.
+      proxy: twin-video
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: >-
+          Sections 3.1 and 3.3, In-context world action models and Closed-loop execution
+        checked: '2026-12-29'
+  code_usage:
+    - note: >-
+        The agent-written program edits the twin, calls manipulation skills and checks final-state success
+        predicates.
+      id: task-plan
+      role: solver
+      stages: [inference]
+      origin: generated
+      world_state: physics-twin
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: Section 3.2, The task program
+        checked: '2026-12-29'
+  agentic_construction:
+    feedback: [execution, physical, task]
+    tools: [ImagineKit, Claude Code]
+    execution_environment: MuJoCo physics twin
+    refinement: >-
+      The agent revises the task program using measured check outcomes and skill errors; a nominal run
+      and most of six perturbed replays must pass within the run budget.
+    evidence:
+      source: https://arxiv.org/html/2612.42338v1
+      location: Section 3.2, Verification in physics; Section 4.1, Imagination
+      checked: '2026-12-29'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          The pretrained Zero-WAM checkpoint is fine-tuned with video and action flow-matching losses
+          on robot episodes paired with hindsight twin renders.
+        id: twin-finetuning
+        models: [wam]
+        kind: finetuning
+        evidence:
+          source: https://arxiv.org/html/2612.42338v1
+          location: >-
+            Section 3.3, Training with hindsight twin videos; Section 4.1, Fine-tuning
+          checked: '2026-12-29'
+    evidence:
+      source: https://arxiv.org/html/2612.42338v1
+      location: Section 3.3, Training with hindsight twin videos
+      checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        Authors report mean success of 61.64% with twin videos versus 54.57% with human videos; twin videos
+        improve five of seven tasks.
+      suite: RoboTwin 2.0
+      version: '2.0'
+      task: Seven held-out robot manipulation tasks
+      split: 20 scene seeds per task, 10 episodes per seed and condition
+      role: used
+      models: [wam]
+      stages: [downstream]
+      generalization: [new_tasks, new_scenes]
+      verification_scope: >-
+        Task success in closed-loop execution; the controlled comparison uses the same training episodes
+        and checkpoint initialization but different reference types.
+      comparisons:
+        - label: Zero-WAM † with human video
+          kind: comparison
+          result_source: rerun
+      evidence:
+        source: https://arxiv.org/html/2612.42338v1
+        location: Section 4.1, Protocol; Table 1 and Section 4.2
+        checked: '2026-12-29'
+    - note: The authors report 24 successes in 30 trials.
+      task: Place an unseen can at specified targets on a real robot
+      role: used
+      models: [wam]
+      stages: [downstream]
+      generalization: [new_entities, new_scenes]
+      verification_scope: Task success across novel layouts.
+      evidence:
+        source: https://arxiv.org/abs/2612.42338
+        location: Abstract
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.42338
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.42338v1
+      location: Sections 3.2–3.3 and 4.1–4.2
+      checked: '2026-12-29'
+    note: >-
+      Planning is a strong topic match; other possible taxonomy placements were not established.
+  technical_details:
+    note: >-
+      Records the twin, agent loop, policy interface and fine-tuning; not an exhaustive implementation
+      review.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.42338v1
+      location: Sections 3.1–3.3 and 4.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.42338v1
+        location: Section 4.1, Table 1 and Section 4.2
+        checked: '2026-12-29'
+      - source: https://arxiv.org/abs/2612.42338
+        location: Abstract, real-robot result
+        checked: '2026-12-29'
+    note: >-
+      Captures the main simulated comparison and abstract-level real-robot result, not every ablation.
+added: '2026-12-29'
