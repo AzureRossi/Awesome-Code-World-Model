@@ -1071,9 +1071,11 @@ def test_review_budget_and_cached_prefix(monkeypatch, trigger):
     elif trigger == "tokens":
         usage.input_tokens = int(config.max_input_tokens * 0.7) - 1
     elif trigger == "requests":
-        usage.requests = 13
+        usage.requests = 11  # One tool round, one report and three validation retries.
     elif trigger in ("deadline", "timeout"):
         config = config.model_copy(update={"timeout_seconds": 30 if trigger == "deadline" else 0})
+
+    valid_at = 5 if trigger == "requests" else 3
 
     def respond(request):
         requests.append(json.loads(request.content))
@@ -1082,7 +1084,9 @@ def test_review_budget_and_cached_prefix(monkeypatch, trigger):
             name, args = "read_taxonomy", {"node_id": "unknown"}
         else:
             name = "final_result"
-            args = {"incomplete": [f"{PAPER} lacks evidence"]} if n == 3 or trigger == "deadline" else {}
+            args = (
+                {"incomplete": [f"{PAPER} lacks evidence"]} if n == valid_at or trigger == "deadline" else {}
+            )
         output = [
             dict(
                 type="function_call",
@@ -1121,7 +1125,7 @@ def test_review_budget_and_cached_prefix(monkeypatch, trigger):
         assert not requests and "timed out" in report.incomplete[0]
         return
     if trigger != "deadline":
-        assert len(requests) == 3
+        assert len(requests) == valid_at
         assert requests[0]["max_output_tokens"] == 4000
         assert requests[0]["tool_choice"] == "required"
         assert "incomplete" in str(requests[2]["input"][-1])
