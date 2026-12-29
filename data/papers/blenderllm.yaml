@@ -34,6 +34,95 @@ track:
   primary: method
 taxonomy: [scene-asset-programs]
 
+technical_details:
+  models:
+    - id: blenderllm
+      name: BlenderLLM
+      roles: [generator]
+      base_models: [Qwen2.5-Coder-7B-Instruct]
+      evidence:
+        source: https://arxiv.org/pdf/2412.14203v1
+        location: Sections 3.2 and 5.1
+        checked: '2026-12-29'
+  code_usage:
+    - role: scene
+      stages: [construction, inference]
+      origin: generated
+      model: blenderllm
+      languages: [Python]
+      engines: [Blender]
+      note: >-
+        The model translates a text instruction into a bpy script that builds a 3D scene in Blender.
+      evidence:
+        source: https://arxiv.org/pdf/2412.14203v1
+        location: Sections 3.2 and 4.4, Appendix B.8
+        checked: '2026-12-29'
+  training:
+    status: trained
+    stages:
+      - id: initial-sft
+        models: [blenderllm]
+        kind: finetuning
+        methods: [sft]
+        parameter_updates_by_model:
+          - model: blenderllm
+            methods: [full]
+        note: >-
+          The authors fine-tune the generator on 2,000 manually verified instruction–script pairs from
+          BlendNet-Human to obtain BlenderLLM-base.
+        evidence:
+          source: https://arxiv.org/pdf/2412.14203v1
+          location: Sections 3.1, 3.2.1 and 5.1
+          checked: '2026-12-29'
+      - id: self-improvement
+        models: [blenderllm]
+        kind: finetuning
+        note: >-
+          Each round uses the previous checkpoint to generate scripts. A fine-tuned Qwen2-VL-7B-Instruct
+          screens the pairs before GPT-4o applies a second filter. The authors fine-tune the checkpoint
+          on 2,000 selected examples per round.
+        evidence:
+          source: https://arxiv.org/pdf/2412.14203v1
+          location: Sections 3.2.2 and 5.1
+          checked: '2026-12-29'
+  benchmarks:
+    - id: cadbench
+      name: CADBench
+      input: >-
+        500 synthetic instructions in CADBench-Sim and 200 modeling questions from online forums in CADBench-Wild.
+      artifact: A Blender Python script and four views rendered after execution.
+      checks: >-
+        GPT-4o assigns binary scores against instruction-specific criteria using the script or rendered
+        views. The protocol averages scores across criteria.
+      caveat: The judge uses customized criteria without a ground-truth 3D model.
+      source: https://arxiv.org/pdf/2412.14203v1
+  evaluations:
+    - suite: CADBench
+      protocol:
+        paper: blenderllm
+        benchmark: cadbench
+      role: used
+      models: [blenderllm]
+      task: One-shot instruction-to-script generation
+      verification_scope: >-
+        The authors report attribute, spatial and instruction-following scores alongside script syntax
+        error rates.
+      comparisons:
+        - label: Qwen2.5-Coder-7B-Instruct
+          note: Average scores were 0.353 on Sim and 0.310 on Wild.
+          evidence:
+            source: https://arxiv.org/pdf/2412.14203v1
+            location: Table 2
+            checked: '2026-12-29'
+      note: >-
+        The authors report peak average scores at iteration 3 on both Sim (0.748) and Wild (0.664), with
+        syntax error rates of 3.4% and 3.5%, respectively. At iteration 4 the averages fell to 0.747 and
+        0.608.
+      evidence:
+        source: https://arxiv.org/pdf/2412.14203v1
+        location: Sections 4.2–4.5 and Table 2
+        checked: '2026-12-29'
+
 resources:
   - id: code
     kind: code
@@ -78,4 +167,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2412.14203v1
+      location: Sections 3.1–3.2, 4.2–4.5 and 5.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2412.14203v1
+      location: Sections 4.2–4.5 and Table 2
+      checked: '2026-12-29'
 added: '2026-12-29'

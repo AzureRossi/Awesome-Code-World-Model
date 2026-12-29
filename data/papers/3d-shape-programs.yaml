@@ -44,6 +44,82 @@ track:
   primary: method
 taxonomy: [inverse-graphics]
 
+technical_details:
+  models:
+    - id: generator
+      name: Program Generator
+      architecture: >-
+        A 3D ConvNet encodes the input shape together with a rendering of the blocks generated so far.
+        A Block LSTM sequences blocks and a Step LSTM emits the instructions within each block.
+      evidence:
+        source: https://arxiv.org/pdf/1901.02875v3
+        location: Section 4.1 and Figure 2
+        checked: '2026-12-29'
+    - id: executor
+      name: Neural Program Executor
+      architecture: >-
+        An LSTM encodes each block and a deconvolutional CNN predicts its voxel grid. Voxelwise max pooling
+        combines the grids.
+      evidence:
+        source: https://arxiv.org/pdf/1901.02875v3
+        location: Section 4.2 and Figure 3
+        checked: '2026-12-29'
+  code_usage:
+    - role: hypothesis
+      model: generator
+      origin: generated
+      stages: [inference, training, evaluation]
+      languages: [3D shape DSL]
+      note: >-
+        A block draws one part or repeats parts by translation or rotation. A graphics engine executes
+        the inferred program for reconstruction evaluation.
+      evidence:
+        source: https://arxiv.org/pdf/1901.02875v3
+        location: Table 1, Sections 4.1, 4.3 and 5.2
+        checked: '2026-12-29'
+  training:
+    stages:
+      - id: guided-adaptation
+        models: [generator, executor]
+        kind: adaptation
+        parameter_updates_by_model:
+          - model: executor
+            methods: [frozen]
+        note: >-
+          The generator learns from unannotated shapes by backpropagating reconstruction loss through
+          the frozen neural executor.
+        evidence:
+          source: https://arxiv.org/pdf/1901.02875v3
+          location: Section 4.3 and Figure 4
+          checked: '2026-12-29'
+  evaluations:
+    - suite: ShapeNet
+      task: 3D shape reconstruction
+      role: used
+      models: [generator]
+      split: >-
+        1,000 randomly held-out tables and 1,000 randomly held-out chairs. The remaining shapes in each
+        category serve for guided adaptation.
+      verification_scope: >-
+        Compare graphics-engine reconstructions with input shapes using IoU, Chamfer distance and Earth
+        Mover’s distance.
+      comparisons:
+        - label: Shape Programs w/o GA
+          kind: ablation
+          note: >-
+            Without guided adaptation, IoU was 0.487 for tables and 0.422 for chairs.
+          evidence:
+            source: https://arxiv.org/pdf/1901.02875v3
+            location: Table 2, Shape Programs w/o GA row
+            checked: '2026-12-29'
+      note: >-
+        With guided adaptation, the authors report IoU of 0.591 for tables and 0.516 for chairs. Both
+        distance metrics also decreased for both categories.
+      evidence:
+        source: https://arxiv.org/pdf/1901.02875v3
+        location: Section 5.2 and Table 2 (pp. 6–7)
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -65,4 +141,18 @@ module_coverage:
       source: https://arxiv.org/pdf/1901.02875v3
       location: Abstract and PDF page 8
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1901.02875v3
+      location: Sections 4.1–4.3, Figures 2–4 and Section 5.2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1901.02875v3
+      location: Section 5.2 and Table 2 (pp. 6–7)
+      checked: '2026-12-29'
 added: '2026-12-28'
