@@ -26,6 +26,46 @@ track:
   primary: method
 taxonomy: [rule-induction]
 
+technical_details:
+  world_states:
+    - id: game
+      representation: [symbolic_state]
+      ownership: [program]
+      dynamics: [script]
+      scope: >-
+        Persistent object slots in each lookahead branch track positions, contacts, deaths and spawns.
+      evidence:
+        source: https://arxiv.org/pdf/2606.16070v2
+        location: World model M, p. 4
+        checked: '2026-12-29'
+  code_usage:
+    - role: transition
+      origin: generated
+      stages: [inference]
+      languages: [Python]
+      note: >-
+        An LLM converts entropy-selected transitions encoded as a base state and increments into executable
+        game rules. Held-out replay selects the program used to predict action consequences for the planner.
+      evidence:
+        source: https://arxiv.org/pdf/2606.16070v2
+        location: Figure 2 and §4.1
+        checked: '2026-12-29'
+      world_state: game
+  evaluations:
+    - role: used
+      task: >-
+        Compare learned lookahead sources across four OC-Atari games and five planner LLMs.
+      verification_scope: >-
+        Within each game and planner, compare chosen-action exact-pixel prediction accuracy and game score
+        across independent rollouts.
+      note: >-
+        Of 56 source pairs with unequal accuracy, the more accurate source tied or improved the score
+        in 44 cases and strictly improved it in 16.
+      evidence:
+        source: https://arxiv.org/pdf/2606.16070v2
+        location: Table 2, pp. 6–7, and planner comparison, p. 8
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -47,4 +87,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2606.16070v2
       location: Abstract and PDF page 3
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2606.16070v2
+      location: Figure 2 and §4.1 and World model M, p. 4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2606.16070v2
+      location: Table 2, pp. 6–7, and planner comparison, p. 8
+      checked: '2026-12-29'
 added: '2026-12-28'

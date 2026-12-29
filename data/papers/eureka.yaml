@@ -44,6 +44,47 @@ track:
   primary: method
 taxonomy: [program-derived-supervision]
 
+technical_details:
+  models:
+    - id: gpt4
+      name: GPT-4
+      version: gpt-4-0314
+      roles: [generator]
+      generates: [code]
+      evidence:
+        source: https://arxiv.org/pdf/2310.12931v2
+        location: >-
+          Sections 3.1–3.3, Algorithm 1 and Section 4 (Experiments, opening paragraph)
+        checked: '2026-12-29'
+  agentic_construction:
+    feedback: [training, task]
+    execution_environment: Isaac Gym
+    planning: >-
+      GPT-4 reads environment source code and a task description to propose reward functions.
+    refinement: >-
+      Train policies with candidate rewards, select by task fitness and feed the best code back with a
+      textual history of fitness and individual reward components.
+    models: [gpt4]
+    evidence:
+      source: https://arxiv.org/pdf/2310.12931v2
+      location: >-
+        Sections 3.1–3.3, Algorithm 1 and Section 4 (Experiments, opening paragraph)
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Robot policy learning with generated rewards
+      verification_scope: >-
+        Compare policies trained with generated and expert rewards using human-normalized scores on nine
+        Isaac tasks and success rates on 20 Dexterity tasks.
+      note: >-
+        Eureka matched or exceeded expert reward performance on all nine Isaac tasks and 15 of 20 Dexterity
+        tasks.
+      evidence:
+        source: https://arxiv.org/pdf/2310.12931v2
+        location: Sections 4.1–4.3, Figure 4
+        checked: '2026-12-29'
+      models: [gpt4]
+
 resources:
   - id: project
     kind: project
@@ -88,4 +129,19 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2310.12931v2
+      location: >-
+        Sections 3.1–3.3, Algorithm 1 and Section 4 (Experiments, opening paragraph)
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2310.12931v2
+      location: Sections 4.1–4.3, Figure 4
+      checked: '2026-12-29'
 added: '2026-12-29'

@@ -68,6 +68,37 @@ taxonomy:
       The survey describes generated executable code as a production interface across media, interactive
       worlds and physical workflows. Sections 4.3.6 and 5.6 cover world construction and behavior checks.
 
+technical_details:
+  evaluations:
+    - task: >-
+        Compare screen and programmatic access to AutoCAD in the ComCADBench study reviewed by the survey.
+      verification_scope: >-
+        Count completed sketches under each interaction protocol. The survey distinguishes access to additional
+        operations from improvements on an otherwise identical task.
+      note: >-
+        The interaction protocols differ. These completion counts describe two system configurations and
+        do not isolate the effect of Python.
+      evidence:
+        source: https://arxiv.org/html/2612.11844v3
+        location: Section 2.1, pp. 8–9, ComCADBench example and Table 3
+        checked: '2026-12-29'
+      split: 100 AutoCAD sketches
+      comparisons:
+        - label: GPT-5 screen route
+          note: The survey reports no completed sketches.
+          result_source: quoted
+          evidence:
+            source: https://arxiv.org/html/2612.11844v3
+            location: Section 2.1, pp. 8–9, ComCADBench example and Table 3
+            checked: '2026-12-29'
+        - label: Python route through the Component Object Model
+          note: The survey reports 33 completed sketches.
+          result_source: quoted
+          evidence:
+            source: https://arxiv.org/html/2612.11844v3
+            location: Section 2.1, pp. 8–9, ComCADBench example and Table 3
+            checked: '2026-12-29'
+
 resources:
   - id: official-project
     kind: project
@@ -119,5 +150,12 @@ module_coverage:
         checked: '2026-12-24'
     status: partial
     scope: [full_text, official_resources]
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.11844v3
+      location: Section 2.1, pp. 8–9, ComCADBench example and Table 3
+      checked: '2026-12-29'
 
 added: '2026-12-19'

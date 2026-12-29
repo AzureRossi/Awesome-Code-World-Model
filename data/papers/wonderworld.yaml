@@ -40,6 +40,40 @@ track:
   primary: method
 taxonomy: [open-ended-world-expansion]
 
+technical_details:
+  world_states:
+    - id: flags
+      representation: [geometry]
+      note: >-
+        Fast Layered Gaussian Surfels separate foreground, background and sky so the scene can be rendered
+        from new views.
+      evidence:
+        source: https://arxiv.org/pdf/2406.09394v4
+        location: Sections 3.1–3.2, FLAGS and guided depth diffusion
+        checked: '2026-12-29'
+  reconstruction:
+    - world_states: [flags]
+      target: A scene extension aligned with previously generated geometry.
+      geometry: >-
+        Depth edges and segmentation identify the foreground. Guided depth diffusion aligns the new depth
+        estimate with the existing scene before surfel initialization.
+      evidence:
+        source: https://arxiv.org/pdf/2406.09394v4
+        location: Sections 3.1–3.2, FLAGS and guided depth diffusion
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Time to generate one connected scene
+      verification_scope: Compare per-scene generation times on an NVIDIA A6000 GPU.
+      note: >-
+        WonderWorld took 9.5 seconds per scene. The same table reports 749.5 seconds for WonderJourney
+        and 766.9 seconds for Text2Room.
+      evidence:
+        source: https://arxiv.org/pdf/2406.09394v4
+        location: Section 4.1 and Table 1
+        checked: '2026-12-29'
+      stages: [construction]
+
 resources:
   - id: project
     kind: project
@@ -84,4 +118,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.09394v4
+      location: Sections 3.1–3.2, FLAGS and guided depth diffusion
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.09394v4
+      location: Section 4.1 and Table 1
+      checked: '2026-12-29'
 added: '2026-12-29'

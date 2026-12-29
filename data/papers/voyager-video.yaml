@@ -44,6 +44,72 @@ track:
   primary: method
 taxonomy: [appearance-persistence-revisits, proxy-conditioned-rendering]
 
+technical_details:
+  world_states:
+    - id: cache
+      representation: [geometry]
+      note: >-
+        Generated RGB-D frames expand the point cloud used to condition subsequent segments.
+      writeback: direct
+      evidence:
+        source: https://arxiv.org/pdf/2506.04225v1
+        location: Sections 4.1–4.3, RGB-D generation and world caching
+        checked: '2026-12-29'
+  models:
+    - id: voyager
+      name: Voyager
+      architecture: >-
+        A diffusion model jointly generates aligned RGB and depth sequences along the requested camera
+        path.
+      evidence:
+        source: https://arxiv.org/pdf/2506.04225v1
+        location: Sections 4.1–4.3, RGB-D generation and world caching
+        checked: '2026-12-29'
+  memory:
+    - world_states: [cache]
+      models: [voyager]
+      representation: Point cloud
+      read: >-
+        Project accumulated points into target cameras to obtain partial RGB-D views.
+      update: >-
+        Unproject generated observations and cull redundant points as the trajectory grows.
+      evidence:
+        source: https://arxiv.org/pdf/2506.04225v1
+        location: Sections 4.1–4.3, RGB-D generation and world caching
+        checked: '2026-12-29'
+  conditioning:
+    - target: voyager
+      signal: rgb
+      stages: [inference]
+      purpose: Constrain new views using the visible portion of the cached scene.
+      evidence:
+        source: https://arxiv.org/pdf/2506.04225v1
+        location: Sections 4.1–4.3, RGB-D generation and world caching
+        checked: '2026-12-29'
+    - target: voyager
+      signal: depth
+      stages: [inference]
+      purpose: Constrain new views using the visible portion of the cached scene.
+      evidence:
+        source: https://arxiv.org/pdf/2506.04225v1
+        location: Sections 4.1–4.3, RGB-D generation and world caching
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Novel view synthesis on RealEstate10K
+      verification_scope: >-
+        Compare generated views with reference frames using PSNR, SSIM and LPIPS.
+      note: >-
+        Voyager scored 18.751 PSNR, 0.715 SSIM and 0.277 LPIPS. FlexWorld scored 18.278, 0.693 and 0.281
+        respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2506.04225v1
+        location: Section 5.1 and Table 1
+        checked: '2026-12-29'
+      models: [voyager]
+      stages: [rendering]
+      suite: RealEstate10K
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -65,4 +131,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2506.04225v1
       location: Abstract and PDF page 3
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.04225v1
+      location: Sections 4.1–4.3, RGB-D generation and world caching
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.04225v1
+      location: Section 5.1 and Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

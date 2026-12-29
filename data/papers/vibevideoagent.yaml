@@ -52,6 +52,33 @@ domains: [video]
 taxonomy: [code-guided-visual-generation]
 
 technical_details:
+  code_usage:
+    - role: scene
+      origin: generated
+      stages: [construction]
+      note: >-
+        The coding agent identifies the requirement most costly to rework and renders a minimal preview
+        to test it. Separate perception calls return verdicts and localized evidence that guide edits
+        to the rendering code before final delivery.
+      evidence:
+        source: https://arxiv.org/pdf/2611.34237v1
+        location: Sections 3.1 and 3.4, Figure 2
+        checked: '2026-12-29'
+  evaluations:
+    - suite: VibeVideoBench
+      task: Audiovisual quality of videos authored with Claude Opus 5.5
+      role: used
+      verification_scope: >-
+        Pair the native agent and VibeVideoAgent on all 239 tasks in matching sandboxes. Average five
+        perceptual ratings on a 1–5 scale and weight the Gemini 3.8 Flash and Gemini 4 Argon judges equally.
+        Gemini 3.8 Flash also supplies perception for VibeVideoAgent.
+      note: >-
+        VibeVideoAgent scored 4.43 on L3 mean quality versus 4.03 for the native agent. L1 technical compliance
+        was 98.59% versus 99.92%, respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2611.34237v1
+        location: Sections 4.1–4.2, Table 1 (Claude Opus 5.5)
+        checked: '2026-12-29'
   code_roles: [scene]
   world_representation:
     representations: [scene_program]
@@ -71,9 +98,12 @@ resources_note: >-
   page or code link on the arXiv pages. No code execution or independent reproduction.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.34237
+  basis: full_text
+  checked: '2026-12-29'
+  source: https://arxiv.org/pdf/2611.34237v1
+  reading_scope: >-
+    Selected passages on the method (Sections 3.1 and 3.4, Figure 2) and evaluation (Sections 4.1–4.2,
+    Table 1 (Claude Opus 5.5)).
 module_coverage:
   classification:
     status: partial
@@ -85,4 +115,18 @@ module_coverage:
     note: >-
       Primary track only. Scope boundary requires independent review: the paper evaluates general audiovisual
       authoring rather than a demonstrated world-construction objective.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.34237v1
+      location: Sections 3.1 and 3.4, Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.34237v1
+      location: Sections 4.1–4.2, Table 1 (Claude Opus 5.5)
+      checked: '2026-12-29'
 added: '2026-12-08'

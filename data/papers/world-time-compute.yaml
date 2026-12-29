@@ -57,6 +57,44 @@ taxonomy:
     order: 1
 
 technical_details:
+  world_states:
+    - id: record
+      representation: [symbolic_state]
+      dynamics: [script]
+      note: >-
+        Each world stores named, typed variables such as counts and flags. An action advances the record
+        through a checked program.
+      evidence:
+        source: https://arxiv.org/pdf/2609.09163v1
+        location: Introduction, definition of a world model, and Section 4.1
+        checked: '2026-12-29'
+  code_usage:
+    - role: transition
+      origin: generated
+      languages: [Python]
+      world_state: record
+      stages: [construction, evaluation]
+      note: >-
+        A language model translates a declared rule set into a transition function once per world. The
+        system verifies the function before executing action sequences.
+      evidence:
+        source: https://arxiv.org/pdf/2609.09163v1
+        location: Introduction, definition of a world model, and Section 4.1
+        checked: '2026-12-29'
+  evaluations:
+    - task: Exact symbolic state prediction over 20 steps
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        Compare each step with an oracle on eight action scripts in each of three worlds (orchard, sprint
+        and triage). A single divergence breaks rollout exactness.
+      note: >-
+        The verified programs matched all 24 complete rollouts. The language model predicting each next
+        state separately matched none.
+      evidence:
+        source: https://arxiv.org/pdf/2609.09163v1
+        location: Section 4.1, Table 2, experiment E11
+        checked: '2026-12-29'
   code_roles: [environment, transition, verifier]
   world_representation:
     representations: [state_program]
@@ -88,4 +126,18 @@ module_coverage:
       location: Sections 1 and 4
       checked: '2026-12-24'
     note: Primary track only.
+  technical_details:
+    scope: [full_text]
+    status: partial
+    evidence:
+      source: https://arxiv.org/pdf/2609.09163v1
+      location: Introduction, definition of a world model, and Section 4.1
+      checked: '2026-12-29'
+  evaluations:
+    scope: [full_text]
+    status: partial
+    evidence:
+      source: https://arxiv.org/pdf/2609.09163v1
+      location: Section 4.1, Table 2, experiment E11
+      checked: '2026-12-29'
 added: '2026-11-24'

@@ -35,6 +35,38 @@ taxonomy:
     order: 0
 
 technical_details:
+  world_states:
+    - id: graphs
+      representation: [symbolic_state]
+      note: >-
+        A state is a multiset of labeled graphs. An action replaces a matched subgraph with the right-hand
+        side of a rewrite rule.
+      evidence:
+        source: https://arxiv.org/pdf/1912.13007v1
+        location: Sections 2.1–2.4 and Figure 1
+        checked: '2026-12-29'
+  code_usage:
+    - role: transition
+      stages: [construction, inference]
+      world_state: graphs
+      note: >-
+        The learner infers rewrite rules and their applicability from pairs of successive states. A planner
+        can then query this induced simulator during tree search.
+      evidence:
+        source: https://arxiv.org/pdf/1912.13007v1
+        location: Sections 2.1–2.4 and Figure 1
+        checked: '2026-12-29'
+  evaluations:
+    - task: Planning with the induced graph model
+      role: used
+      verification_scope: >-
+        Compare search algorithms on the fraction of synthesis planning problems solved and the time per
+        plan.
+      note: Table 1 reports 95.24% solved for PUCT-MCTS and 87.12% for UCT-MCTS.
+      evidence:
+        source: https://arxiv.org/pdf/1912.13007v1
+        location: Section 3, Table 1
+        checked: '2026-12-29'
   code_roles: [hypothesis, transition]
   world_representation:
     representations: [program_model]
@@ -58,4 +90,18 @@ module_coverage:
       location: Sections 2–3
       checked: '2026-12-24'
     note: Primary track only.
+  technical_details:
+    scope: [full_text]
+    status: partial
+    evidence:
+      source: https://arxiv.org/pdf/1912.13007v1
+      location: Sections 2.1–2.4 and Figure 1
+      checked: '2026-12-29'
+  evaluations:
+    scope: [full_text]
+    status: partial
+    evidence:
+      source: https://arxiv.org/pdf/1912.13007v1
+      location: Section 3, Table 1
+      checked: '2026-12-29'
 added: '2026-10-21'

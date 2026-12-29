@@ -46,6 +46,56 @@ track:
   primary: method
 taxonomy: [proxy-conditioned-rendering, programmatic-video-editing]
 
+technical_details:
+  models:
+    - id: das
+      name: DaS
+      roles: [generator]
+      architecture: >-
+        Image-to-video diffusion Transformer with a trainable branch copied from the first 18 of 42 denoising
+        blocks.
+      base_models: [CogVideoX]
+      paradigm: [diffusion]
+      evidence:
+        source: https://arxiv.org/pdf/2501.03847v2
+        location: Sections 3.2–3.3 and 3.4.2, Figure 2
+        checked: '2026-12-29'
+  proxies:
+    - id: tracks
+      representation: >-
+        Moving 3D points retain RGB colors derived from their initial coordinates. Projecting them into
+        each camera produces a tracking video, including for animated meshes.
+      evidence:
+        source: https://arxiv.org/pdf/2501.03847v2
+        location: Sections 3.2–3.3 and 3.4.2, Figure 2
+        checked: '2026-12-29'
+  conditioning:
+    - target: das
+      signal: proxy_video
+      proxy: tracks
+      stages: [training, inference]
+      injection: >-
+        The condition branch processes VAE-encoded tracks and adds each block output to its denoising
+        counterpart through a zero-initialized linear layer.
+      injection_methods: [control_branch]
+      evidence:
+        source: https://arxiv.org/pdf/2501.03847v2
+        location: Sections 3.2–3.3 and 3.4.2, Figure 2
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Camera trajectory control
+      verification_scope: >-
+        Compare estimated and target poses on 100 random RealEstate10K trajectories and fixed large motions.
+      note: >-
+        Translation and rotation angular errors were 27.85° and 5.97° for small motions, and 37.17° and
+        10.40° for large motions.
+      evidence:
+        source: https://arxiv.org/pdf/2501.03847v2
+        location: Camera control results, Table 1
+        checked: '2026-12-29'
+      models: [das]
+
 resources:
   - id: project
     kind: project
@@ -107,4 +157,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2501.03847v2
+      location: Sections 3.2–3.3 and 3.4.2, Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2501.03847v2
+      location: Camera control results, Table 1
+      checked: '2026-12-29'
 added: '2026-12-29'

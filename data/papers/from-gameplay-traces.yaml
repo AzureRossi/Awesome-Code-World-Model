@@ -36,6 +36,43 @@ track:
   primary: method
 taxonomy: [rule-induction]
 
+technical_details:
+  reconstruction:
+    - methods: [program_synthesis]
+      target: VGDL game mechanics from gameplay observations
+      optimization: >-
+        For each context level, one prompt requests VGDL directly. The other builds a JSON causal graph
+        with design, dynamics and observation layers to guide rule synthesis.
+      evidence:
+        source: https://arxiv.org/pdf/2602.00190v1
+        location: Section 3.4, Dual-Stream Generation Architecture
+        checked: '2026-12-29'
+  code_usage:
+    - role: hypothesis
+      stages: [construction]
+      note: >-
+        In the completion setting, generated rules must restore collisions and termination conditions
+        given sprite definitions and the level mapping.
+      languages: [VGDL]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/pdf/2602.00190v1
+        location: Section 3.4, Dual-Stream Generation Architecture
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: VGDL synthesis fidelity
+      verification_scope: >-
+        Four language models judge direct and causal-graph-guided outputs against reference mechanics
+        across the generation tasks.
+      note: >-
+        For Qwen3-8B outputs, GPT-5.2 preferred causal guidance in 66.7% of judgments and direct synthesis
+        in 31.0%, with 2.4% ties.
+      evidence:
+        source: https://arxiv.org/pdf/2602.00190v1
+        location: Section 4.2, Table 1
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -56,4 +93,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2602.00190v1
       location: Sections 3.4.3–3.4.4 and abstract
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2602.00190v1
+      location: Section 3.4, Dual-Stream Generation Architecture
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2602.00190v1
+      location: Section 4.2, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

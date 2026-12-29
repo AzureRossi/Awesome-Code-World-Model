@@ -45,6 +45,41 @@ track:
   primary: method
 taxonomy: [programmatic-video-editing, proxy-conditioned-rendering]
 
+technical_details:
+  proxies:
+    - id: anchor-video
+      source: program
+      representation: >-
+        Video of depth-derived point clouds rendered along the target camera path
+      evidence:
+        source: https://arxiv.org/pdf/2411.05003v1
+        location: Section 3.2, Point Cloud Sequence Rendering
+        checked: '2026-12-29'
+  code_usage:
+    - role: proxy
+      stages: [inference]
+      note: >-
+        The point-cloud variant lifts each frame using its depth map, transforms the points with the requested
+        camera pose and projects them into the new image plane to form an anchor video.
+      evidence:
+        source: https://arxiv.org/pdf/2411.05003v1
+        location: Section 3.2, Point Cloud Sequence Rendering
+        checked: '2026-12-29'
+      proxy: anchor-video
+  evaluations:
+    - task: Gradual novel-view video synthesis
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Evaluate ReCapture on the 100-scene evaluation subset using 14 frames at 384 × 256. Report PSNR
+        over all pixels and occluded regions separately.
+      note: ReCapture achieved 20.92 dB overall and 18.92 dB in occluded regions.
+      evidence:
+        source: https://arxiv.org/pdf/2411.05003v1
+        location: Section 4.1, Table 2
+        checked: '2026-12-29'
+      suite: Kubric-4D
+
 resources:
   - id: project
     kind: project
@@ -89,4 +124,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2411.05003v1
+      location: Section 3.2, Point Cloud Sequence Rendering
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2411.05003v1
+      location: Section 4.1, Table 2
+      checked: '2026-12-29'
 added: '2026-12-29'

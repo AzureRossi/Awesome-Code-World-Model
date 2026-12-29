@@ -58,6 +58,33 @@ domains: [video]
 taxonomy: [executable-reasoning]
 
 technical_details:
+  code_usage:
+    - role: verifier
+      origin: existing
+      stages: [evaluation]
+      note: >-
+        The coding agent writes a program to render the requested action from the initial image and prompt
+        in a CPU-only sandbox. The unmodified benchmark evaluator uses task-specific computer vision and
+        OCR rules to compare the resulting video with symbolic ground truth.
+      evidence:
+        source: https://arxiv.org/pdf/2611.34813v1
+        location: Sections 2.1–2.3
+        checked: '2026-12-29'
+  evaluations:
+    - suite: VBVR-Pro-Bench
+      task: Visual reasoning through programmatically rendered answer videos
+      role: used
+      verification_scope: >-
+        Allow one 30-minute attempt per instance without image or video generation models. Average the
+        rule-based scores from 0 to 1 across 100 task families with five instances each, assigning zero
+        to missing videos.
+      note: >-
+        Codex (gpt-6-astra) averaged 0.923, Claude Code (Fable 5.1) 0.894 and Gemini CLI (Gemini 3.1 Pro)
+        0.893. The authors used published leaderboard scores for the video models.
+      evidence:
+        source: https://arxiv.org/pdf/2611.34813v1
+        location: Sections 2.1–2.3 and 3.1, Table 2
+        checked: '2026-12-29'
   code_roles: [hypothesis]
   world_representation:
     representations: [scene_program]
@@ -72,9 +99,12 @@ resources_note: >-
   search API skipped due to rate limits); absence here is not proof that none exists.
 
 verification:
-  basis: primary_abstract
-  checked: '2026-12-08'
-  source: https://arxiv.org/abs/2611.34813
+  basis: full_text
+  checked: '2026-12-29'
+  source: https://arxiv.org/pdf/2611.34813v1
+  reading_scope: >-
+    Selected passages on the method (Sections 2.1–2.3) and evaluation (Sections 2.1–2.3 and 3.1, Table
+    2).
 module_coverage:
   classification:
     status: partial
@@ -86,4 +116,18 @@ module_coverage:
     note: >-
       Primary track only. Catalog inclusion is unresolved: general visual task solving is central, while
       physics simulation occurs in a subset of programs.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.34813v1
+      location: Sections 2.1–2.3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2611.34813v1
+      location: Sections 2.1–2.3 and 3.1, Table 2
+      checked: '2026-12-29'
 added: '2026-12-08'

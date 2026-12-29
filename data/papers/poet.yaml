@@ -28,6 +28,42 @@ track:
   primary: method
 taxonomy: [agent-environments-curricula]
 
+technical_details:
+  world_states:
+    - id: walker
+      interaction: [action]
+      scope: >-
+        Four hip and knee motor controls. The agent receives ten lidar readings and fourteen state variables
+        including hull motion, joint states and ground contact.
+      evidence:
+        source: https://arxiv.org/pdf/1901.01753v3
+        location: Algorithm 2, Section 4.1 and Table 1
+        checked: '2026-12-29'
+  code_usage:
+    - role: environment
+      stages: [construction, training]
+      note: >-
+        POET generates Bipedal Walker environments by mutating terrain parameters. It optimizes each paired
+        agent in its own environment and tests transfers from other pairs.
+      evidence:
+        source: https://arxiv.org/pdf/1901.01753v3
+        location: Algorithm 2, Section 4.1 and Table 1
+        checked: '2026-12-29'
+      world_state: walker
+  evaluations:
+    - task: Direct optimization on POET challenges
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Compare five direct evolution-strategy runs per environment with the paired agent on five environments
+        selected because POET solved them. Success requires a score of 230.
+      note: >-
+        Direct optimization scored lower in all five environments (one-sample t-tests, p < 0.01).
+      evidence:
+        source: https://arxiv.org/pdf/1901.01753v3
+        location: Section 4.3, Figure 4 and accompanying tests
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -49,4 +85,18 @@ module_coverage:
       source: https://arxiv.org/pdf/1901.01753v3
       location: Abstract and PDF page 10
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1901.01753v3
+      location: Algorithm 2, Section 4.1 and Table 1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1901.01753v3
+      location: Section 4.3, Figure 4 and accompanying tests
+      checked: '2026-12-29'
 added: '2026-12-28'

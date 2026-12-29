@@ -44,6 +44,85 @@ track:
   primary: method
 taxonomy: [physical-scene-simulation, proxy-conditioned-rendering]
 
+technical_details:
+  world_states:
+    - id: dynamic-scene
+      representation: [geometry]
+      note: >-
+        After generation, a photometric L1 objective fits object trajectories, appearance and background
+        colors to the generated video.
+      writeback: direct
+      evidence:
+        source: https://arxiv.org/pdf/2505.18151v2
+        location: >-
+          Section 3.2, hybrid generative simulator, and Section 4 implementation details
+        checked: '2026-12-29'
+  simulation:
+    - world_states: [dynamic-scene]
+      engines: [Genesis]
+      mechanism: >-
+        The solver advances the scene for 960 simulation steps under the action. The system renders one
+        frame every 20 steps.
+      evidence:
+        source: https://arxiv.org/pdf/2505.18151v2
+        location: >-
+          Section 3.2, hybrid generative simulator, and Section 4 implementation details
+        checked: '2026-12-29'
+  models:
+    - id: generator
+      name: WonderPlay video generator
+      architecture: >-
+        A latent diffusion model refines coarse appearance and motion from the physical simulation.
+      evidence:
+        source: https://arxiv.org/pdf/2505.18151v2
+        location: >-
+          Section 3.2, hybrid generative simulator, and Section 4 implementation details
+        checked: '2026-12-29'
+      base_models: [Go-with-the-Flow]
+  proxies:
+    - id: coarse
+      world_states: [dynamic-scene]
+      representation: Video and flow rendered from the coarse simulated trajectory.
+      evidence:
+        source: https://arxiv.org/pdf/2505.18151v2
+        location: >-
+          Section 3.2, hybrid generative simulator, and Section 4 implementation details
+        checked: '2026-12-29'
+  conditioning:
+    - target: generator
+      signal: flow
+      proxy: coarse
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/pdf/2505.18151v2
+        location: >-
+          Section 3.2, hybrid generative simulator, and Section 4 implementation details
+        checked: '2026-12-29'
+      injection: The generator warps noise according to simulated pixel motion.
+    - target: generator
+      signal: rgb
+      proxy: coarse
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/pdf/2505.18151v2
+        location: >-
+          Section 3.2, hybrid generative simulator, and Section 4 implementation details
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Human comparison of action-conditioned dynamics
+      verification_scope: >-
+        Ask raters to choose between two videos on physical plausibility, motion fidelity and visual quality.
+      note: >-
+        Against PhysGen, WonderPlay received 78.0% of votes for physical plausibility, 78.0% for motion
+        fidelity and 80.1% for visual quality.
+      evidence:
+        source: https://arxiv.org/pdf/2505.18151v2
+        location: Section 4.1 and Table 1
+        checked: '2026-12-29'
+      models: [generator]
+      stages: [system]
+
 resources:
   - id: project
     kind: project
@@ -88,4 +167,19 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2505.18151v2
+      location: >-
+        Section 3.2, hybrid generative simulator, and Section 4 implementation details
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2505.18151v2
+      location: Section 4.1 and Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

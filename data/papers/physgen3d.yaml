@@ -42,6 +42,41 @@ track:
   primary: method
 taxonomy: [physical-scene-simulation]
 
+technical_details:
+  simulation:
+    - engines: [Taichi Elements]
+      solvers: [Material Point Method]
+      mechanism: Particle and grid updates for rigid, soft and granular materials.
+      evidence:
+        source: https://arxiv.org/pdf/2503.20746v1
+        location: Section 3.2
+        checked: '2026-12-29'
+  code_usage:
+    - role: solver
+      stages: [interaction]
+      note: >-
+        PhysGen3D fills asset interiors and downsamples points at a resolution tied to the simulation
+        grid, prioritizing surface points. A material point solver then evolves the particles using the
+        inferred material properties.
+      evidence:
+        source: https://arxiv.org/pdf/2503.20746v1
+        location: Section 3.2
+        checked: '2026-12-29'
+      engines: [Taichi Elements]
+  evaluations:
+    - task: Human assessment of prompted interactions
+      role: used
+      stages: [system]
+      verification_scope: >-
+        For 27 video comparisons, 31 participants rated randomly ordered outputs from PhysGen3D and three
+        commercial systems on a five-point scale.
+      note: >-
+        PhysGen3D averaged 3.707 for physical realism and 3.866 for semantic consistency.
+      evidence:
+        source: https://arxiv.org/pdf/2503.20746v1
+        location: Section 4, human evaluation and Table 1
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -86,4 +121,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2503.20746v1
+      location: Section 3.2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2503.20746v1
+      location: Section 4, human evaluation and Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -42,6 +42,173 @@ track:
   primary: method
 taxonomy: [proxy-conditioned-rendering]
 
+technical_details:
+  models:
+    - id: cinemaster
+      name: CineMaster
+      roles: [generator]
+      architecture: >-
+        A latent diffusion transformer with a 3D VAE and T5 text encoder uses a Semantic Layout ControlNet
+        and a camera adapter.
+      paradigm: [diffusion, flow_matching]
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Section 3.2, Figure 3 and Equations 1–3
+        checked: '2026-12-29'
+  proxies:
+    - id: box-depth
+      source: engine
+      engine: Blender
+      modalities: [depth]
+      representation: >-
+        Blender interpolates object and camera poses between user-defined keyframes and projects the 3D
+        bounding boxes into a depth map for each frame.
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-29'
+  conditioning:
+    - target: cinemaster
+      signal: depth
+      role: input
+      stages: [inference]
+      injection_methods: [concatenation, control_branch]
+      injection: >-
+        The Semantic Layout ControlNet concatenates 3D VAE depth latents with spatial class embeddings
+        along the channel dimension. MLPs fuse the channels before the branch guides the base transformer.
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Sections 3.1–3.2 and Figure 3
+        checked: '2026-12-29'
+      proxy: box-depth
+      timing: precomputed
+    - target: cinemaster
+      signal: text
+      role: input
+      stages: [inference]
+      injection_methods: [feature_fusion, control_branch]
+      injection: >-
+        Downsampled entity masks place each class label embedding at the corresponding object location
+        in the layout branch.
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Sections 3.1–3.2 and Figure 3
+        checked: '2026-12-29'
+    - target: cinemaster
+      signal: camera
+      role: input
+      stages: [inference]
+      injection_methods: [feature_fusion]
+      injection: >-
+        An MLP projects each camera rotation and translation to the token dimension. The adapter adds
+        these features to hidden tokens before attention and again through a residual connection.
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Sections 3.1–3.2 and Figure 3
+        checked: '2026-12-29'
+      timing: precomputed
+    - target: cinemaster
+      signal: text
+      role: input
+      stages: [inference]
+      injection_methods: [cross_attention]
+      injection: Transformer blocks attend to the T5 encoding of the scene prompt.
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Sections 3.1–3.2 and Figure 3
+        checked: '2026-12-29'
+  training:
+    status: trained
+    stages:
+      - id: dense-depth
+        models: [cinemaster]
+        note: >-
+          The authors train a DiT-based ControlNet for 12,000 steps on 167K videos with dense depth maps
+          from DepthAnything V2.
+        evidence:
+          source: https://arxiv.org/pdf/2502.08639v1
+          location: Section 4.1, Training Paradigm and Implementation Details
+          checked: '2026-12-29'
+      - id: box-layout
+        models: [cinemaster]
+        note: >-
+          They adapt the layout branch for 7,000 steps using 3D box annotations from 156K videos and 118K
+          images.
+        evidence:
+          source: https://arxiv.org/pdf/2502.08639v1
+          location: Section 4.1, Training Paradigm and Implementation Details
+          checked: '2026-12-29'
+      - id: joint
+        models: [cinemaster]
+        note: >-
+          They train the Semantic Layout ControlNet and camera adapter together for 6,000 steps on videos
+          with 3D boxes and camera poses.
+        evidence:
+          source: https://arxiv.org/pdf/2502.08639v1
+          location: Section 4.1, Training Paradigm and Implementation Details
+          checked: '2026-12-29'
+  evaluations:
+    - role: used
+      models: [cinemaster]
+      task: Joint control of object and camera motion in text-to-video generation
+      verification_scope: >-
+        Grounding DINO detects boxes in the generated frames. The authors compare their overlap (mIoU)
+        and center deviation (Traj-D) with target boxes.
+      note: >-
+        CineMaster achieved 0.551 mIoU and 66.29 Traj-D. Figure 5 illustrates moving objects, a moving
+        camera and simultaneous motion.
+      comparisons:
+        - label: MotionCtrl
+          kind: comparison
+          note: >-
+            The authors converted boxes to point trajectories and reported 94.82 Traj-D. The trajectories
+            lack object size, so they omitted mIoU.
+          evidence:
+            source: https://arxiv.org/pdf/2502.08639v1
+            location: Section 4.2 and Table 1
+            checked: '2026-12-29'
+        - label: Direct-A-Video
+          kind: comparison
+          note: >-
+            With 2D box sequences, the authors reported 0.332 mIoU and 83.53 Traj-D.
+          evidence:
+            source: https://arxiv.org/pdf/2502.08639v1
+            location: Section 4.2 and Table 1
+            checked: '2026-12-29'
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Sections 4.1–4.2, Figure 5 and Table 1
+        checked: '2026-12-29'
+    - role: used
+      models: [cinemaster]
+      task: Effect of semantic labels and joint training on spatial control
+      verification_scope: >-
+        Depth-D measures the root mean squared error between mean object depth estimated with SAM 2 and
+        DepthAnything V2 and the prescribed box depth.
+      note: Joint Train achieved 0.551 mIoU, 66.29 Traj-D and 0.685 Depth-D.
+      comparisons:
+        - label: w/o semantic
+          kind: ablation
+          note: >-
+            Omitting class labels yielded 0.391 mIoU, 83.81 Traj-D and 0.717 Depth-D.
+          evidence:
+            source: https://arxiv.org/pdf/2502.08639v1
+            location: Section 4.3 and Table 2
+            checked: '2026-12-29'
+        - label: Isolated S,C
+          kind: ablation
+          note: >-
+            Training the two branches separately and combining them at inference yielded 0.480 mIoU, 70.53
+            Traj-D and 0.705 Depth-D.
+          evidence:
+            source: https://arxiv.org/pdf/2502.08639v1
+            location: Section 4.3 and Table 2
+            checked: '2026-12-29'
+      evidence:
+        source: https://arxiv.org/pdf/2502.08639v1
+        location: Sections 4.1 and 4.3, Table 2
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -63,7 +230,8 @@ verification:
   basis: full_text
   checked: '2026-12-29'
   source: https://arxiv.org/pdf/2502.08639v1
-  reading_scope: Abstract and selected passages (Sections 3.1–3.2).
+  reading_scope: >-
+    Abstract and selected passages in Sections 3.1–3.2 and 4.1–4.3, including Tables 1–2.
 module_coverage:
   bibliography:
     status: partial
@@ -86,4 +254,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2502.08639v1
+      location: Sections 3.1–3.2 and 4.1, Figure 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2502.08639v1
+      location: Sections 4.1–4.3, Figure 5 and Tables 1–2
+      checked: '2026-12-29'
 added: '2026-12-29'

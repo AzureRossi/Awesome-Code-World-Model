@@ -42,6 +42,50 @@ track:
   primary: method
 taxonomy: [real-to-sim-identification]
 
+technical_details:
+  simulation:
+    - engines: [PyBullet]
+      mechanism: >-
+        cuRobo plans demonstrations from privileged simulator state for tasks such as opening drawers
+        and closing doors.
+      evidence:
+        source: https://arxiv.org/pdf/2405.11656v3
+        location: Figure 4 and Real2Sim2Real pipeline, Policy Learning in Sim
+        checked: '2026-12-29'
+  reconstruction:
+    - models: [urdformer]
+      target: >-
+        A URDF scene hierarchy assembled from scene-level and object-level predictions.
+      geometry: Depth measurements set the scale of the imported URDF.
+      evidence:
+        source: https://arxiv.org/pdf/2405.11656v3
+        location: Figure 4 and Real2Sim2Real pipeline, Policy Learning in Sim
+        checked: '2026-12-29'
+  models:
+    - id: urdformer
+      name: URDFormer
+      architecture: >-
+        A vision transformer encodes an RGB image. Object features and box coordinates enter a transformer
+        that predicts discrete 3D boxes and parent and child embeddings for hierarchy inference.
+      evidence:
+        source: https://arxiv.org/pdf/2405.11656v3
+        location: Figure 4 and Real2Sim2Real pipeline, Policy Learning in Sim
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Transfer manipulation policies to physical cabinets
+      verification_scope: >-
+        Count successful trials across cabinet variants and tasks with targeted domain randomization in
+        simulation.
+      note: >-
+        The policy succeeded in 39 of 50 trials (78% overall). The reported success rate on opening and
+        closing tasks was 85%.
+      evidence:
+        source: https://arxiv.org/pdf/2405.11656v3
+        location: Table I and Real-world Robot Experiments
+        checked: '2026-12-29'
+      stages: [downstream]
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -63,4 +107,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2405.11656v3
       location: Abstract and PDF page 9
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2405.11656v3
+      location: Figure 4 and Real2Sim2Real pipeline, Policy Learning in Sim
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2405.11656v3
+      location: Table I and Real-world Robot Experiments
+      checked: '2026-12-29'
 added: '2026-12-28'

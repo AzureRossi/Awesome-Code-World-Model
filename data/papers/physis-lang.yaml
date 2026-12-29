@@ -55,6 +55,44 @@ track:
 domains: [physical, video]
 
 technical_details:
+  models:
+    - id: captioner
+      name: Physis-Lang captioner
+      note: >-
+        The captioner stays fixed during instruction search. The agent revises its prompt after inspecting
+        the critic’s errors on a 20-video development set. The added reasoning field describes causal
+        dynamics in natural language.
+      evidence:
+        source: https://arxiv.org/pdf/2609.40358v1
+        location: Sections 3.1 and 4.1–4.2, Figures 2–3
+        checked: '2026-12-29'
+  benchmarks:
+    - id: physcapbench
+      name: PhysCapBench
+      input: >-
+        246 videos from Physics-IQ and YouTube with 3,794 human-verified physical assertions.
+      artifact: A caption describing physical processes in each video.
+      checks: >-
+        Measure precision over claims judged correct or incorrect and recall over reference assertions
+        entailed by the caption. Combine them with the harmonic mean.
+      caveat: >-
+        The benchmark guides prompt selection and stopping. Its F1 score measures caption quality and
+        does not test an executable simulator.
+      source: https://arxiv.org/pdf/2609.40358v1
+  evaluations:
+    - task: Physics caption refinement
+      role: used
+      models: [captioner]
+      protocol:
+        paper: physis-lang
+        benchmark: physcapbench
+      verification_scope: >-
+        Evaluate successive captioning instructions on PhysCapBench while keeping the captioner fixed.
+      note: Caption F1 rose from 78.64% in iteration 1 to 87.82% in iteration 9.
+      evidence:
+        source: https://arxiv.org/pdf/2609.40358v1
+        location: Sections 3.1, 4.1–4.2 and 5.4.1, Figure 4
+        checked: '2026-12-29'
   code_roles: [none]
   world_representation:
     representations: [language]
@@ -80,4 +118,18 @@ module_coverage:
     note: >-
       Primary track only. Inclusion or scope pending editorial decision. Boundary review needed: physical
       language is not shown to be executable; caption benchmark is not an executable-world test.
+  technical_details:
+    scope: [full_text]
+    status: partial
+    evidence:
+      source: https://arxiv.org/pdf/2609.40358v1
+      location: Sections 3.1 and 4.1–4.2, Figures 2–3
+      checked: '2026-12-29'
+  evaluations:
+    scope: [full_text]
+    status: partial
+    evidence:
+      source: https://arxiv.org/pdf/2609.40358v1
+      location: Sections 3.1, 4.1–4.2 and 5.4.1, Figure 4
+      checked: '2026-12-29'
 added: '2026-10-21'

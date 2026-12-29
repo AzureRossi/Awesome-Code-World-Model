@@ -47,6 +47,41 @@ track:
   primary: method
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: scene
+      representation: [geometry, neural_state]
+      note: >-
+        The background feature grid uses world coordinates. Each dynamic actor has an object-centered
+        field and a sequence of box poses.
+      evidence:
+        source: https://arxiv.org/pdf/2308.01898v1
+        location: Sections 3.2–3.3, compositional scene and sensor models
+        checked: '2026-12-29'
+  simulation:
+    - world_states: [scene]
+      mechanism: >-
+        UniSim transforms actor fields into the background frame, intersects sensor rays with actor boxes
+        and samples the fields to render camera images and LiDAR returns.
+      evidence:
+        source: https://arxiv.org/pdf/2308.01898v1
+        location: Sections 3.2–3.3, compositional scene and sensor models
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Simulate LiDAR returns on PandaSet
+      verification_scope: >-
+        Measure how often real returns have a simulated match, median per-ray position error and intensity
+        RMSE.
+      note: >-
+        UniSim achieved a 99.6% hit rate and 0.10 m median error, compared with 92.2% and 0.11 m for LiDARsim.
+      evidence:
+        source: https://arxiv.org/pdf/2308.01898v1
+        location: Section 4, PandaSet experiments and Table 3
+        checked: '2026-12-29'
+      stages: [rendering]
+      suite: PandaSet
+
 resources:
   - id: project
     kind: project
@@ -92,4 +127,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2308.01898v1
+      location: Sections 3.2–3.3, compositional scene and sensor models
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2308.01898v1
+      location: Section 4, PandaSet experiments and Table 3
+      checked: '2026-12-29'
 added: '2026-12-28'
