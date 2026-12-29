@@ -98,19 +98,26 @@ technical_details:
       checked: '2026-12-28'
   evaluations:
     - note: >-
-        The authors report penetration falling from 30–47% to under 1% of frames and floating from 10–35%
-        to at most 1% of transport frames, with higher motion diversity.
+        On G1 and H2, the authors report penetration in under 1% of frames and floating in at most 1%
+        of transport frames, compared with roughly 30–47% and 10–35% for UMR. G1 motion diversity exceeded
+        the mocap baseline. InterHarness filtered sequences using checks related to the contact metrics.
+        The mocap and UMR baselines were evaluated without that filtering.
       task: Humanoid-object contact and motion quality
       role: used
       verification_scope: >-
-        Hand-object penetration, object floating during transport and motion diversity on G1 and H2.
+        Hand-object penetration and floating during transport on G1 and H2. Motion diversity on G1 only.
       comparisons:
-        - label: UMR-retargeted GRAB and OMOMO
+        - label: UMR-retargeted GRAB and OMOMO for contact metrics
+          kind: comparison
+        - label: GRAB and OMOMO mocap for diversity
           kind: comparison
       evidence:
-        source: https://arxiv.org/abs/2612.29980
-        location: Abstract
-        checked: '2026-12-28'
+        - source: https://arxiv.org/abs/2612.29980
+          location: Abstract
+          checked: '2026-12-28'
+        - source: https://arxiv.org/html/2612.29980v1
+          location: Sections 4.2–4.3, Tables 2 and 3, including the filtering caveat
+          checked: '2026-12-29'
 
 verification:
   basis: primary_abstract
@@ -144,9 +151,12 @@ module_coverage:
       checked: '2026-12-28'
   evaluations:
     status: partial
-    scope: [abstract]
+    scope: [abstract, full_text]
     evidence:
-      source: https://arxiv.org/abs/2612.29980
-      location: Abstract, reported comparison with retargeted GRAB and OMOMO
-      checked: '2026-12-28'
+      - source: https://arxiv.org/abs/2612.29980
+        location: Abstract, reported comparison with retargeted GRAB and OMOMO
+        checked: '2026-12-28'
+      - source: https://arxiv.org/html/2612.29980v1
+        location: Sections 4.2–4.3, Tables 2 and 3, including the filtering caveat
+        checked: '2026-12-29'
 added: '2026-12-28'
