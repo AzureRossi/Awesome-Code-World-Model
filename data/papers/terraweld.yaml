@@ -1,0 +1,198 @@
+id: terraweld
+title: 'TerraWeld: Persistent 3D Worlds from Imperfect Generated Views'
+short_title: 'TerraWeld: Persistent 3D Worlds from Imperfect Generated Views'
+authors:
+  - Yuning Gong
+  - Chenjie Cao
+  - Tengfei Wang
+  - Yisu Zhang
+  - Xuhui Zuo
+  - Junta Wu
+  - Zhenwei Wang
+  - Yuanyuan Gao
+  - Yangfu Li
+  - Hao Yu
+  - Yanci Zhang
+  - Chunchao Guo
+institutions:
+  - Sichuan University
+  - Tencent
+  - The Hong Kong University of Science and Technology
+  - Zhejiang University
+  - East China Normal University
+
+publications:
+  - type: preprint
+    date: '2026-12-25'
+    updated: '2026-12-25'
+    arxiv: '2612.42213'
+    version: v1
+published: '2026-12-25'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  TerraWeld reconstructs a shared 3D Gaussian scene from inconsistent generated views, aligning depth
+  and welding restored details into the scene for novel-view rendering.
+abstract: >-
+  World generation requires high-quality novel views as well as persistent 3D reconstructions that preserve
+  scene structure and texture detail at novel viewpoints. We present TerraWeld, which reconstructs persistent
+  3D Gaussian scenes from sparse generated panoramas by first building a geometric scaffold and then welding
+  visual details into it one location at a time. We refine geometry predicted by a camera-conditioned
+  feed-forward 3D reconstruction model through patch-wise depth alignment (TerraAlign) to reduce cross-view
+  surface separation and establish a coherent scene scaffold. A tailored feed-forward Gaussian predictor
+  (TerraInit) then initializes scene attributes to improve rendering at novel viewpoints while preserving
+  the recovered geometry. For scene refinement, our location-wise scene-welding strategy (3D Spot-Welding)
+  samples scene locations one at a time. At each location, we render directional views spanning the surroundings
+  and restore them with a single-step, reference-conditioned diffusion transformer (TerraFix). We keep
+  the restored targets fixed and perform multiple Gaussian updates to consolidate local texture details
+  before moving on. Experiments on 50 scenes show higher mean visual-quality and aesthetic scores and
+  lower mean tracking and flow-cycle errors than the compared reconstruction baselines. Ablation studies
+  support the roles of depth alignment and learned initialization, while target reuse reduces restoration
+  calls relative to per-step refresh. Project page: https://ealicesora.github.io/TerraWeld/
+contributions:
+  - >-
+    TerraAlign coordinates predicted depths across views while keeping camera poses fixed.
+  - >-
+    TerraInit initializes surface-aligned Gaussian attributes from the recovered geometry.
+  - >-
+    3D Spot-Welding uses TerraFix-restored views as fixed targets for repeated local Gaussian updates.
+
+track:
+  primary: method
+tasks: [visual_reconstruction, observation_rendering]
+domains: [video]
+taxonomy:
+  - node: world-reconstruction
+    reason: >-
+      Reconstructs a shared scene from generated observations and renders it along new camera paths.
+
+technical_details:
+  world_states:
+    - note: >-
+        Persistence here refers to a shared Gaussian representation, not demonstrated dynamic or interactive
+        state.
+      id: gaussian_scene
+      scope: >-
+        A reconstructed scene retained for direct rendering across camera viewpoints and revisits.
+      representation: [geometry]
+      evidence:
+        source: https://arxiv.org/html/2612.42213v1
+        location: Section 3, method overview
+        checked: '2026-12-29'
+  reconstruction:
+    - models: [terrainit, terrafix]
+      world_states: [gaussian_scene]
+      observations: [image, camera]
+      target: >-
+        A shared 3D Gaussian scene reconstructed from sparse generated panoramas with known cameras.
+      geometry: >-
+        Patch-wise scale and shift corrections align predicted depths across views under fixed camera
+        poses.
+      optimization: >-
+        At each sampled location, six rendered faces are restored and reused as targets for consecutive
+        Gaussian updates.
+      methods: [inverse_graphics, parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.42213v1
+        location: Sections 3.1–3.3
+        checked: '2026-12-29'
+  models:
+    - note: >-
+        Initializes Gaussian attributes using aligned depth and local surface footprints.
+      id: terrainit
+      name: TerraInit
+      architecture: Feed-forward Gaussian predictor adapted from SplatAnything.
+      evidence:
+        source: https://arxiv.org/html/2612.42213v1
+        location: Section 3.2
+        checked: '2026-12-29'
+    - id: terrafix
+      name: TerraFix
+      architecture: >-
+        Single-step reference-conditioned diffusion transformer for restoring Gaussian renderings.
+      base_models: [FLUX2-4B]
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/html/2612.42213v1
+        location: Section 3.3 and Section 4, implementation details
+        checked: '2026-12-29'
+  conditioning:
+    - note: >-
+        The restoration also receives the degraded rendering and rendered opacity.
+      target: terrafix
+      signal: reference_image
+      role: input
+      stages: [inference]
+      purpose: >-
+        Supply an appearance reference from an input panorama when restoring a rendered view.
+      evidence:
+        source: https://arxiv.org/html/2612.42213v1
+        location: >-
+          Section 3.3, reference-conditioned TerraFix and sample, render, restore, and weld
+        checked: '2026-12-29'
+  training:
+    note: >-
+      TerraInit and TerraFix are trained separately; TerraFix training includes a subsequent adversarial
+      stage.
+    status: trained
+    evidence:
+      source: https://arxiv.org/html/2612.42213v1
+      location: Section 4, implementation details
+      checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report a scene-mean PSNR of 21.04 and LPIPS of 0.2674 for TerraWeld, versus 18.79
+        and 0.3900 for GSFixer. Held-out references are generated images, not ground-truth scene captures.
+      task: Panoramic reconstruction and exploration
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Held-out generated panorama views and shared traversal, branching and revisit paths across 50
+        scenes; metrics assess image agreement, visual quality and tracking and flow-cycle errors.
+      comparisons:
+        - label: WRT
+        - label: VGGT-X
+        - label: GSFixer
+        - label: WRT + WM2
+        - label: VGGT-X + WM2
+      evidence:
+        source: https://arxiv.org/html/2612.42213v1
+        location: Section 4.1, Table 1; Appendix A.2, panoramic view split
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.42213
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.42213v1
+      location: Sections 3–4
+      checked: '2026-12-29'
+    note: >-
+      Classification focuses on scene reconstruction and rendering; no interactive dynamics or downstream
+      application is claimed.
+  technical_details:
+    note: >-
+      Records the scene representation, reconstruction, selected models and conditioning; training data
+      and detailed schedules are not exhaustively cataloged.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.42213v1
+      location: Sections 3–4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.42213v1
+      location: Section 4.1, Table 1; Appendix A.2
+      checked: '2026-12-29'
+    note: >-
+      Records the panoramic comparison; perspective-track results, component ablations and runtime are
+      not exhaustively cataloged.
+added: '2026-12-29'
