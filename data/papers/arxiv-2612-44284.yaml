@@ -1,0 +1,123 @@
+id: arxiv-2612-44284
+title: >-
+  Weight-Space Programming for Super-Resolution under Unknown Imaging Degradations
+short_title: >-
+  Weight-Space Programming for Super-Resolution under Unknown Imaging Degradations
+authors: [Zhuangzi Li, Xu Gong]
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44284'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An LLM writes an executable diagnosis of an unknown imaging pipeline and uses it to edit a deployed
+  super-resolution network, with a check on the resulting model.
+abstract: >-
+  Blind super-resolution requires restoring low-resolution images produced by unknown degradations. Conventional
+  approaches build robustness during training by fitting a single set of weights to a broad distribution
+  of degradations. This robustness has a price, paid in particular on clean bicubic input, while the model's
+  internal assumptions about a degradation remain largely opaque. In this work, we investigate an alternative
+  paradigm, weight-space programming, where a large language model (GPT-6.2 Astra in our experiments)
+  adapts an already deployed network by modifying its parameters. Given a small set of unpaired low-resolution
+  images from an unknown source, the LLM writes a single weight-space program comprising three components:
+  a diagnosis that expresses the source's imaging pipeline as executable code, a weight edit that updates
+  a bicubic-trained network based on that diagnosis, and an internal check that verifies the outcome.
+  The loss on clean input is explicitly bounded, and because the diagnosis is written as code, it can
+  be inspected, executed independently, and measured against the true pipeline. Across ten imaging pipelines,
+  the edited models adapt to the target source at an average clean-input cost under 0.5 dB, compared with
+  roughly 2.5 dB for blind networks sharing the same architecture, while matching or outperforming the
+  strongest of six blind baselines on unknown blur kernels and higher-order degradations. The effectiveness
+  of an edit tracks diagnostic accuracy, which currently remains unreliable for colour-processing stages.
+contributions:
+  - >-
+    Infers an executable degradation pipeline from unpaired low-resolution images and uses the diagnosis
+    to guide a weight edit.
+  - >-
+    Tests diagnostic accuracy and restoration performance across ten imaging pipelines, while measuring
+    the cost on clean bicubic input.
+
+track:
+  primary: method
+tasks: [system_identification]
+
+technical_details:
+  reconstruction:
+    - observations: [image]
+      target: >-
+        An executable diagnosis of the source imaging degradation pipeline, rather than a reconstruction
+        of the depicted scene.
+      methods: [program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.44284v1
+        location: Introduction, Figures 1–2 and contributions
+        checked: '2026-12-29'
+  code_usage:
+    - note: >-
+        The LLM-authored diagnosis expresses the source imaging pipeline as executable code; it guides
+        the weight edit and can be compared with the true pipeline.
+      id: degradation-diagnosis
+      role: hypothesis
+      stages: [construction]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.44284v1
+        location: Introduction, Figures 1–2
+        checked: '2026-12-29'
+  agentic_construction:
+    feedback: [execution]
+    refinement: >-
+      A check validates the edited model and may trigger revisions to the diagnosis or edit.
+    evidence:
+      source: https://arxiv.org/html/2612.44284v1
+      location: Introduction, Figure 2 caption
+      checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report clean-input costs of 0.13–0.49 dB across the ten pipelines and gains matching
+        or exceeding the strongest blind baseline on the six unknown-kernel and higher-order pipelines.
+        Colour-stage diagnosis remained unreliable.
+      task: Blind super-resolution adaptation and imaging-pipeline diagnosis
+      role: used
+      verification_scope: >-
+        Tests diagnostic accuracy against known pipelines, restoration gains, and clean-input performance
+        across ten pipelines.
+      evidence:
+        source: https://arxiv.org/html/2612.44284v1
+        location: Abstract and Introduction, contributions
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44284
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44284v1
+      location: Abstract and Introduction, Figures 1–2
+      checked: '2026-12-29'
+    note: >-
+      The executable imaging-pipeline diagnosis supports system identification; no narrower supplied taxonomy
+      topic was a strong match.
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44284v1
+      location: Abstract and Introduction, Figures 1–2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44284v1
+      location: Abstract and Introduction, contributions
+      checked: '2026-12-29'
+added: '2026-12-29'
