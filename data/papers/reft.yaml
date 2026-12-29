@@ -1,0 +1,138 @@
+id: reft
+title: >-
+  ReFT: Recursive Reconstruction of Parametric Feature Trees from B-Rep Models
+short_title: >-
+  ReFT: Recursive Reconstruction of Parametric Feature Trees from B-Rep Models
+authors:
+  - Jiahao Li
+  - Qingwang Zhang
+  - Yusheng Luo
+  - Haoyu Li
+  - Keyan Zeng
+  - Ding Wang
+  - Zhang Xiayang
+  - Kun Zhao
+  - Xiangdong Zhou
+institutions: [Fudan University, Midea Group]
+
+publications:
+  - type: preprint
+    date: '2026-12-20'
+    updated: '2026-12-20'
+    arxiv: '2612.33158'
+    version: v1
+published: '2026-12-20'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  ReFT reconstructs editable, executable CAD feature trees from B-Rep solids using learned face proposals
+  and sweep-based operation recovery.
+abstract: >-
+  Recovering construction history from Boundary Representation (B-Rep) models is essential for downstream
+  tasks such as parametric editing and simulation. Existing approaches typically recover either Constructive
+  Solid Geometry (CSG) decompositions over simple primitives, which provide Boolean structure but are
+  not readily editable as parametric features, or sequence representations, which often require extensive
+  supervision, lack interpretability, and express feature relations only in a linear form. We propose
+  ReFT, a recursive framework that reconstructs executable parametric feature trees from B-Rep models.
+  ReFT represents construction history as a recursively defined feature tree, where each node explains
+  the current portion of the shape and propagates the remaining residual geometry to child subproblems
+  whose additive or subtractive roles are determined by the tree topology. At each node, a B-Rep feature
+  proposal network first groups boundary faces into candidate operations. For each proposed group, ReFT
+  recovers an executable sketch-based operation by treating extrusion and revolution uniformly as planar
+  profiles swept over a motion family; the sweep frame is inferred from analytic surface types in the
+  face group, and the profile is reconstructed from trimmed boundary evidence by projecting out the sweep
+  direction. Experiments show that ReFT achieves an IoU of 99.44% on a challenging benchmark and generalizes
+  well across multiple additional datasets, significantly surpassing existing state-of-the-art learning-based
+  and geometry-based methods. Beyond geometric fidelity, ReFT recovers plausible feature decompositions
+  with explicit Boolean relationships, producing interpretable and executable CAD programs that support
+  feature-level editing.
+contributions:
+  - >-
+    Formulates construction-history recovery as recursive reconstruction of a feature tree with explicit
+    additive and subtractive relationships.
+  - >-
+    Recovers extrusion and revolution operations from proposed boundary-face groups using a shared sweep-based
+    formulation.
+  - >-
+    Produces executable CAD programs that reconstruct solids and support feature-level editing.
+
+track:
+  primary: method
+tasks: [scene_construction]
+
+technical_details:
+  reconstruction:
+    - observations: [geometry]
+      target: Executable parametric feature tree explaining an input B-Rep solid
+      geometry: >-
+        Boundary faces are grouped into candidate operations; residual geometry is recursively explained
+        by additive or subtractive child operations.
+      parameter_estimation: >-
+        Sweep frames are inferred from analytic surface types, and planar profiles are reconstructed from
+        trimmed boundary evidence.
+      methods: [program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.33158v1
+        location: Abstract and Introduction
+        checked: '2026-12-28'
+  code_usage:
+    - note: >-
+        The recovered executable CAD program composes sketch-based extrusion and revolution features into
+        an editable solid.
+      id: feature_tree
+      role: scene
+      stages: [inference]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.33158v1
+        location: Abstract and Introduction
+        checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report 99.44% IoU on an unnamed benchmark in the abstract and generalization across
+        additional datasets.
+      task: Reconstruct B-Rep solids as executable feature trees
+      role: used
+      verification_scope: >-
+        Geometric reconstruction fidelity and plausible feature decomposition with explicit Boolean relationships.
+      evidence:
+        source: https://arxiv.org/abs/2612.33158
+        location: Abstract
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.33158
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33158
+      location: Title, authors and submission history
+      checked: '2026-12-28'
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.33158v1
+      location: Abstract and Introduction
+      checked: '2026-12-28'
+    note: >-
+      The work reconstructs editable asset programs from geometry; no narrower taxonomy placement is asserted.
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.33158v1
+      location: Abstract and Introduction
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.33158
+      location: Abstract
+      checked: '2026-12-28'
+added: '2026-12-28'
