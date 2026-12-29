@@ -1,24 +1,34 @@
+{# The Chinese template overrides prose and labels. Both documents use the same paper lists. #}
+{% set labels = labels|default({}) %}
+{% macro tr(text) -%}{{ labels.get(text, text) }}{%- endmacro %}
 <div align="center">
 <h1>Awesome Code World&nbsp;Model</h1>
-<p><b>Research on building, understanding and using executable worlds.</b></p>
-<p><a href="{{ SITE_URL }}"><img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification)."></a></p>
-<p align="center"><a href="{{ SITE_URL }}"><img src="site/browse.svg" width="272" height="44" alt="Browse interactive list"></a></p>
+{% block masthead %}
+<p><b>A survey of code world models for AI agents and carbon-based readers.</b></p>
+<p><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+{% endblock %}
+<p><a href="{{ SITE_URL }}"><img src="site/banner-arm.svg" width="100%" alt="{{ tr('Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification).') }}"></a></p>
+<p align="center"><a href="{{ SITE_URL }}"><img src="site/browse.svg" width="272" height="44" alt="{{ tr('Browse interactive list') }}"></a></p>
+{% block statistics %}
 <p><b>{{ PAPERS }} Papers &amp; Projects</b> · Updated&nbsp;{{ UPDATED }}<br>
+{% endblock %}
 {% for key, label, count in tracks %}
-<a href="{{ SITE_URL }}?track={{ key|urlencode }}">{{ count }}&nbsp;{{ label|e }}</a>{{ " · " if not loop.last else "" -}}
+<a href="{{ SITE_URL }}?track={{ key|urlencode }}">{{ count }}&nbsp;{{ tr(label)|e }}</a>{{ " · " if not loop.last else "" -}}
 {% endfor %}
 </p>
-<p><b><a href="{{ SITE_URL }}">Paper Index</a> · <a href="{{ SITE_URL }}?mode=taxonomy">Taxonomy</a></b></p>
+<p><b><a href="{{ SITE_URL }}">{{ tr('Paper Index') }}</a> · <a href="{{ SITE_URL }}?mode=taxonomy">{{ tr('Taxonomy') }}</a></b></p>
 </div>
 
+{% block intro %}
 Awesome Code World Model tracks papers, benchmarks, and datasets where code builds, simulates, or explains worlds. Every entry lives as a structured YAML record in this repository and is published to the [web library]({{ SITE_URL }}).
+{% endblock %}
 
-## 📣 News & updates
+## 📣 {{ tr('News & updates') }}
 
-[RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [Collection news (JSON)]({{ SITE_URL }}news.json)
+[RSS]({{ SITE_URL }}feed.xml) · [JSON Feed]({{ SITE_URL }}feed.json) · [{{ tr('Collection news (JSON)') }}]({{ SITE_URL }}news.json)
 
 {% macro news_item(n) -%}
-{{ n.get("icon", "📰") }} {{ n.body|news_markdown(SITE_URL) }}<br>
+{{ n.get("icon", "📰") }} {{ tr(n.body)|news_markdown(SITE_URL) }}<br>
 {{ ("<kbd>" ~ n.date ~ "</kbd>")|readme_metadata(n|news_links(SITE_URL)) }}
 {%- endmacro %}
 {% for n in news[:5] %}
@@ -28,7 +38,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 {% endfor %}
 {% if news|length > 5 %}
 <details>
-<summary>Earlier updates ({{ news|length - 5 }})</summary>
+<summary>{{ tr('Earlier updates') }} ({{ news|length - 5 }})</summary>
 
 {% for n in news[5:] %}
 {{ news_item(n) }}
@@ -37,7 +47,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 </details>
 
 {% endif %}
-## 🔥 Recent paper updates
+## 🔥 {{ tr('Recent paper updates') }}
 
 {% for paper in recent_window.visible %}
 {{ readme_paper_item(paper, SITE_URL) }}
@@ -45,7 +55,9 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 {% if recent_window.more %}
 
 <details>
+{% block recent_summary %}
 <summary>📄 And {{ recent_window.more|length }} more from the same {{ recent_window.days }}-day window ({{ recent_window.start }} – {{ recent_window.end }})</summary>
+{% endblock %}
 
 {% for paper in recent_window.more %}
 {{ readme_paper_item(paper, SITE_URL) }}
@@ -54,10 +66,13 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
 </details>
 {% endif %}
 
+{% block browse_all %}
 Browse all {{ PAPERS }} papers chronologically in the [Paper Index]({{ SITE_URL }}).
+{% endblock %}
 
-## 🤖 Using with an agent
+## 🤖 {{ tr('Using with an agent') }}
 
+{% block agent_guide %}
 > [!TIP]
 > Machine-readable endpoints let coding and research agents query the same catalog you see in the browser: [Agent guide]({{ SITE_URL }}llms.txt) · [Data index]({{ SITE_URL }}index.json) · [Full catalog]({{ SITE_URL }}papers.json) · [Query examples](.agents/skills/query-papers/SKILL.md).
 
@@ -84,8 +99,9 @@ paper and protocol IDs, source links and any gaps in the evidence.
 </details>
 
 You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=quick.yml), follow the [add-paper skill](.agents/skills/add-paper/SKILL.md), read the [independent review workflow](.agents/skills/review-paper/SKILL.md), or check the [contribution guide](CONTRIBUTING.md).
+{% endblock %}
 
-## 🗺️ Taxonomy
+## 🗺️ {{ tr('Taxonomy') }}
 
 {% set icons = {
     'generation': '🎨', 'understanding': '🔍', 'applications': '🚀',
@@ -98,26 +114,28 @@ You can also [suggest a paper with one link]({{ GITHUB }}/issues/new?template=qu
 } %}
 {% set jump_links = [] %}
 {% for tab in catalog.taxonomy.tabs %}
-{% set _ = jump_links.append(icons.get(tab.id, '📖') ~ ' [' ~ tab.title ~ '](#taxonomy-' ~ tab.id ~ ')') %}
+{% set _ = jump_links.append(icons.get(tab.id, '📖') ~ ' [' ~ tr(tab.title) ~ '](#taxonomy-' ~ tab.id ~ ')') %}
 {% endfor %}
 {{ jump_links|join(' · ') }}
 
-{% for kind in resource_badges %}
-[badge-{{ kind }}]: .github/badges/{{ kind }}.svg
-{% endfor %}
-
+{% block taxonomy_guide %}
 This taxonomy highlights selected papers by research question. Browse the [Paper Index]({{ SITE_URL }}) for the full collection.
 
 Open a topic to browse papers, newest first. Select a paper name to read it or a linked date for its index entry.
+{% endblock %}
 
 {% macro counts(item, unit) -%}
-{% if unit %}{{ item.counts.objects }} {{ unit }}{{ 's' if item.counts.objects != 1 }} · {% endif %}{{ item.counts.papers }} paper{{ 's' if item.counts.papers != 1 }}
+{% if units is defined %}
+{% if unit %}{{ item.counts.objects }} {{ units[unit] }} · {% endif %}{{ item.counts.papers }} {{ units.paper -}}
+{% else %}
+{% if unit %}{{ item.counts.objects }} {{ unit }}{{ 's' if item.counts.objects != 1 }} · {% endif %}{{ item.counts.papers }} paper{{ 's' if item.counts.papers != 1 -}}
+{% endif %}
 {%- endmacro %}
 {% for tab in catalog.taxonomy.tabs %}
 {% set url = SITE_URL ~ '?mode=taxonomy&tab=' ~ tab.id %}
 {% set unit = {'benchmarks': 'protocol', 'datasets': 'dataset'}.get(tab.id) %}
 {% set key = 'objects' if unit else 'papers' %}
-### <a id="taxonomy-{{ tab.id }}"></a>{{ icons.get(tab.id, '📖') }} [{{ tab.title }}]({{ url }}) `{{ counts(tab, unit) }}`
+### <a id="taxonomy-{{ tab.id }}"></a>{{ icons.get(tab.id, '📖') }} [{{ tr(tab.title) }}]({{ url }}) `{{ counts(tab, unit) }}`
 
 {# Survey topics each cover a single paper, so keep them together in one folder. #}
 {% set surveys = tab.id == 'surveys' %}
@@ -125,13 +143,13 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 {% set icon = '📖' if surveys else icons.get(node.id, icons.get(node.get('direction'), '📁')) %}
 {% set topics = tab.nodes if surveys else [node] %}
 <details>
-<summary>{{ icon }} <strong>{{ 'Survey Papers' if surveys else node.title|e }}</strong> &nbsp;<code>{{ counts(node, unit) }}</code></summary>
+<summary>{{ icon }} <strong>{{ tr('Survey Papers' if surveys else node.title)|e }}</strong> &nbsp;<code>{{ counts(node, unit) }}</code></summary>
 
 {% set links = [] %}
 {% for topic, _ in topic_nodes(topics) %}
-{% set _ = links.append('[' ~ topic.title ~ '](' ~ url ~ '&node=' ~ topic.id ~ ') (' ~ topic.counts[key] ~ ')') %}
+{% set _ = links.append('[' ~ tr(topic.title) ~ '](' ~ url ~ '&node=' ~ topic.id ~ ') (' ~ topic.counts[key] ~ ')') %}
 {% endfor %}
-> **Explore:** {{ links|join(' · ') }}
+> **{{ tr('Explore:') }}** {{ links|join(' · ') }}
 
 {% for paper in node_papers(node, papers_by_id) %}
 {{ readme_paper_item(paper, SITE_URL) }}
@@ -141,16 +159,20 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 
 {% endfor %}
 {% endfor %}
-## 🌐 Browsing the library
+## 🌐 {{ tr('Browsing the library') }}
 
+{% block library %}
 The [web library]({{ SITE_URL }}) provides two views over the same YAML catalog:
 
 - **[Paper Index]({{ SITE_URL }})**: search by plain text, arXiv ID, link, or structured query (`Ctrl+Space` autocomplete, boolean logic, `exists(...)` / `missing(...)`), switch between list and table layouts, track **Trending** works by GitHub stars and Hugging Face upvotes, compare papers side by side, and export BibTeX, CSV, or JSON.
 - **[Taxonomy]({{ SITE_URL }}?mode=taxonomy)**: a reading guide across six tabs pairing each research topic with editorial notes and evidence-linked records.
+{% endblock %}
 
-## 📝 Citation
+## 📝 {{ tr('Citation') }}
 
+{% block citation_intro %}
 If this collection helps your research, please cite it alongside the original papers you use ([CITATION.cff](CITATION.cff)):
+{% endblock %}
 
 ```bibtex
 @misc{ {{- citation.authors[0]['family-names']|lower }}{{ year }}{{ citation.title|replace('-', '')|lower }},
@@ -161,10 +183,14 @@ If this collection helps your research, please cite it alongside the original pa
 }
 ```
 
-## 🙏 Acknowledgements
+## 🙏 {{ tr('Acknowledgements') }}
 
+{% block credits %}
 [Awesome Interactive World Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model) inspired the design of this collection.
+{% endblock %}
 
-## 📜 License
+## 📜 {{ tr('License') }}
 
+{% block license %}
 [MITNC-1.0](LICENSE) covers the code and original editorial content. Papers and external resources belong to their authors and providers.
+{% endblock %}

@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       sync_readme:
-        description: Synchronize and commit README.md on main after validation
+        description: Synchronize both READMEs on main after validation
         type: boolean
         default: false
   push:
@@ -36,7 +36,7 @@ jobs:
       - run: pytest --live -v tests/test_live.py
   validate:
     outputs:
-      readme_blob: ${{ steps.catalog.outputs.readme_blob }}
+      readme_blobs: ${{ steps.catalog.outputs.readme_blobs }}
     # GitHub's jobs API exposes this name to the approval check.
     env:
       DRAFT: ${{ github.event.pull_request.draft || false }}
@@ -104,7 +104,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push || "$SYNC_README" == true ]]; then cwm sync-readme; fi
           cwm internal validate --base "$BASE_SHA"
           if [[ "$GITHUB_EVENT_NAME" == push || "$SYNC_README" == true ]]; then
-            echo "readme_blob=$(git hash-object README.md)" >> "$GITHUB_OUTPUT"
+            echo "readme_blobs=$(git hash-object README.md README.zh-CN.md | paste -sd ' ' -)" >> "$GITHUB_OUTPUT"
           else
             cwm sync-readme
           fi
@@ -138,7 +138,7 @@ jobs:
       - name: Synchronize the validated README on main
         id: sync
         env:
-          VALIDATED_README: ${{ needs.validate.outputs.readme_blob }}
+          VALIDATED_READMES: ${{ needs.validate.outputs.readme_blobs }}
           SYNC_README: ${{ inputs.sync_readme || false }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -146,14 +146,15 @@ jobs:
           if [[ "$tip" != "$GITHUB_SHA" ]]; then exit 0; fi
           if [[ "$GITHUB_EVENT_NAME" == push || "$SYNC_README" == true ]]; then
             cwm sync-readme
-            if [[ "$(git hash-object README.md)" != "$VALIDATED_README" ]]; then
-              echo "::error::README differs from the version that passed validation."
+            files=(README.md README.zh-CN.md)
+            if [[ "$(git hash-object "${files[@]}" | paste -sd ' ' -)" != "$VALIDATED_READMES" ]]; then
+              echo "::error::Generated READMEs differ from the versions that passed validation."
               exit 1
             fi
-            if ! git diff --quiet -- README.md; then
+            if ! git diff --quiet -- "${files[@]}"; then
               git -c user.name='github-actions[bot]' \
                   -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-                  commit -m 'bot(docs): synchronize README' --only -- README.md
+                  commit -m 'bot(docs): synchronize READMEs' --only -- "${files[@]}"
               git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
             fi
           fi

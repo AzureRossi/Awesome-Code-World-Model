@@ -1,0 +1,177 @@
+{% extends 'README.md.j2' %}
+
+{# Keep new topics and announcements visible in English until a translation is available. #}
+{% set units = {'paper': '篇论文', 'protocol': '项评测协议', 'dataset': '个数据集'} %}
+{% set labels = {
+    'Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification).': '代码世界模型的三个研究方向。用代码生成世界，从观察中推断运行规则，用模型规划行动并验证结果。',
+    'Browse interactive list': '浏览在线论文库',
+    'Method': '方法',
+    'Benchmark': '评测基准',
+    'Dataset': '数据集',
+    'System': '系统',
+    'Analysis': '分析',
+    'Survey': '综述',
+    'Unclassified': '未分类',
+    'Paper Index': '论文索引',
+    'Taxonomy': '分类导读',
+    'News & updates': '项目动态',
+    'Collection news (JSON)': '项目动态（JSON）',
+    'Earlier updates': '更早的动态',
+    'Recent paper updates': '近期论文',
+    'Using with an agent': '用 Agent 查阅和增补论文',
+    'Explore:': '相关主题',
+    'Browsing the library': '浏览在线论文库',
+    'Citation': '引用',
+    'Acknowledgements': '致谢',
+    'License': '许可协议',
+
+    'We updated the **Paper Index** so you and your agent can use the same queries to filter and compare papers.':
+        '**论文索引**已更新。现在你和 Agent 可以用相同的查询语句筛选和比较论文。',
+    'We launched **Awesome Code World Model**, a collection of papers on executable world models.':
+        '**Awesome Code World Model** 正式上线，收录可执行世界模型领域的研究论文。',
+    'We released [WorldRender](paper:worldrender), a multimodal, **multi-fidelity** proxy dataset with local revisit trajectories for training proxy-conditioned world model **memory**.':
+        '我们发布了多模态数据集 [WorldRender](paper:worldrender)。它将视频与**不同精细度**的场景代理配对。研究者可以利用镜头多次回到同一地点的片段，训练世界模型记住先前的画面。',
+    'We released [PrevisWorld](paper:previsworld), a benchmark for agentic video creation through **multi-level 3D previsualization**.':
+        '我们发布了 [PrevisWorld](paper:previsworld)，用来评估 Agent 借助**多层次三维预演**创作视频的能力。',
+
+    'Generation': '生成',
+    'Interactive Worlds': '交互式世界',
+    'Persistent State & Rules': '持久状态与运行规则',
+    'Game Authoring & Playability': '游戏创作与可玩性',
+    'Agent Environment Construction': 'Agent 环境构建',
+    'Open-Ended World Expansion': '开放式世界扩展',
+    'Code-Guided Visual Generation': '代码引导的视觉生成',
+    'Video Planning & Previsualization': '视频规划与预演',
+    'Proxy-Conditioned Rendering': '以场景代理为条件的渲染',
+    'Appearance Persistence & Revisits': '场景重访与外观一致性',
+    'Programmatic Video Editing': '程序化视频编辑',
+    'Simulation': '仿真',
+    'Physical Scene Simulation': '物理场景仿真',
+    'Scientific & Engineering Simulation': '科学与工程仿真',
+    'Scene & Asset Programs': '场景与素材的程序化建模',
+    'Understanding': '理解',
+    'World Reconstruction': '世界重建',
+    'Inverse Graphics': '逆图形学',
+    'Real-to-Sim & System Identification': '从现实到仿真与系统辨识',
+    'Rule Induction': '规则归纳',
+    'Computational Environment Recovery': '计算环境还原',
+    'Model Validation & Reliability': '模型验证与可靠性',
+    'Identifiability & Coverage': '可辨识性与覆盖范围',
+    'Behavioral & Planning Adequacy': '行为预测与规划的适用性',
+    'Applications': '应用',
+    'Reasoning & Prediction': '推理与预测',
+    'Planning & Decision Making': '规划与决策',
+    'Learning & Supervision': '学习与监督',
+    'Agent Environments & Curricula': 'Agent 环境与课程设计',
+    'Program-Derived Supervision': '由程序生成的监督信号',
+    'Evaluation & Verification': '评测与验证',
+    'Agent & Policy Evaluation': 'Agent 与策略评测',
+    'Benchmarks': '评测基准',
+    'Playable Worlds': '可玩的交互世界',
+    'Proxy-Guided Video & Revisits': '场景代理引导的视频生成与场景重访',
+    'Physical & Numerical Construction': '物理与数值建模',
+    'Observation Reconstruction': '观测重建',
+    'Physical Identification': '物理参数辨识',
+    'Datasets': '数据集',
+    'Paired Proxy & Observation Data': '场景代理与观测的配对数据',
+    'Rendering Evaluation Data': '渲染评测数据',
+    'Executable Program Corpora': '可执行程序语料库',
+    'Physical Observation & Evaluation Data': '物理观测与评测数据',
+    'Scene Observation Data': '场景观测数据',
+    'Surveys': '综述',
+    'Survey Papers': '综述论文',
+    'Code Responsibilities': '代码在世界模型中的作用',
+    'Upstream Specifications & Rendering': '上游规格描述与渲染',
+    'Code as a Production Interface': '用代码作为创作接口',
+    'Graphics Agents': '图形学 Agent',
+    'Neurosymbolic Graphics Programs': '神经符号图形程序',
+    'Formal Planning Models': '形式化规划模型',
+    'Executable 3D Representations': '可执行的三维表示',
+    'Constructive Solid Geometry Recovery': '构造实体几何（CSG）重建'
+} %}
+
+{% block masthead %}
+<p><b>为 Agent 和碳基读者设计的代码世界模型综述库</b></p>
+<p><a href="README.md">English</a> · <strong>简体中文</strong></p>
+{% endblock %}
+
+{% block statistics %}
+<p><b>论文与项目（共 {{ PAPERS }} 条）</b> · 更新于&nbsp;{{ UPDATED }}<br>
+{% endblock %}
+
+{% block intro %}
+Awesome Code World Model 关注如何用代码构建、模拟和解释世界。仓库收录了相关论文、评测基准和数据集。每个条目都保存为一份 YAML 文件，并同步发布到[在线论文库]({{ SITE_URL }})。
+{% endblock %}
+
+{% block recent_summary %}
+<summary>📄 同期还有 {{ recent_window.more|length }} 篇论文（{{ recent_window.start }} 至 {{ recent_window.end }}，共 {{ recent_window.days }} 天）</summary>
+{% endblock %}
+
+{% block browse_all %}
+在[论文索引]({{ SITE_URL }})中按发表时间浏览全部 {{ PAPERS }} 条记录。
+{% endblock %}
+
+{% block agent_guide %}
+> [!TIP]
+> 编程和科研 Agent 可以通过数据接口查询同一个论文库，结果和你在网页上看到的一致。
+>
+> [Agent 使用指南]({{ SITE_URL }}llms.txt) · [数据索引]({{ SITE_URL }}index.json) · [完整目录]({{ SITE_URL }}papers.json) · [查询示例](.agents/skills/query-papers/SKILL.md)
+
+<details>
+<summary>示例提示词 · 让 Agent 查找论文并核对评测代码</summary>
+
+```text
+请先阅读 {{ SITE_URL }}llms.txt
+
+哪些论文提出了评测基准，也提供了代码链接？请用下面的条件检索。
+exists(technical_details.benchmarks) and code.linked == True
+
+对照论文里的评测流程，检查链接中的代码是否实现了这套流程。
+列出论文 ID、评测协议 ID 和来源链接，并注明哪些环节还缺少证据。
+```
+
+</details>
+
+<details>
+<summary>示例提示词 · 用 add-paper 技能新增或更新论文条目</summary>
+
+```text
+论文链接：[填入论文网址]
+
+请在本地确认 {{ GITHUB }} 的仓库副本来源可信，再按这份指南操作。
+{{ GITHUB }}/blob/main/.agents/skills/add-paper/SKILL.md
+
+先查重，再对照论文原文等一手资料核实信息。已有条目就修正，未收录的再新增。
+请把贡献类型、建议归入的研究主题、资料来源、待确认的问题、检查结果和改动发给我看。
+等我确认后再推送到我的 fork 或发起 PR。信息不全时先保留为草稿。
+```
+
+</details>
+
+你也可以[用一个链接推荐论文]({{ GITHUB }}/issues/new?template=quick.yml)，按 [add-paper 指南](.agents/skills/add-paper/SKILL.md)增补条目，或查阅[独立审核流程](.agents/skills/review-paper/SKILL.md)和[贡献指南](CONTRIBUTING.md)。
+{% endblock %}
+
+{% block taxonomy_guide %}
+这里按研究问题整理了部分论文。完整目录见[论文索引]({{ SITE_URL }})。
+
+展开主题后，论文按发表时间从新到旧排列。点击标题阅读原文，点击日期查看条目详情。
+{% endblock %}
+
+{% block library %}
+[在线论文库]({{ SITE_URL }})提供两种浏览方式，数据都来自仓库里的 YAML 文件。
+
+- **[论文索引]({{ SITE_URL }})** 支持按关键词、arXiv 编号、链接或查询语句检索。按 `Ctrl+Space` 可查看补全提示，也可以用逻辑运算符、`exists(...)` 和 `missing(...)` 组合筛选条件。结果可在列表和表格之间切换，支持并排比较论文，或导出为 BibTeX、CSV、JSON。**Trending** 根据 GitHub 星标和 Hugging Face 点赞情况展示热门项目。
+- **[分类导读]({{ SITE_URL }}?mode=taxonomy)** 分为六个栏目。每个研究主题都有导读和相关条目，可以顺着条目中的链接查阅原始资料。
+{% endblock %}
+
+{% block citation_intro %}
+如果这份论文集对你的研究有帮助，欢迎在引用原论文的同时引用本项目。引用信息见 [CITATION.cff](CITATION.cff)。
+{% endblock %}
+
+{% block credits %}
+本项目的设计受 [Awesome Interactive World Model](https://github.com/EasonTuT/Awesome-Interactive-World-Model) 启发。
+{% endblock %}
+
+{% block license %}
+本仓库的代码和原创编辑内容采用 [MITNC-1.0](LICENSE) 许可协议。论文及外部资源的权利归各自的作者或提供方所有。
+{% endblock %}

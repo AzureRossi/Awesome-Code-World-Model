@@ -13,8 +13,10 @@ from cwm.publishing.render import (
     build_site,
     news_markdown,
     pages_url,
+    readme_metadata,
     recent_paper_window,
     render_readme,
+    resource_link,
     templates,
     topic_nodes,
     upstream_repository,
@@ -125,7 +127,7 @@ def test_readme_links_every_topic(catalog_data):
     labels = view["vocabularies"]["vocabularies"]["track"]["values"]
     tracks = [p.get("track", {}).get("primary", "missing") for p in view["papers"]]
     assert f"<b>{len(tracks)} Papers &amp; Projects</b>" in header
-    assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', header) == [
+    assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', header) == [("README.zh-CN.md", "简体中文")] + [
         (f"{site}?track={key}", f"{tracks.count(key)}&nbsp;{label}")
         for key, label in {**labels, "missing": "Unclassified"}.items()
         if key in tracks
@@ -138,6 +140,40 @@ def test_readme_links_every_topic(catalog_data):
         for node, _ in topic_nodes(tab["nodes"]):
             assert f"]({url}&node={node['id']}) ({node['counts'][key]})" in rendered
     assert html.count("&amp;node=") == len(taxonomy_navigation(taxonomy))
+
+
+def test_readme_metadata_keeps_dates_and_linked_badges_on_one_baseline():
+    date = "[<kbd>Dec 2026</kbd>](https://example.org/paper)"
+    badge = resource_link("Code", "https://example.org/code")
+    row = MarkdownIt().render(readme_metadata(date, badge))
+    assert '<a href="https://example.org/paper"><kbd>Dec 2026</kbd></a>' in row
+    assert '<a href="https://example.org/code"><img src=".github/badges/code.svg"' in row
+    assert 'alt="Code"' in row and 'align="absmiddle"' in row and 'height="20"' in row
+    assert "<sup>" not in row and "<sub>" not in row
+    assert readme_metadata(date, "") == date
+    assert resource_link("Paper", "https://example.org") == "[Paper](https://example.org)"
+
+
+def test_readmes_share_catalog_and_paper_lists(catalog_data):
+    view = view_model(*catalog_data, upstream_repository(load_citation()))
+    english = render_readme(view)
+    chinese = render_readme(view, template="README.zh-CN.md.j2")
+    assert '<a href="README.md">English</a>' in chinese
+    assert f"论文与项目（共 {view['PAPERS']} 条）" in chinese
+    assert chinese.count("<details>") == english.count("<details>")
+    for pattern in (r"^- .*<br>\n  .+$", r"\?mode=taxonomy&tab=[^)]+\) \(\d+\)", r"\?track=\w+\">\d+"):
+        items = re.findall(pattern, english, re.MULTILINE)
+        assert items and items == re.findall(pattern, chinese, re.MULTILINE)
+
+    # A new paper and announcement must not wait for a translation.
+    paper = {"id": "example", "title": "New example", "published": "2099-01-01"}
+    view["papers"] = [*view["papers"], paper]
+    view["PAPERS"] += 1
+    view["news"] = [{"date": "2099-01-02", "body": "New announcement."}, *view["news"]]
+    for template in ("README.md.j2", "README.zh-CN.md.j2"):
+        updated = render_readme(view, template=template)
+        assert "New announcement." in updated
+        assert f"[New example]({view['SITE_URL']}?paper=example)" in updated
 
 
 def test_generated_local_links_resolve(built_site):
@@ -199,7 +235,7 @@ def test_document_redirects_preserve_anchors_and_library_queries(built_site):
 
 def test_rebuild_replaces_previous_generation_without_touching_sources(tmp_path, catalog_data):
     repository = upstream_repository(load_citation())
-    documents = [ROOT / "README.md"]
+    documents = [ROOT / "README.md", ROOT / "README.zh-CN.md"]
     before_sources = {path: path.read_bytes() for path in documents}
     out = tmp_path / "site"
     build_site(*catalog_data, repository, out)
@@ -228,14 +264,21 @@ def test_check_repo_detects_stale_generated_documents_without_writing(tmp_path, 
     monkeypatch.setattr(build, "read_sources", lambda **kwargs: (*catalog_data, []))
     monkeypatch.setattr(build, "derive_catalog", lambda c: c)
     monkeypatch.setattr(build, "view_model", lambda *args, **kwargs: {})
-    monkeypatch.setattr(build, "render_readme", lambda view: "fresh")
+    monkeypatch.setattr(build, "render_readme", lambda view, template: f"fresh {template}")
     source = build.load()
     with pytest.raises(ValueError, match="out of date"):
         build.sync_readme(source, check=True)
     assert stale.read_text() == "stale"
+    chinese = tmp_path / "README.zh-CN.md"
+    assert not chinese.exists()
     build.sync_readme(source)
-    assert stale.read_text() == "fresh"
+    assert stale.read_text() == "fresh README.md.j2"
+    assert chinese.read_text() == "fresh README.zh-CN.md.j2"
     assert build.sync_readme(source, check=True) is None
+    chinese.write_text("stale")
+    with pytest.raises(ValueError, match="README.zh-CN.md"):
+        build.sync_readme(source, check=True)
+    assert chinese.read_text() == "stale"
 
 
 def test_ci_document_sync_deferral_only_for_data_changes(tmp_path, monkeypatch):

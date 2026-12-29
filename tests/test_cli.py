@@ -82,7 +82,7 @@ def test_stale_readme_json_is_not_success(monkeypatch, capsys):
     from cwm import build
     from cwm import cli as commands
 
-    monkeypatch.setattr(build, "render_readme", lambda view: "stale")
+    monkeypatch.setattr(build, "render_readme", lambda view, template: "stale")
     assert commands.check(format="json") == 1
     assert "README.md" in json.loads(capsys.readouterr().out)[0]["message"]
 

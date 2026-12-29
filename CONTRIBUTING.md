@@ -29,7 +29,7 @@ uv run cwm format --write data/papers/ID.yaml
 uv run cwm check
 ```
 
-If `README.md` is out of date, run `uv run cwm sync-readme` locally and repeat the check. For paper-only PRs, commit just the YAML files you changed in `data/papers/`. The [validation workflow](.github/workflows/check.yml) updates the README on `main` after merge.
+If either README is out of date, run `uv run cwm sync-readme` locally and repeat the check. For paper-only PRs, commit just the YAML files you changed in `data/papers/`. The [validation workflow](.github/workflows/check.yml) updates both READMEs on `main` after merge.
 
 Use `uv run cwm check --allow-draft` for incomplete proposals. The final revision must pass strict checks.
 
@@ -121,7 +121,7 @@ Reserve `bot(scope)` for automated workflows. Match the PR and commit titles, in
 
 - **Sources.** Keep paper facts in `data/papers/<id>.yaml`. Use the [shared formatter](src/cwm/catalog/format_papers.py) for programmatic edits. Keep research files, reports and archives outside the worktree.
 - **Schema.** Update [source models](src/cwm/schema/), controlled terms, forms, affected records and consumers together. Preserve facts and verification status during structural migrations. The build exports paper and taxonomy schemas.
-- **Generated files.** Edit source data or templates and run `uv run cwm sync-readme`. Never hand-edit README.md or `dist/`. Build separately with `uv run cwm build --out dist`. Never commit `dist/`.
+- **Generated files.** Edit source data or templates and run `uv run cwm sync-readme`. Never hand-edit `README.md`, `README.zh-CN.md` or `dist/`. Both languages share the paper lists in `templates/README.md.j2`. Add Chinese prose and translations in `templates/README.zh-CN.md.j2`. New topic names and announcements appear in English until translated. Build the site separately with `uv run cwm build --out dist`. Never commit `dist/`.
 - **News.** Reserve [data/news.yaml](data/news.yaml) for major announcements relevant to every reader. Write one concise English entry, newest first. Routine additions appear in feeds. Keep other changes in Git history and never create a separate changelog.
 
 ### Curate the reading taxonomy
