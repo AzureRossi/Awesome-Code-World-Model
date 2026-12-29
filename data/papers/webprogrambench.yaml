@@ -1,0 +1,203 @@
+id: webprogrambench
+title: >-
+  webProgramBench: Can Coding Agents Reconstruct Live Applications from Scratch via Black-Box Interaction?
+short_title: >-
+  webProgramBench: Can Coding Agents Reconstruct Live Applications from Scratch via Black-Box Interaction?
+authors:
+  - Xuanwang Zhang
+  - Yuteng Han
+  - Xinyu Liu
+  - Junze Zhu
+  - Kaiyuan Peng
+  - Yumeng Zhang
+  - Kunze Meng
+  - Yanquan Chen
+  - Mingyu Pei
+  - Zheng Ma
+  - Lewei Lu
+  - Zhen Wu
+  - Xinyu Dai
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44359'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  webProgramBench tests whether coding agents can reconstruct stateful web applications from black-box
+  interaction, using ordered checks of interface, HTTP, and database behavior.
+abstract: >-
+  Coding agents have recently achieved substantial progress in fixing bugs and implementing features within
+  existing repositories, yet building complete real-world applications from scratch remains an open challenge.
+  Existing software-development benchmarks assess only partial aspects of this capability through requirement-driven
+  generation and screenshot-based interface cloning. Their evaluations emphasize visual similarity, selected
+  functional checks, or model-based judgments, leaving room for shortcut solutions that pass evaluation.
+  To address these limitations, we introduce webProgramBench, the first execution-based benchmark for
+  evaluating whether LLMs can reconstruct real-world live applications from scratch through black-box
+  interaction. webProgramBench requires agents to actively explore a live reference application and reconstruct
+  its behavior in a deployable implementation, without access to its source code. To evaluate task performance,
+  we introduce a novel cross-layer protocol that jointly verifies interface, service, and persistence
+  behavior, preventing frontend-only mocks from passing. The benchmark comprises 40 real-world applications
+  spanning six domains, with reference implementations totaling 18,510,582 lines of code. To scale this
+  evaluation, our fully automated pipeline generates 14,302 verified executable tests with 526,229 assertions.
+  Our experiments across five leading LLMs show that frontier LLMs remain far from complete real-world
+  application reconstruction. None of the five models reaches the 95% test pass rate required for near-complete
+  reconstruction on any application. Together, these results establish webProgramBench as a rigorous benchmark
+  for measuring LLM capabilities in autonomous, closed-loop software engineering.
+contributions:
+  - >-
+    Defines reconstruction tasks for 40 live applications, supplying endpoint and database contracts while
+    withholding reference source code.
+  - >-
+    Introduces ordered cross-layer tests that jointly check browser, service, and persistent database
+    behavior.
+  - >-
+    Generates and refines executable tests against reference applications and evaluates five coding-agent
+    models.
+
+track:
+  primary: benchmark
+tasks: [software_reconstruction, verification]
+domains: [software]
+taxonomy:
+  - node: computational-environment-recovery
+    reason: >-
+      The benchmark asks agents to infer and reconstruct executable application behavior from live interaction.
+
+technical_details:
+  code_usage:
+    - note: >-
+        Coding agents implement executable candidate applications intended to reproduce observed reference
+        behavior.
+      id: reconstructed_applications
+      role: hypothesis
+      stages: [construction, evaluation]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.44359v1
+        location: Section 3.1, Task Formulation
+        checked: '2026-12-29'
+    - note: >-
+        Automatically generated and reference-refined tests check candidate interface, service, and database
+        behavior.
+      id: cross_layer_tests
+      role: verifier
+      stages: [evaluation]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.44359v1
+        location: Section 3.2, Executable Cross-Layer Test Suites
+        checked: '2026-12-29'
+  benchmarks:
+    - id: webprogrambench
+      name: webProgramBench
+      input: >-
+        A live reference website, task description, and HTTP endpoint and database schema contracts; reference
+        source and database are inaccessible to the agent.
+      artifact: A deployable full-stack application reconstructed from scratch.
+      checks: >-
+        Ordered tests trigger endpoint behaviors through browser interactions and check interface outcomes,
+        HTTP exchanges, and persistent database effects.
+      caveat: >-
+        Passing tests establishes correctness for the tested behaviors, not unrestricted behavioral equivalence;
+        interface steps use a GUI-agent verifier.
+      source: https://arxiv.org/html/2612.44359v1
+      reference_basis: >-
+        Tests are generated and refined against the running reference applications.
+      outputs: [code]
+      scale:
+        - unit: environments
+          scope: Real-world reference websites
+          evidence:
+            source: https://arxiv.org/abs/2612.44359
+            location: Abstract
+            checked: '2026-12-29'
+          qualifier: exact
+          value: 40
+  evaluations:
+    - note: >-
+        The authors report that none of the five models reached the 95% almost-solved threshold on any
+        application. The strongest reported model achieved a 41.02% website-macro-averaged cross-layer
+        test pass rate.
+      suite: webProgramBench
+      task: Reconstruct 40 live applications from black-box interaction.
+      role: used
+      verification_scope: >-
+        Hidden ordered tests check functional interface outcomes, HTTP requests and responses, and database
+        mutations.
+      evidence:
+        source: https://arxiv.org/html/2612.44359v1
+        location: Sections 4.1–4.2 and Table 3
+        checked: '2026-12-29'
+
+resources:
+  - id: project
+    kind: project
+    url: https://webprogrambench.com/
+    provenance: https://arxiv.org/abs/2612.44359
+    role: official
+    reachability: reachable
+    checked: '2026-12-29'
+    evidence:
+      source: https://arxiv.org/abs/2612.44359
+      location: 'Comments: project website'
+      checked: '2026-12-29'
+  - id: code
+    kind: code
+    url: https://github.com/NJUNLP/webProgramBench
+    provenance: https://arxiv.org/abs/2612.44359
+    role: official
+    reachability: reachable
+    checked: '2026-12-29'
+    evidence:
+      source: https://github.com/NJUNLP/webProgramBench
+      location: Repository file listing and README
+      checked: '2026-12-29'
+    note: >-
+      Public benchmark repository; its presence does not establish that every test suite is public.
+resources_checked: '2026-12-29'
+resources_note: >-
+  The project reports Docker images for 20 websites. The paper describes a planned release of test suites
+  for 20 websites while keeping the other 20 private; exact released contents were not independently audited.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44359
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44359v1
+      location: Sections 3.1–3.2, task formulation and cross-layer tests
+      checked: '2026-12-29'
+  resources:
+    evidence:
+      - source: https://github.com/NJUNLP/webProgramBench
+        location: Repository listing and README
+        checked: '2026-12-29'
+      - source: https://webprogrambench.com/
+        location: News and FAQ
+        checked: '2026-12-29'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44359v1
+      location: Sections 3.1–3.2, benchmark task and construction
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44359v1
+      location: Sections 4.1–4.2 and Table 3
+      checked: '2026-12-29'
+added: '2026-12-29'
