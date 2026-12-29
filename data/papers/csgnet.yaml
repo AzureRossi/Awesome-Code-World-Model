@@ -41,12 +41,161 @@ track:
   primary: method
 taxonomy: [inverse-graphics]
 
+technical_details:
+  models:
+    - id: parser-2d
+      name: CSGNet
+      roles: [generator, policy]
+      architecture: >-
+        A CNN encodes a 64 × 64 binary image. At each step a GRU uses the image features and previous
+        instruction to predict one of 400 instructions.
+      evidence:
+        source: https://arxiv.org/pdf/1712.08290v2
+        location: Sections 3.1 and 4.2, supplementary Tables 6–7
+        checked: '2026-12-29'
+    - id: parser-3d
+      name: 3D-CSGNet
+      roles: [generator]
+      architecture: >-
+        A volumetric CNN encodes a 64 × 64 × 64 occupancy grid. A GRU decodes a sequence of primitive
+        and Boolean instructions ending with a stop symbol.
+      evidence:
+        source: https://arxiv.org/pdf/1712.08290v2
+        location: Sections 4.2 and 4.3.1, supplementary Tables 8–9
+        checked: '2026-12-29'
+  code_usage:
+    - role: hypothesis
+      model: parser-2d
+      origin: generated
+      languages: [Constructive solid geometry (CSG)]
+      stages: [training, inference, evaluation]
+      note: >-
+        The engine pushes each primitive onto a stack as a separate canvas. Union, intersection and subtraction
+        replace the top two canvases with their result. Test-time refinement adjusts primitive positions
+        and sizes while keeping types and program structure fixed.
+      evidence:
+        source: https://arxiv.org/pdf/1712.08290v2
+        location: >-
+          Sections 3.1–3.2 and 4.3.1, Table 3, supplementary CSG execution engine
+        checked: '2026-12-29'
+    - role: hypothesis
+      model: parser-3d
+      origin: generated
+      languages: [Constructive solid geometry (CSG)]
+      stages: [construction, evaluation]
+      note: >-
+        The engine combines predicted solids with Boolean operations to reconstruct the input shape. The
+        resulting program can also produce a high-resolution mesh.
+      evidence:
+        source: https://arxiv.org/pdf/1712.08290v2
+        location: Section 4.3.1, Table 4 and supplementary Figure 9
+        checked: '2026-12-29'
+  training:
+    status: trained
+    stages:
+      - id: synthetic-2d
+        models: [parser-2d]
+        methods: [supervised_learning]
+        note: >-
+          Maximize the likelihood of ground-truth instructions for synthetic 2D shape and program pairs.
+        evidence:
+          source: https://arxiv.org/pdf/1712.08290v2
+          location: Sections 3.1 and 4.3.1, Table 2
+          checked: '2026-12-29'
+      - id: cad
+        models: [parser-2d]
+        kind: finetuning
+        methods: [reinforcement_learning]
+        note: >-
+          On unlabeled CAD shapes, REINFORCE rewards sampled programs according to the Chamfer distance
+          between rendered and target edges, normalized by the image diagonal. Invalid programs receive
+          zero reward.
+        evidence:
+          source: https://arxiv.org/pdf/1712.08290v2
+          location: Section 3.1, Reward and Eq. 2, Section 4.3.1, Table 3
+          checked: '2026-12-29'
+      - id: synthetic-3d
+        models: [parser-3d]
+        methods: [supervised_learning]
+        note: >-
+          Train the separate 3D parser on synthetic voxel grids paired with CSG programs.
+        evidence:
+          source: https://arxiv.org/pdf/1712.08290v2
+          location: Sections 4.1–4.3.1, Table 4
+          checked: '2026-12-29'
+  evaluations:
+    - suite: Synthetic 2D shapes
+      task: Infer a CSG program that reconstructs the input shape
+      split: test
+      role: used
+      models: [parser-2d]
+      verification_scope: >-
+        Chamfer distance in pixels between target and reconstructed shapes at different beam widths.
+      note: >-
+        Supervised CSGNet achieved 1.69, 1.46 and 1.39 pixels at beam widths 1, 5 and 10, respectively.
+      comparisons:
+        - label: NN
+          note: Nearest-neighbor retrieval from the training set scored 1.94 pixels.
+          evidence:
+            source: https://arxiv.org/pdf/1712.08290v2
+            location: Section 4.3.1, Table 2
+            checked: '2026-12-29'
+      evidence:
+        source: https://arxiv.org/pdf/1712.08290v2
+        location: Section 4.3.1, Table 2
+        checked: '2026-12-29'
+    - suite: 2D CAD shapes
+      task: Infer a CSG program that reconstructs the input shape
+      split: test
+      role: used
+      models: [parser-2d]
+      verification_scope: >-
+        Chamfer distance in pixels with and without policy gradient fine-tuning and test-time parameter
+        refinement.
+      note: >-
+        At beam width 10 without refinement, supervised CSGNet scored 1.60 pixels and the fine-tuned parser
+        scored 1.14. Ten refinement iterations reduced the latter to 0.42 pixels.
+      comparisons:
+        - label: NN
+          note: >-
+            Retrieving a synthetic training program scored 1.92 pixels before refinement and 1.07 after
+            ten iterations.
+          evidence:
+            source: https://arxiv.org/pdf/1712.08290v2
+            location: Section 4.3.1, Table 3
+            checked: '2026-12-29'
+      evidence:
+        source: https://arxiv.org/pdf/1712.08290v2
+        location: Section 4.3.1, Table 3
+        checked: '2026-12-29'
+    - suite: Synthetic 3D shapes
+      task: Infer a CSG program that reconstructs the input shape
+      split: test
+      role: used
+      models: [parser-3d]
+      verification_scope: >-
+        Intersection over union between the reconstructed and target shapes across beam widths.
+      note: >-
+        Supervised 3D-CSGNet reached 80.1%, 85.3% and 89.2% IoU at beam widths 1, 5 and 10, respectively.
+      comparisons:
+        - label: NN
+          note: Nearest-neighbor retrieval reached 73.2% IoU.
+          evidence:
+            source: https://arxiv.org/pdf/1712.08290v2
+            location: Section 4.3.1, Table 4
+            checked: '2026-12-29'
+      evidence:
+        source: https://arxiv.org/pdf/1712.08290v2
+        location: Section 4.3.1, Table 4
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
-  checked: '2026-12-28'
+  checked: '2026-12-29'
   source: https://arxiv.org/pdf/1712.08290v2
   reading_scope: >-
-    Abstract, submission history and selected passages in the paper (PDF page 2).
+    Abstract, submission history and selected passages in the paper (PDF page 2, Sections 3 and 4.1–4.3.1,
+    Tables 2–4 and supplementary execution and architecture details).
 module_coverage:
   bibliography:
     status: partial
@@ -62,4 +211,19 @@ module_coverage:
       source: https://arxiv.org/pdf/1712.08290v2
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1712.08290v2
+      location: >-
+        Sections 3.1–3.2 and 4.2–4.3.1, supplementary CSG execution engine and Tables 6–9
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1712.08290v2
+      location: Section 4.3.1, Tables 2–4
+      checked: '2026-12-29'
 added: '2026-12-28'

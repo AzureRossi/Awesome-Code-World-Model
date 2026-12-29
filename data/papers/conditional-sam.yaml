@@ -35,6 +35,61 @@ track:
   primary: method
 taxonomy: [rule-induction, identifiability-coverage]
 
+technical_details:
+  world_states:
+    - id: planning-state
+      scope: PDDL states in planning trajectories
+      representation: [symbolic_state]
+      stochasticity: deterministic
+      note: >-
+        Each state assigns a Boolean value to every fluent. An applicable action changes only the fluents
+        specified by effects whose conditions hold in the preceding state.
+      evidence:
+        source: https://arxiv.org/pdf/2403.15251v1
+        location: Section 2, Preliminaries, PDDL state and action semantics (PDF page 2)
+        checked: '2026-12-29'
+  code_usage:
+    - role: transition
+      origin: generated
+      world_state: planning-state
+      stages: [construction, evaluation]
+      languages: [PDDL]
+      note: >-
+        Conditional-SAM assumes complete, noise-free trajectories, a known bound on condition size and
+        at most one effect per action for each result literal. It removes preconditions and candidate
+        conditions contradicted by observed transitions. When several conditions could explain a change,
+        it restricts action applicability so they must agree unless the result already holds. The lifted
+        algorithm handles universally quantified effects.
+      evidence:
+        source: https://arxiv.org/pdf/2403.15251v1
+        location: >-
+          Section 2, Problem Definition and Assumptions, and Section 3, Definition 2 and Algorithms 1–2,
+          lifted Algorithms 3–4 and Section 7
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      suite: Satellite, Maintenance, Miconic, Citycar, Briefcase and Nurikabe
+      task: >-
+        Plan with learned PDDL domains and measure how often learned preconditions admit actions applicable
+        in the original domain.
+      split: >-
+        Five-fold cross-validation within each domain, with 100 trajectories per domain except Nurikabe
+        (52).
+      stages: [construction, downstream]
+      verification_scope: >-
+        Fast Downward and Fast Forward had a 60-second limit per problem. VAL checked plan validity. The
+        authors compared action applicability on trajectory states and averaged semantic recall across
+        actions.
+      note: >-
+        With the maximum training data, the best planner solved 100% of held-out problems in Satellite,
+        Maintenance and Miconic. In Citycar, semantic recall reached 0.99, yet only 25% of problems were
+        solved and 75% timed out. The authors report no solved Nurikabe test problems.
+      evidence:
+        source: https://arxiv.org/pdf/2403.15251v1
+        location: >-
+          Section 7, experimental setup, Evaluation Metrics, Tables 2–3 and Results
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -56,4 +111,21 @@ module_coverage:
       source: https://arxiv.org/pdf/2403.15251v1
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.15251v1
+      location: >-
+        Section 2, Problem Definition and Assumptions, and Section 3, Definition 2 and Algorithms 1–2
+        and lifted Algorithms 3–4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.15251v1
+      location: >-
+        Section 7, experimental setup, Evaluation Metrics, Tables 2–3 and Results
+      checked: '2026-12-29'
 added: '2026-12-28'
