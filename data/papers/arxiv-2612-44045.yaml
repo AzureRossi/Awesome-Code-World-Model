@@ -1,0 +1,156 @@
+id: arxiv-2612-44045
+title: >-
+  Uncertainty-Aware Learning-Based Model Predictive Control for Field Robot Path Following on Snow and
+  Ice
+short_title: >-
+  Uncertainty-Aware Learning-Based Model Predictive Control for Field Robot Path Following on Snow and
+  Ice
+authors: [Ilyas Dawoodjee, Wenjie Zhou, Jiayu Li, Jie Wang]
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44045'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A field-robot controller predicts path-following errors with a Gaussian-process-corrected model, using
+  prediction uncertainty to select steering and speed on snow and ice.
+abstract: >-
+  Reliable field-robot path following on snow and ice requires accounting for terrain-dependent model
+  mismatch, speed-dependent tracking demands, and lateral excursions under onboard computational constraints.
+  This paper presents a hierarchy combining uncertainty-aware Gaussian process-based feedback-linearized
+  model predictive control (GP-FBLMPC), curvature- and uncertainty-based speed scheduling, and external
+  control Lyapunov function-control barrier function (CLF-CBF) command filtering. GP-induced prediction
+  covariance is propagated over the horizon and incorporated into the MPC objective through a frozen-trajectory
+  trace-gradient correction, which retains the closed-form nominal FBLMPC update while introducing a local
+  first-order penalty on covariance growth. The scheduler adapts forward speed using path curvature and
+  model uncertainty, and the filter modifies the current virtual input to promote convergence and nominal
+  one-step lateral-corridor compliance. Field tests on a differential-drive robot covered predefined and
+  teach-and-repeat paths, increased-speed operation, and a 176.08 m traversal. In five-run staged comparisons,
+  the uncertainty-aware objective reduced lateral and heading RMSE and maximum absolute errors by 5.7%
+  to 29.7% relative to mean-only GP-FBLMPC. At comparable mean commanded speeds, scheduling reduced these
+  metrics by 30.3% to 66.7% relative to constant-speed operation. In system-level comparisons on three
+  taught paths, the fused-pose estimates for the full framework showed no strict corridor exceedance on
+  Paths 1 and 2 and a maximum exceedance of 3.8 mm on Path 3. These results support the proposed hierarchy
+  under the tested snow-and-ice conditions. The external filter provides nominal one-step corridor regulation
+  rather than a robust physical safety guarantee. Project webpage: ua-gp-fblmpc.github.io.
+contributions:
+  - >-
+    Adds a first-order covariance-growth penalty to feedback-linearized model predictive control while
+    retaining a closed-form nominal update.
+  - >-
+    Combines uncertainty- and curvature-based speed scheduling with a one-step CLF-CBF command filter.
+  - Reports staged and system-level field comparisons on snow and ice.
+
+track:
+  primary: method
+tasks: [planning]
+domains: [embodied, physical]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      The controller propagates predicted path errors and uncertainty over a horizon to choose robot commands.
+
+technical_details:
+  world_states:
+    - note: >-
+        Two GP residual models correct a nominal feedback-linearized prediction; fused pose provides feedback
+        during physical operation.
+      id: predicted_path_error
+      scope: >-
+        The model-predictive controller's horizon predictions of lateral and heading path error and their
+        covariance.
+      representation: [program_variables]
+      dynamics: [learned]
+      evidence:
+        source: https://ua-gp-fblmpc.github.io/
+        location: Method, Figures 2–3, and Field experiments
+        checked: '2026-12-29'
+  models:
+    - id: gp_residual_models
+      roles: [world_model]
+      name: Gaussian-process residual models
+      architecture: >-
+        Two scalar Gaussian processes correcting the nominal feedback-linearized prediction.
+      evidence:
+        source: https://ua-gp-fblmpc.github.io/
+        location: 'Method: Uncertainty-aware GP-FBLMPC and Figure 2'
+        checked: '2026-12-29'
+  training:
+    note: >-
+      The GP models were trained offline and kept fixed during evaluation runs.
+    status: trained
+    evidence:
+      source: https://ua-gp-fblmpc.github.io/
+      location: Field experiments
+      checked: '2026-12-29'
+  evaluations:
+    - task: Physical path following on predefined snow-and-ice routes
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Lateral and heading RMSE and maximum absolute errors, with five runs per controller on each of
+        two paths.
+      comparisons:
+        - note: >-
+            At fixed speed, the uncertainty-aware objective reduced the four reported mean error metrics
+            by 5.7%–29.7%.
+          label: Mean-only GP-FBLMPC
+          kind: ablation
+        - note: >-
+            At comparable mean commanded speeds, scheduling reduced the four reported mean error metrics
+            by 30.3%–66.7%.
+          label: Constant-speed uncertainty-aware controller
+          kind: ablation
+      evidence:
+        source: https://ua-gp-fblmpc.github.io/
+        location: Field experiments, Experiments 1 and 2
+        checked: '2026-12-29'
+    - task: Teach-and-repeat path following
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Fused-pose lateral-corridor outcomes on three taught paths and tracking errors on a 176.08 m route;
+        one traversal per controller and route.
+      comparisons:
+        - note: >-
+            The full framework had no strict estimated corridor exceedance on Paths 1 and 2 and a maximum
+            estimated exceedance of 3.8 mm on Path 3.
+          label: 'Base framework: mean-only GP-FBLMPC at matched constant speed'
+          kind: comparison
+      evidence:
+        source: https://ua-gp-fblmpc.github.io/
+        location: Field experiments, Experiment 3
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44045
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://ua-gp-fblmpc.github.io/
+      location: Method and Field experiments
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      source: https://ua-gp-fblmpc.github.io/
+      location: Method and Field experiments
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [official_resources]
+    evidence:
+      source: https://ua-gp-fblmpc.github.io/
+      location: Field experiments, Experiments 1–3
+      checked: '2026-12-29'
+added: '2026-12-29'
