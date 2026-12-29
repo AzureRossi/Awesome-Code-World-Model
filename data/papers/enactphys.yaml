@@ -56,8 +56,8 @@ domains: [physical, video]
 technical_details:
   world_states:
     - note: >-
-        States are built from object-specific video features, updated under physical parameters and inter-object
-        interactions, and used to guide denoising. The paper reports interventions on the learned states.
+        Temporal attention updates each object’s latent states jointly across video time. Physical parameters
+        and object interactions guide these updates as the adapted blocks refine the states during denoising.
       id: object_states
       scope: >-
         Per-object latent state sequences in the rigid-body video-generation instantiation.
@@ -73,6 +73,9 @@ technical_details:
         - source: https://arxiv.org/html/2612.29952
           location: 'Abstract: state intervention experiments'
           checked: '2026-12-28'
+        - source: https://arxiv.org/html/2612.29952v1
+          location: Section 3.1, Figure 2, object state evolution and video–state exchange
+          checked: '2026-12-29'
   models:
     - id: enactphys
       roles: [generator]
@@ -88,17 +91,18 @@ technical_details:
         checked: '2026-12-28'
   conditioning:
     - target: enactphys
-      signal: state
+      signal: latent
       role: input
       stages: [inference]
       timing: online
-      injection: A writer sends evolved object states back to guide video denoising.
+      injection: >-
+        The Writer injects evolved latent object states into the corresponding video regions during denoising.
       purpose: >-
         Control generated motion through parameter-conditioned object evolution.
       evidence:
-        source: https://enactphys.github.io
-        location: 'Method: Video–State Exchange'
-        checked: '2026-12-28'
+        source: https://arxiv.org/html/2612.29952v1
+        location: Section 3.1, Figure 2, object state evolution and video–state exchange
+        checked: '2026-12-29'
   benchmarks:
     - id: physdelta
       name: PhysDelta
@@ -181,11 +185,14 @@ module_coverage:
     scope: [abstract, official_resources]
   technical_details:
     status: partial
-    scope: [abstract, official_resources]
+    scope: [abstract, official_resources, full_text]
     evidence:
-      source: https://enactphys.github.io
-      location: 'Method: object states, evolution, and video–state exchange'
-      checked: '2026-12-28'
+      - source: https://enactphys.github.io
+        location: 'Method: object states, evolution, and video–state exchange'
+        checked: '2026-12-28'
+      - source: https://arxiv.org/html/2612.29952v1
+        location: Section 3.1, Figure 2, object state evolution and video–state exchange
+        checked: '2026-12-29'
   evaluations:
     status: partial
     scope: [abstract]
