@@ -43,6 +43,53 @@ track:
   primary: method
 taxonomy: [program-derived-supervision]
 
+technical_details:
+  models:
+    - id: reward-writer
+      name: GPT-4
+      roles: [generator]
+      evidence:
+        source: https://arxiv.org/pdf/2309.11489v3
+        location: Sections 2.1–2.2 and 3, Figure 1
+        checked: '2026-12-29'
+  code_usage:
+    - role: environment
+      stages: [training]
+      note: >-
+        GPT-4 receives a task instruction and a typed description of the environment. The generated dense
+        reward function scores actions during policy training.
+      evidence:
+        source: https://arxiv.org/pdf/2309.11489v3
+        location: Sections 2.1–2.2 and 3, Figure 1
+        checked: '2026-12-29'
+      origin: generated
+      languages: [Python]
+      model: reward-writer
+  agentic_construction:
+    models: [reward-writer]
+    feedback: [execution]
+    refinement: >-
+      Feed syntax and runtime errors back to GPT-4 until the interpreter reports no errors.
+    evidence:
+      source: https://arxiv.org/pdf/2309.11489v3
+      location: Sections 2.1–2.2 and 3, Figure 1
+      checked: '2026-12-29'
+  evaluations:
+    - task: Hopper locomotion with zero-shot reward generation
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        The authors reviewed videos of 100 rollouts per task and agreed on whether each policy achieved
+        the requested behavior.
+      note: >-
+        Hopper succeeded on 100% of forward motions, 99% of front flips and 100% of back flips.
+      evidence:
+        source: https://arxiv.org/pdf/2309.11489v3
+        location: Section 4.1, Table 1
+        checked: '2026-12-29'
+      models: [reward-writer]
+      suite: Gym MuJoCo
+
 resources:
   - id: project
     kind: project
@@ -87,4 +134,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2309.11489v3
+      location: Sections 2.1–2.2 and 3, Figure 1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2309.11489v3
+      location: Section 4.1, Table 1
+      checked: '2026-12-29'
 added: '2026-12-29'

@@ -42,6 +42,44 @@ track:
   primary: method
 taxonomy: [video-planning-previsualization]
 
+technical_details:
+  models:
+    - id: planner
+      roles: [planner]
+      name: LAMP motion planner
+      generates: [code]
+      evidence:
+        source: https://arxiv.org/pdf/2512.03619v4
+        location: Figure 2 and §3.6
+        checked: '2026-12-29'
+  code_usage:
+    - role: proxy
+      origin: generated
+      stages: [inference]
+      languages: [LAMP motion DSL]
+      note: >-
+        The planner emits object and camera programs. A deterministic converter computes 3D trajectories,
+        then projects object boxes and a fixed cube into each view to condition video generation.
+      evidence:
+        source: https://arxiv.org/pdf/2512.03619v4
+        location: Figure 2 and §3.6
+        checked: '2026-12-29'
+      model: planner
+  evaluations:
+    - role: used
+      task: Predict object motion on the procedural test split.
+      verification_scope: >-
+        Score translation and rotation classes derived from object trajectories.
+      note: >-
+        Translation F1 was 0.9983 for coarse classes and 0.9293 for fine classes. Fine rotation F1 was
+        0.975.
+      evidence:
+        source: https://arxiv.org/pdf/2512.03619v4
+        location: §4.2 and Table 3
+        checked: '2026-12-29'
+
+      models: [planner]
+
 resources:
   - id: project
     kind: project
@@ -87,4 +125,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2512.03619v4
+      location: Figure 2 and §3.6
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2512.03619v4
+      location: §4.2 and Table 3
+      checked: '2026-12-29'
 added: '2026-12-28'

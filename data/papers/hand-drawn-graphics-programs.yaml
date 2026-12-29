@@ -35,6 +35,41 @@ track:
   primary: method
 taxonomy: [inverse-graphics]
 
+technical_details:
+  reconstruction:
+    - observations: [image]
+      methods: [inverse_graphics, program_synthesis]
+      target: A graphics program that reproduces the drawing primitives.
+      optimization: >-
+        Neurally guided sequential Monte Carlo proposes drawing specifications. Sketch searches for a
+        minimum-cost program consistent with the specification using constructs such as loops and reflections.
+      evidence:
+        source: https://arxiv.org/pdf/1707.09627v5
+        location: Figure 2, Table 2 and Eq. (4), pp. 2–6
+        checked: '2026-12-29'
+  code_usage:
+    - role: scene
+      origin: generated
+      stages: [construction]
+      languages: [Graphics DSL]
+      note: >-
+        The synthesized program expands into drawing commands for the renderer.
+      evidence:
+        source: https://arxiv.org/pdf/1707.09627v5
+        location: Figure 2, Table 2 and Eq. (4), pp. 2–6
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: >-
+        Infer primitive drawing specifications from 100 real hand-drawn figures.
+      verification_scope: >-
+        Check the highest-ranked sample against the annotated specification before program synthesis.
+      note: The top prediction matched the annotation exactly for 63% of drawings.
+      evidence:
+        source: https://arxiv.org/pdf/1707.09627v5
+        location: Experiment 2, p. 4, and Figures 6–8
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -54,5 +89,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/1707.09627v5
       location: Sections 2–3
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1707.09627v5
+      location: Figure 2, Table 2 and Eq. (4), pp. 2–6
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1707.09627v5
+      location: Experiment 2, p. 4, and Figures 6–8
       checked: '2026-12-29'
 added: '2026-12-29'

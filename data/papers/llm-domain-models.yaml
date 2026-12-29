@@ -37,6 +37,43 @@ track:
   primary: method
 taxonomy: [planning-world-models]
 
+technical_details:
+  code_usage:
+    - role: transition
+      origin: generated
+      stages: [inference]
+      languages: [PDDL]
+      note: >-
+        Fast Downward uses the acquired action preconditions and effects to plan from grounded initial
+        states.
+      evidence:
+        source: https://arxiv.org/pdf/2305.14909v2
+        location: planning setup, p. 9
+        checked: '2026-12-29'
+  agentic_construction:
+    tools: [VAL]
+    feedback: [execution]
+    refinement: >-
+      VAL checks the generated PDDL for syntax errors. Domain experts inspect natural-language translations
+      of actions to flag factual errors such as missing effects for correction.
+    evidence:
+      source: https://arxiv.org/pdf/2305.14909v2
+      location: Figure 2 and corrective feedback discussion, p. 6
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: >-
+        Plan for 27 Household and 21 Logistics tasks using an LLM-generated domain model.
+      verification_scope: >-
+        Check plan success with grounded initial states and GPT-4 translations of goals.
+      note: >-
+        Table 2 reports 95% success on Household and 100% on Logistics with Fast Downward. The LLM planner
+        receiving VAL feedback achieved 48% and 33%, respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2305.14909v2
+        location: Table 2 and planning setup, p. 9
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -82,4 +119,19 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2305.14909v2
+      location: >-
+        Figure 2 and corrective feedback discussion, p. 6 and planning setup, p. 9
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2305.14909v2
+      location: Table 2 and planning setup, p. 9
+      checked: '2026-12-29'
 added: '2026-12-28'

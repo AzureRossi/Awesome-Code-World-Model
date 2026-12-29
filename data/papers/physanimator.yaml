@@ -35,6 +35,39 @@ track:
   primary: method
 taxonomy: [proxy-conditioned-rendering]
 
+technical_details:
+  proxies:
+    - id: warped-sketches
+      source: program
+      representation: Sequence of sketches warped by simulated mesh motion
+      evidence:
+        source: https://arxiv.org/pdf/2501.16550v2
+        location: Sections 3.2–3.3 and Figure 2
+        checked: '2026-12-29'
+  code_usage:
+    - role: proxy
+      stages: [inference]
+      note: >-
+        The mesh simulation yields optical flow that warps a sketch of the input illustration. A sketch-guided
+        ControlNet uses the resulting sequence to guide video diffusion.
+      evidence:
+        source: https://arxiv.org/pdf/2501.16550v2
+        location: Sections 3.2–3.3 and Figure 2
+        checked: '2026-12-29'
+      proxy: warped-sketches
+  evaluations:
+    - task: Cartoon animation from a reference illustration
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Measure frame similarity to the reference with FID and rate temporal consistency with VideoScore.
+      note: >-
+        PhysAnimator scored 2.86 for temporal consistency and 90.4 FID. Cinemo scored 2.80 and 49.5, respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2501.16550v2
+        location: Section 4.1, Table 1
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -79,4 +112,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2501.16550v2
+      location: Sections 3.2–3.3 and Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2501.16550v2
+      location: Section 4.1, Table 1
+      checked: '2026-12-29'
 added: '2026-12-29'

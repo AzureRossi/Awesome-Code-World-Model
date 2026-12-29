@@ -41,6 +41,50 @@ track:
   primary: method
 taxonomy: [real-to-sim-identification]
 
+technical_details:
+  simulation:
+    - mechanism: >-
+        A mesh-free reduced simulator uses linear blend skinning to transfer handle transformations to
+        the deforming object.
+      evidence:
+        source: https://arxiv.org/pdf/2506.06440v1
+        location: Sections 3 and 4.1–4.2
+        checked: '2026-12-29'
+  reconstruction:
+    - models: [predictor]
+      target: Geometry, appearance and material parameters from multiview video.
+      optimization: >-
+        Scene-specific refinement jointly fits Gaussian geometry, appearance, skinning and physical parameters.
+      evidence:
+        source: https://arxiv.org/pdf/2506.06440v1
+        location: Sections 3 and 4.1–4.2
+        checked: '2026-12-29'
+      methods: [parameter_fitting]
+      observations: [video]
+  models:
+    - id: predictor
+      name: Vid2Sim feed-forward predictor
+      architecture: >-
+        A pretrained VideoMAE backbone extracts video features to initialize physical system identification.
+      evidence:
+        source: https://arxiv.org/pdf/2506.06440v1
+        location: Sections 3 and 4.1–4.2
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Scene-specific physical reconstruction runtime
+      verification_scope: >-
+        Compare per-iteration and total training time for the full refinement method and baselines.
+      note: >-
+        The full method took 15 minutes per scene versus 54 minutes for Spring-GS. The authors report
+        1.44 seconds per iteration at their default setting and 2.11 seconds with 40 handles and 2,000
+        cubature points.
+      evidence:
+        source: https://arxiv.org/pdf/2506.06440v1
+        location: Section 4.2 and Table 5
+        checked: '2026-12-29'
+      stages: [construction]
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -62,4 +106,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2506.06440v1
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.06440v1
+      location: Sections 3 and 4.1–4.2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.06440v1
+      location: Section 4.2 and Table 5
+      checked: '2026-12-29'
 added: '2026-12-28'

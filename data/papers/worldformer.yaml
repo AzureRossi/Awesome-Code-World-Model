@@ -35,6 +35,45 @@ track:
   primary: method
 taxonomy: [rule-induction]
 
+technical_details:
+  world_states:
+    - id: graph
+      representation: [symbolic_state]
+      note: >-
+        The decoder targets the difference between successive knowledge graphs. The current graph is an
+        explicit input alongside textual observations.
+      evidence:
+        source: https://arxiv.org/pdf/2106.09608v2
+        location: Figure 3 and the Worldformer architecture description
+        checked: '2026-12-29'
+      models: [worldformer]
+  models:
+    - id: worldformer
+      name: Worldformer
+      architecture: >-
+        Bidirectional encoders represent text and the current graph. Separate autoregressive decoders
+        attend to the combined state to generate graph changes and valid actions.
+      evidence:
+        source: https://arxiv.org/pdf/2106.09608v2
+        location: Figure 3 and the Worldformer architecture description
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Predict graph updates and valid actions in unseen text games
+      verification_scope: >-
+        Evaluate exact match and F1 for triples and actions. Overall scores weight games by size and aggregate
+        three random seeds.
+      note: >-
+        Worldformer scored 41.06 graph-level F1 and 25.54 action F1. The corresponding Seq2Seq scores
+        were 15.54 and 19.44.
+      evidence:
+        source: https://arxiv.org/pdf/2106.09608v2
+        location: Sections 5.1–5.2 and Table 1, overall rows
+        checked: '2026-12-29'
+      models: [worldformer]
+      stages: [state_transition]
+      suite: JerichoWorld
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -54,5 +93,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2106.09608v2
       location: PDF pp. 4–5
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2106.09608v2
+      location: Figure 3 and the Worldformer architecture description
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2106.09608v2
+      location: Sections 5.1–5.2 and Table 1, overall rows
       checked: '2026-12-29'
 added: '2026-12-29'

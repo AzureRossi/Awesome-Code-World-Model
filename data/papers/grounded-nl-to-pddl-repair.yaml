@@ -30,6 +30,45 @@ track:
   primary: method
 taxonomy: [executable-verification]
 
+technical_details:
+  models:
+    - id: main
+      name: gpt-4.1-mini
+      roles: [generator, critic]
+      note: >-
+        The main experiments allow one initial generation and up to two repairs per example.
+      evidence:
+        source: https://arxiv.org/pdf/2609.09898v1
+        location: experimental setup, pp. 4–5
+        checked: '2026-12-29'
+  agentic_construction:
+    feedback: [execution]
+    tools: [VAL]
+    refinement: >-
+      The generator revises the problem file using domain diagnostics, planner and validator outcomes
+      and critic feedback. Repair stops on acceptance, unchanged output, lack of actionable feedback or
+      the attempt limit.
+    evidence:
+      source: https://arxiv.org/pdf/2609.09898v1
+      location: Method, pp. 2–3, online checks, stopping criteria and feedback
+      checked: '2026-12-29'
+    models: [main]
+  evaluations:
+    - role: used
+      task: Generate PDDL problems for depot, logistics and satellite.
+      verification_scope: >-
+        Compare final problems to references up to object renaming, separately from online acceptance.
+      note: >-
+        Final structural exact match rose from 0.567 at baseline to 0.650 with few-shot prompting. Within
+        the few-shot run, repair reduced exact match by 0.067.
+      evidence:
+        source: https://arxiv.org/pdf/2609.09898v1
+        location: Table 2 and discussion of unsupported AutoPlanBench domains
+        checked: '2026-12-29'
+      suite: AutoPlanBench
+
+      models: [main]
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -49,5 +88,20 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2609.09898v1
       location: PDF pp. 2, 5
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2609.09898v1
+      location: >-
+        Method, pp. 2–3, online checks, stopping criteria and feedback and experimental setup, pp. 4–5
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2609.09898v1
+      location: Table 2 and discussion of unsupported AutoPlanBench domains
       checked: '2026-12-29'
 added: '2026-12-29'

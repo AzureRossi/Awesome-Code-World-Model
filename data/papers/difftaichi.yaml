@@ -43,6 +43,44 @@ track:
   primary: method
 taxonomy: [physical-scene-simulation]
 
+technical_details:
+  simulation:
+    - solvers: [Moving Least Squares Material Point Method]
+      mechanism: >-
+        The diffmpm example simulates deformable elastic bodies for open-loop soft robot control.
+      evidence:
+        source: https://arxiv.org/pdf/1910.00935v3
+        location: Section 3, Figure 2 and Section 3.2, Section 4.1
+        checked: '2026-12-29'
+  code_usage:
+    - role: solver
+      stages: [inference]
+      note: >-
+        DiffTaichi differentiates simulation kernels by source transformation. A tape records kernel launches
+        and scalar arguments so the gradient kernels run in reverse order while intermediate results remain
+        in global tensors.
+      languages: [DiffTaichi]
+      evidence:
+        source: https://arxiv.org/pdf/1910.00935v3
+        location: Section 3, Figure 2 and Section 3.2, Section 4.1
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Differentiable material point simulation
+      verification_scope: >-
+        Time forward and backward passes for 6,400 particles in 2D on an NVIDIA GTX 1080 Ti.
+      note: DiffTaichi took 0.11 ms forward and 0.15 ms backward (0.26 ms total).
+      evidence:
+        source: https://arxiv.org/pdf/1910.00935v3
+        location: Section 4.1, Table 1
+        checked: '2026-12-29'
+      suite: diffmpm
+      comparisons:
+        - label: CUDA
+          note: 0.24 ms total.
+        - label: TensorFlow
+          note: 48.90 ms total.
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -62,5 +100,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/1910.00935v3
       location: Sections 3 and 4
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1910.00935v3
+      location: Section 3, Figure 2 and Section 3.2, Section 4.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1910.00935v3
+      location: Section 4.1, Table 1
       checked: '2026-12-29'
 added: '2026-12-29'

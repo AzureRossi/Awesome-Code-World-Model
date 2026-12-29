@@ -45,6 +45,58 @@ track:
   primary: method
 taxonomy: [proxy-conditioned-rendering]
 
+technical_details:
+  models:
+    - id: go-renderer
+      name: GO-Renderer
+      roles: [renderer]
+      architecture: >-
+        Video diffusion with shifted rotary position indices that separate reference images from target
+        frames.
+      base_models: [Wan2.2Fun 5B Ref Control]
+      paradigm: [diffusion]
+      evidence:
+        source: https://arxiv.org/pdf/2603.23246v1
+        location: Sections 3.2–3.3 and 4.1, Figure 2
+        checked: '2026-12-29'
+  proxies:
+    - id: coordinates
+      representation: >-
+        Rasterizing the reconstructed object at reference and target poses gives maps of local 3D coordinates
+        shared across views.
+      evidence:
+        source: https://arxiv.org/pdf/2603.23246v1
+        location: Sections 3.2–3.3 and 4.1, Figure 2
+        checked: '2026-12-29'
+  conditioning:
+    - target: go-renderer
+      signal: geometry
+      proxy: coordinates
+      stages: [inference]
+      injection_methods: [concatenation]
+      injection: >-
+        Pair each reference image with its coordinate map along the channel axis. Concatenate target maps
+        with noisy target latents so matching coordinates guide texture transfer.
+      evidence:
+        source: https://arxiv.org/pdf/2603.23246v1
+        location: Sections 3.2–3.3 and 4.1, Figure 2
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Object rendering under new viewpoints and lighting
+      verification_scope: >-
+        Measure PSNR and SSIM against synthetic ground truth. The single-view Wan2.2Fun baseline receives
+        a selected reference image.
+      note: GO-Renderer scored 18.260 PSNR and 0.684 SSIM.
+      evidence:
+        source: https://arxiv.org/pdf/2603.23246v1
+        location: Section 4.2, Table 1
+        checked: '2026-12-29'
+      models: [go-renderer]
+      comparisons:
+        - label: Wan2.2Fun
+          note: PSNR of 14.300 and SSIM of 0.641.
+
 resources:
   - id: project
     kind: project
@@ -90,4 +142,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2603.23246v1
+      location: Sections 3.2–3.3 and 4.1, Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2603.23246v1
+      location: Section 4.2, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

@@ -32,6 +32,44 @@ track:
   primary: method
 taxonomy: [physical-scene-simulation]
 
+technical_details:
+  world_states:
+    - id: particles
+      representation: [explicit_state]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      scope: >-
+        Particle positions and velocities carried from one action window to the next.
+      evidence:
+        source: https://arxiv.org/pdf/2602.04876v2
+        location: >-
+          Simulation loop, p. 5, forward pass, backward optimization and loop closure
+        checked: '2026-12-29'
+  simulation:
+    - mechanism: >-
+        Physics solvers advance particles under each action. After multiview video refinement, the next
+        simulation window starts each particle at the mean position of its associated visual primitives
+        while retaining its simulated velocity.
+      evidence:
+        source: https://arxiv.org/pdf/2602.04876v2
+        location: >-
+          Simulation loop, p. 5, forward pass, backward optimization and loop closure
+        checked: '2026-12-29'
+      world_states: [particles]
+  evaluations:
+    - role: used
+      task: Evaluate action-conditioned scene generation on ten scenes.
+      verification_scope: >-
+        Measure camera controllability, 3D consistency and imaging quality with WorldScore metrics.
+      note: >-
+        PerpetualWonder scored 93.26 for camera controllability and 80.41 for 3D consistency. WonderPlay
+        scored 75.95 and 63.93, respectively.
+      evidence:
+        source: https://arxiv.org/pdf/2602.04876v2
+        location: Table 1, p. 6
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -76,4 +114,19 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2602.04876v2
+      location: >-
+        Simulation loop, p. 5, forward pass, backward optimization and loop closure
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2602.04876v2
+      location: Table 1, p. 6
+      checked: '2026-12-29'
 added: '2026-12-28'

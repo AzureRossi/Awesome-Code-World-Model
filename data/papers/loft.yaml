@@ -37,6 +37,43 @@ track:
   primary: method
 taxonomy: [rule-induction, planning-world-models]
 
+technical_details:
+  reconstruction:
+    - observations: [state, action]
+      methods: [program_synthesis]
+      target: Lifted symbolic operators for task and motion planning.
+      optimization: >-
+        LOFT groups transitions by lifted effects. Within each cluster, greedy search selects sets of
+        preconditions and best-first search chooses the predicates in each set.
+      evidence:
+        source: https://arxiv.org/pdf/2103.00589v2
+        location: Lifted Effect Clustering and Precondition Learning, pp. 4–5
+        checked: '2026-12-29'
+  code_usage:
+    - role: transition
+      origin: generated
+      stages: [inference]
+      note: >-
+        The planner determinizes the learned probabilistic operators and uses their PDDL-compatible structure
+        to compute hAdd.
+      evidence:
+        source: https://arxiv.org/pdf/2103.00589v2
+        location: Figure 2 and planning discussion, pp. 3–4
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Plan with learned operators in Cover, Blocks and Painting.
+      verification_scope: >-
+        Measure the mean percentage of problems solved across five seeds with hAdd or a constant zero
+        heuristic.
+      note: >-
+        In Blocks, LOFT solved 94% with hAdd and 42% with blind search. In Painting the corresponding
+        rates were 100% and 0%.
+      evidence:
+        source: https://arxiv.org/pdf/2103.00589v2
+        location: Table II, p. 8
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -58,4 +95,20 @@ module_coverage:
       source: https://arxiv.org/pdf/2103.00589v2
       location: Abstract and PDF page 4
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2103.00589v2
+      location: >-
+        Lifted Effect Clustering and Precondition Learning, pp. 4–5 and Figure 2 and planning discussion,
+        pp. 3–4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2103.00589v2
+      location: Table II, p. 8
+      checked: '2026-12-29'
 added: '2026-12-28'

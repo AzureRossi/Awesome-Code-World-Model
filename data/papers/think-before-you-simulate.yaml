@@ -40,6 +40,44 @@ track:
   primary: method
 taxonomy: [executable-reasoning]
 
+technical_details:
+  simulation:
+    - solvers: [VRDP differentiable rigid-body simulator]
+      contact: Impulse-based collision response
+      evidence:
+        source: https://arxiv.org/pdf/2506.10753v1
+        location: >-
+          Sections 3.2, 4 and 5.1 and Appendix D.3, Counterfactual Query Answering
+        checked: '2026-12-29'
+  code_usage:
+    - role: solver
+      stages: [inference]
+      note: >-
+        Answer set rules use collision times and the intervention to locate when each object needs simulation.
+        CRCG retains perceived states before that point and uses the VRDP simulator to predict affected
+        motion.
+      evidence:
+        source: https://arxiv.org/pdf/2506.10753v1
+        location: >-
+          Sections 3.2, 4 and 5.1 and Appendix D.3, Counterfactual Query Answering
+        checked: '2026-12-29'
+      languages: [Answer Set Programming]
+  evaluations:
+    - task: Counterfactual video question answering
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Compare VRDP with and without causal reasoning on the CLEVRER counterfactual test questions, scoring
+        individual options and whole questions.
+      note: >-
+        CRCG with VRDP scored 96.1% per option and 87.8% per question, compared with 94.8% and 84.3% for
+        VRDP.
+      evidence:
+        source: https://arxiv.org/pdf/2506.10753v1
+        location: Section 5.1, Table 1
+        checked: '2026-12-29'
+      suite: CLEVRER
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -61,4 +99,19 @@ module_coverage:
       source: https://arxiv.org/pdf/2506.10753v1
       location: Abstract and PDF page 5
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.10753v1
+      location: >-
+        Sections 3.2, 4 and 5.1 and Appendix D.3, Counterfactual Query Answering
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2506.10753v1
+      location: Section 5.1, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'

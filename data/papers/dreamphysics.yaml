@@ -41,6 +41,54 @@ track:
   primary: method
 taxonomy: [physical-scene-simulation]
 
+technical_details:
+  simulation:
+    - engines: [Warp]
+      solvers: [Material Point Method]
+      mechanism: >-
+        A differentiable simulator evolves 3D Gaussians for video rendering. Motion distillation uses
+        the first frame to discount color bias in the video diffusion signal.
+      parameters: >-
+        A KAN material field maps each Gaussian position to physical parameters. Most scenes use 800 steps
+        between renderings and retain the last step’s simulation gradient for optimization.
+      evidence:
+        source: https://arxiv.org/pdf/2406.01476v3
+        location: >-
+          Method Overview, Figure 2, Motion Distillation Sample and Implementation Details
+        checked: '2026-12-29'
+  models:
+    - id: modelscope
+      name: ModelScope
+      paradigm: [diffusion]
+      note: Text-conditioned video prior for material optimization.
+      evidence:
+        source: https://arxiv.org/pdf/2406.01476v3
+        location: >-
+          Method Overview, Figure 2, Motion Distillation Sample and Implementation Details
+        checked: '2026-12-29'
+    - id: svd
+      name: Stable Video Diffusion
+      paradigm: [diffusion]
+      note: Image-conditioned video prior for material optimization.
+      evidence:
+        source: https://arxiv.org/pdf/2406.01476v3
+        location: >-
+          Method Overview, Figure 2, Motion Distillation Sample and Implementation Details
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Visual quality of simulated motion
+      verification_scope: Compare aesthetic quality scores on the four scenes in Figure 4.
+      note: >-
+        DreamPhysics scored 5.03 on the aesthetic metric, with 5.13 for ground truth.
+      evidence:
+        source: https://arxiv.org/pdf/2406.01476v3
+        location: Table 1 and Figure 4
+        checked: '2026-12-29'
+      comparisons:
+        - label: PhysDreamer
+          note: Aesthetic score of 4.84.
+
 resources:
   - id: code
     kind: code
@@ -85,4 +133,19 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.01476v3
+      location: >-
+        Method Overview, Figure 2, Motion Distillation Sample and Implementation Details
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.01476v3
+      location: Table 1 and Figure 4
+      checked: '2026-12-29'
 added: '2026-12-29'

@@ -37,6 +37,40 @@ track:
   primary: method
 taxonomy: [game-authoring-playability]
 
+technical_details:
+  code_usage:
+    - role: transition
+      stages: [construction]
+      note: >-
+        Sprite interactions and termination rules specify collisions with walls and reaching the goal.
+      languages: [VGDL]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/pdf/2404.08706v2
+        location: Section III-B and Appendix A, prompt components, Section IV-B
+        checked: '2026-12-29'
+  agentic_construction:
+    planning: >-
+      The prompt asks for a game and its layout together. Prompt variants add level constraints, grammar
+      or an Aliens example.
+    evidence:
+      source: https://arxiv.org/pdf/2404.08706v2
+      location: Section III-B and Appendix A, prompt components, Section IV-B
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Maze rule and level generation
+      verification_scope: >-
+        Run ten trials per prompt for seven prompts. Check parsing, required interactions and termination
+        conditions, and character-to-sprite mappings.
+      note: >-
+        GPT-4 with P7 passed the rule and level checks in all ten trials. The checks do not establish
+        solvability.
+      evidence:
+        source: https://arxiv.org/pdf/2404.08706v2
+        location: Sections IV-B–C, Table II
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -58,4 +92,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2404.08706v2
       location: Sections III–IV, rule-based text validation
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2404.08706v2
+      location: Section III-B and Appendix A, prompt components, Section IV-B
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2404.08706v2
+      location: Sections IV-B–C, Table II
+      checked: '2026-12-29'
 added: '2026-12-28'

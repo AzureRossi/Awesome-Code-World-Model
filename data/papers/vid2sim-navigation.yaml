@@ -38,6 +38,49 @@ track:
   primary: method
 taxonomy: [real-to-sim-identification, agent-environments-curricula]
 
+technical_details:
+  world_states:
+    - id: street
+      representation: [geometry]
+      note: >-
+        The simulator pairs Gaussian splats for rendering with a scene mesh for physical interaction.
+      evidence:
+        source: https://arxiv.org/pdf/2501.06693v2
+        location: Section 4, geometry-consistent reconstruction and scene mesh
+        checked: '2026-12-29'
+  simulation:
+    - world_states: [street]
+      contact: >-
+        Collision detection uses the mesh while the policy observes RGB images rendered from the splats.
+      evidence:
+        source: https://arxiv.org/pdf/2501.06693v2
+        location: Section 4, geometry-consistent reconstruction and scene mesh
+        checked: '2026-12-29'
+  reconstruction:
+    - world_states: [street]
+      target: An interactive urban scene from monocular video.
+      geometry: >-
+        A truncated signed distance field supports mesh extraction from the reconstructed scene.
+      evidence:
+        source: https://arxiv.org/pdf/2501.06693v2
+        location: Section 4, geometry-consistent reconstruction and scene mesh
+        checked: '2026-12-29'
+      observations: [video]
+  evaluations:
+    - role: used
+      task: PointNav and SocialNav in simulated urban scenes
+      verification_scope: >-
+        Compare success rates of RGB policies trained with different obstacle configurations in digital
+        twins.
+      note: >-
+        Training with static and moving obstacles yielded 81.6% PointNav and 74.4% SocialNav success.
+        Without added objects the corresponding rates were 68.8% and 61.6%.
+      evidence:
+        source: https://arxiv.org/pdf/2501.06693v2
+        location: Section 5.2, Table 2 and discussion of obstacle augmentation
+        checked: '2026-12-29'
+      stages: [downstream]
+
 resources:
   - id: project
     kind: project
@@ -83,4 +126,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2501.06693v2
+      location: Section 4, geometry-consistent reconstruction and scene mesh
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2501.06693v2
+      location: Section 5.2, Table 2 and discussion of obstacle augmentation
+      checked: '2026-12-29'
 added: '2026-12-28'

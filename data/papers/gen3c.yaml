@@ -42,6 +42,53 @@ track:
   primary: method
 taxonomy: [appearance-persistence-revisits, proxy-conditioned-rendering]
 
+technical_details:
+  models:
+    - id: gen3c
+      name: GEN3C
+      roles: [generator]
+      architecture: >-
+        Image-to-video diffusion model with max pooling over first-layer features from individual viewpoints.
+      paradigm: [diffusion]
+      evidence:
+        source: https://arxiv.org/pdf/2503.03751v1
+        location: Sections 4.1–4.3 and 4.5
+        checked: '2026-12-29'
+  proxies:
+    - id: cache-render
+      representation: >-
+        A point cloud built by unprojecting depth estimates supplies camera-path renderings and coverage
+        masks. Aligned RGB-D predictions extend the cache for later chunks.
+      evidence:
+        source: https://arxiv.org/pdf/2503.03751v1
+        location: Sections 4.1–4.3 and 4.5
+        checked: '2026-12-29'
+  conditioning:
+    - target: gen3c
+      signal: proxy_video
+      proxy: cache-render
+      stages: [training, inference]
+      injection_methods: [concatenation]
+      injection: >-
+        A frozen VAE encodes each rendered video. The model masks uncovered regions and concatenates the
+        remaining latents with noisy video latents along the channel dimension.
+      evidence:
+        source: https://arxiv.org/pdf/2503.03751v1
+        location: Sections 4.1–4.3 and 4.5
+        checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Single-image video generation along a camera path
+      verification_scope: >-
+        Evaluate image fidelity on 100 test sequences each from in-domain RealEstate10K and out-of-domain
+        Tanks and Temples.
+      note: GEN3C achieved LPIPS of 0.20 on both datasets.
+      evidence:
+        source: https://arxiv.org/pdf/2503.03751v1
+        location: Section 5.2, Table 1
+        checked: '2026-12-29'
+      models: [gen3c]
+
 resources:
   - id: project
     kind: project
@@ -87,4 +134,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2503.03751v1
+      location: Sections 4.1–4.3 and 4.5
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2503.03751v1
+      location: Section 5.2, Table 1
+      checked: '2026-12-29'
 added: '2026-12-28'
