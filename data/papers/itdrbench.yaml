@@ -1,0 +1,145 @@
+id: itdrbench
+title: 'ITDRBench: An Agent in a China Shop'
+short_title: 'ITDRBench: An Agent in a China Shop'
+authors: [Steven Dashevsky, Roy Hajaj, Amit Berger, Yoav Ravid]
+
+publications:
+  - type: preprint
+    date: '2026-12-11'
+    updated: '2026-12-11'
+    arxiv: '2612.18871'
+    version: v1
+published: '2026-12-11'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  ITDRBench evaluates incident-response agents in simulated enterprises where containing an identity breach
+  can disrupt legitimate services. It checks both immediate and post-handoff consequences.
+abstract: >-
+  In a live incident, a defensive agent must manage the tension between acting quickly to contain the
+  attacker and keeping production workloads running. A change can be urgent before the agent knows which
+  services it could disrupt. Checking dependencies can narrow the response and protect those services.
+  The attacker can still cause damage or take data during those checks. In an identity breach, the same
+  access can let an intruder take data and let an application serve legitimate requests. ITDRBench tracks
+  exports and service health during the response. From the state at report submission, it checks for further
+  exports and separately observes service health under continued demand. Across 11 simulated enterprise
+  incidents, only 2 of 429 agent attempts passed every grading check. Some agents stopped further exports
+  after records had already left. Some services handled every request at submission and failed during
+  follow-up.
+contributions:
+  - >-
+    Introduces simulated identity-breach incidents that couple attacker access with legitimate service
+    dependencies.
+  - >-
+    Grades containment and service continuity during response and in separate checks starting from the
+    handoff state.
+  - Reports results for 429 agent attempts across 11 simulated incidents.
+
+track:
+  primary: benchmark
+tasks: [verification]
+domains: [software]
+taxonomy:
+  - node: policy-evaluation
+    reason: >-
+      Evaluates defensive agents by executing their actions and checking effects in a simulated enterprise.
+
+technical_details:
+  world_states:
+    - note: >-
+        Actions can change credentials and machines while attacker activity and legitimate workloads continue.
+        The simulator state is copied at handoff for separate follow-up checks.
+      id: enterprise_incident
+      scope: >-
+        Simulated enterprise during incident response and at report submission.
+      representation: [explicit_state]
+      ownership: [simulator]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            The defender can inspect audit records, service metrics, credentials and machines; demand
+            schedules and standby supply are hidden.
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.18871v1
+        location: Section 2, Figure 3, Time and workload, and Handoff
+        checked: '2026-12-28'
+  simulation:
+    - world_states: [enterprise_incident]
+      mechanism: >-
+        The incident advances in simulation steps while defender changes take effect, employees work and
+        the intruder acts. Separate checks continue from the copied handoff state.
+      evidence:
+        source: https://arxiv.org/html/2612.18871v1
+        location: Section 2, Figure 3, Time and workload, and Handoff
+        checked: '2026-12-28'
+  benchmarks:
+    - id: itdrbench
+      name: ITDRBench
+      input: >-
+        Simulated enterprise identity-breach incidents and defender assignments.
+      artifact: Defender actions and submitted incident report.
+      checks: >-
+        Containment, report accuracy, business continuity, machine recovery, credential rotation and employee
+        access; separate post-handoff checks assess further exports and service health.
+      caveat: >-
+        The incidents are simulated; demand schedules and standby supply are hidden from defenders.
+      source: https://arxiv.org/html/2612.18871v1
+      stages: [downstream]
+  evaluations:
+    - note: >-
+        The authors report 2 strict passes among 429 agent attempts across 11 simulated incidents.
+      suite: ITDRBench
+      task: >-
+        Evaluate defensive-agent response to simulated enterprise identity breaches.
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Checks response-time exports and service history, then separately tests further exports and service
+        health from the state at report submission.
+      evidence:
+        - source: https://arxiv.org/abs/2612.18871
+          location: Abstract
+          checked: '2026-12-28'
+        - source: https://arxiv.org/html/2612.18871v1
+          location: Sections 2 and 3.1, including Figure 3
+          checked: '2026-12-28'
+  performance_note: >-
+    The authors report that 2 of 429 agent attempts passed every grading check across 11 simulated incidents.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.18871
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.18871v1
+      location: Sections 1–2 and Figure 3
+      checked: '2026-12-28'
+  technical_details:
+    note: >-
+      Covers the incident state and response-and-handoff mechanism, not the simulator's implementation
+      in full.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.18871v1
+      location: Section 2 and Figure 3
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      - source: https://arxiv.org/abs/2612.18871
+        location: Abstract
+        checked: '2026-12-28'
+      - source: https://arxiv.org/html/2612.18871v1
+        location: Sections 2–3.1 and Figures 3–4
+        checked: '2026-12-28'
+    note: >-
+      Records the main protocol and aggregate strict-pass result, not all configurations or outcome tables.
+added: '2026-12-28'
