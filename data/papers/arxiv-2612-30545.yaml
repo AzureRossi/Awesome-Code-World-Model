@@ -1,0 +1,159 @@
+id: arxiv-2612-30545
+title: Physics-Based Multimodal Cardiac Image Synthesis
+short_title: Physics-Based Multimodal Cardiac Image Synthesis
+authors: [Elias Stenhede, Eirik Fagerbakke, Joanna Sulkowska, Arian Ranjbar]
+institutions: [Akershus University Hospital, University of Oslo]
+
+publications:
+  - type: preprint
+    date: '2026-12-18'
+    updated: '2026-12-18'
+    arxiv: '2612.30545'
+    version: v1
+published: '2026-12-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  CardioForger simulates cardiac physiology and renders labeled ultrasound, CT and MR images for training
+  cardiac image-analysis models.
+abstract: >-
+  We introduce CardioForger, a fast 4D cardiac simulation with physics-based image renderers whose parameter
+  distributions are learned from real images. The simulation couples cellular electrophysiology with whole-heart
+  tissue mechanics, valve dynamics, circulation, and blood flow in a detailed four-chamber model with
+  coronary vessels. Simulating one complete heartbeat takes about 20 minutes on an NVIDIA RTX 5090 GPU.
+  Differentiable 4D renderers turn the same simulated heartbeat into ultrasound, computed tomography,
+  and magnetic resonance images with inherent labels. Drifting learns distributions of tissue and acquisition
+  parameters from unpaired, unlabeled real images. The simulated anatomy, motion, and labels stay unchanged.
+  We show that drifting reduces feature distance to real images significantly, and that our generated
+  synthetic data improves fine-tuning performance on downstream tasks. Code is available at https://github.com/Ahus-AIM/CardioForger
+contributions:
+  - >-
+    Combines cardiac electromechanics, circulation, valve dynamics and blood flow in a four-chamber simulation.
+  - >-
+    Renders matched ultrasound, CT and MR images with labels derived from the simulated heart.
+  - >-
+    Uses generative drifting to adapt image-formation parameter distributions to unpaired real images
+    without changing simulated anatomy or motion.
+  - Tests synthetic-data pretraining on downstream cardiac imaging tasks.
+
+track:
+  primary: system
+tasks: [simulation_authoring, observation_rendering, supervision]
+domains: [physical]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Simulated cardiac states supply image labels used to train downstream image-analysis models.
+
+technical_details:
+  world_states:
+    - note: >-
+        The saved history includes tissue coordinates, velocities, electrical potential and strain, together
+        with blood-flow velocity and pressure fields.
+      id: cardiac-state
+      scope: >-
+        Four-chamber cardiac simulation and saved beat history used by the imaging models.
+      representation: [explicit_state, geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/html/2612.30545v1
+        location: Section 3.1, Cardiac Model
+        checked: '2026-12-28'
+  simulation:
+    - world_states: [cardiac-state]
+      mechanism: >-
+        Electrical activation and tissue mechanics are coupled to a lumped circulation; saved myocardial
+        motion subsequently drives detailed valve and blood-flow simulations.
+      constraints: >-
+        Blood flow follows incompressible Navier–Stokes equations bounded by moving walls and valve surfaces.
+      evidence:
+        source: https://arxiv.org/html/2612.30545v1
+        location: Section 3.1, Cardiac Model
+        checked: '2026-12-28'
+  training:
+    note: >-
+      Generative drifting trains a parameter generator against unpaired real images through differentiable
+      renderers; the precomputed cardiac anatomy and motion remain unchanged.
+    evidence:
+      source: https://arxiv.org/html/2612.30545v1
+      location: Section 3.3, Learning Image-Formation Distributions
+      checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        The authors report improvements on the tested tasks except 3D ultrasound segmentation, where fine-tuned
+        and real-only Dice were both 0.907.
+      task: Downstream cardiac image analysis
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Compares synthetic pretraining followed by real-data fine-tuning with real-data-only training
+        across segmentation, tissue Doppler and tracking tasks.
+      evidence:
+        source: https://arxiv.org/html/2612.30545v1
+        location: Section 4.4 and Table 2
+        checked: '2026-12-28'
+  performance_note: >-
+    The authors report approximately 20 minutes to simulate an 800 ms heartbeat and at most ten minutes
+    to render a volume or cine clip on one NVIDIA RTX 5090 with 32 GB memory.
+
+resources:
+  - id: cardioforger-code
+    kind: code
+    url: https://github.com/Ahus-AIM/CardioForger
+    provenance: https://arxiv.org/abs/2612.30545
+    role: official
+    reachability: reachable
+    checked: '2026-12-28'
+    evidence:
+      source: https://github.com/Ahus-AIM/CardioForger
+      location: Repository file listing and README
+      checked: '2026-12-28'
+components:
+  - id: cardioforger-implementation
+    kind: inference
+    resource: cardioforger-code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: cardioforger-code
+      evidence:
+        source: https://github.com/Ahus-AIM/CardioForger
+        location: Public repository file listing and README
+        checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.30545
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.30545v1
+      location: Sections 1 and 4.4
+      checked: '2026-12-28'
+  resources:
+    evidence:
+      source: https://github.com/Ahus-AIM/CardioForger
+      location: Repository file listing and README
+      checked: '2026-12-28'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.30545v1
+      location: Sections 3.1–3.3
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.30545v1
+      location: Sections 4.4–4.5 and Table 2
+      checked: '2026-12-28'
+added: '2026-12-28'
