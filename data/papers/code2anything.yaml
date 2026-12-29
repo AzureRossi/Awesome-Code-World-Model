@@ -1,0 +1,136 @@
+id: code2anything
+title: 'Code2Anything: Agent Harness and World Model Co-Evolution'
+short_title: 'Code2Anything: Agent Harness and World Model Co-Evolution'
+authors: [Ziyang Xu, Wei Wu, Zeyu Zhang, Ling Shao, Hao Tang]
+
+publications:
+  - type: preprint
+    date: '2026-12-20'
+    updated: '2026-12-20'
+    arxiv: '2612.32888'
+    version: v1
+published: '2026-12-20'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A survey of executable world models and agent harnesses, focused on how retained revisions to each can
+  shape later actions and evidence collection.
+abstract: >-
+  When observations diverge from predictions, an agent must determine what to revise in its world model
+  or in the procedures that govern how it observes and acts. In Code2Anything, we examine how executable
+  world models and agent harnesses co-evolve through successive rounds of interaction and revision. Executable
+  code can predict state transitions, construct environments, and generate observations. Agent harnesses
+  use these capabilities to plan actions, execute them, and collect feedback. Retained changes to the
+  world model guide later actions, while retained changes to the harness shape the evidence used to test
+  and revise the model. We compare systems by what they revise, from world models and policies to harnesses
+  and improvement procedures, and by how they retain those changes in external memory, learned parameters,
+  or executable code. Reusing a skill brings a learned solution to a new task, while revising the procedure
+  that produced it changes how the agent learns from later experience. Predicted transitions can be checked
+  against independent observations, constructed environments against behavioral specifications, and retained
+  procedures through their performance on later tasks. Whether changing how the harness collects evidence
+  improves subsequent model revisions and decisions remains open. Comparing joint revision with model-only
+  and harness-only updates on the same tasks under matched budgets would clarify the benefit of updating
+  both. A longer-term question is whether recursive self-improvement can sustain this co-evolution across
+  tasks as agents learn to revise the very procedures they use to propose and test changes to their world
+  models and harnesses.
+contributions:
+  - >-
+    Organizes prior work by the components revised, feedback used and changes retained across interactions.
+  - >-
+    Distinguishes testing constructed worlds against specifications from checking predictions against
+    independent observations.
+  - >-
+    Proposes matched-budget comparisons of joint, model-only and harness-only revisions.
+
+track:
+  primary: survey
+tasks: [world_construction, rule_induction, planning, executable_verification]
+
+technical_details:
+  evaluations:
+    - note: This is a proposed comparison, not a reported experiment.
+      task: >-
+        Attribute the effects of world-model and harness revisions on later tasks.
+      role: proposed
+      verification_scope: >-
+        Cross original and revised world models with original and revised harnesses under matched tasks,
+        feedback and compute budgets; assess retention and transfer.
+      evidence:
+        source: https://aigeeksgroup.github.io/Code2Anything/
+        location: Does updating both help?
+        checked: '2026-12-28'
+
+resources:
+  - id: project
+    kind: project
+    url: https://aigeeksgroup.github.io/Code2Anything/
+    provenance: https://arxiv.org/abs/2612.32888
+    role: official
+    reachability: reachable
+    checked: '2026-12-28'
+    evidence:
+      source: https://aigeeksgroup.github.io/Code2Anything/
+      location: Title, authors and overview
+      checked: '2026-12-28'
+  - id: repository
+    kind: code
+    url: https://github.com/AIGeeksGroup/Code2Anything
+    provenance: https://arxiv.org/abs/2612.32888
+    role: official
+    reachability: reachable
+    checked: '2026-12-28'
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2Anything
+      location: Repository file listing and README overview
+      checked: '2026-12-28'
+    note: >-
+      The inspected repository presents a survey README and highlighted-work assets; an implementation
+      of a co-evolving agent was not verified.
+resources_checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.32888
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.32888
+      location: Title, authors and submission history
+      checked: '2026-12-28'
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.32888v1
+      location: Sections 1.2 and 2.1
+      checked: '2026-12-28'
+    note: >-
+      Tasks describe the surveyed research, not capabilities demonstrated by a new system.
+  resources:
+    evidence:
+      source: https://github.com/AIGeeksGroup/Code2Anything
+      location: Repository file listing and README
+      checked: '2026-12-28'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Records the proposed comparison only; surveyed systems are not attributed to this paper as its own
+      implementation.
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://aigeeksgroup.github.io/Code2Anything/
+      location: Does updating both help?
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://aigeeksgroup.github.io/Code2Anything/
+      location: Does updating both help?
+      checked: '2026-12-28'
+added: '2026-12-28'
