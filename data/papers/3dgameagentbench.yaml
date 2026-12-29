@@ -1,0 +1,222 @@
+id: 3dgameagentbench
+title: >-
+  3DGameAgentBench: Evaluating Coding Agents under Changing Game Requirements
+short_title: >-
+  3DGameAgentBench: Evaluating Coding Agents under Changing Game Requirements
+authors:
+  - Yuanhang Xiao
+  - Weijia Zhang
+  - Qiyi Wang
+  - Dongming Zhang
+  - Zetao Lian
+  - Ruiqi Chen
+  - Yuhang Tian
+  - Haozhe Wang
+  - Haotian Ren
+  - Honglin Lin
+  - Huanxuan Liao
+  - Zichen Xu
+  - Xiatao Sun
+  - Shuo Lu
+  - Yunyi Yang
+  - Juanxi Tian
+  - Runkun Chen
+  - Liyang Li
+  - Jianyong Xia
+  - Guangyue Peng
+  - Cheng Yang
+  - Fanjunduo Wei
+  - Shijie Guo
+  - Ellis Xu
+  - Qiuhe Hong
+  - Yanjie Liang
+  - Chenxin Li
+  - Ming Xu
+  - Shubo Li
+  - Zequn Xie
+  - Haoyang Zhang
+  - Guanyu Jiang
+  - Qiliang Liang
+  - Shuwen Xu
+  - Haodong Li
+  - Zhenheng Tang
+  - Yanjun Zhao
+  - Hao Wang
+  - Bo Yue
+  - Xianpan Zhou
+  - Dubing Chen
+  - Zihan Wang
+  - Weijie Wang
+  - Pyuyi Chufeng Huang
+  - Yifan Zhou
+  - Hongbo Wang
+  - Tianfu Wang
+  - Hongshan Lin
+  - Junwei He
+  - Jianye Pang
+  - Junyi Zhu
+  - Yunhao Zhuang
+  - Zenghao Guan
+  - Wei Feng
+  - Chunji Lv
+  - Songhan Zuo
+  - Xinyi Huang
+  - Yuchen Li
+  - Xiuyuan Zhu
+  - Zihao Ji
+  - Muzhen Cai
+  - Siyuan Liang
+  - Yuan Liu
+  - Hao Wang
+  - Haoning Xu
+  - Xuanyi Liu
+  - Junlong Li
+  - Wenkui Yang
+  - Yuzhe Zhang
+  - Liyang Gao
+  - Quan He
+  - Siyuan Qiu
+  - Juntao Li
+  - Yupu Wang
+  - Meng Liu
+  - Ziyi Guo
+  - Dehan Li
+  - Jun Feng
+  - Xiao Cui
+  - Chenyue Wang
+  - Junhao Shi
+  - Bizhe Bai
+  - Dongyang Chen
+  - Jialin Zhang
+  - Yuzheng Xu
+  - Yifan Jiang
+  - Jiehang Zhong
+  - Diandian Zhang
+  - Donghao Zhou
+  - Yanzhe Liang
+  - Chen Huang
+  - Yucong Sun
+  - Haojie Hu
+  - Youxin Jiang
+
+publications:
+  - type: preprint
+    date: '2026-12-24'
+    updated: '2026-12-27'
+    arxiv: '2612.41291'
+    version: v2
+published: '2026-12-24'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A benchmark for coding agents that build and revise playable 3D games, testing both the latest request
+  and earlier requirements that remain in force.
+abstract: |-
+  Coding agents now build playable 3D games over many turns of dialogue, where users add new requirements and revise or withdraw earlier ones. When a feature disappears, the agent may have followed a request to remove it or broken it while adding something else. Testing only the latest request can miss the loss. Reusing every earlier test can penalize a change the user requested.
+    We introduce 3DGameAgentBench, a benchmark that follows 65 browser-based 3D games through 529 user requests. We track when each requirement takes effect, changes or expires. The rules still in force at each saved build determine what to test and what each test should expect. We rank agents on the delivered games and replay selected tests across builds to determine when failures first appear and whether requested changes persist.
+    Among 25 agent configurations, the top two switched places when we added tests for earlier requirements still in force. We evaluated 1,525 builds with both earlier and final-turn tests. Of the 53 that passed every final-turn test, 25 failed at least one earlier test. We traced the failures in 18 of these 25 builds back through earlier versions: in 17, the defect persisted from the first checkpoint we tested through delivery. None of these replays confirmed a regression. In a separate study of 19 rule changes, 72 of 76 runs met the new rule when it took effect. All 72 met it at every subsequent check through delivery.
+contributions:
+  - >-
+    Tracks requirement changes and expiry across 65 browser-based games and 529 user requests.
+  - >-
+    Tests delivered games against current and still-applicable earlier requirements, with selected tests
+    replayed across builds.
+  - >-
+    Reports that adding earlier-requirement tests changes the ordering of the top two evaluated agent
+    configurations.
+
+track:
+  primary: benchmark
+tasks: [world_construction, verification]
+domains: [games]
+
+technical_details:
+  code_usage:
+    - note: >-
+        Coding agents build and revise executable games; the benchmark tests the resulting game behavior.
+      role: environment
+      stages: [construction, evaluation]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/abs/2612.41291
+        location: Abstract
+        checked: '2026-12-29'
+  benchmarks:
+    - taxonomy: [benchmark-game-interaction]
+      id: 3dgameagentbench
+      name: 3DGameAgentBench
+      input: >-
+        Multi-turn user requests to construct and revise browser-based 3D games.
+      artifact: Delivered playable game builds and selected intermediate builds.
+      checks: >-
+        Tests current requirements and earlier requirements still in force; selected tests are replayed
+        across builds. For example, a player with insufficient food tries a door and then attempts to
+        move through it.
+      caveat: >-
+        The leaderboard scores delivered games; replay covers selected tests and builds. Unresolved test
+        outcomes are estimated for leaderboard scores.
+      source: https://3dgameagentbench.github.io/
+      stages: [construction, system]
+  evaluations:
+    - note: >-
+        The authors report that 25 of 53 builds passing every final-turn test failed at least one earlier
+        test. Of 18 such builds traced backward, 17 had the defect from the first tested checkpoint through
+        delivery; none of these replays confirmed a regression.
+      suite: 3DGameAgentBench
+      task: Evaluate 25 coding-agent configurations on revised 3D games.
+      role: used
+      verification_scope: >-
+        Delivered builds were tested against earlier and final-turn requirements; selected earlier failures
+        were traced through intermediate builds.
+      evidence:
+        source: https://arxiv.org/abs/2612.41291
+        location: Abstract
+        checked: '2026-12-29'
+
+resources:
+  - id: project
+    kind: project
+    url: https://3dgameagentbench.github.io/
+    provenance: https://arxiv.org/abs/2612.41291
+    role: official
+    reachability: reachable
+    checked: '2026-12-29'
+    evidence:
+      source: https://arxiv.org/abs/2612.41291
+      location: 'Comments: project page'
+      checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.41291
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://3dgameagentbench.github.io/
+      location: Overview and Evaluation method
+      checked: '2026-12-29'
+  resources:
+    evidence:
+      source: https://3dgameagentbench.github.io/
+      location: Project homepage
+      checked: '2026-12-29'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://3dgameagentbench.github.io/
+      location: Leaderboard and Evaluation method
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://arxiv.org/abs/2612.41291
+      location: 'Abstract: agent configurations and replay results'
+      checked: '2026-12-29'
+added: '2026-12-29'
