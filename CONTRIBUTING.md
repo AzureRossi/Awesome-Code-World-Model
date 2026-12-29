@@ -29,6 +29,8 @@ uv run cwm format --write data/papers/ID.yaml
 uv run cwm check
 ```
 
+If the check reports that `README.md` is out of date, run `uv run cwm sync-readme` locally, then rerun `uv run cwm check`. For a paper-only PR, commit only the changed YAML files in `data/papers/`. The [validation workflow](.github/workflows/check.yml) updates `README.md` on `main` after merge.
+
 Use `uv run cwm check --allow-draft` for incomplete proposals. The final revision must pass strict checks.
 
 <div id="technical-evidence"></div>
