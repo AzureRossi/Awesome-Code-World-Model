@@ -629,7 +629,8 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
     git("init", "-b", "main")
     git("remote", "add", "origin", str(remote))
     (repo / "README.md").write_text("old")
-    git("add", "README.md")
+    (repo / "README.zh-CN.md").write_text("old zh")
+    git("add", "README.md", "README.zh-CN.md")
     git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "initial")
     git("push", "origin", "main")
     git("checkout", "--detach")
@@ -639,8 +640,10 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
     expected = tmp_path / "validated"
     expected.write_text("new\n")
     blob = git("hash-object", str(expected))
+    expected.write_text("new zh\n")
+    blobs = f"{blob} {git('hash-object', str(expected))}"
 
-    def run(event, sha, validated=blob, sync_readme="false"):
+    def run(event, sha, validated=blobs, sync_readme="false"):
         output.write_text("")
         subprocess.run(
             [
@@ -650,7 +653,7 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
                 "-c",
                 """
             gh() { git rev-parse refs/remotes/origin/main; }
-            cwm() { echo new > README.md; touch unrelated; git add unrelated; }
+            cwm() { echo new > README.md; echo new zh > README.zh-CN.md; touch unrelated; git add unrelated; }
             """
                 + script,
             ],
@@ -660,7 +663,7 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
                 GITHUB_EVENT_NAME=event,
                 GITHUB_SHA=sha,
                 GITHUB_OUTPUT=str(output),
-                VALIDATED_README=validated,
+                VALIDATED_READMES=validated,
                 SYNC_README=sync_readme,
             ),
             check=True,
@@ -669,20 +672,22 @@ def test_main_readme_sync_pushes_only_changed_readme(tmp_path):
 
     assert run("workflow_dispatch", initial) == f"revision={initial}"
     assert (repo / "README.md").read_text() == "old"
+    assert (repo / "README.zh-CN.md").read_text() == "old zh"
     import pytest
 
     with pytest.raises(subprocess.CalledProcessError):
         run("workflow_dispatch", initial, validated="different", sync_readme="true")
     assert git("rev-parse", "origin/main") == initial
     with pytest.raises(subprocess.CalledProcessError):
-        run("push", initial, validated="different")
+        run("push", initial, validated=f"{blob} different")
     assert git("rev-parse", "origin/main") == initial
     assert not output.read_text()
     result = run("workflow_dispatch", initial, sync_readme="true")
     updated = git("rev-parse", "origin/main")
     assert updated != initial and result == f"revision={updated}"
-    assert git("diff", "--name-only", initial, updated) == "README.md"
+    assert git("diff", "--name-only", initial, updated).splitlines() == ["README.md", "README.zh-CN.md"]
     assert git("show", "origin/main:README.md") == "new"
+    assert git("show", "origin/main:README.zh-CN.md") == "new zh"
     assert run("push", initial) == ""
     assert run("push", updated) == result
     assert git("rev-parse", "origin/main") == updated
