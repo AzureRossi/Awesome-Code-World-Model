@@ -3,8 +3,8 @@
 <p><b>Research on building, understanding and using executable worlds.</b></p>
 <p><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/banner-arm.svg" width="100%" alt="Awesome Code World Model: Generation (Code to World), Understanding (Observation to Code), and Applications (World to Action and Verification)."></a></p>
 <p align="center"><a href="https://azurerossi.github.io/Awesome-Code-World-Model/"><img src="site/browse.svg" width="272" height="44" alt="Browse interactive list"></a></p>
-<p><b>334 Papers &amp; Projects</b> · Updated&nbsp;2026-12-27<br>
-<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">207&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">62&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">45&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">8&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">8&nbsp;Survey</a></p>
+<p><b>348 Papers &amp; Projects</b> · Updated&nbsp;2026-12-28<br>
+<a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=method">215&nbsp;Method</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=benchmark">64&nbsp;Benchmark</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=dataset">4&nbsp;Dataset</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=system">48&nbsp;System</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=analysis">8&nbsp;Analysis</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?track=survey">9&nbsp;Survey</a></p>
 <p><b><a href="https://azurerossi.github.io/Awesome-Code-World-Model/">Paper Index</a> · <a href="https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy">Taxonomy</a></b></p>
 </div>
 
@@ -48,7 +48,7 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=voxwm "Paper Index · 2026-12-22")
 
 <details>
-<summary>📄 And 15 more from the same 7-day window (2026-12-17 – 2026-12-23)</summary>
+<summary>📄 And 27 more from the same 7-day window (2026-12-17 – 2026-12-23)</summary>
 
 - [**Agentic AI in System Identification**](https://arxiv.org/abs/2612.35346): An Extensive Benchmark Study<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=agentic-ai-in-system-identification "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/mattrufolo/ASIA-benchmark)</sub>
@@ -78,12 +78,36 @@ Awesome Code World Model tracks papers, benchmarks, and datasets where code buil
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=unisis "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/unisis-lab/unisis)</sub>
 - [**View4D**](https://arxiv.org/abs/2612.35197): Synchronized Multi-View Video Generation in the Open World<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=view4d "Paper Index · 2026-12-21")
+- [**Code2Anything**](https://arxiv.org/abs/2612.32888): Agent Harness and World Model Co-Evolution<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=code2anything "Paper Index · 2026-12-20")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/AIGeeksGroup/Code2Anything) [![Project][badge-project]](https://aigeeksgroup.github.io/Code2Anything/)</sub>
+- [**Demo2Eval**](https://arxiv.org/abs/2612.33436): From a Single Demonstration to Faithful Real-World Robot Policy Evaluation<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=demo2eval "Paper Index · 2026-12-20")
+- [**FrontierAnimation**](https://arxiv.org/abs/2612.33372): Benchmarking the Limits of Coding Agents on Complex 2D and 3D Animation Tasks<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=frontieranimation "Paper Index · 2026-12-20")
+- [**ReFT**](https://arxiv.org/abs/2612.33158): Recursive Reconstruction of Parametric Feature Trees from B-Rep Models<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=reft "Paper Index · 2026-12-20")
+- [Concurrent Learning for Allocation Map Identification in Geometric Adaptive Control of Multirotors](https://arxiv.org/abs/2612.32302)<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-32302 "Paper Index · 2026-12-19")
+- [**Developing Traffic Signal Digital Shadows from Roadside LiDAR and SPaT Data**](https://arxiv.org/abs/2612.32613): Automated Network Reconstruction and Vehicle Trajectory Replay<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-32613 "Paper Index · 2026-12-19")
+- [**R2-PolGS**](https://arxiv.org/abs/2612.31838): High-Fidelity Polarimetric Splatting via Roughness-Guided Illumination and Residual-Progressive Densification<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=r2-polgs "Paper Index · 2026-12-19")
+- [**VibeArena**](https://arxiv.org/abs/2612.32424): Self-Evolving Executable Worlds for Embodied Agents<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=vibearena "Paper Index · 2026-12-19")
+- [**Memento**](https://arxiv.org/abs/2612.29875): Separating the Object from the Moment in Deformable Digital Twins<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=memento "Paper Index · 2026-12-18")
+- [**Parallax**](https://arxiv.org/abs/2612.30254): Simulating Organizational AI Adoption Across Many Worlds<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=parallax "Paper Index · 2026-12-18")
+- [Physics-Based Multimodal Cardiac Image Synthesis](https://arxiv.org/abs/2612.30545)<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-30545 "Paper Index · 2026-12-18")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Ahus-AIM/CardioForger)</sub>
+- [**STANCE**](https://arxiv.org/abs/2612.30257): Contact-Routed World Models for Differentiable Humanoid Control<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=stance "Paper Index · 2026-12-18")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 
 </details>
 
-Browse all 334 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
+Browse all 348 papers chronologically in the [Paper Index](https://azurerossi.github.io/Awesome-Code-World-Model/).
 
 ## 🤖 Using with an agent
 
@@ -140,7 +164,7 @@ This taxonomy highlights selected papers by research question. Browse the [Paper
 
 Open a topic to browse papers, newest first. Select a paper name to read it or a linked date for its index entry.
 
-### <a id="taxonomy-generation"></a>🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) `220 papers`
+### <a id="taxonomy-generation"></a>🎨 [Generation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation) `224 papers`
 
 <details>
 <summary>🎮 <strong>Interactive Worlds</strong> &nbsp;<code>77 papers</code></summary>
@@ -503,9 +527,9 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 </details>
 
 <details>
-<summary>⚙️ <strong>Simulation</strong> &nbsp;<code>71 papers</code></summary>
+<summary>⚙️ <strong>Simulation</strong> &nbsp;<code>73 papers</code></summary>
 
-> **Explore:** [Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=simulation) (71) · [Physical Scene Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=physical-scene-simulation) (53) · [Scientific & Engineering Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scientific-engineering-simulation) (17)
+> **Explore:** [Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=simulation) (73) · [Physical Scene Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=physical-scene-simulation) (55) · [Scientific & Engineering Simulation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scientific-engineering-simulation) (17)
 
 - [Learning Embodied Spatial Hearing in Physically Faithful Acoustic Worlds](https://arxiv.org/abs/2612.38003)<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-38003 "Paper Index · 2026-12-22")</sup> &nbsp;<sub>[![Project][badge-project]](https://physhear.github.io)</sub>
@@ -513,6 +537,10 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=neuralcut "Paper Index · 2026-12-21")
 - [**Unisis**](https://arxiv.org/abs/2612.34431): AI Agent for Embodied Intelligence that Enables Simulation, Rendering, Synthesis, Learning, Validation, and Deployment<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=unisis "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/unisis-lab/unisis)</sub>
+- [**Demo2Eval**](https://arxiv.org/abs/2612.33436): From a Single Demonstration to Faithful Real-World Robot Policy Evaluation<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=demo2eval "Paper Index · 2026-12-20")
+- [**VibeArena**](https://arxiv.org/abs/2612.32424): Self-Evolving Executable Worlds for Embodied Agents<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=vibearena "Paper Index · 2026-12-19")
 - [**AuraWorld**](https://arxiv.org/abs/2612.26709): An Agent Harness for Self-Evolving Code to World<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=auraworld "Paper Index · 2026-12-16")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/NoizAI/AuraWorld) [![Project][badge-project]](https://auraworld-project.github.io/) [![Weights][badge-weights]](https://huggingface.co/NoizAI/AuraWorld)</sub>
 - [**Narcissus**](https://arxiv.org/abs/2612.26114): Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution<br>
@@ -653,12 +681,16 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 </details>
 
 <details>
-<summary>🏗️ <strong>Scene &amp; Asset Programs</strong> &nbsp;<code>57 papers</code></summary>
+<summary>🏗️ <strong>Scene &amp; Asset Programs</strong> &nbsp;<code>60 papers</code></summary>
 
-> **Explore:** [Scene & Asset Programs](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scene-asset-programs) (57)
+> **Explore:** [Scene & Asset Programs](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=generation&node=scene-asset-programs) (60)
 
 - [**PhysCAD**](https://arxiv.org/abs/2612.35089): physics-grounded text-to-CAD benchmarking and preference optimization<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=physcad "Paper Index · 2026-12-21")
+- [**FrontierAnimation**](https://arxiv.org/abs/2612.33372): Benchmarking the Limits of Coding Agents on Complex 2D and 3D Animation Tasks<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=frontieranimation "Paper Index · 2026-12-20")
+- [**VibeArena**](https://arxiv.org/abs/2612.32424): Self-Evolving Executable Worlds for Embodied Agents<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=vibearena "Paper Index · 2026-12-19")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 - [**AuraWorld**](https://arxiv.org/abs/2612.26709): An Agent Harness for Self-Evolving Code to World<br>
@@ -669,6 +701,8 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=design2real "Paper Index · 2026-12-15")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Westlake-AGI-Lab/Design2Real) [![Project][badge-project]](https://chenxi-song.github.io/design2real/) [![Weights][badge-weights]](https://huggingface.co/Chenxis27/Design2Real)</sub>
 - [**ArtiLogic**](https://arxiv.org/abs/2612.20635): Manual-Grounded Generation of 3D Appliances with Physically Executable Logic<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=artilogic "Paper Index · 2026-12-13")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/JZ-Wu/ArtiLogic) [![Project][badge-project]](https://jz-wu.github.io/artilogic/)</sub>
+- [**Waifu2D**](https://arxiv.org/abs/2612.20310): We Animate Illustrations For You<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=waifu2d "Paper Index · 2026-12-12")</sup> &nbsp;<sub>[![Demo][badge-demo]](https://waifu2d.com)</sub>
 - [**AHa-3D**](https://arxiv.org/abs/2612.15487): 3D-Based Feedback and Refinement Loop for Agentic Real2Sim<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=aha-3d "Paper Index · 2026-12-09")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/KevinXu02/aha-3d) [![Project][badge-project]](https://kevinxu02.github.io/real2sim-indoor-site/aha3d/)</sub>
 - [**HoloCode**](https://arxiv.org/abs/2612.11499): A Code-Centric Multi-Agent Framework for Image-to-3D Scene Generation<br>
@@ -774,12 +808,12 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 
 </details>
 
-### <a id="taxonomy-understanding"></a>🔍 [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) `109 papers`
+### <a id="taxonomy-understanding"></a>🔍 [Understanding](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding) `115 papers`
 
 <details>
-<summary>🧩 <strong>World Reconstruction</strong> &nbsp;<code>83 papers</code></summary>
+<summary>🧩 <strong>World Reconstruction</strong> &nbsp;<code>89 papers</code></summary>
 
-> **Explore:** [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (83) · [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (45) · [Real-to-Sim & System Identification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=real-to-sim-identification) (37)
+> **Explore:** [World Reconstruction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=world-reconstruction) (89) · [Inverse Graphics](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=inverse-graphics) (46) · [Real-to-Sim & System Identification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=real-to-sim-identification) (42)
 
 - [**RISE**](https://arxiv.org/abs/2612.38588): Reconstructing Interactive 3D Scene from a Single Image<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=rise "Paper Index · 2026-12-23")</sup> &nbsp;<sub>[![Project][badge-project]](https://katted8.github.io/RISE/)</sub>
@@ -791,6 +825,18 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=pixworld4d "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Project][badge-project]](https://jamchaos.github.io/PixWorld4D/)</sub>
 - [**RealArt**](https://arxiv.org/abs/2612.34728): Bridging Generation and Reconstruction for Articulated 3D Objects<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=realart "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Project][badge-project]](https://yuxinyao620.github.io/RealArt/)</sub>
+- [**Demo2Eval**](https://arxiv.org/abs/2612.33436): From a Single Demonstration to Faithful Real-World Robot Policy Evaluation<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=demo2eval "Paper Index · 2026-12-20")
+- [Concurrent Learning for Allocation Map Identification in Geometric Adaptive Control of Multirotors](https://arxiv.org/abs/2612.32302)<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-32302 "Paper Index · 2026-12-19")
+- [**Developing Traffic Signal Digital Shadows from Roadside LiDAR and SPaT Data**](https://arxiv.org/abs/2612.32613): Automated Network Reconstruction and Vehicle Trajectory Replay<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-32613 "Paper Index · 2026-12-19")
+- [**R2-PolGS**](https://arxiv.org/abs/2612.31838): High-Fidelity Polarimetric Splatting via Roughness-Guided Illumination and Residual-Progressive Densification<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=r2-polgs "Paper Index · 2026-12-19")
+- [**Memento**](https://arxiv.org/abs/2612.29875): Separating the Object from the Moment in Deformable Digital Twins<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=memento "Paper Index · 2026-12-18")
+- [**STANCE**](https://arxiv.org/abs/2612.30257): Contact-Routed World Models for Differentiable Humanoid Control<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=stance "Paper Index · 2026-12-18")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 - [**3DSceneBench**](https://arxiv.org/abs/2612.25847): Can Coding Agents Build Functional and Versatile 3D Worlds?<br>
@@ -1009,12 +1055,14 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 </details>
 
 <details>
-<summary>🛡️ <strong>Model Validation &amp; Reliability</strong> &nbsp;<code>29 papers</code></summary>
+<summary>🛡️ <strong>Model Validation &amp; Reliability</strong> &nbsp;<code>30 papers</code></summary>
 
-> **Explore:** [Model Validation & Reliability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=model-reliability) (29) · [Identifiability & Coverage](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=identifiability-coverage) (10) · [Behavioral & Planning Adequacy](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=planning-adequacy) (6)
+> **Explore:** [Model Validation & Reliability](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=model-reliability) (30) · [Identifiability & Coverage](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=identifiability-coverage) (10) · [Behavioral & Planning Adequacy](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=understanding&node=planning-adequacy) (7)
 
 - [**From Imagining Questions to Imagining Tools**](https://arxiv.org/abs/2612.35255): Building Executable World Models for Simulation Question Answering<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-35255 "Paper Index · 2026-12-21")
+- [**STANCE**](https://arxiv.org/abs/2612.30257): Contact-Routed World Models for Differentiable Humanoid Control<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=stance "Paper Index · 2026-12-18")
 - [**Agentic System Identification for Buildings**](https://arxiv.org/abs/2612.04629): Two Approaches<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=agentic-building-sysid "Paper Index · 2026-12-02")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/EladMichael/agentic_sysid_prompts)</sub>
 - [**CS:WM**](https://arxiv.org/abs/2612.08155): A Coactive Code World Model for Multi-Agent Environments<br>
@@ -1074,15 +1122,17 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 
 </details>
 
-### <a id="taxonomy-applications"></a>🚀 [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) `127 papers`
+### <a id="taxonomy-applications"></a>🚀 [Applications](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications) `133 papers`
 
 <details>
-<summary>💡 <strong>Reasoning &amp; Prediction</strong> &nbsp;<code>10 papers</code></summary>
+<summary>💡 <strong>Reasoning &amp; Prediction</strong> &nbsp;<code>11 papers</code></summary>
 
-> **Explore:** [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (10)
+> **Explore:** [Reasoning & Prediction](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-reasoning) (11)
 
 - [**From Imagining Questions to Imagining Tools**](https://arxiv.org/abs/2612.35255): Building Executable World Models for Simulation Question Answering<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-35255 "Paper Index · 2026-12-21")
+- [**Parallax**](https://arxiv.org/abs/2612.30254): Simulating Organizational AI Adoption Across Many Worlds<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=parallax "Paper Index · 2026-12-18")
 - [**VideoCoS**](https://arxiv.org/abs/2611.35375): When Do Executable World States Help Video Reasoning and Generation?<br>
   <sup>[<kbd>Nov 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=videocos "Paper Index · 2026-11-26")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Yui010206/VideoCoS-code) [![Project][badge-project]](https://videocos.github.io/) [![Data][badge-data]](https://huggingface.co/datasets/Shoubin/VideoCoS-demo)</sub>
 - [**Solve Vision with Code**](https://arxiv.org/abs/2611.34813): Coding Agents Are Stronger Visual Reasoners Than Video Models<br>
@@ -1169,9 +1219,9 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 </details>
 
 <details>
-<summary>🎓 <strong>Learning &amp; Supervision</strong> &nbsp;<code>61 papers</code></summary>
+<summary>🎓 <strong>Learning &amp; Supervision</strong> &nbsp;<code>64 papers</code></summary>
 
-> **Explore:** [Learning & Supervision](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=learning-executable-worlds) (61) · [Agent Environments & Curricula](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=agent-environments-curricula) (35) · [Program-Derived Supervision](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=program-derived-supervision) (30)
+> **Explore:** [Learning & Supervision](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=learning-executable-worlds) (64) · [Agent Environments & Curricula](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=agent-environments-curricula) (35) · [Program-Derived Supervision](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=program-derived-supervision) (31)
 
 - [Learning Embodied Spatial Hearing in Physically Faithful Acoustic Worlds](https://arxiv.org/abs/2612.38003)<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-38003 "Paper Index · 2026-12-22")</sup> &nbsp;<sub>[![Project][badge-project]](https://physhear.github.io)</sub>
@@ -1181,6 +1231,12 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=physcad "Paper Index · 2026-12-21")
 - [**Project MoMaInf**](https://arxiv.org/abs/2612.35350): Towards Scaling and Standardizing Sandbox Infrastructure for Embodied Agents<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=project-momainf "Paper Index · 2026-12-21")
+- [**Memento**](https://arxiv.org/abs/2612.29875): Separating the Object from the Moment in Deformable Digital Twins<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=memento "Paper Index · 2026-12-18")
+- [Physics-Based Multimodal Cardiac Image Synthesis](https://arxiv.org/abs/2612.30545)<br>
+  <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=arxiv-2612-30545 "Paper Index · 2026-12-18")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/Ahus-AIM/CardioForger)</sub>
+- [**STANCE**](https://arxiv.org/abs/2612.30257): Contact-Routed World Models for Differentiable Humanoid Control<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=stance "Paper Index · 2026-12-18")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 - [**Narcissus**](https://arxiv.org/abs/2612.26114): Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution<br>
@@ -1299,9 +1355,9 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
 </details>
 
 <details>
-<summary>✅ <strong>Evaluation &amp; Verification</strong> &nbsp;<code>53 papers</code></summary>
+<summary>✅ <strong>Evaluation &amp; Verification</strong> &nbsp;<code>55 papers</code></summary>
 
-> **Explore:** [Evaluation & Verification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-verification) (53) · [Agent & Policy Evaluation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=policy-evaluation) (25)
+> **Explore:** [Evaluation & Verification](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=executable-verification) (55) · [Agent & Policy Evaluation](https://azurerossi.github.io/Awesome-Code-World-Model/?mode=taxonomy&tab=applications&node=policy-evaluation) (27)
 
 - [**Production Engineering Benchmark (PEB)**](https://arxiv.org/abs/2612.37838): Grading AI Agents on Live Production Systems<br>
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=production-engineering-benchmark-peb "Paper Index · 2026-12-22")
@@ -1311,6 +1367,8 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=physcad "Paper Index · 2026-12-21")
 - [**Unisis**](https://arxiv.org/abs/2612.34431): AI Agent for Embodied Intelligence that Enables Simulation, Rendering, Synthesis, Learning, Validation, and Deployment<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=unisis "Paper Index · 2026-12-21")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/unisis-lab/unisis)</sub>
+- [**Demo2Eval**](https://arxiv.org/abs/2612.33436): From a Single Demonstration to Faithful Real-World Robot Policy Evaluation<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=demo2eval "Paper Index · 2026-12-20")
 - [**DriveMirror**](https://arxiv.org/abs/2612.29442): Benchmarking Executable Driving Scene Construction from Video and Language<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=drivemirror "Paper Index · 2026-12-17")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/H-EmbodVis/DriveMirror) [![Project][badge-project]](https://h-embodvis.github.io/DriveMirror/)</sub>
 - [**Narcissus**](https://arxiv.org/abs/2612.26114): Any-Video, Any-Robot Real-to-Sim for Sim-to-Real Agent Evolution<br>
@@ -1323,6 +1381,8 @@ Open a topic to browse papers, newest first. Select a paper name to read it or a
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=artilogic "Paper Index · 2026-12-13")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/JZ-Wu/ArtiLogic) [![Project][badge-project]](https://jz-wu.github.io/artilogic/)</sub>
 - [**CAESR-Bench**](https://arxiv.org/abs/2612.19738): Benchmarking Coding Agents for Executable Scene Replication<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=caesr-bench "Paper Index · 2026-12-12")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/lzhangbj/CAESR-Bench) [![Project][badge-project]](https://caesr-bench.github.io/) [![Data][badge-data]](https://huggingface.co/datasets/Linz99/CAESR-Bench)</sub>
+- [**ITDRBench**](https://arxiv.org/abs/2612.18871): An Agent in a China Shop<br>
+  [<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=itdrbench "Paper Index · 2026-12-11")
 - [**RobotArena$\infty$ 360**](https://arxiv.org/abs/2612.15479): Open-World Robot Evaluation with Simulation-Native Agentic Scoring<br>
   <sup>[<kbd>Dec 2026</kbd>](https://azurerossi.github.io/Awesome-Code-World-Model/?paper=robotarena360 "Paper Index · 2026-12-09")</sup> &nbsp;<sub>[![Code][badge-code]](https://github.com/pcseanlo/RobotArena360) [![Project][badge-project]](https://robotarena360.github.io/) [![Data][badge-data]](https://huggingface.co/datasets/pcseanlo/RobotArena360_Assets)</sub>
 - [**RobotDLSS**](https://arxiv.org/abs/2612.14021): Sim-to-Real Rendering from Reference Images<br>
