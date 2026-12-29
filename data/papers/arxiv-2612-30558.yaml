@@ -1,0 +1,175 @@
+id: arxiv-2612-30558
+title: >-
+  When What to Model Is Unclear: Developing Social Simulations for Wicked Policy Problems
+short_title: >-
+  When What to Model Is Unclear: Developing Social Simulations for Wicked Policy Problems
+authors: [Yuxuan Li, Kyzyl Monteiro, Sauvik Das, Hirokazu Shirado]
+
+publications:
+  - type: preprint
+    date: '2026-12-18'
+    updated: '2026-12-18'
+    arxiv: '2612.30558'
+    version: v1
+published: '2026-12-18'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A 28-month collaboration developed and revised an evacuation simulation with emergency professionals,
+  using simulation runs to discover missing context and inform preparedness planning.
+abstract: >-
+  Social simulations can help policy practitioners reason about wicked problems involving rare, high-stakes
+  situations difficult to observe directly. Yet informing a concrete setting requires representing consequential
+  context, which may not be fully known in advance. We study how contextualized social simulations can
+  be developed through a 28-month collaboration with emergency preparedness professionals. Our analysis
+  shows provisional simulations made assumptions and behaviors inspectable, helping practitioners identify
+  consequential context and grounding needs; successive revisions exposed further dependencies. We characterize
+  this pattern of iterative development as recursive modeling. Context expanded beyond agent characteristics
+  to social relationships, physical conditions, institutional procedures, and historical knowledge. LLM
+  agents supported this process by making emerging context easier to enact, while behavior under incomplete
+  specifications increased grounding needs. Our findings highlight how recursive modeling can support
+  the development of contextualized social simulations when what should be modeled is not fully known
+  in advance.
+contributions:
+  - >-
+    Characterizes recursive modeling: reviewing provisional simulation runs exposes contextual requirements
+    for subsequent revisions.
+  - >-
+    Documents an event-scale simulation combining LLM-based social decisions with an explicit spatial
+    movement engine.
+  - >-
+    Reports how simulation outputs entered preparedness training and planning, alongside other evidence.
+
+track:
+  primary: analysis
+  secondary: [system]
+tasks: [simulation_authoring, state_execution, planning]
+taxonomy:
+  - node: simulation
+    reason: >-
+      The team iteratively constructed and inspected an executable social and spatial evacuation simulation.
+  - node: planning-world-models
+    reason: >-
+      Practitioners used simulated scenarios to examine evacuation capacity, accessibility, communication,
+      and coordinator deployment.
+
+technical_details:
+  world_states:
+    - note: >-
+        The backend saves agent positions and states, destinations, decisions, group messages, environmental
+        conditions, and information needed to resume after each round.
+      id: v5_commencement
+      scope: Final commencement scenario-exploration system.
+      representation: [program_variables, geometry]
+      ownership: [simulator]
+      models: [gpt41nano]
+      dynamics: [script]
+      observability:
+        - observer: agent
+          access: partial
+          model: gpt41nano
+          scope: >-
+            Deliberating agents receive bounded local context including persona, recent social interaction,
+            nearby people and threats, and reachable destinations.
+          evidence:
+            source: https://arxiv.org/html/2612.30558v1
+            location: Appendix C.5, attendee-agent deliberation
+            checked: '2026-12-28'
+      interaction: [editable]
+      evidence:
+        source: https://arxiv.org/html/2612.30558v1
+        location: >-
+          Appendix C.5, agent decisions, spatial engine and saved simulation state
+        checked: '2026-12-29'
+  simulation:
+    - models: [gpt41nano]
+      world_states: [v5_commencement]
+      mechanism: >-
+        A spatial engine advances movement using flow fields, target-directed motion, local repulsion,
+        and threat avoidance. Context changes trigger LLM deliberation; returned destinations are matched
+        to represented destinations before movement.
+      constraints: >-
+        Collision handling keeps agents in walkable regions; speed varies with density, mobility, injury,
+        and coordinator influence.
+      evidence:
+        source: https://arxiv.org/html/2612.30558v1
+        location: Appendix C.5, agent deliberation and spatial engine
+        checked: '2026-12-28'
+  models:
+    - note: >-
+        Used for batched, asynchronous agent deliberation to produce a destination, rationale, and optionally
+        a social-group message.
+      id: gpt41nano
+      roles: [policy]
+      name: gpt-4.1-nano
+      evidence:
+        source: https://arxiv.org/html/2612.30558v1
+        location: Appendix C.5, attendee-agent deliberation
+        checked: '2026-12-28'
+  code_usage:
+    - note: >-
+        The backend maintains the scenario runtime and advances the spatial simulation; practitioners
+        can alter conditions and inspect or resume saved runs.
+      id: v5_backend
+      role: environment
+      stages: [interaction]
+      world_state: v5_commencement
+      languages: [Python]
+      evidence:
+        source: https://arxiv.org/html/2612.30558v1
+        location: Appendix C.5, final implementation and scenario interventions
+        checked: '2026-12-28'
+  evaluations:
+    - note: >-
+        No actual emergency evacuation was observed, so rare-emergency behavior was used for exploration
+        rather than treated as a validated prediction.
+      task: >-
+        Grounding routine movement and exploring emergency scenarios with preparedness professionals
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Routine movement was compared with observation of the 2025 commencement and revised; professionals
+        also inspected tornado, bomb-threat, and active-shooter scenarios.
+      evidence:
+        - source: https://arxiv.org/html/2612.30558v1
+          location: Appendix C.5, empirical grounding
+          checked: '2026-12-28'
+        - source: https://arxiv.org/html/2612.30558v1
+          location: Section 4.3, scenario exploration
+          checked: '2026-12-28'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-28'
+  source: https://arxiv.org/abs/2612.30558
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.30558
+      location: Title, authors, and submission history
+      checked: '2026-12-28'
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.30558v1
+      location: Sections 4.3 and 7; Appendix C.5
+      checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.30558v1
+      location: Appendix C.5, final scenario-exploration system
+      checked: '2026-12-28'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.30558v1
+      location: >-
+        Section 4.3 and Appendix C.5, scenario exploration and empirical grounding
+      checked: '2026-12-28'
+added: '2026-12-28'
