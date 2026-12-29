@@ -33,6 +33,39 @@ track:
   primary: system
 taxonomy: [rule-induction, planning-world-models]
 
+technical_details:
+  code_usage:
+    - role: hypothesis
+      stages: [construction, inference]
+      note: >-
+        The coding agent fills Python templates for transition dynamics, state reconstruction, rendering
+        and planning.
+      evidence:
+        source: https://arxiv.org/pdf/2605.05138v2
+        location: Sections 2.2–2.3
+        checked: '2026-12-29'
+      languages: [Python]
+      origin: generated
+  agentic_construction:
+    refinement: >-
+      The verifier replays previous attempts. During plan execution, a mismatch between predicted and
+      observed settled ASCII frames stops the executor and produces artifacts for inspection.
+    tools: [World-model verifier, Planner verifier, Plan executor]
+    evidence:
+      source: https://arxiv.org/pdf/2605.05138v2
+      location: Sections 2.2–2.3
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Solving 25 public ARC-AGI-3 games
+      note: >-
+        GPT-5.5 solved 15 games completely with a mean per-game RHAE of 58.12%. GPT-5.4 solved 8 with
+        41.29%.
+      evidence:
+        source: https://arxiv.org/pdf/2605.05138v2
+        location: Section 4, Tables 1–2
+        checked: '2026-12-29'
+
 resources:
   - id: code
     kind: code
@@ -78,4 +111,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2605.05138v2
+      location: Sections 2.2–2.3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2605.05138v2
+      location: Section 4, Tables 1–2
+      checked: '2026-12-29'
 added: '2026-12-28'

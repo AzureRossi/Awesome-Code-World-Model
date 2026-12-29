@@ -41,6 +41,50 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation, agent-environments-curricula]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        Game rules update a block world, creatures and the player’s inventory, attributes and health.
+        Achievement flags determine which rewards are still available in the episode.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2402.16801v2
+        location: Sections 3.2–3.3 and Appendix D.4–D.6
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: Craftax-1B
+      input: >-
+        Procedurally generated levels with symbolic observations of nearby blocks, creatures and player
+        status.
+      artifact: A policy trained over one billion steps with 43 discrete actions.
+      checks: >-
+        Credit each of 65 achievements once per episode at weights 1, 3, 5 or 8, adjust return by 0.1
+        per health point gained or lost and track individual achievement rates.
+      caveat: >-
+        Curriculum replay changes the level distribution, so achievement rates on replay and fresh levels
+        can differ.
+      source: https://arxiv.org/pdf/2402.16801v2
+  evaluations:
+    - suite: Craftax-1B
+      task: Diamond collection by ACCEL with unrestricted swaps.
+      role: used
+      protocol:
+        paper: craftax
+        benchmark: protocol
+      verification_scope: >-
+        Compare the frequency of collecting diamonds on replay levels and levels from the ordinary domain
+        randomization generator.
+      note: >-
+        Diamond collection exceeded 30% on replay levels and reached 7% on ordinarily generated levels.
+      evidence:
+        source: https://arxiv.org/pdf/2402.16801v2
+        location: Distribution Shift discussion and Figures 32–33
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -60,5 +104,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2402.16801v2
       location: Sections 3.2–3.4
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.16801v2
+      location: Sections 3.2–3.3 and Appendix D.4–D.6
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2402.16801v2
+      location: Distribution Shift discussion and Figures 32–33
       checked: '2026-12-29'
 added: '2026-12-29'

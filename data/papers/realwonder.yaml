@@ -24,6 +24,39 @@ track:
   primary: system
 taxonomy: [proxy-conditioned-rendering, physical-scene-simulation]
 
+technical_details:
+  simulation:
+    - engines: [Genesis]
+      mechanism: >-
+        The simulator advances the reconstructed scene under streamed user actions, including interactions
+        with a Franka robot.
+      parameters: Time step of 0.01 s with up to 20 substeps per simulation step.
+      evidence:
+        source: https://arxiv.org/pdf/2603.05449v1
+        location: Section 3, Pipeline Summary, and Section 4, Implementation details
+        checked: '2026-12-29'
+  code_usage:
+    - role: proxy
+      stages: [inference]
+      note: >-
+        The system renders optical flow and coarse RGB previews from simulated motion to condition the
+        distilled video generator.
+      evidence:
+        source: https://arxiv.org/pdf/2603.05449v1
+        location: Section 3, Pipeline Summary, and Section 4, Implementation details
+        checked: '2026-12-29'
+      engines: [Genesis]
+  evaluations:
+    - role: used
+      task: >-
+        Two-alternative forced-choice comparison of RealWonder and Tora with 400 participants
+      note: >-
+        RealWonder received 83.9% of preferences for action following and 79.7% for physical plausibility.
+      evidence:
+        source: https://arxiv.org/pdf/2603.05449v1
+        location: Table 2, over Tora row
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -68,4 +101,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2603.05449v1
+      location: Section 3, Pipeline Summary, and Section 4, Implementation details
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2603.05449v1
+      location: Table 2, over Tora row
+      checked: '2026-12-29'
 added: '2026-12-28'

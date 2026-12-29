@@ -38,6 +38,53 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation, agent-environments-curricula]
 
+technical_details:
+  world_states:
+    - id: state-purchase
+      scope: >-
+        The current page is a search, results, item or item-detail page. Search queries and button clicks
+        drive deterministic page transitions. Product attributes used for reward are hidden.
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2207.01206v4
+        location: Section 3.1, Figure 1, Table 1 and Equation 1
+        checked: '2026-12-29'
+      stochasticity: deterministic
+  benchmarks:
+    - id: purchase
+      name: WebShop purchase tasks
+      input: >-
+        A shopping instruction specifying attributes, options and a price constraint, plus observations
+        of the current page.
+      artifact: >-
+        The agent searches, clicks product links and selects options before ending the episode with a
+        purchase.
+      checks: >-
+        Multiply a product-type text match by the fraction of requested attributes, options and price
+        conditions met. Task score is 100 times mean reward. Success requires reward 1.
+      caveat: >-
+        Several products can satisfy the same instruction and earn full credit.
+      source: https://arxiv.org/pdf/2207.01206v4
+  evaluations:
+    - suite: WebShop
+      role: used
+      protocol:
+        paper: webshop
+        benchmark: purchase
+      task: >-
+        Evaluate an imitation policy fine-tuned with reinforcement learning using simplified page observations.
+      split: 500 held-out test instructions.
+      verification_scope: >-
+        Mean scaled purchase reward and percentage of instructions earning full credit.
+      note: IL+RL achieved a task score of 62.4 and a success rate of 28.7%.
+      evidence:
+        source: https://arxiv.org/pdf/2207.01206v4
+        location: Sections 5.1–5.2 and Figure 4
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -82,4 +129,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2207.01206v4
+      location: Section 3.1, Figure 1, Table 1 and Equation 1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2207.01206v4
+      location: Sections 5.1–5.2 and Figure 4
+      checked: '2026-12-29'
 added: '2026-12-29'

@@ -44,6 +44,40 @@ track:
   primary: system
 taxonomy: [real-to-sim-identification]
 
+technical_details:
+  code_usage:
+    - role: scene
+      stages: [construction]
+      note: >-
+        The actor writes Python to place links and specify joints. A custom API compiles the program to
+        URDF.
+      evidence:
+        source: https://arxiv.org/pdf/2410.13882v4
+        location: Sections 4.2–4.3 and Figure 4
+        checked: '2026-12-29'
+      languages: [Python]
+      origin: generated
+  agentic_construction:
+    refinement: >-
+      For video inputs, the critic compares simulated joint motion with the input and examines the code.
+      A score below 5 prompts the actor to revise the joint program.
+    strategy: [multi_agent]
+    evidence:
+      source: https://arxiv.org/pdf/2410.13882v4
+      location: Sections 4.2–4.3 and Figure 4
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: >-
+        Accuracy of link placement and joint prediction over refinement iterations
+      note: >-
+        The authors report improvements of about 5.8% for link placement and 2.4% for joint prediction
+        against human annotations.
+      evidence:
+        source: https://arxiv.org/pdf/2410.13882v4
+        location: Section 5.3, Figure 9
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -89,4 +123,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2410.13882v4
+      location: Sections 4.2–4.3 and Figure 4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2410.13882v4
+      location: Section 5.3, Figure 9
+      checked: '2026-12-29'
 added: '2026-12-28'

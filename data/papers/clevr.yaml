@@ -42,6 +42,49 @@ track:
   primary: dataset
 taxonomy: [program-derived-supervision]
 
+technical_details:
+  code_usage:
+    - role: verifier
+      stages: [construction, evaluation]
+      note: >-
+        Each functional program executes against the scene graph to determine an answer. Intermediate
+        operations identify which reasoning steps the question requires.
+      evidence:
+        source: https://arxiv.org/pdf/1612.06890v1
+        location: Section 3, Figures 2–3 and Appendix on functional programs
+        checked: '2026-12-29'
+  datasets:
+    - id: clevr
+      name: CLEVR
+      origin: new
+      scale:
+        - value: 100000
+          unit: images
+          qualifier: exact
+      modalities: [image, text, code]
+      annotations: [Scene graphs, Question programs, Answers]
+      evidence:
+        source: https://arxiv.org/pdf/1612.06890v1
+        location: Section 3, Figures 2–3 and Appendix on functional programs
+        checked: '2026-12-29'
+      note: >-
+        The 100,000 rendered scenes have 999,968 questions, of which 853,554 are distinct. The image split
+        is 70,000 for training and 15,000 each for validation and testing.
+  evaluations:
+    - role: used
+      task: Relate attribute-query accuracy to the required reasoning steps
+      verification_scope: >-
+        Prune functions until the smallest remaining program still returns the original answer for that
+        scene. Compare this effective size with the original program length.
+      note: >-
+        Accuracy declined with effective size. The authors observed little relation to the unpruned function
+        count.
+      evidence:
+        source: https://arxiv.org/pdf/1612.06890v1
+        location: Section 4.5 and Figure 7
+        checked: '2026-12-29'
+      datasets: [clevr]
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -61,5 +104,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/1612.06890v1
       location: Sections 3.1 and 3.2
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1612.06890v1
+      location: Section 3, Figures 2–3 and Appendix on functional programs
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/1612.06890v1
+      location: Section 4.5 and Figure 7
       checked: '2026-12-29'
 added: '2026-12-29'

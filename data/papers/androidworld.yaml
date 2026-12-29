@@ -48,6 +48,51 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        Android apps update files, settings and SQLite rows in response to UI actions. Validators inspect
+        the device through adb, including checks for inserted or deleted rows.
+      representation: [explicit_state]
+      ownership: [external_environment]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2405.14573v5
+        location: Sections 3.2–3.5 and Table 2
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: AndroidWorld
+      input: >-
+        A parameterized task instruction and an initialized device exposing screenshots and an accessibility
+        tree.
+      artifact: >-
+        Device state after the agent issues gestures, text input, navigation or supported API actions.
+      checks: >-
+        Task validators inspect files, databases or settings and fall back to visible UI elements when
+        direct checks are impractical.
+      caveat: >-
+        The step allowance varies by task and is typically twice the human demonstration length.
+      source: https://arxiv.org/pdf/2405.14573v5
+  evaluations:
+    - suite: AndroidWorld
+      task: Complete Android tasks with GPT-4 Turbo M3A.
+      role: used
+      protocol:
+        paper: androidworld
+        benchmark: protocol
+      verification_scope: >-
+        Task success with seed 30 and temperature zero, comparing accessibility input with the addition
+        of a marked screenshot.
+      note: >-
+        M3A achieved 30.6% success with the accessibility tree alone and 25.4% with Set-of-Mark screenshots
+        plus the tree.
+      evidence:
+        source: https://arxiv.org/pdf/2405.14573v5
+        location: Section 4.2 and Table 3, AndroidWorld column
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -69,4 +114,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2405.14573v5
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2405.14573v5
+      location: Sections 3.2–3.5 and Table 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2405.14573v5
+      location: Section 4.2 and Table 3, AndroidWorld column
+      checked: '2026-12-29'
 added: '2026-12-28'

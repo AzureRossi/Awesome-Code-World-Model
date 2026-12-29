@@ -33,6 +33,47 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation, agent-environments-curricula]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        The grid stores terrain and objects. Crafting requires materials and adds tools to inventory or
+        places objects in front of the player. Health depletion ends the episode.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2109.06780v2
+        location: Sections 3.1–3.3 and footnote 2
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: Crafter
+      input: >-
+        Local 64 × 64 RGB views including inventory, with a budget of one million environment steps.
+      artifact: >-
+        Training episodes generated with 17 discrete movement, interaction and crafting actions.
+      checks: >-
+        For each of 22 achievements, compute the percentage of training episodes unlocking it. Take the
+        geometric mean of these percentages plus one and subtract one.
+      caveat: >-
+        The budget fixes steps, so different policies can contribute different numbers of episodes.
+      source: https://arxiv.org/pdf/2109.06780v2
+  evaluations:
+    - suite: Crafter
+      task: Reward-based learning with DreamerV2 and PPO.
+      role: used
+      protocol:
+        paper: crafter
+        benchmark: protocol
+      verification_scope: >-
+        Measure breadth of achievements across the training budget using the Crafter score.
+      note: DreamerV2 scored 10.0 ± 1.2% and PPO scored 4.6 ± 0.3%.
+      evidence:
+        source: https://arxiv.org/pdf/2109.06780v2
+        location: Section 3.3, Table 1 and Figure 5
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -77,4 +118,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2109.06780v2
+      location: Sections 3.1–3.3 and footnote 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2109.06780v2
+      location: Section 3.3, Table 1 and Figure 5
+      checked: '2026-12-29'
 added: '2026-12-29'

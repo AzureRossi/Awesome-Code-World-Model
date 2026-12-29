@@ -57,6 +57,52 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-company-tasks
+      scope: >-
+        The software engineering evaluator inspects workspace and process state after agent actions, including
+        a cloned JanusGraph repository, built binary and running HTTP endpoint.
+      representation: [execution_state]
+      ownership: [external_environment]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2412.14161v3
+        location: >-
+          Figure 1, Checkpoints and Evaluators paragraphs, Section 4.1 and Table 3
+        checked: '2026-12-29'
+  benchmarks:
+    - id: company-tasks
+      name: TheAgentCompany workplace tasks
+      input: >-
+        A work request, initialized workspace and company intranet with simulated colleagues.
+      artifact: >-
+        The agent produces task-specific deliverables through file changes, website operations and communication.
+      checks: >-
+        Check milestones against workspace and intranet state or interaction traces. Full success requires
+        all checkpoints. The partial score averages the fraction of points earned and the binary success
+        indicator.
+      caveat: >-
+        Some unstructured deliverables require a rubric-based Claude 3.5 Sonnet judgment.
+      source: https://arxiv.org/pdf/2412.14161v3
+  evaluations:
+    - suite: TheAgentCompany
+      role: used
+      protocol:
+        paper: theagentcompany
+        benchmark: company-tasks
+      task: Evaluate OpenHands 0.28.1 with Gemini-2.5-Pro.
+      split: All 175 workplace tasks.
+      verification_scope: >-
+        Fraction of tasks passing every checkpoint and mean score with partial credit.
+      note: >-
+        The agent completed 30.3% of tasks and scored 39.3% with partial credit.
+      evidence:
+        source: https://arxiv.org/pdf/2412.14161v3
+        location: Table 1, Gemini-2.5-Pro row
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -101,4 +147,19 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2412.14161v3
+      location: >-
+        Figure 1, Checkpoints and Evaluators paragraphs, Section 4.1 and Table 3
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2412.14161v3
+      location: Table 1, Gemini-2.5-Pro row
+      checked: '2026-12-29'
 added: '2026-12-29'

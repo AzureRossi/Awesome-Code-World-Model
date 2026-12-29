@@ -35,6 +35,51 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-tool-dialogue
+      scope: >-
+        The airline environment stores users, flights and reservations. Six write tools can change the
+        database and seven non-write tools leave it intact.
+      representation: [explicit_state]
+      ownership: [program]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2406.12045v1
+        location: User simulation and Reward paragraphs, Tables 1 and 4, Figure 2
+        checked: '2026-12-29'
+  benchmarks:
+    - id: tool-dialogue
+      name: τ-bench tool-assisted dialogue
+      input: >-
+        A domain policy, tool APIs and a simulated user who discloses task information through conversation.
+      artifact: >-
+        An agent interleaves replies with API calls that query or modify domain records.
+      checks: >-
+        Require both exact agreement with the reference final database and all required information in
+        replies. Pass^k estimates the probability of succeeding on all k independent attempts, averaged
+        over tasks.
+      caveat: >-
+        The reward can miss procedural violations such as issuing a return without confirmation.
+      source: https://arxiv.org/pdf/2406.12045v1
+  evaluations:
+    - suite: τ-bench
+      role: used
+      protocol:
+        paper: tau-bench
+        benchmark: tool-dialogue
+      task: >-
+        Evaluate GPT-4o with function calling against a GPT-4-0613 simulated user.
+      split: 50 airline tasks, at least three trials per task.
+      verification_scope: >-
+        Pass^1 for the airline domain under the joint database and response checks.
+      note: GPT-4o achieved 35.2% pass^1 on τ-airline.
+      evidence:
+        source: https://arxiv.org/pdf/2406.12045v1
+        location: Section 5, Table 2 and discussion of airline performance
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -56,4 +101,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2406.12045v1
       location: Abstract and PDF page 3
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.12045v1
+      location: User simulation and Reward paragraphs, Tables 1 and 4, Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2406.12045v1
+      location: Section 5, Table 2 and discussion of airline performance
+      checked: '2026-12-29'
 added: '2026-12-28'

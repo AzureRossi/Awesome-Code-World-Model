@@ -60,6 +60,40 @@ track:
   primary: system
 taxonomy: [physical-scene-simulation]
 
+technical_details:
+  simulation:
+    - engines: [PhysX]
+      mechanism: Unity uses PhysX for rigid-body collisions.
+      contact: >-
+        V-HACD computes convex hull colliders from object meshes for collision checks.
+      evidence:
+        source: https://arxiv.org/pdf/2007.04954v2
+        location: Sections 2.1 and 2.4, Figure 2
+        checked: '2026-12-29'
+  code_usage:
+    - role: environment
+      stages: [interaction]
+      note: >-
+        An external Python controller sends commands to the Unity build and receives simulation outputs
+        after execution.
+      evidence:
+        source: https://arxiv.org/pdf/2007.04954v2
+        location: Sections 2.1 and 2.4, Figure 2
+        checked: '2026-12-29'
+      languages: [Python]
+      engines: [Unity]
+  evaluations:
+    - role: used
+      task: >-
+        Material classification on 300 real impact recordings spanning five materials
+      note: >-
+        The classifier trained on TDW audio reached 0.66 accuracy, compared with 0.34 after training on
+        Sound-20K.
+      evidence:
+        source: https://arxiv.org/pdf/2007.04954v2
+        location: Table 3 and accompanying sound perception transfer experiment
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -79,5 +113,19 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2007.04954v2
       location: Sections 2 and 3
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2007.04954v2
+      location: Sections 2.1 and 2.4, Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2007.04954v2
+      location: Table 3 and accompanying sound perception transfer experiment
       checked: '2026-12-29'
 added: '2026-12-29'

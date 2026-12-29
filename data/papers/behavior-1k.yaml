@@ -100,6 +100,49 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        OmniGibson simulates object poses and articulated or deformable bodies. Object state predicates
+        connect the physical scene to BDDL goals.
+      representation: [geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/pdf/2403.09227v1
+        location: BDDL activity definitions, OmniGibson simulation section and Figure 2
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: BEHAVIOR-1K household manipulation
+      input: >-
+        A simulated household scene satisfying the activity’s initial predicates and a set of BDDL goals.
+      artifact: Robot behavior and the resulting configuration of household objects.
+      checks: >-
+        Evaluate goal predicates on the simulated state and report task success rates.
+      caveat: >-
+        The baseline study covers three activities. Its primitives can jump to feasible end configurations
+        and use assisted grasping.
+      source: https://arxiv.org/pdf/2403.09227v1
+  evaluations:
+    - suite: BEHAVIOR-1K household manipulation
+      task: CleanTable with primitive-based PPO.
+      role: used
+      protocol:
+        paper: behavior-1k
+        benchmark: protocol
+      verification_scope: >-
+        Check whether the robot cleans a dirty table with a soaked cloth, comparing policies with and
+        without a three-step observation history.
+      note: >-
+        CleanTable success was 0.88 ± 0.02 for RL-Prim.Hist. and 0.77 ± 0.08 for RL-Prim.
+      evidence:
+        source: https://arxiv.org/pdf/2403.09227v1
+        location: >-
+          Table 2 and accompanying baseline descriptions and simplifying assumptions
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -144,4 +187,19 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.09227v1
+      location: BDDL activity definitions, OmniGibson simulation section and Figure 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2403.09227v1
+      location: >-
+        Table 2 and accompanying baseline descriptions and simplifying assumptions
+      checked: '2026-12-29'
 added: '2026-12-29'

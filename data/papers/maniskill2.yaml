@@ -47,6 +47,49 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        SAPIEN advances robot joints and the rigid cube pose under control commands. PickCube uses changes
+        in end-effector pose for the imitation learning baseline.
+      representation: [geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/pdf/2302.04659v1
+        location: Sections 2.1–2.2 and 5.2, Appendix C.2 (PickCube)
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: ManiSkill2 PickCube
+      input: >-
+        Randomized initial robot joint positions and cube pose, a specified target and observations from
+        base and hand cameras.
+      artifact: A trajectory moving the cube to the target with the robot at rest.
+      checks: >-
+        Require the cube to be within 2.5 cm of the goal and the robot to be static. Each evaluation stage
+        uses 100 episodes.
+      caveat: >-
+        The point cloud baseline receives 50 extra points sampled around the target as a visual cue.
+      source: https://arxiv.org/pdf/2302.04659v1
+  evaluations:
+    - suite: ManiSkill2 PickCube
+      task: Behavior cloning for PickCube.
+      role: used
+      protocol:
+        paper: maniskill2
+        benchmark: protocol
+      verification_scope: >-
+        Compare point cloud and RGBD observations on test configurations after 50,000 gradient steps,
+        reporting mean and standard deviation over five trials.
+      note: >-
+        PickCube success was 0.22 ± 0.06 for point clouds and 0.04 ± 0.02 for RGBD.
+      evidence:
+        source: https://arxiv.org/pdf/2302.04659v1
+        location: Section 5.2 and Table 2, PickCube
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -91,4 +134,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2302.04659v1
+      location: Sections 2.1–2.2 and 5.2, Appendix C.2 (PickCube)
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2302.04659v1
+      location: Section 5.2 and Table 2, PickCube
+      checked: '2026-12-29'
 added: '2026-12-29'

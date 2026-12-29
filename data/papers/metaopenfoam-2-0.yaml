@@ -25,6 +25,39 @@ track:
   primary: system
 taxonomy: [scientific-engineering-simulation]
 
+technical_details:
+  code_usage:
+    - role: solver
+      stages: [construction]
+      note: >-
+        The Runner executes simulation and post-processing commands prepared by the InputWriter.
+      evidence:
+        source: https://arxiv.org/pdf/2502.00498v1
+        location: Section 2.1 and Appendix A.1
+        checked: '2026-12-29'
+      engines: [OpenFOAM]
+  agentic_construction:
+    refinement: >-
+      The Reviewer returns execution errors to the InputWriter for revision before the workflow advances
+      to the next subtask.
+    strategy: [multi_agent]
+    planning: >-
+      The Architect separates simulation from post-processing and decomposes both into file, command and
+      script tasks.
+    evidence:
+      source: https://arxiv.org/pdf/2502.00498v1
+      location: Section 2.1 and Appendix A.1
+      checked: '2026-12-29'
+  evaluations:
+    - role: used
+      task: Execution of 13 CFD simulation and post-processing tasks
+      note: >-
+        Across ten independent runs, MetaOpenFOAM 2.0 averaged 6.3 on executability and 86.9% Pass@1.
+      evidence:
+        source: https://arxiv.org/pdf/2502.00498v1
+        location: Section 3.4 and Figure 3
+        checked: '2026-12-29'
+
 resources:
   - id: code
     kind: code
@@ -69,4 +102,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2502.00498v1
+      location: Section 2.1 and Appendix A.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2502.00498v1
+      location: Section 3.4 and Figure 3
+      checked: '2026-12-29'
 added: '2026-12-29'

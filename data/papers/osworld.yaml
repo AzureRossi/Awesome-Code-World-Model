@@ -55,6 +55,49 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: environment
+      scope: >-
+        A virtual machine snapshot supplies the starting OS state. Setup operations prepare files and
+        applications, then desktop actions can alter file contents and window state.
+      representation: [explicit_state]
+      ownership: [external_environment]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/pdf/2404.07972v2
+        location: Sections 2.1–2.4 and Appendix C.1
+        checked: '2026-12-29'
+  benchmarks:
+    - id: protocol
+      name: OSWorld
+      input: >-
+        A desktop task instruction, configured virtual machine and observations such as screenshots or
+        an accessibility tree.
+      artifact: >-
+        The final desktop state and any files or application data produced through the agent’s actions.
+      checks: >-
+        Task-specific functions extract results such as a modified file or displayed text and pass them
+        to an evaluator that tests the requested outcome.
+      caveat: >-
+        The baseline runs stop after at most 15 interaction steps or 30 minutes.
+      source: https://arxiv.org/pdf/2404.07972v2
+  evaluations:
+    - suite: OSWorld
+      task: Desktop task completion with accessibility tree observations.
+      role: used
+      protocol:
+        paper: osworld
+        benchmark: protocol
+      verification_scope: >-
+        Compare overall execution-based success rates across OS, office, daily, professional and multi-application
+        tasks.
+      note: GPT-4 achieved 12.24% overall success and GPT-4o achieved 11.36%.
+      evidence:
+        source: https://arxiv.org/pdf/2404.07972v2
+        location: Sections 4.1–4.2 and Table 5, overall accessibility tree results
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -76,4 +119,18 @@ module_coverage:
       source: https://arxiv.org/pdf/2404.07972v2
       location: Abstract and PDF page 2
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2404.07972v2
+      location: Sections 2.1–2.4 and Appendix C.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2404.07972v2
+      location: Sections 4.1–4.2 and Table 5, overall accessibility tree results
+      checked: '2026-12-29'
 added: '2026-12-28'

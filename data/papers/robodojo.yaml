@@ -71,6 +71,50 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-simulation
+      scope: >-
+        Isaac Sim and Isaac Lab simulate the two arms and scene objects. Task specifications govern initial
+        poses, joint states and success conditions. The reset seed also controls clutter and lighting.
+      representation: [geometry]
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2607.04434v3
+        location: Sections 3.1, 4.1.1 and 5.1
+        checked: '2026-12-29'
+  benchmarks:
+    - id: simulation
+      name: RoboDojo simulation track
+      input: >-
+        A manipulation task and an ARX X5 bimanual scene initialized from a task-specific distribution.
+      artifact: The policy controls both arms in a simulated manipulation rollout.
+      checks: >-
+        Run 50 episodes per task per evaluated seed. Measure binary completion and partial progress separately,
+        averaging the five capability dimensions equally.
+      caveat: >-
+        Only the 12 Generalization tasks divide trials evenly between standard and randomized settings.
+        The overall score weights dimensions equally despite different task counts.
+      source: https://arxiv.org/pdf/2607.04434v3
+  evaluations:
+    - suite: RoboDojo
+      role: used
+      protocol:
+        paper: robodojo
+        benchmark: simulation
+      task: Measure long-horizon manipulation by Hy-Embodied-0.5-VLA.
+      split: >-
+        Long-Horizon dimension of the 42-task simulation leaderboard frozen on 3 July 2026.
+      verification_scope: Task completion rate and mean progress score within this dimension.
+      note: >-
+        Hy-Embodied-0.5-VLA achieved 14.92% success and a mean score of 25.74 on Long-Horizon tasks.
+      evidence:
+        source: https://arxiv.org/pdf/2607.04434v3
+        location: Section 5.1, Table 1 and Long-Horizon discussion
+        checked: '2026-12-29'
+
 resources:
   - id: project
     kind: project
@@ -132,4 +176,18 @@ module_coverage:
         checked: '2026-12-29'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2607.04434v3
+      location: Sections 3.1, 4.1.1 and 5.1
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2607.04434v3
+      location: Section 5.1, Table 1 and Long-Horizon discussion
+      checked: '2026-12-29'
 added: '2026-12-29'

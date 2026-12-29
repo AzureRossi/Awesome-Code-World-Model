@@ -42,6 +42,47 @@ track:
   primary: dataset
 taxonomy: [inverse-graphics]
 
+technical_details:
+  code_usage:
+    - role: scene
+      stages: [construction]
+      note: >-
+        A construction sequence creates sketches and extrudes their profiles to build a solid. The program
+        records the modeling history as well as the final shape.
+      evidence:
+        source: https://arxiv.org/pdf/2010.02392v2
+        location: Introduction, Fusion 360 Gallery reconstruction dataset and Table 2
+        checked: '2026-12-29'
+  datasets:
+    - id: gallery
+      name: Fusion 360 Gallery reconstruction dataset
+      origin: new
+      scale:
+        - value: 8625
+          unit: programs
+          qualifier: exact
+      modalities: [code, geometry]
+      annotations: [Human sketch and extrusion sequences]
+      evidence:
+        source: https://arxiv.org/pdf/2010.02392v2
+        location: Introduction, Fusion 360 Gallery reconstruction dataset and Table 2
+        checked: '2026-12-29'
+      note: >-
+        The reconstruction split contains 6,900 training designs and 1,725 test designs.
+  evaluations:
+    - role: used
+      task: Recover CAD programs from target solids
+      verification_scope: >-
+        Run random rollouts under fixed environment-step budgets and compare reconstructed geometry using
+        IoU and exact reconstruction.
+      note: >-
+        The GCN agent reached 62.32% exact reconstruction at 20 steps and 67.54% at 100 steps.
+      evidence:
+        source: https://arxiv.org/pdf/2010.02392v2
+        location: Table 3 and reconstruction results at 20 and 100 steps
+        checked: '2026-12-29'
+      datasets: [gallery]
+
 resources:
   - id: data
     kind: data
@@ -87,4 +128,18 @@ module_coverage:
       checked: '2026-12-28'
     status: partial
     scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2010.02392v2
+      location: Introduction, Fusion 360 Gallery reconstruction dataset and Table 2
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2010.02392v2
+      location: Table 3 and reconstruction results at 20 and 100 steps
+      checked: '2026-12-29'
 added: '2026-12-28'

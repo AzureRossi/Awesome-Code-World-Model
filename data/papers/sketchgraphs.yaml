@@ -32,6 +32,49 @@ tldr: >-
 track:
   primary: dataset
 
+technical_details:
+  world_states:
+    - id: sketch
+      representation: [geometry, constraints]
+      note: >-
+        Primitive geometry supplies the nodes. Constraint edges encode relationships that restrict admissible
+        edits.
+      evidence:
+        source: https://arxiv.org/pdf/2007.08506v1
+        location: Dataset collection, Table 1 and Figure 5
+        checked: '2026-12-29'
+  datasets:
+    - id: sketchgraphs
+      name: SketchGraphs
+      origin: new
+      scale:
+        - minimum: 15000000
+          unit: samples
+          scope: CAD sketches
+          qualifier: at_least
+      modalities: [geometry]
+      annotations: [Geometric primitives, Constraint types and endpoints]
+      evidence:
+        source: https://arxiv.org/pdf/2007.08506v1
+        location: Dataset collection, Table 1 and Figure 5
+        checked: '2026-12-29'
+      note: >-
+        The collection comes from Onshape documents. Each sketch is a graph whose edges record geometric
+        constraints between primitives.
+  evaluations:
+    - role: used
+      task: Predict geometric constraints from sketch primitives
+      verification_scope: >-
+        Evaluate on 50,000 held-out sketches. Mask invalid combinations of partner and constraint label
+        in the joint distribution before renormalizing.
+      note: The model achieved mean edge precision and recall of 0.74 each.
+      evidence:
+        source: https://arxiv.org/pdf/2007.08506v1
+        location: >-
+          Autoconstrain task, Figure 5 and supplementary evaluation preceding Appendix E
+        checked: '2026-12-29'
+      datasets: [sketchgraphs]
+
 verification:
   basis: full_text
   checked: '2026-12-29'
@@ -51,5 +94,20 @@ module_coverage:
     evidence:
       source: https://arxiv.org/pdf/2007.08506v1
       location: Sections 2–3
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2007.08506v1
+      location: Dataset collection, Table 1 and Figure 5
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2007.08506v1
+      location: >-
+        Autoconstrain task, Figure 5 and supplementary evaluation preceding Appendix E
       checked: '2026-12-29'
 added: '2026-12-29'

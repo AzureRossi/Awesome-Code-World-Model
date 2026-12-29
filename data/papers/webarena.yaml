@@ -47,6 +47,55 @@ track:
   primary: benchmark
 taxonomy: [policy-evaluation]
 
+technical_details:
+  world_states:
+    - id: state-web-tasks
+      scope: >-
+        Posting to the forum changes stored site content. A locator retrieves the latest post URL and
+        body for checks on the target forum and requested text.
+      representation: [explicit_state]
+      ownership: [external_environment]
+      dynamics: [script]
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/pdf/2307.13854v4
+        location: >-
+          Sections 2–3, Intent Analysis, Table 1 and Unachievable Tasks paragraph
+        checked: '2026-12-29'
+  benchmarks:
+    - id: web-tasks
+      name: WebArena browser tasks
+      input: >-
+        A natural-language intent and browser observations presented as screenshots, HTML or accessibility
+        trees.
+      artifact: >-
+        The agent interacts with websites to retrieve information, navigate or edit content and settings.
+      checks: >-
+        Compare answers with references by exact, inclusion or semantic matching. For navigation and edits,
+        run predicates on page or database state along the trajectory.
+      caveat: >-
+        Some requests are infeasible because of missing evidence, permissions or site features. Early
+        stopping can also reject feasible requests.
+      source: https://arxiv.org/pdf/2307.13854v4
+  evaluations:
+    - suite: WebArena
+      role: used
+      protocol:
+        paper: webarena
+        benchmark: web-tasks
+      task: >-
+        Evaluate GPT-4 after removing the prompt hint to stop on unachievable requests.
+      split: >-
+        812 intents instantiated from 241 templates, including unachievable tasks.
+      verification_scope: >-
+        End-to-end success over all tasks and recognition of unachievable requests.
+      note: >-
+        GPT-4 achieved 14.41% overall success and recognized 44.44% of unachievable tasks.
+      evidence:
+        source: https://arxiv.org/pdf/2307.13854v4
+        location: Table 2 and analysis under Do models know when to stop?
+        checked: '2026-12-29'
+
 verification:
   basis: full_text
   checked: '2026-12-28'
@@ -68,4 +117,19 @@ module_coverage:
       source: https://arxiv.org/pdf/2307.13854v4
       location: Abstract and PDF page 9
       checked: '2026-12-28'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2307.13854v4
+      location: >-
+        Sections 2–3, Intent Analysis, Table 1 and Unachievable Tasks paragraph
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/pdf/2307.13854v4
+      location: Table 2 and analysis under Do models know when to stop?
+      checked: '2026-12-29'
 added: '2026-12-28'
