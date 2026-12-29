@@ -1,0 +1,161 @@
+id: saber
+title: >-
+  SABER: Hierarchical Macro-to-Micro 2D Sprite Animation via Programmatic Block Editing and Palette-Aligned
+  Pixel Refinement
+short_title: >-
+  SABER: Hierarchical Macro-to-Micro 2D Sprite Animation via Programmatic Block Editing and Palette-Aligned
+  Pixel Refinement
+authors: [Jiashu Pu, Ling Cheng, Qian Shao]
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44427'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  SABER animates a pixel-art sprite by executing generated block-editing scripts to create coarse frames,
+  then refining them with a palette-constrained neural editor.
+abstract: >-
+  2D pixel-art sprite animation is essential to 2D game development, yet frame-by-frame hand-drawing scales
+  poorly for growing indie teams. To improve indie art production, we train models to animate an artist-approved
+  initial frame from a text motion prompt. Existing methods face trade-offs: rigging limits non-rigid
+  motion, 3D-to-2D pixelation adds overhead, and diffusion can drift in palette and alpha. We present
+  SABER, a macro-to-micro framework that recasts sprite animation as vision-language model (VLM) code
+  generation plus discrete-palette 2D refinement. For training, instead of pure pixel supervision, a multimodal
+  coding agent inspects each animation, writes verified Python block-editing scripts, and isolates remaining
+  differences as localized pixel-edit labels. At inference, SABER recursively bisects frames from the
+  midpoint: a VLM writes a short script for reusable structure, and PixelPainter (a 200M-parameter CNN-Transformer-U-Net
+  editor) refines non-rigid details via an edit gate and discrete palette pointer. On an 11-game benchmark,
+  SABER beats strong baselines by +24.8 points on average, generating an animation in just 1.17 s (8B
+  VLM) on one RTX 3090, dozens of times faster than commercial APIs.
+contributions:
+  - >-
+    Uses agent-generated, verified block-editing scripts and residual pixel differences as training supervision.
+  - >-
+    Generates animation frames in recursive midpoint order, combining executable macro edits with palette-indexed
+    local refinement.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [games, video]
+taxonomy:
+  - node: code-guided-visual-generation
+    reason: >-
+      Generated block-editing programs produce coarse sprite frames that guide neural pixel refinement.
+
+technical_details:
+  models:
+    - note: >-
+        Writes a per-frame macro-editing script and optional extra palette colors.
+      id: base-vlm
+      roles: [generator]
+      name: Base VLM
+      generates: [code]
+      evidence:
+        source: https://arxiv.org/html/2612.44427v1
+        location: 'Section 4.2, Stage 1: Macro Code Editing'
+        checked: '2026-12-29'
+    - note: >-
+        Refines a palette-indexed coarse canvas using an edit gate and discrete palette pointer; this
+        is a pixel editor rather than a scene renderer.
+      id: pixelpainter
+      roles: [generator]
+      name: PixelPainter
+      architecture: CNN–Transformer–U-Net pixel editor
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/html/2612.44427v1
+        location: Sections 4.2–4.4
+        checked: '2026-12-29'
+  proxies:
+    - id: coarse-frame
+      source: program
+      representation: Coarse RGBA sprite frame produced by executing a macro-editing script
+      modalities: [image]
+      evidence:
+        source: https://arxiv.org/html/2612.44427v1
+        location: Section 4.2, Stage 1 and Stage 2
+        checked: '2026-12-29'
+  conditioning:
+    - note: >-
+        The executed draft is converted to a palette-indexed canvas for iterative refinement.
+      target: pixelpainter
+      signal: reference_image
+      role: input
+      stages: [inference]
+      timing: online
+      proxy: coarse-frame
+      evidence:
+        source: https://arxiv.org/html/2612.44427v1
+        location: Sections 4.2–4.4
+        checked: '2026-12-29'
+  code_usage:
+    - note: >-
+        Training scripts are generated and verified against target frames; inference scripts are generated
+        by the VLM and executed on available reference frames.
+      id: macro-edit-scripts
+      role: proxy
+      stages: [training, inference]
+      origin: generated
+      proxy: coarse-frame
+      languages: [Python]
+      evidence:
+        source: https://arxiv.org/html/2612.44427v1
+        location: Sections 4.1–4.2
+        checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report a best-baseline comparison of 50.92 versus 26.14 points in BF16; the precise
+        metric and experimental details were not separately collected.
+      task: Pixel-art sprite walk-cycle generation
+      role: used
+      verification_scope: Comparison of generated walk cycles on an 11-game test set.
+      evidence:
+        source: https://arxiv.org/html/2612.44427v1
+        location: Section 1, contribution summary
+        checked: '2026-12-29'
+  performance_note: >-
+    The authors report 1.17 seconds per animation for the 8B VLM configuration on one RTX 3090 at at least
+    INT8 precision.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44427
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44427v1
+      location: Sections 3–4.2
+      checked: '2026-12-29'
+    note: >-
+      Classification covers program-guided sprite generation; no interactive world or game-playability
+      claim is made.
+  technical_details:
+    note: >-
+      Records the macro-script, coarse-frame and pixel-refinement relationship; training and release details
+      were not comprehensively reviewed.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44427v1
+      location: Sections 4.1–4.4
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44427v1
+      location: Section 1, contribution summary
+      checked: '2026-12-29'
+    note: >-
+      The reported comparison and timing are taken from the introduction; detailed metrics and experimental
+      configurations were not independently collected.
+added: '2026-12-29'
