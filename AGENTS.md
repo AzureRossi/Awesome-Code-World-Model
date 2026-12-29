@@ -31,6 +31,7 @@ Run the documented Node syntax checks and `node --test --test-concurrency=1 test
 
 - [query-papers](.agents/skills/query-papers/SKILL.md) — search, comparison and citations
 - [add-paper](.agents/skills/add-paper/SKILL.md) — prepare an author-confirmed draft or correction
+- [enrich-papers](.agents/skills/enrich-papers/SKILL.md) — fill gaps in existing records locally, individually or in batches
 - [review-paper](.agents/skills/review-paper/SKILL.md) — independently review a proposal in a fresh session using the trusted base branch
 - [discover-papers](.agents/skills/discover-papers/SKILL.md) — open-ended literature research
 - [audit-links](.agents/skills/audit-links/SKILL.md) — link audit and resource review

@@ -115,7 +115,7 @@ Reserve `bot(scope)` for automated workflows. Match the PR and commit titles, in
 
 ## Agent skills
 
-[Add a paper](.agents/skills/add-paper/SKILL.md) · [Review a paper](.agents/skills/review-paper/SKILL.md) · [Query papers](.agents/skills/query-papers/SKILL.md) · [Discover papers](.agents/skills/discover-papers/SKILL.md) · [Audit links](.agents/skills/audit-links/SKILL.md)
+[Add a paper](.agents/skills/add-paper/SKILL.md) · [Enrich papers](.agents/skills/enrich-papers/SKILL.md) · [Review a paper](.agents/skills/review-paper/SKILL.md) · [Query papers](.agents/skills/query-papers/SKILL.md) · [Discover papers](.agents/skills/discover-papers/SKILL.md) · [Audit links](.agents/skills/audit-links/SKILL.md)
 
 ## Maintenance
 
