@@ -1,0 +1,173 @@
+id: lfpv2
+title: >-
+  LFPV2: Adaptive Light Field Primitive for Generalized Novel View Synthesis
+short_title: >-
+  LFPV2: Adaptive Light Field Primitive for Generalized Novel View Synthesis
+authors: [Liang Chen, Jiahui Ning, Xun Jiang, Yi Bin, Pengpeng Zeng, Xing Xu]
+institutions: [Tongji University]
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44141'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  LFP V2 fits adaptive light-field primitives to posed images and renders novel views using per-primitive
+  local charts and angular contribution windows.
+abstract: >-
+  This work presents an improved Light Field Primitive (LFP) framework, dubbed LFP V2, for novel view
+  synthesis. LFP represents scenes with differentiable primitives in 4D ray space using a few shared two-plane
+  atlases, but lacks per-primitive adaptivity in both ray-space parameterization and view-dependent contribution:
+  atlas orientations are fixed by the training-view distribution and shared across many primitives, making
+  them suboptimal for individual primitives; and a primitive's compositing contribution is not explicitly
+  modulated by the query direction, which can cause artifacts commonly encountered in image-based rendering.
+  LFP V2 introduces per-primitive adaptivity in both aspects: it replaces shared atlases with learnable
+  primitivespecific local charts, adapting each primitive's ray-space parameterization; and it uses learnable
+  angular windows with a heavy-tailed falloff, allowing each primitive to favor query rays near a learned
+  preferred direction while retaining contributions at larger offsets. LFP V2 extends support to panoramic
+  cameras alongside pinhole and fisheye. Experiments demonstrate consistent improvements over the original
+  LFP and competitive results against current arts.
+contributions:
+  - >-
+    Replaces shared fixed ray-space atlases with learnable local charts for individual primitives.
+  - >-
+    Adds learnable heavy-tailed angular windows that modulate each primitive's compositing contribution.
+  - >-
+    Extends the renderer to panoramic cameras alongside pinhole and fisheye cameras.
+
+track:
+  primary: method
+tasks: [visual_reconstruction, observation_rendering]
+taxonomy:
+  - node: world-reconstruction
+    reason: >-
+      Fits a renderable scene representation to posed images and tests it at unseen viewpoints.
+
+technical_details:
+  reconstruction:
+    - models: [lfpv2]
+      observations: [image, camera]
+      target: >-
+        Scene appearance represented by differentiable primitives in 4D ray space, rendered from query
+        viewpoints.
+      geometry: >-
+        The paper describes direct optimization without explicit 3D scene geometry.
+      parameter_estimation: >-
+        Jointly optimizes primitive parameters, local chart orientations, and angular-window centers and
+        widths.
+      optimization: >-
+        Uses image reconstruction losses and an appearance regularizer; follows LFP's densification strategy.
+      methods: [inverse_graphics, parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Sections 1 and 4.1–4.3
+        checked: '2026-12-29'
+  models:
+    - id: lfpv2
+      roles: [renderer]
+      name: LFP V2
+      architecture: >-
+        Differentiable light-field primitives with per-primitive local ray-space charts and Cauchy angular
+        windows; query-ray contributions are composited to render views.
+      generates: [image]
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Sections 1 and 3–4
+        checked: '2026-12-29'
+  datasets:
+    - id: mip-nerf-360
+      name: Mip-NeRF 360
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Section 5, Datasets and Implementation
+        checked: '2026-12-29'
+    - id: tanks-and-temples
+      name: Tanks and Temples
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Section 5, Datasets and Implementation
+        checked: '2026-12-29'
+    - id: scannet-plus-plus
+      name: ScanNet++
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Section 5, Datasets and Implementation
+        checked: '2026-12-29'
+    - id: omniblender
+      name: OmniBlender
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Section 5, Datasets and Implementation
+        checked: '2026-12-29'
+    - id: ricoh360
+      name: Ricoh360
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Section 5, Datasets and Implementation
+        checked: '2026-12-29'
+  evaluations:
+    - note: >-
+        The authors report improvements over LFP on the pinhole and fisheye datasets; panoramic results
+        are also reported. Table 2 mixes cited quality results with some rerun comparisons.
+      task: Novel-view synthesis across pinhole, fisheye and panoramic cameras
+      role: used
+      models: [lfpv2]
+      datasets:
+        - mip-nerf-360
+        - tanks-and-temples
+        - scannet-plus-plus
+        - omniblender
+        - ricoh360
+      stages: [rendering]
+      verification_scope: >-
+        Compares rendered novel views using PSNR, SSIM and LPIPS; it does not establish physical or interactive
+        behavior.
+      comparisons:
+        - label: LFP
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.44141v1
+        location: Section 5.1 and Tables 2–4
+        checked: '2026-12-29'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-29'
+  source: https://arxiv.org/abs/2612.44141
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44141v1
+      location: Section 1, objective and contributions
+      checked: '2026-12-29'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44141v1
+      location: Sections 3–5, representation, method and datasets
+      checked: '2026-12-29'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.44141v1
+      location: Section 5.1 and Tables 2–4
+      checked: '2026-12-29'
+added: '2026-12-29'
