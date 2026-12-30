@@ -1,0 +1,139 @@
+id: arxiv-2612-45835
+title: >-
+  Adaptive operator inference via transport of learned dynamics across evolving subspaces
+short_title: >-
+  Adaptive operator inference via transport of learned dynamics across evolving subspaces
+authors: [Amirpasha Hedayat, Laura Balzano, Karthik Duraisamy]
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.45835'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Adaptive operator inference learns and updates reduced-order dynamics from data, transporting the model
+  and regression memory as its subspace changes.
+abstract: >-
+  Operator inference (OpInf) is a procedure to construct reduced-order models by learning low-dimensional
+  polynomial operators directly from data. An appealing aspect of this method is that it is non-intrusive
+  in the sense that explicit high-fidelity operators are not needed to construct the corresponding low-dimensional
+  operators. Like other static surrogates, however, an OpInf model is predictive only while the dynamics
+  remain within the regime represented by its offline training data. We develop an adaptive OpInf framework
+  in which the reduced subspace and the learned dynamics are co-adapted online from occasional correction
+  signals. We identify the transport of the learned operator and its regression memory across evolving
+  subspaces as the central challenge, since naive transport can cause severe amplification and divergence
+  under large subspace changes. We derive two transport rules that differ in what they project onto the
+  updated subspace: the orthogonal rule projects the accumulated regression data directly, whereas the
+  oblique rule projects the learned dynamics themselves and transports the regression memory accordingly.
+  We show that the latter is substantially more robust under large subspace changes. A square-root realization
+  of recursive least squares further improves numerical robustness. Across a variety of nonlinear partial
+  differential equations, adaptive OpInf improves trajectory accuracy over static OpInf by one to two
+  orders of magnitude, enabling accurate prediction far beyond the offline training window. We further
+  show that a static model given the same full-order training budget still falls well short of the adaptive
+  model. We then extend the framework to a digital twin setting by replacing full-order corrections with
+  noisy sparse sensor measurements, where adaptation remains effective with only a handful of sensors
+  when their locations change over time.
+contributions:
+  - >-
+    Co-adapts the reduced subspace and learned polynomial dynamics using occasional correction signals.
+  - >-
+    Compares orthogonal and oblique transport of learned dynamics and regression memory across changing
+    subspaces.
+  - >-
+    Tests adaptation using full-order corrections and noisy sparse sensor measurements.
+
+track:
+  primary: method
+tasks: [system_identification, state_execution]
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      The method infers executable reduced dynamics from observations and tests their trajectory predictions.
+
+technical_details:
+  world_states:
+    - note: >-
+        The reduced coordinates and basis evolve as corrections are assimilated.
+      id: reduced_state
+      scope: Reduced-order representation of the evolving PDE state.
+      representation: [explicit_state]
+      dynamics: [learned]
+      evidence:
+        source: https://arxiv.org/html/2612.45835v1
+        location: Section 6, Concluding remarks
+        checked: '2026-12-30'
+  simulation:
+    - models: [adaptive_opinf]
+      world_states: [reduced_state]
+      mechanism: >-
+        Reduced predictions are periodically corrected; the basis, learned operator and regression memory
+        are adapted together.
+      evidence:
+        source: https://arxiv.org/html/2612.45835v1
+        location: Section 6, Concluding remarks
+        checked: '2026-12-30'
+  models:
+    - id: adaptive_opinf
+      roles: [world_model]
+      name: Adaptive operator inference
+      architecture: >-
+        Reduced-order polynomial dynamics with an adaptive subspace and recursive least-squares operator
+        updates.
+      evidence:
+        source: https://arxiv.org/abs/2612.45835
+        location: Abstract
+        checked: '2026-12-30'
+  evaluations:
+    - task: Reduced-order trajectory prediction for nonlinear PDEs
+      role: used
+      models: [adaptive_opinf]
+      generalization: [long_horizon]
+      verification_scope: >-
+        Trajectory accuracy beyond the offline training window, including full-order and noisy sparse-sensor
+        correction settings.
+      comparisons:
+        - note: >-
+            The authors report one to two orders of magnitude lower trajectory error with adaptation across
+            five nonlinear PDEs.
+          label: Static OpInf
+        - note: >-
+            The authors report that a static model using the same total snapshot budget remained substantially
+            less accurate.
+          label: Budget-matched static model
+      evidence:
+        source: https://arxiv.org/html/2612.45835v1
+        location: Section 6, Concluding remarks
+        checked: '2026-12-30'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-30'
+  source: https://arxiv.org/abs/2612.45835
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45835v1
+      location: Section 6, Concluding remarks
+      checked: '2026-12-30'
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45835v1
+      location: Section 6, Concluding remarks
+      checked: '2026-12-30'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45835v1
+      location: Section 6, Concluding remarks
+      checked: '2026-12-30'
+added: '2026-12-30'
