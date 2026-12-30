@@ -1,0 +1,135 @@
+id: arxiv-2612-45978
+title: Auditing world models with limited controller access
+short_title: Auditing world models with limited controller access
+authors: [Ayush Bhardwaj, Aditya Varna Iyer]
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.45978'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Studies when trajectory logs and limited controller access can reveal world-model errors that affect
+  decisions, with simulation experiments in CartPole and FetchReach.
+abstract: >-
+  A world model can accurately predict how often a robot succeeds while recommending actions that substantially
+  reduce its achievable performance. In a selected CartPole experiment, a learned model predicts average
+  success within 0.05 percentage points of the reference estimate, yet its final recommendation sacrifices
+  11.23 percentage points relative to the best decision using the recorded history. Can such failures
+  be established from historical trajectories alone? We study this question when an evaluator observes
+  the robot's actions and outcomes but has limited access to the controller that selected those actions.
+  With one trajectory per continuously distributed starting condition and unrestricted dynamics and feedback,
+  we prove that no uniformly valid statistical test can reliably establish positive loss from the model's
+  final recommendation using ordinary logs alone. We also characterize precisely how much discrepancy
+  between real and simulated trajectories can remain hidden. We then quantify the value of additional
+  controller access. For a specified class of positive, homogeneous finite-tree systems with a known world
+  model, the optimal shortfall of a lower confidence bound scales as $n^{-1/2}+k^{-1}$ when the error
+  exceeds what ordinary logs alone can establish. Here $n$ is the number of trajectories and $k$ the number
+  of controller inspections. Surprisingly, one predetermined binary comparison per inspected trajectory
+  achieves this order, even against methods with adaptive access to complete controller probabilities.
+  Experiments demonstrate both the potential and limitations of the approach. Our results provide a framework
+  for deciding what controller information should be documented or recorded to support reliable evaluation
+  of learned world models.
+contributions:
+  - >-
+    Proves an ordinary-log impossibility result for establishing positive decision loss under the stated
+    unrestricted setting.
+  - >-
+    Characterizes trajectory-error limits and the value of limited controller inspections, including a
+    one-bit inspection procedure.
+  - >-
+    Tests the audit in simulation and examines how feedback changes model rankings in physical robot logs.
+
+track:
+  primary: analysis
+  secondary: [method]
+tasks: [verification]
+domains: [physical, embodied]
+taxonomy:
+  - node: planning-adequacy
+    reason: >-
+      Tests whether model-recommended actions lose performance despite accurate aggregate success predictions.
+  - node: identifiability-coverage
+    reason: >-
+      Characterizes discrepancies and decision losses that ordinary trajectory logs cannot reliably reveal.
+
+technical_details:
+  evaluations:
+    - note: >-
+        The authors report that 4,096 bits establish positive loss for all 24 reduced models. In one selected
+        model, estimated success was 19.77% following its recommendation versus 31.00% for the best rule
+        using full history.
+      suite: CartPole
+      task: Audit decision loss in reduced world models
+      role: used
+      verification_scope: >-
+        Tests whether controller-probability comparisons establish positive loss for model-recommended
+        final actions.
+      evidence:
+        source: https://arxiv.org/html/2612.45978v1
+        location: Introduction, Figure 3 and experiment summary
+        checked: '2026-12-30'
+    - note: >-
+        The authors report a 2.09% lower bound on trajectory error estimated at 7.64%, but a zero lower
+        bound on decision loss.
+      suite: FetchReach
+      task: Audit trajectory error and decision loss
+      role: used
+      verification_scope: Tests the planned audit on a simulated reaching task.
+      evidence:
+        source: https://arxiv.org/html/2612.45978v1
+        location: Introduction, experiment summary and reference to Table 4
+        checked: '2026-12-30'
+
+resources:
+  - id: official_code
+    kind: code
+    url: https://github.com/ay-bh/world-model-audit
+    provenance: https://arxiv.org/html/2612.45978v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-30'
+    evidence:
+      source: https://github.com/ay-bh/world-model-audit
+      location: Repository file listing and README
+      checked: '2026-12-30'
+    note: Paper-linked repository containing experiment code and Lean proofs.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-30'
+  source: https://arxiv.org/abs/2612.45978
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45978v1
+      location: Introduction and Section 2, problem formulation
+      checked: '2026-12-30'
+  resources:
+    evidence:
+      source: https://github.com/ay-bh/world-model-audit
+      location: Repository file listing and README
+      checked: '2026-12-30'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45978v1
+      location: Introduction, experiment summary
+      checked: '2026-12-30'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45978v1
+      location: Introduction, CartPole and FetchReach experiment summaries
+      checked: '2026-12-30'
+added: '2026-12-30'
