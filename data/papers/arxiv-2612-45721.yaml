@@ -1,0 +1,138 @@
+id: arxiv-2612-45721
+title: >-
+  Which Parts of a Dance Must Change? Event-Preserving Whole-Body Control for Humanoid Dancing
+short_title: >-
+  Which Parts of a Dance Must Change? Event-Preserving Whole-Body Control for Humanoid Dancing
+authors:
+  - Zheng Pan
+  - Peilin Li
+  - Xinxiang Huang
+  - Hao Sun
+  - Yan Ma
+  - Liang Yu
+  - Liang He
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.45721'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A predictive whole-body controller uses a centroidal dynamics model to choose humanoid control actions,
+  while simulated dances test whether contact events and balance are preserved.
+abstract: >-
+  A humanoid may complete a dance without performing its intended jump, or finish a turn and lose balance
+  on the next step. We investigate how the choice of contact forces and local changes to a reference motion
+  affect both event fidelity and balance. A centroidal model predictive controller and an inverse-dynamics
+  whole-body controller executed nine individually prepared dances in torque-driven simulation. All nine
+  ended in a stable hold under nominal conditions. With identical forefoot motion objectives, the robot
+  completed the dance only when forces were restricted to the two front endpoints. During planned stance,
+  a margin incorporating future support correctly ranked 56 of 63 matched pairs of disturbance directions
+  by eventual settling, compared with 48 for instantaneous clearance. Both ranked 62 of 70 pairs correctly
+  for local recovery. In one dance, four of seven corrections sufficed for nominal settling, yet removing
+  the other three led to eight additional failures under disturbance. In another, local changes in timing
+  and posture restored a 270\,ms single-leg jump. With a 2\,ms torque delay, the robot settled in only
+  two of four dances tested. These findings distinguish event fidelity from balance over the remaining
+  motion.
+contributions:
+  - >-
+    Separates the effects of admissible contact-force locations from prescribed foot motion during a forefoot
+    turn.
+  - >-
+    Tests a directional balance margin that accounts for future support against instantaneous clearance.
+  - >-
+    Studies how local reference-motion corrections affect nominal dance completion, disturbance recovery
+    and a single-leg jump.
+
+track:
+  primary: method
+  secondary: [analysis]
+tasks: [planning, verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      Centroidal model predictive control uses predicted dynamics to guide whole-body control.
+
+technical_details:
+  world_states:
+    - note: >-
+        The simulated robot's motion and contact behavior determine whether intended events occur and
+        whether it settles.
+      id: simulated_humanoid
+      scope: >-
+        Torque-driven closed-loop simulation of a humanoid executing prepared dances.
+      ownership: [simulator]
+      dynamics: [physics]
+      interaction: [closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2612.45721v1
+        location: Abstract and Section 1, Introduction
+        checked: '2026-12-30'
+  simulation:
+    - world_states: [simulated_humanoid]
+      mechanism: >-
+        Torque-driven closed-loop humanoid simulation controlled by centroidal model predictive control
+        and inverse-dynamics whole-body control.
+      contact: >-
+        Experiments vary admissible force locations during a forefoot turn while holding foot-motion objectives
+        fixed.
+      evidence:
+        source: https://arxiv.org/html/2612.45721v1
+        location: Abstract and Section 1, contributions
+        checked: '2026-12-30'
+  evaluations:
+    - note: >-
+        Nine individually prepared dances were tested under nominal conditions; the disturbance and delay
+        experiments used narrower subsets.
+      task: Simulated humanoid dance execution and disturbance recovery
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Tests nominal settling, contact-event fidelity, disturbance ranking, local reference corrections
+        and torque delay.
+      evidence:
+        source: https://arxiv.org/abs/2612.45721
+        location: Abstract
+        checked: '2026-12-30'
+  performance_note: >-
+    The authors report stable nominal holds for all nine dances. The future-support margin ranked 56 of
+    63 disturbance-direction pairs by eventual settling, versus 48 for instantaneous clearance; both ranked
+    62 of 70 correctly for local recovery. With a 2 ms torque delay, two of four tested dances settled.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-30'
+  source: https://arxiv.org/abs/2612.45721
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45721v1
+      location: Abstract and Section 1, Introduction and contributions
+      checked: '2026-12-30'
+  technical_details:
+    note: >-
+      Records the simulated humanoid and its control at a high level; detailed implementation was not
+      reviewed.
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45721v1
+      location: Abstract and Section 1, Introduction and contributions
+      checked: '2026-12-30'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.45721
+      location: Abstract
+      checked: '2026-12-30'
+    note: >-
+      Records selected author-reported results, not the complete experimental protocol.
+added: '2026-12-30'
