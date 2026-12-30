@@ -1,0 +1,147 @@
+id: surfacegen
+title: >-
+  SurfaceGen: Surface-by-Surface Lens Design and Continuation with Ray-Tracing Feedback
+short_title: >-
+  SurfaceGen: Surface-by-Surface Lens Design and Continuation with Ray-Tracing Feedback
+authors: [Yanghan Zhou, Weijian Hu, Xiaolong Qian, Yao Gao, Kaiwei Wang]
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.46196'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  SurfaceGen builds or continues optical lens prescriptions one surface at a time, using ray-tracing feedback
+  and lookahead to select surfaces that meet imaging and packaging requirements.
+abstract: >-
+  Many learning-based lens design methods predict complete starting prescriptions in one pass from target
+  specifications without incorporating the evolving optical state during construction. However, each optical
+  surface changes ray propagation and shapes downstream design decisions, limiting open-loop prediction
+  when upstream surfaces change or packaging constraints tighten. To address this, we propose SurfaceGen,
+  a physics-guided sequential framework that learns ray-control strategies with live ray-tracing feedback
+  for both surface-by-surface lens design and prescription continuation. At each step, a state-conditioned
+  Transformer predicts the next surface's spacing, curvature, and material from target specifications,
+  prescription history, and the current ray-traced optical state. To account for long-range inter-surface
+  coupling, terminal optical lookahead evaluates candidate surfaces by temporarily completing and ray-tracing
+  the full lens, while multi-anchor local search refines promising parameters. Compared with a history-only
+  model, optical-state feedback reduces the median polychromatic RMS spot radius by 23.9% and increases
+  valid continuation rates from 27% to 73% and from 2% to 35% under $0.5σ$ and $1.0σ$ curvature perturbations,
+  respectively. Under a 20% reduction in allowable total track length, SurfaceGen still maintains 85%
+  physical validity. Across 100 test specifications, it achieves a 96% success rate and a 10.12 $μ$m median
+  RMS spot radius, clearly outperforming both LensNet and DeepLens, while component-ablation and data-scaling
+  tests confirm each module's contribution and consistent gains with larger training sets. These results
+  demonstrate that integrating learned sequential priors with live ray-tracing feedback enables robust
+  lens design and continuation beyond static starting-point generation.
+contributions:
+  - >-
+    Conditions sequential surface predictions on the existing prescription and its ray-traced optical
+    state.
+  - >-
+    Uses terminal optical lookahead and multi-anchor local search to assess and refine candidate surfaces.
+  - >-
+    Tests construction and continuation under surface perturbations and tighter track-length constraints.
+
+track:
+  primary: method
+tasks: [scene_construction]
+domains: [physical]
+taxonomy:
+  - node: physical-scene-simulation
+    reason: >-
+      Constructs a physical optical assembly and tests its behavior by tracing rays through it.
+
+technical_details:
+  world_states:
+    - note: >-
+        The prescription retains generated surfaces, including their spacing, curvature and material.
+        The selected surface is incorporated before ray tracing supplies feedback for the next step.
+      id: lens_prescription
+      scope: >-
+        Sequential construction of an optical system with a front stop and six air-spaced glass elements.
+      representation: [geometry, physical_parameters]
+      evidence:
+        source: https://arxiv.org/html/2612.46196v1
+        location: Introduction and Section 2.1, Optical state and action representation
+        checked: '2026-12-30'
+  simulation:
+    - world_states: [lens_prescription]
+      mechanism: >-
+        Ray tracing evaluates propagation through the current prescription. Lookahead temporarily completes
+        candidate prescriptions and assesses their optical performance and physical feasibility.
+      evidence:
+        source: https://arxiv.org/html/2612.46196v1
+        location: Figure 1 and Introduction
+        checked: '2026-12-30'
+  models:
+    - note: >-
+        Predicts the next surface's geometry and medium from target specifications, prescription history
+        and the current optical state.
+      id: surface_policy
+      roles: [policy]
+      architecture: State-conditioned Transformer
+      evidence:
+        source: https://arxiv.org/html/2612.46196v1
+        location: Introduction and Section 2.1
+        checked: '2026-12-30'
+  evaluations:
+    - note: >-
+        The authors report a 96% success rate and 10.12 μm median RMS spot radius for SurfaceGen, outperforming
+        both baselines.
+      task: Lens construction from target specifications
+      role: used
+      stages: [construction]
+      verification_scope: >-
+        Physical validity and polychromatic RMS spot radius on 100 test specifications.
+      comparisons:
+        - label: LensNet
+        - label: DeepLens
+      evidence:
+        source: https://arxiv.org/abs/2612.46196
+        location: Abstract
+        checked: '2026-12-30'
+    - note: >-
+        The authors report valid continuation rising from 27% to 73% at 0.5σ and from 2% to 35% at 1.0σ
+        with optical-state feedback.
+      task: Continuation after curvature perturbations
+      role: used
+      stages: [construction]
+      verification_scope: Valid continuation after 0.5σ and 1.0σ curvature perturbations.
+      comparisons:
+        - label: History-only model
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/abs/2612.46196
+        location: Abstract
+        checked: '2026-12-30'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-30'
+  source: https://arxiv.org/abs/2612.46196
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.46196v1
+      location: Figure 1, Introduction and Section 2.1
+      checked: '2026-12-30'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.46196v1
+      location: Figure 1, Introduction and Section 2.1
+      checked: '2026-12-30'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.46196
+      location: Abstract
+      checked: '2026-12-30'
+added: '2026-12-30'
