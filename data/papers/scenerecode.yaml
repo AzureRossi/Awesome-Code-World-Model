@@ -1,0 +1,164 @@
+id: scenerecode
+title: 'SceneRecode: Metric Grounding and Spatial Refinement'
+short_title: 'SceneRecode: Metric Grounding and Spatial Refinement'
+authors: [Lin Chen, Nuo Chen, Shuhui Bu]
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.46035'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  SceneRecode reconstructs editable Blender scene programs from calibrated surveys, using metric geometry
+  for construction and multi-view spatial feedback for revision.
+abstract: >-
+  A coding agent can write a scene program that looks plausible from one camera while placing shared structures
+  at inconsistent metric locations. We introduce SceneRecode, a workflow that uses a survey's coordinate
+  frame during both construction and revision. The construction pass grounds program parameters in sparse
+  or dense geometric evidence and uses semantic masks to associate measurements with scene components.
+  The revision pass, called Spatial Feedback, aggregates visual and depth residuals from several cameras
+  in shared 3D cells and returns the highest-priority regions with supporting views. We evaluate 56 independently
+  constructed programs across seven indoor and outdoor sites with 4,189 photographs. For GPT-6.3 Astra,
+  adding dense geometry to sparse tracks reduces mean absolute depth error from 1.462 to 1.133 meters,
+  a 22.5% reduction, while mean LPIPS changes by 0.0002. Semantic masks improve visual similarity in the
+  Dense setting but increase mean depth error by 9.35%, exposing the association between image regions
+  and procedural components as a source of error. We then revise identical copies of each Dense program
+  with and without Spatial Feedback. Across 838 views reserved for revision checks, feedback reduces site-balanced
+  depth error from 1.107 to 1.062 meters. The reduction is 0.149 meters in views that see the selected
+  regions and 0.021 meters elsewhere. These results show how a shared metric frame supports both the placement
+  of scene elements and the localization of program changes.
+contributions:
+  - >-
+    Grounds procedural scene parameters in sparse or dense survey geometry, with optional semantic-mask
+    association.
+  - >-
+    Localizes visual and depth discrepancies in shared 3D cells to guide revisions of the scene program.
+  - >-
+    Compares geometric evidence, semantic association and paired revisions across seven indoor and outdoor
+    sites.
+
+track:
+  primary: method
+tasks: [scene_construction, visual_reconstruction]
+domains: [physical]
+taxonomy:
+  - node: inverse-graphics
+    reason: >-
+      Recovers an editable scene program whose renderings explain calibrated photographs.
+
+technical_details:
+  reconstruction:
+    - observations: [image, camera, geometry]
+      target: >-
+        An executable scene program generating shared geometry and materials across camera views.
+      geometry: >-
+        Calibrated photographs are supplemented, depending on the condition, with sparse tracks or dense
+        surface measurements.
+      methods: [inverse_graphics, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.46035v1
+        location: Sections 3.1–3.2 and 4.1.2
+        checked: '2026-12-30'
+  code_usage:
+    - note: >-
+        The agent constructs and revises generators; executing them produces the shared scene rendered
+        from survey cameras.
+      id: scene_program
+      role: scene
+      stages: [construction]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/html/2612.46035v1
+        location: Sections 3.1 and 3.2.3
+        checked: '2026-12-30'
+  agentic_construction:
+    feedback: [visual]
+    tools: [WorldBuilder, Perception, Spatial Feedback]
+    execution_environment: Blender
+    refinement: >-
+      Spatial Feedback combines visual-feature and depth residuals, aggregates them in survey-frame cells
+      and returns prioritized regions with supporting views. The agent edits the program and can re-execute
+      it.
+    evidence:
+      source: https://arxiv.org/html/2612.46035v1
+      location: Sections 3.2–3.3
+      checked: '2026-12-30'
+  evaluations:
+    - task: Multi-view procedural scene reconstruction
+      role: used
+      stages: [construction, rendering]
+      verification_scope: >-
+        Compares rendered appearance and depth against photographs and survey-derived reference surfaces
+        across seven sites.
+      comparisons:
+        - label: Camera Only
+          kind: ablation
+        - label: Sparse
+          kind: ablation
+        - label: Dense
+          kind: ablation
+        - label: Metric workflow with and without Perception
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.46035v1
+        location: Sections 4.1.1–4.1.4 and Table 2
+        checked: '2026-12-30'
+    - task: Paired scene-program revision
+      split: >-
+        838 revision check views; the starting programs were constructed before the revision split.
+      role: used
+      stages: [construction, rendering]
+      verification_scope: >-
+        Compares ordinary revision with Spatial Feedback from identical starting programs, including target-visible
+        and other views.
+      comparisons:
+        - label: Ordinary revision without Spatial Feedback
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.46035v1
+        location: Abstract and sections 4.1.3–4.1.4
+        checked: '2026-12-30'
+  performance_note: >-
+    The authors report that, for GPT-6.3 Astra, Dense rather than Sparse geometry reduced site-balanced
+    depth MAE from 1.462 m to 1.133 m. Adding Perception to the Dense metric workflow improved mean visual
+    metrics but increased depth MAE from 1.036 m to 1.133 m. In paired revision, Spatial Feedback reduced
+    site-balanced depth MAE from 1.107 m to 1.062 m on revision check views.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-30'
+  source: https://arxiv.org/abs/2612.46035
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.46035v1
+      location: Sections 1 and 3.1–3.2
+      checked: '2026-12-30'
+    note: >-
+      Classification is limited to the strongly supported reconstruction objective.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.46035v1
+      location: Sections 3.1–3.3
+      checked: '2026-12-30'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      - source: https://arxiv.org/abs/2612.46035
+        location: Abstract
+        checked: '2026-12-30'
+      - source: https://arxiv.org/html/2612.46035v1
+        location: Sections 4.1–4.3 and Table 2
+        checked: '2026-12-30'
+added: '2026-12-30'
