@@ -1,0 +1,188 @@
+id: lumifield
+title: >-
+  LumiField: Light Videos Like CG - Video Relighting with Surface-Aligned Irradiance Fields
+short_title: >-
+  LumiField: Light Videos Like CG - Video Relighting with Surface-Aligned Irradiance Fields
+authors: [Zhuocheng Li, Chunyue Ma, Fei Zhu, Meng Gai, Guoping Wang, Sheng Li]
+institutions: [Peking University]
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.46125'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  LumiField relights video by using scene geometry and editable lights to construct a surface-aligned
+  illumination field that conditions a video generator.
+abstract: >-
+  CG lighting offers explicit control over light position, color, intensity, and composition. Bringing
+  this freedom to captured videos requires a condition that conveys how edited lights interact with scene
+  geometry while preserving appearance and motion. We present LumiField, a video relighting framework
+  built on surface-response conditioning and decoupled optimization. Its unified Light layer represents
+  target illumination as the outgoing diffuse radiance $E/π$ of unit-albedo Lambertian surfaces, making
+  spatial attenuation, color, and visibility explicit independently of surface reflectance. An independently
+  supervised construction tower predicts this response from scene geometry and target light parameters,
+  querying cross-frame scene memory for geometry-dependent illumination. A light condition adapter then
+  encodes the field into spatially aligned feature residuals for a frozen video diffusion transformer,
+  while a source-video path supplies appearance and motion context. The shared Light-layer interface enables
+  CG-like edits of light position, color, intensity, multiple lights, and varied emitter setups through
+  the same video generator. For evaluation, we introduce Relative Photometric Displacement Error (RPDE),
+  which measures lighting adherence and resists photometric shortcuts that can inflate conventional reconstruction
+  metrics. Experiments show that LumiField improves PSNR by 5.41 dB and reduces RPDE by over 50% relative
+  to the best baseline for each metric.
+contributions:
+  - >-
+    Represents target lighting as a surface-aligned, unit-albedo diffuse response, separating illumination
+    control from source appearance.
+  - >-
+    Predicts the lighting field using scene geometry, light parameters and cross-frame scene memory, then
+    injects it into a video generator alongside source-video context.
+  - >-
+    Introduces RPDE, a source-referenced metric for target-aligned lighting change and off-target deviation.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [video]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      A geometry-dependent illumination proxy carries edited light settings into video generation.
+
+technical_details:
+  models:
+    - note: >-
+        Predicts a target illumination encoding from source video, geometry and target lights using cross-frame
+        scene memory.
+      id: field_constructor
+      name: Light-layer construction tower
+      evidence:
+        source: https://arxiv.org/html/2612.46125v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-30'
+    - note: >-
+        The video transformer and VAE are frozen; the light-condition and source-video paths are trained.
+      id: video_generator
+      roles: [generator]
+      name: LumiField generation tower
+      backbones: [Wan2.2-TI2V-5B]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.46125v1
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-30'
+  proxies:
+    - id: predicted_light_layer
+      source: model
+      representation: >-
+        Image-aligned six-channel encoding of mean and peak RGB diffuse response E/π for unit-albedo surfaces.
+      model: field_constructor
+      evidence:
+        source: https://arxiv.org/html/2612.46125v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-30'
+  conditioning:
+    - note: >-
+        The signal is a six-channel illumination-field encoding, rather than a conventional RGB proxy
+        video. The adapter also accepts rendered fields.
+      target: video_generator
+      signal: unknown
+      role: input
+      stages: [training, inference]
+      injection_methods: [feature_fusion]
+      injection: >-
+        An adapter encodes the field into spatially aligned features injected as gated residuals into
+        transformer blocks.
+      purpose: >-
+        Control relighting according to target illumination and scene geometry.
+      proxy: predicted_light_layer
+      evidence:
+        source: https://arxiv.org/html/2612.46125v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-30'
+    - target: video_generator
+      signal: latent
+      role: input
+      stages: [training, inference]
+      injection_methods: [feature_fusion]
+      injection: >-
+        A reference path encodes the source-video latent sequence and adds reference residuals to transformer
+        blocks.
+      purpose: Provide source appearance and motion context.
+      evidence:
+        source: https://arxiv.org/html/2612.46125v1
+        location: Section 3.3, Source-video context and residual injection
+        checked: '2026-12-30'
+  training:
+    note: >-
+      The construction tower receives direct supervision from rendered light layers independently of video-backbone
+      backpropagation. The generation conditioning paths are trained while the video backbone and VAE
+      remain frozen.
+    status: trained
+    evidence:
+      source: https://arxiv.org/html/2612.46125v1
+      location: Sections 3.2–3.3 and 4.1
+      checked: '2026-12-30'
+  evaluations:
+    - task: Video relighting on paired synthetic sequences
+      role: used
+      models: [video_generator]
+      stages: [system]
+      generalization: [new_scenes]
+      verification_scope: >-
+        64 test sequences across unseen scenes, scored against aligned target frames for reconstruction,
+        temporal change and lighting adherence.
+      comparisons:
+        - note: The authors report 12.19 dB PSNR versus 17.60 dB for LumiField.
+          label: LiveLight
+        - note: The authors report RPDE 1.046 versus 0.471 for LumiField.
+          label: IC-Light-B (light map)
+      evidence:
+        source: https://arxiv.org/html/2612.46125v1
+        location: Sections 4.1–4.2 and Table 1
+        checked: '2026-12-30'
+    - note: >-
+        The authors report 19.67 dB PSNR and 0.430 RPDE with rendered fields, versus 17.60 dB and 0.471
+        with predicted fields.
+      task: Light-condition ablation
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Compares analytic geometry and MPLI conditions with rendered and predicted surface-response fields
+        on the same test set.
+      evidence:
+        source: https://arxiv.org/html/2612.46125v1
+        location: Section 4.3 and Table 2
+        checked: '2026-12-30'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-30'
+  source: https://arxiv.org/abs/2612.46125
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.46125v1
+      location: Sections 3.1–3.3 and 4.4
+      checked: '2026-12-30'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.46125v1
+      location: Sections 3.1–3.3 and 4.1
+      checked: '2026-12-30'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.46125v1
+      location: Sections 4.1–4.4 and Tables 1–2
+      checked: '2026-12-30'
+added: '2026-12-30'
