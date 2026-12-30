@@ -1,0 +1,139 @@
+id: recursive-sim-to-real
+title: >-
+  Recursive Sim-to-Real: Co-Evolving a Simulator and a Policy through Physical Self-Improvement
+short_title: >-
+  Recursive Sim-to-Real: Co-Evolving a Simulator and a Policy through Physical Self-Improvement
+authors:
+  - Hanjiang Hu
+  - Silong Yong
+  - Cheng Yang
+  - Menglei Chai
+  - Spencer Ma
+  - Bowei Li
+  - Chen Cao
+  - Leo Chenghui Li
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.46234'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RS2R alternates between fitting a simulator to robot trajectories and training a residual policy in
+  simulation, improving bimanual piano performance on a physical robot.
+abstract: >-
+  Reinforcement learning (RL) is cheap in simulation, but its result is judged on the real robot. The
+  sim-to-real gap is difficult to close because a policy can learn to exploit small errors in the simulator.
+  To narrow this gap, we study how the simulator and the policy co-evolve. Recursive Sim-to-Real (RS2R)
+  alternates between two parameter spaces. In the policy space, it trains a residual policy on a reference
+  trajectory by safe RL in the current simulator. In the simulation space, it keeps the played trajectories
+  fixed and re-fits the simulator's physical parameters to what the robot did. New rounds start from the
+  best behavior that the robot has shown. We test RS2R on a bimanual robot with two 20-DoF hands (54 joints)
+  that learns piano pieces from human video; the piano resets itself, and the keyboard's MIDI output provides
+  a verifiable score for every run. LLM coding agents (Claude Opus 5.5 and OpenAI GPT-6.3-Astra) operate
+  the loop. On its first attempt at Mozart's Turkish March, our robot makes 245 note errors in 45 seconds.
+  After RS2R, it plays the same 368-note passage without a single wrong note. The robot achieves the same
+  result on Canon in C and Jingle Bells. On Für Elise, it goes from 93 errors in its first test to none
+  in only five iterations. A code-as-policy baseline that edits the same Canon trajectory directly on
+  the robot gets no lower than 38 errors in 22 further versions. These results point toward robots that
+  learn to close their own sim-to-real gap through physical self-improvement.
+contributions:
+  - >-
+    Alternates safe reinforcement learning of a trajectory-relative residual policy with simulator parameter
+    fitting to physical executions.
+  - >-
+    Uses the robot’s best observed behavior to initialize subsequent improvement rounds.
+  - >-
+    Reports physical piano-playing results scored using keyboard MIDI output.
+
+track:
+  primary: method
+tasks: [system_identification, physical_parameter_identification, supervision]
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      The simulator’s physical parameters are refitted to observed robot trajectories.
+  - node: learning-executable-worlds
+    reason: >-
+      The fitted simulator is used to train a policy that is evaluated on a physical robot.
+
+technical_details:
+  reconstruction:
+    - observations: [trajectory]
+      target: Simulator physical parameters
+      parameter_estimation: >-
+        Refits simulator parameters to physical robot behavior while keeping played trajectories fixed.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/abs/2612.46234
+        location: Abstract, description of simulation-space updates
+        checked: '2026-12-30'
+  training:
+    note: >-
+      A residual policy on a reference trajectory is trained by safe reinforcement learning in the current
+      simulator; training alternates with simulator refitting.
+    status: trained
+    evidence:
+      source: https://arxiv.org/abs/2612.46234
+      location: Abstract, description of policy-space updates
+      checked: '2026-12-30'
+  evaluations:
+    - note: >-
+        The authors report 245 note errors on the first Turkish March attempt and no wrong notes after
+        RS2R; they report no wrong notes on Canon in C and Jingle Bells, and a reduction from 93 errors
+        to none on Für Elise after five iterations.
+      task: Bimanual robot piano playing
+      role: used
+      stages: [downstream]
+      verification_scope: Physical performances are scored using keyboard MIDI output.
+      comparisons:
+        - note: >-
+            Edits the same Canon trajectory directly on the robot; the abstract reports no fewer than
+            38 errors in 22 further versions.
+          label: Code-as-policy baseline
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.46234
+        location: Abstract, robot setup and results
+        checked: '2026-12-30'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-30'
+  source: https://arxiv.org/abs/2612.46234
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.46234
+      location: Title, authors and submission history
+      checked: '2026-12-30'
+    note: Preserves the supplied preprint record.
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.46234
+      location: Abstract, simulator refitting and policy training
+      checked: '2026-12-30'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.46234
+      location: Abstract, alternating optimization description
+      checked: '2026-12-30'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.46234
+      location: Abstract, physical piano experiments and baseline
+      checked: '2026-12-30'
+added: '2026-12-30'
