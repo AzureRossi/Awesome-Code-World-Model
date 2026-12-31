@@ -1,0 +1,163 @@
+id: most-gs
+title: >-
+  MoSt-GS: Physics-Based Monocular Reconstruction of Motion and Internal Stress with Gaussian Splatting
+short_title: >-
+  MoSt-GS: Physics-Based Monocular Reconstruction of Motion and Internal Stress with Gaussian Splatting
+authors: [Chao He, Bruce X. B. Yu, YuHao Guo, Yun Peng, ChuangWei Liu, Bo Lu]
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47768'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  MoSt-GS reconstructs a deformable object's initial geometry, motion and internal stress from monocular
+  video using differentiable physics and Gaussian splatting.
+abstract: >-
+  Recovering 3D motion, deformation, and internal stress from a single moving camera requires estimating
+  the object's initial geometry. Without simultaneous multi-view constraints, hidden surfaces and object
+  geometry remain uncertain. Although camera motion reveals additional surfaces, inferring the corresponding
+  initial positions remains difficult due to ongoing deformation. Such geometric uncertainty can distort
+  contact dynamics and internal stress. Our key insight is that dynamic deformation itself provides evidence
+  about the initial geometry. We present MoSt-GS, which leverages differentiable physics to jointly refine
+  initial geometry, velocity, and appearance from observations across time. We bind visual Gaussians to
+  independently sampled volumetric material points in reference space and introduce adaptive resampling
+  to accommodate geometric corrections. The same deformation gradients drive Gaussian transport and determine
+  internal stress through the constitutive law without stress supervision. Experiments demonstrate that
+  MoSt-GS achieves state-of-the-art performance in rendering quality, stress recovery, and geometric accuracy
+  on our benchmark. Furthermore, the reconstructed objects can serve as physically interactive digital
+  twins, supporting novel robotic interactions in Isaac Sim without additional fitting.
+contributions:
+  - >-
+    Jointly refines initial material geometry, initial velocity and visual appearance using monocular
+    observations and differentiable contact dynamics.
+  - >-
+    Binds independently sampled visual Gaussians to volumetric material points and adaptively resamples
+    the material domain as geometry changes.
+  - >-
+    Derives internal stress from simulated deformation gradients without stress supervision and demonstrates
+    a reconstructed asset in Isaac Sim.
+
+track:
+  primary: method
+tasks: [visual_reconstruction, system_identification, observation_rendering]
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Fits an executable physical model to observed deformation and demonstrates interaction with a reconstructed
+      asset.
+  - node: inverse-graphics
+    reason: >-
+      Reconstructs geometry and appearance by rendering simulated motion against video observations.
+
+technical_details:
+  world_states:
+    - note: >-
+        Material points carry position, velocity and deformation gradient; fixed material parameters and
+        contact conditions govern the rollout.
+      id: material-state
+      scope: Deformable object during differentiable reconstruction rollouts
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/html/2612.47768v1
+        location: Sections 3 and 4.2, Initial state and Material Motion
+        checked: '2026-12-31'
+  simulation:
+    - world_states: [material-state]
+      engines: [Genesis]
+      solvers: [Differentiable material point method]
+      mechanism: >-
+        Material points transfer mass and momentum to a grid; grid velocities and gradients are interpolated
+        back to advance point positions, velocities and deformation gradients.
+      contact: >-
+        Grid velocities are updated under contact conditions, internal forces and gravity.
+      parameters: >-
+        Young's modulus, Poisson's ratio and density are fixed during reconstruction; a fixed-corotated
+        constitutive law determines stress.
+      evidence:
+        source: https://arxiv.org/html/2612.47768v1
+        location: Sections 3 and 4.2, including equations 1 and 4–9
+        checked: '2026-12-31'
+  reconstruction:
+    - world_states: [material-state]
+      observations: [video, segmentation, camera, depth]
+      target: >-
+        Initial geometry, uniform initial velocity and appearance; simulated deformation gradients yield
+        internal stress.
+      geometry: >-
+        Visual Gaussians are bound in reference space to independently sampled volumetric material points;
+        material points are adaptively resampled and rebound.
+      parameter_estimation: >-
+        Material parameters are fixed rather than estimated in the stated problem setting.
+      optimization: >-
+        RGB, silhouette, SSIM and first-frame depth losses constrain the initial state and appearance;
+        gradients pass through material-point simulation and reference-space bindings.
+      methods: [inverse_graphics, parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.47768v1
+        location: Sections 3 and 4.1–4.5
+        checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The reported comparison is not a universal win on every metric: for Fan Loaf, Deformable-GS has
+        higher PSNR than MoSt-GS.
+      task: Reconstruction of four deformable bread impacts
+      role: used
+      stages: [state_transition, rendering]
+      verification_scope: >-
+        Table 1 reports rendering PSNR, silhouette IoU, foreground depth RMSE, and stress correlation
+        and scale-aligned relative error where available.
+      comparisons:
+        - label: Deformable-GS
+        - label: 4D-GS
+        - label: ReconPhys
+        - label: PIDG
+        - label: MonoPhysics
+      evidence:
+        source: https://arxiv.org/html/2612.47768v1
+        location: Table 1, Four bread impacts
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47768
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47768v1
+      location: Abstract, Figure 1, and Sections 1 and 3–4
+      checked: '2026-12-31'
+    note: >-
+      Classified the reconstruction objective; the proposed robot-learning use is not treated as demonstrated
+      policy learning.
+  technical_details:
+    note: >-
+      Covers the reconstruction rollout and fitting method, not a complete inventory of models or implementation
+      details.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47768v1
+      location: Sections 3 and 4.1–4.5
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47768v1
+      location: Table 1 and Figure 1
+      checked: '2026-12-31'
+    note: >-
+      Records the inspected comparison table; the complete evaluation protocol and robotic interaction
+      results were not fully reviewed.
+added: '2026-12-31'
