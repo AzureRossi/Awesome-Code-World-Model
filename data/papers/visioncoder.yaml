@@ -1,0 +1,244 @@
+id: visioncoder
+title: >-
+  VisionCoder: Reinforcing Physical Understanding by Reconstructing the World as Executable Code
+short_title: >-
+  VisionCoder: Reinforcing Physical Understanding by Reconstructing the World as Executable Code
+authors:
+  - Hongcheng Gao
+  - Zelin Zheng
+  - Alex Zhou
+  - Jay Zhu
+  - Shijia Ge
+  - Yazhe Wang
+  - Xiping Li
+  - Jianshu Zeng
+  - Di Wu
+  - Lingyu He
+  - Sihang Wu
+  - Xiao He
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.48731'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  VisionCoder learns to reconstruct interactive 3D objects from video as executable MuJoCo programs, using
+  physics-based feedback to train a multimodal model that transfers to spatial reasoning and robotic manipulation.
+abstract: >-
+  Current approaches to reinforcing physical understanding in multimodal large language models (MLLMs)
+  follow two tracks: physical question answering (QA) training and agentic robot training. The former
+  scales easily but lacks physical interaction; the latter enables physical interaction, yet couples supervision
+  to specific embodiments, scenes, and tasks, limiting generalization and scalability. We bridge this
+  gap with Code as Generator, a paradigm in which an MLLM reconstructs an interactive 3D object from video
+  as an executable simulation program. Executing it in a physics engine verifies feasibility, appearance,
+  and dynamics, strengthening the model's understanding of physical space and how real-world objects behave
+  under interaction. This scales with 3D assets alone, without human labels, reference code, or robot
+  trajectories. We build VisionCoder-Sim (6,311 interactive objects across 1,309 categories) and train
+  VisionCoder from Qwen4-35B-A3B via self-bootstrapped supervised fine-tuning (SFT) and agentic reinforcement
+  learning (RL), keeping the vision encoder and projector frozen. Trained solely on single-object reconstruction,
+  VisionCoder transfers zero-shot across three unseen domains: cutting 3DHarnessBench Chamfer distance
+  by 37% and raising SigLIP2 to 0.922; lifting spatial QA on VSI-Bench and MMSI-Bench by 3.4 and 2.5 percentage
+  points; and improving robotic manipulation on RoboTwin 2.0, RoboDojo, and RoboCasa365 by up to 5.2 points,
+  with up to 43% fewer reasoning tokens. Ablations over training stages and rewards confirm that physics-grounded
+  interaction drives scalable physical understanding.
+contributions:
+  - >-
+    Introduces a write–simulate–revise reconstruction task in which generated object programs are tested
+    against source-asset behavior.
+  - >-
+    Builds VisionCoder-Sim from 6,311 interactive objects and uses a physics-gated reward for self-bootstrapped
+    supervised fine-tuning and reinforcement learning.
+  - >-
+    Reports zero-shot transfer to visual coding, tool-free spatial question answering and robotic manipulation.
+
+track:
+  primary: method
+tasks:
+  - simulation_authoring
+  - visual_reconstruction
+  - system_identification
+  - supervision
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Reconstructs object geometry, joints and force response as an executable simulation from observed
+      motion.
+  - node: program-derived-supervision
+    reason: >-
+      Uses simulated object behavior to generate reward for training the reconstruction model.
+
+technical_details:
+  simulation:
+    - engines: [MuJoCo]
+      mechanism: >-
+        Candidate and reference objects undergo resting-stability checks and controlled force actuations;
+        their geometric and dynamic behavior is compared.
+      evidence:
+        source: https://arxiv.org/html/2612.48731v1
+        location: Sections 3.1 and 3.3
+        checked: '2026-12-31'
+  reconstruction:
+    - note: >-
+        Inputs also include object category, total mass and floor-grid spacing. The source asset is hidden
+        from the model and used for behavioral comparison.
+      models: [visioncoder]
+      observations: [video, image]
+      target: >-
+        An executable MJCF object program whose geometry, contacts and joints explain an orbit video and
+        an interaction video.
+      methods: [program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.48731v1
+        location: Section 3.1
+        checked: '2026-12-31'
+  models:
+    - id: visioncoder
+      roles: [generator, policy]
+      name: VisionCoder
+      base_models: [Qwen4-35B-A3B]
+      generates: [code]
+      evidence:
+        source: https://arxiv.org/html/2612.48731v1
+        location: Sections 3.1–3.4
+        checked: '2026-12-31'
+  code_usage:
+    - note: >-
+        The agent iteratively edits and runs the object program, inspecting rendered previews and simulated
+        behavior before final submission.
+      id: object_program
+      role: hypothesis
+      stages: [training, evaluation]
+      origin: generated
+      model: visioncoder
+      languages: [MJCF]
+      engines: [MuJoCo]
+      evidence:
+        source: https://arxiv.org/html/2612.48731v1
+        location: Sections 3.1–3.2
+        checked: '2026-12-31'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          Uses 587 filtered, self-generated trajectories; the vision encoder and projector remain frozen.
+        id: self-bootstrapped-sft
+        models: [visioncoder]
+        kind: finetuning
+        methods: [sft]
+        evidence:
+          source: https://arxiv.org/html/2612.48731v1
+          location: Section 3.4 and Appendix B.1
+          checked: '2026-12-31'
+      - note: >-
+          On-policy RL uses a six-check physical feasibility gate and scores feasible programs for scale,
+          shape, articulation and force response. The vision encoder and projector remain frozen.
+        id: physics-rl
+        models: [visioncoder]
+        kind: post_training
+        methods: [reinforcement_learning]
+        data:
+          - note: Uses the training pool.
+            dataset: visioncoder-sim
+            evidence:
+              source: https://arxiv.org/html/2612.48731v1
+              location: Sections 3.2–3.4 and Appendix B.3
+              checked: '2026-12-31'
+        evidence:
+          source: https://arxiv.org/html/2612.48731v1
+          location: Sections 3.3–3.4
+          checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/html/2612.48731v1
+      location: Section 3.4
+      checked: '2026-12-31'
+  datasets:
+    - id: visioncoder-sim
+      name: VisionCoder-Sim
+      origin: new
+      purpose: [training, validation]
+      evidence:
+        source: https://arxiv.org/html/2612.48731v1
+        location: Section 3.2, environment construction
+        checked: '2026-12-31'
+      scale_note: >-
+        6,311 interactive objects across 1,309 categories, partitioned into 6,161 training and 150 validation
+        tasks.
+      note: >-
+        Curated from assets aggregated across six public repositories; dataset release status was not
+        established.
+  evaluations:
+    - suite: 3DHarnessBench
+      role: used
+      models: [visioncoder]
+      stages: [downstream]
+      verification_scope: >-
+        Cross-format 3D coding evaluated with geometric and visual similarity metrics.
+      comparisons:
+        - note: >-
+            Authors report Chamfer distance improving from 0.019 to 0.012 and SigLIP2 from 0.901 to 0.922.
+          label: Qwen4-35B-A3B
+      evidence:
+        source: https://arxiv.org/html/2612.48731v1
+        location: Introduction and Section 4.4
+        checked: '2026-12-31'
+    - suite: RoboTwin 2.0
+      role: used
+      models: [visioncoder]
+      stages: [downstream]
+      verification_scope: >-
+        Zero-shot robotic manipulation under the HexaShell harness, with skills disabled.
+      comparisons:
+        - note: >-
+            Authors report success increasing from 54.9% to 60.1% over 750 episodes.
+          label: Qwen4-35B-A3B
+        - note: >-
+            Authors report 52.8% success, compared with 60.1% after physics-verified RL.
+          label: VisionCoder-SFT
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.48731v1
+        location: Section 4.5, Table 2
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.48731
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.48731
+      location: Title, authors and submission history
+      checked: '2026-12-31'
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.48731v1
+      location: Sections 3.1–3.4 and 4.4–4.5
+      checked: '2026-12-31'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.48731v1
+      location: Sections 3.1–3.4 and Appendix B.1
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.48731v1
+      location: Sections 4.4–4.5, including Table 2
+      checked: '2026-12-31'
+    note: >-
+      Selected experiments recorded; the paper reports additional benchmarks and ablations.
+added: '2026-12-31'
