@@ -1,0 +1,243 @@
+id: kinvas
+title: 'Kinvas: Grounding World Action Models with Kinematic Canvases'
+short_title: 'Kinvas: Grounding World Action Models with Kinematic Canvases'
+authors:
+  - Weirong Chen
+  - Duncan Frost
+  - Henry Howard-Jenkins
+  - Stefan Popov
+  - Oscar Mañas
+  - Hauke Strasdat
+  - Hanzhi Chen
+  - Lingni Ma
+  - Daniel Cremers
+  - Jakob Julian Engel
+  - Yawar Siddiqui
+institutions:
+  - Meta Reality Labs Research
+  - Technical University of Munich
+  - Munich Center for Machine Learning
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.44926'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Kinvas-WAM uses rendered robot kinematics and calibrated camera rays as a pixel-aligned canvas for jointly
+  predicting video and actions, improving reported robot manipulation success.
+abstract: >-
+  World action models (WAMs) predict future observations alongside the actions that induce them, yet they
+  typically learn joint-to-pixel mappings purely from appearance without explicit 3D spatial grounding.
+  A robot, however, already knows its own kinematics, and its camera parameters can be readily calibrated.
+  We introduce Kinvas-WAM, which exploits this self-knowledge by rendering the robot's geometry and camera
+  viewing rays into image space as a kinematic canvas, predicted jointly with future observations and
+  actions. This canvas bridges action and observation spaces: predicting the wrist-camera canvas visually
+  draws the action in pixels, while decoupling active robot motion from passive scene dynamics. We further
+  introduce agent-centric foveation, dynamically cropping static views around the end-effector to concentrate
+  visual attention on interaction regions. Across different benchmarks, Kinvas-WAM consistently improves
+  over an RGB-only baseline, and is competitive with the state-of-the-art policies.
+contributions:
+  - >-
+    A kinematic canvas combines robot surface coordinates and camera rays into a pixel-aligned auxiliary
+    stream for a world action model.
+  - >-
+    Agent-centric foveation uses kinematics and calibration to crop static views around the end-effector.
+  - >-
+    The authors evaluate the resulting policy in simulation and on a real robot, including comparisons
+    with an RGB-only baseline.
+
+track:
+  primary: method
+tasks: [supervision]
+domains: [embodied, physical]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Forward kinematics and robot geometry produce canvas targets used to train the policy.
+
+technical_details:
+  models:
+    - note: Jointly predicts future video, kinematic canvases and actions.
+      id: kinvas-wam
+      roles: [world_model, policy]
+      name: Kinvas-WAM
+      base_models: [Cosmos3-Nano]
+      generates: [video, action]
+      evidence:
+        source: https://arxiv.org/html/2612.44926v1
+        location: Introduction, paragraphs describing Kinvas-WAM
+        checked: '2026-12-31'
+  proxies:
+    - note: >-
+        Forward kinematics poses the robot mesh from joint state; calibration supplies the camera rays.
+      id: kinematic-canvas
+      source: program
+      representation: >-
+        Per-view pixel-aligned canvas encoding robot surface points and camera rays in a shared 3D frame
+      modalities: [geometry, camera]
+      evidence:
+        source: https://wrchen530.github.io/kinvas/
+        location: Method, Building the kinematic canvas
+        checked: '2026-12-31'
+  conditioning:
+    - target: kinvas-wam
+      signal: proxy_video
+      role: input
+      stages: [inference]
+      timing: online
+      injection: >-
+        The current canvas is encoded and tokenized as an additional video stream alongside RGB.
+      purpose: >-
+        Ground the policy in the robot's current geometry and camera calibration.
+      proxy: kinematic-canvas
+      evidence:
+        source: https://wrchen530.github.io/kinvas/
+        location: Method, Joint prediction and Deployment
+        checked: '2026-12-31'
+    - target: kinvas-wam
+      signal: proxy_video
+      role: target
+      stages: [training]
+      purpose: >-
+        Supervise prediction of future robot geometry jointly with video and actions.
+      proxy: kinematic-canvas
+      evidence:
+        source: https://arxiv.org/html/2612.44926v1
+        location: Introduction, description of joint canvas prediction
+        checked: '2026-12-31'
+  code_usage:
+    - note: >-
+        Forward kinematics and calibrated camera geometry generate canvas observations and training targets.
+      id: canvas-generation
+      role: proxy
+      stages: [training, inference]
+      proxy: kinematic-canvas
+      evidence:
+        source: https://wrchen530.github.io/kinvas/
+        location: Method, Building the kinematic canvas and Joint prediction
+        checked: '2026-12-31'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          The DROID-trained configuration and its RGB-only baseline use the same episodes.
+        id: droid-policy-training
+        models: [kinvas-wam]
+        data:
+          - dataset: droid-calibrated-episodes
+        evidence:
+          source: https://wrchen530.github.io/kinvas/
+          location: Method, Training data
+          checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/html/2612.44926v1
+      location: Introduction, Kinvas-WAM training and evaluation
+      checked: '2026-12-31'
+  datasets:
+    - id: droid-calibrated-episodes
+      name: DROID episodes with recovered exterior-camera poses
+      origin: existing
+      scale:
+        - unit: episodes
+          purpose: training
+          qualifier: exact
+          value: 34198
+      purpose: [training]
+      evidence:
+        source: https://wrchen530.github.io/kinvas/
+        location: Method, Training data
+        checked: '2026-12-31'
+      note: >-
+        The authors used existing DROID episodes with recovered camera poses; this does not establish
+        a new dataset release.
+  evaluations:
+    - note: >-
+        Authors report 44.5% success for Kinvas-WAM and 27.7% for the RGB-only baseline. Public leaderboard
+        methods may use different data and protocols.
+      suite: RoboLab-120
+      role: used
+      models: [kinvas-wam]
+      stages: [downstream]
+      verification_scope: Robot manipulation task success in simulation.
+      comparisons:
+        - label: RGB-only
+        - label: Cosmos3-Nano-Policy
+      evidence:
+        source: https://wrchen530.github.io/kinvas/
+        location: Results, Simulation benchmark, RoboLab-120 table
+        checked: '2026-12-31'
+    - note: >-
+        Authors report mean success of 82.0% for Kinvas-WAM versus 39.3% for RGB-only, with tasks equally
+        weighted.
+      task: Five real-world Franka manipulation tasks
+      role: used
+      models: [kinvas-wam]
+      stages: [downstream]
+      generalization: [new_scenes]
+      verification_scope: >-
+        Zero-shot task success in a new lab, without demonstrations or fine-tuning there; a blinded evaluator
+        scored 27 trials per policy.
+      comparisons:
+        - label: RGB-only
+      evidence:
+        source: https://wrchen530.github.io/kinvas/
+        location: Results, Real-world benchmark and success-rate table
+        checked: '2026-12-31'
+
+resources:
+  - id: project
+    kind: project
+    url: https://wrchen530.github.io/kinvas/
+    provenance: https://arxiv.org/abs/2612.44926
+    role: official
+    reachability: reachable
+    checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/abs/2612.44926
+      location: Comments, project-page link
+      checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.44926
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.44926v1
+        location: Introduction, canvas construction and policy results
+        checked: '2026-12-31'
+      - source: https://wrchen530.github.io/kinvas/
+        location: Method and Results
+        checked: '2026-12-31'
+  resources:
+    evidence:
+      source: https://wrchen530.github.io/kinvas/
+      location: Header, project links
+      checked: '2026-12-31'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://wrchen530.github.io/kinvas/
+      location: Method, canvas construction, joint prediction and training data
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://wrchen530.github.io/kinvas/
+      location: Results, real-world and simulation benchmarks
+      checked: '2026-12-31'
+    note: >-
+      Selected experiments are recorded; the full evaluation and ablation suite is not.
+added: '2026-12-31'
