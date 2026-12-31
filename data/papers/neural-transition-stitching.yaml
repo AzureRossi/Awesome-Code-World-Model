@@ -1,0 +1,167 @@
+id: neural-transition-stitching
+title: 'Neural Transition Stitching: Offline RL without Deep Value Functions'
+short_title: 'Neural Transition Stitching: Offline RL without Deep Value Functions'
+authors: [Pranaya Jajoo, Harshit Sikchi]
+institutions:
+  - University of Alberta
+  - Alberta Machine Intelligence Institute
+  - The University of Texas at Austin
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47550'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Neural Transition Stitching learns interpretable subgoal slots and stitches observed transitions into
+  a graph for offline planning, using a separately trained policy to execute each subgoal.
+abstract: >-
+  An offline agent may have seen every step needed to reach a goal without ever seeing those steps in
+  sequence. A goal-conditioned policy can stitch these steps together by reaching one subgoal after another.
+  A subgoal is often a complete observation, even when only part of it matters for the next step. For
+  a robot moving a cube, a subgoal that also fixes the gripper's position may force the robot to reproduce
+  an incidental detail of the demonstration. We introduce Neural Transition Stitching (NTS), a method
+  for learning which observation coordinates to specify together in a subgoal. We call each such group
+  a slot. We train a policy to predict actions from the current observation and a subgoal, then read the
+  slots from its weights. The policy sees the full observation, including coordinates we omit from the
+  subgoal. We then freeze the policy, discretize the slots and join transitions from different trajectories
+  in a finite graph. We solve a Bellman equation on this graph to select subgoals. No network is trained
+  on Bellman targets. Across 47 state-based OGBench datasets, NTS averages 73.0% success and exceeds every
+  published mean we compare with on 24 datasets. On the four datasets with three or four cubes, NTS averages
+  69.9% success, and no published baseline exceeds 17% on any of them. NTS trails recent graph planners
+  in many mazes, especially those with random teleporters. On 50 tasks specified by scalar rewards, we
+  reuse the same slots and policies. Planning for return succeeds in 80.5% of episodes and inferring a
+  single goal from rewards succeeds in 82.0%, compared with 60.3% for Flow Actor-Critic, the best published
+  mean we compare with. This paper is a proof of concept that carefully learned features with strong inductive
+  biases can outperform deep RL methods on many offline tasks, and it motivates rethinking how such features
+  are learned.
+contributions:
+  - >-
+    Learns groups of observation coordinates for subgoals jointly with an imitation-trained policy, without
+    object labels or Bellman targets.
+  - >-
+    Builds a discrete transition graph from offline trajectories and replans as the policy executes subgoals.
+  - >-
+    Reuses the learned policy and graph for both goal-conditioned and scalar-reward tasks.
+
+track:
+  primary: method
+tasks: [planning]
+domains: [embodied, games]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      The planner searches an explicit graph of state-transition rules to select subgoals that guide actions
+      in navigation, manipulation and puzzle tasks.
+
+technical_details:
+  models:
+    - note: >-
+        Predicts actions from the full current observation and a subgoal specifying selected coordinate
+        slots.
+      id: subgoal_policy
+      roles: [policy]
+      name: NTS subgoal-conditioned policy
+      evidence:
+        source: https://arxiv.org/html/2612.47550v1
+        location: Sections 1 and 4
+        checked: '2026-12-31'
+  training:
+    note: >-
+      The policy and slots are frozen before graph construction and planning; graph values are not used
+      as policy-training targets.
+    status: trained
+    stages:
+      - note: >-
+          An action-prediction loss jointly trains the policy and determines slot assignments. Soft subgoals
+          are used for warm-up, followed by discrete subgoals.
+        id: slot_policy_training
+        models: [subgoal_policy]
+        methods: [imitation_learning]
+        evidence:
+          source: https://arxiv.org/html/2612.47550v1
+          location: Sections 4.2–4.3
+          checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/html/2612.47550v1
+      location: Sections 1 and 5
+      checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The authors report 73.0% average success. Published baseline results were not rerun, and training
+        budgets and initial states differ across studies.
+      suite: OGBench
+      task: Goal-conditioned navigation, manipulation and puzzle tasks
+      role: used
+      models: [subgoal_policy]
+      stages: [downstream]
+      verification_scope: >-
+        Success over 47 state-based datasets, using three training seeds and 225 episodes per dataset.
+      evidence:
+        source: https://arxiv.org/html/2612.47550v1
+        location: Section 6 setup, Table 1 and Section 6.1
+        checked: '2026-12-31'
+    - note: >-
+        The authors report 80.5% success for return planning and 82.0% for inferred-goal planning, versus
+        a published 60.3% mean for Flow Actor-Critic. Comparisons differ in training and evaluation settings.
+      suite: OGBench
+      task: 50 state-based tasks specified by scalar rewards
+      role: used
+      models: [subgoal_policy]
+      stages: [downstream]
+      verification_scope: >-
+        Success and undiscounted return for two planners using the same frozen slots, policy and graph;
+        7,500 episodes per planner variant.
+      comparisons:
+        - label: Flow Actor-Critic
+          result_source: quoted
+          evidence:
+            source: https://arxiv.org/html/2612.47550v1
+            location: Section 6.2 and Table 2
+            checked: '2026-12-31'
+      evidence:
+        source: https://arxiv.org/html/2612.47550v1
+        location: Section 6.2 and Table 2
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47550
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.47550
+      location: Title, authors and submission history
+      checked: '2026-12-31'
+    note: The supplied preprint record is preserved.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47550v1
+      location: Sections 1, 5 and 6
+      checked: '2026-12-31'
+  technical_details:
+    note: >-
+      Policy training and graph-planning distinctions were checked; release status was not established.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47550v1
+      location: Sections 4–5
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47550v1
+      location: Section 6 and Tables 1–2
+      checked: '2026-12-31'
+added: '2026-12-31'
