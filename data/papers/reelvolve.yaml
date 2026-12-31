@@ -1,0 +1,211 @@
+id: reelvolve
+title: 'Reelvolve: Recursively Self-Evolving Code-Video Agents'
+short_title: 'Reelvolve: Recursively Self-Evolving Code-Video Agents'
+authors:
+  - Merrick Lei
+  - Yujia Zhang
+  - Longbin Ji
+  - Kaifei Wang
+  - Xiaodi Li
+  - Le Wang
+  - Quande Liu
+  - Xi Chen
+institutions: ['Online Video BU, Tencent']
+
+publications:
+  - type: preprint
+    date: '2026-12-28'
+    updated: '2026-12-28'
+    arxiv: '2612.45391'
+    version: v1
+published: '2026-12-28'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Reelvolve evolves code-video production strategies through controlled experiments, improving how executable
+  3D scenes guide video generation.
+abstract: >-
+  Code-video agents use 3D programs to stage scenes and render proxy videos that guide video foundation
+  models. However, collaboration between code and video models still faces the dual challenges of under-following
+  and over-following. The generated video may deviate from the interaction timing specified in code while
+  faithfully reproducing the proxy video's crude appearance. This makes it difficult to handcraft a general
+  strategy for deciding what code should explicitly control, to what extent, and how to convey these constraints
+  to the video model. Thus, we propose Reelvolve, a framework for recursively self-evolving code-video
+  agents. Reelvolve extends the role of code from expressing creative intent for individual scenes to
+  supporting controlled experiments on video generation and encoding evolvable production strategies shared
+  across tasks. This allows the division of control between code and the video model to evolve with experience.
+  Within a hierarchical program evolution space, the agent uses evidence from its own experiments to choose
+  the granularity of its revisions. It can refine behavioral instructions, develop reusable tools, or
+  restructure workflows to jointly improve scene construction and video conditioning. Through dual inheritance
+  of programs and knowledge, Reelvolve preserves both validated production capabilities and insights gained
+  during exploration. We further introduce CVRSI-Bench to evaluate recursive self-improvement in code-video
+  agents. Experiments show that Reelvolve improves both spatiotemporal control and video quality through
+  evolution. Its overall score exceeds that of the initial agent by 7.1% with MiniMax H3 and 6.0% with
+  Seedance 2.5. Project page: https://reelvolve.github.io/
+contributions:
+  - >-
+    Introduces controlled trace replay and hierarchical revisions of instructions, tools, and workflows
+    to co-evolve scene construction and video conditioning.
+  - >-
+    Retains selected production programs alongside experimental knowledge, including insights from rejected
+    revisions.
+  - >-
+    Introduces CVRSI-Bench for evaluating video-production capability and recursive improvement.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [scene_construction, controlled_rendering]
+domains: [video]
+taxonomy:
+  - node: proxy-conditioned-rendering
+    reason: >-
+      Executable 3D scene programs are rendered into proxy videos that can guide a video foundation model.
+
+technical_details:
+  proxies:
+    - id: scene_proxy_video
+      source: program
+      representation: >-
+        A rendered video of an agent-authored 3D scene, conveying modeled objects, motion, and camera
+        trajectories.
+      modalities: [video]
+      engine: Three.js
+      evidence:
+        source: https://arxiv.org/html/2612.45391v1
+        location: Sections 3.1 and 5.1
+        checked: '2026-12-31'
+  code_usage:
+    - note: >-
+        The production agent writes a 3D scene program and can render previews and revise the scene before
+        producing the proxy.
+      id: scene_program
+      role: scene
+      stages: [construction, inference]
+      origin: generated
+      proxy: scene_proxy_video
+      engines: [Three.js]
+      evidence:
+        source: https://arxiv.org/html/2612.45391v1
+        location: Sections 3.1 and 5.1
+        checked: '2026-12-31'
+  agentic_construction:
+    feedback: [visual, task]
+    refinement: >-
+      An improver replays traces and tests interventions, then revises behavioral instructions, reusable
+      tools, or workflows. Cross-task selection retains a candidate program when it meets the stated criteria;
+      experimental knowledge is retained even after rejection.
+    evidence:
+      source: https://arxiv.org/html/2612.45391v1
+      location: Sections 3.2–3.5
+      checked: '2026-12-31'
+  benchmarks:
+    - id: cvrsi_bench
+      name: CVRSI-Bench
+      input: >-
+        Video creation tasks with detailed textual descriptions, reference images, and video specifications.
+      artifact: >-
+        Generated videos and production programs at different stages of evolution.
+      checks: >-
+        A multimodal judge assesses task and control compliance, motion fidelity, appearance realization,
+        and visual quality.
+      caveat: >-
+        The 30-task evaluation set is used both for cross-task candidate selection and final performance
+        assessment.
+      source: https://arxiv.org/html/2612.45391v1
+      scale:
+        - unit: tasks
+          scope: 92 development tasks and 30 evaluation tasks
+          evidence:
+            source: https://arxiv.org/html/2612.45391v1
+            location: Section 4
+            checked: '2026-12-31'
+          qualifier: exact
+          value: 122
+  evaluations:
+    - note: >-
+        Authors report overall scores rising from 71.7 to 76.8 with MiniMax H3 and from 76.6 to 81.2 with
+        Seedance 2.5. The same evaluation set was also used for program selection.
+      suite: CVRSI-Bench
+      split: 30-task evaluation set
+      role: used
+      verification_scope: >-
+        Final videos are assessed for task and control compliance, motion fidelity, appearance realization,
+        and visual quality.
+      comparisons:
+        - label: Reelvolve initial production program
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.45391v1
+        location: Sections 3.4 and 4, Table 1
+        checked: '2026-12-31'
+
+resources:
+  - id: project
+    kind: project
+    url: https://reelvolve.github.io/
+    provenance: https://arxiv.org/abs/2612.45391
+    role: official
+    reachability: reachable
+    checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/abs/2612.45391
+      location: Abstract, project page link
+      checked: '2026-12-31'
+  - id: code
+    kind: code
+    url: https://github.com/merrick-lei/reelvolve
+    provenance: https://reelvolve.github.io/
+    role: official
+    reachability: reachable
+    checked: '2026-12-31'
+    evidence:
+      - source: https://reelvolve.github.io/
+        location: Header, Code link
+        checked: '2026-12-31'
+      - source: https://github.com/merrick-lei/reelvolve
+        location: Repository description and root file listing
+        checked: '2026-12-31'
+    note: >-
+      The public repository contains implementation and benchmark directories; release completeness was
+      not verified.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.45391
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45391v1
+      location: Sections 1, 3.1, and 4
+      checked: '2026-12-31'
+  resources:
+    evidence:
+      source: https://github.com/merrick-lei/reelvolve
+      location: Repository description and root file listing
+      checked: '2026-12-31'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Records the scene proxy, executable scene code, and evolution loop; model-specific conditioning
+      is not exhaustively recorded.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45391v1
+      location: Sections 3.1–3.5 and 5.1
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.45391v1
+      location: Sections 3.4, 4, and 5.1; Table 1
+      checked: '2026-12-31'
+    note: >-
+      Records the introduced benchmark and initial-versus-evolved comparison, not all baselines or ablations.
+added: '2026-12-31'
