@@ -1,0 +1,164 @@
+id: signal-mpc
+title: 'Signal-MPC: Entropy-Constrained Sampling MPC via Natural Gradients'
+short_title: 'Signal-MPC: Entropy-Constrained Sampling MPC via Natural Gradients'
+authors:
+  - Jianghan Zhang
+  - Irving Fang
+  - Amey Joshi
+  - Armand Jordana
+  - Brian Plancher
+  - Ludovic Righetti
+  - Chen Feng
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47591'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Signal-MPC uses simulated robot rollouts to choose actions, adapting a Gaussian control proposal with
+  natural gradients and an entropy target to sustain exploration.
+abstract: >-
+  Standard model predictive path integral control (MPPI) updates only the mean of its Gaussian proposal,
+  fixing its exploration scale, while unconstrained covariance adaptation can collapse the search distribution.
+  Signal-MPC addresses both by updating the mean and covariance from MPPI's own rollouts through natural-gradient
+  steps, and tracking an entropy target across planning cycles to sustain exploration. In simulation on
+  the 19-DoF H1 humanoid, its full-matrix update has the highest walking success at each of five rollout
+  budgets, averaging 78% versus 54% for MPPI, and the lowest mean box-pushing cost among the sampling
+  methods tested. On H1 walking at 256 rollouts, it adds only 2.9 ms of median planner latency over MPPI
+  and meets a 20 ms deadline. In ablations at 64 rollouts, removing the entropy term cuts H1 walking success
+  from 23/30 to 1/30 with all else fixed. Finally, we demonstrate real-world deployment on a Unitree Go2
+  using onboard state estimation.
+contributions:
+  - >-
+    Updates the mean and covariance of the sampling distribution from cost-weighted rollouts while carrying
+    an entropy-control multiplier across planning cycles.
+  - >-
+    Provides full, block-diagonal and diagonal positive-definite covariance updates.
+  - >-
+    Evaluates contact-rich robot control in simulation and demonstrates deployment on a Unitree Go2.
+
+track:
+  primary: method
+tasks: [planning]
+domains: [physical, embodied]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      The controller compares simulated action sequences and uses their costs to choose robot actions.
+
+technical_details:
+  world_states:
+    - note: >-
+        Candidate controls advance the predicted state through the dynamics function; the resulting trajectory
+        is scored for planning.
+      id: rollout_state
+      scope: Predicted robot state during finite-horizon control rollouts.
+      representation: [explicit_state]
+      evidence:
+        source: https://arxiv.org/html/2612.47591v1
+        location: 'Section III, Background: forward rollout and trajectory cost'
+        checked: '2026-12-31'
+  simulation:
+    - world_states: [rollout_state]
+      mechanism: >-
+        Forward-rolls candidate control sequences from the current state and evaluates their trajectory
+        costs.
+      evidence:
+        source: https://arxiv.org/html/2612.47591v1
+        location: >-
+          Section III, Background, equation 1; Section IV, spline control parameterization
+        checked: '2026-12-31'
+  evaluations:
+    - task: H1 simulated walking
+      role: used
+      verification_scope: >-
+        Walking completion across five rollout budgets, including a fixed-configuration entropy ablation.
+      comparisons:
+        - note: >-
+            The authors report 78% average walking success for full Signal-MPC versus 54% for MPPI across
+            the five budgets.
+          label: MPPI
+        - note: >-
+            At 64 rollouts, removing the entropy term reduced success from 23/30 to 1/30 with the other
+            ablation settings fixed.
+          label: Signal-MPC without entropy term
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/abs/2612.47591
+        location: Abstract
+        checked: '2026-12-31'
+    - task: H1 simulated box pushing
+      role: used
+      verification_scope: >-
+        Mean episode cost over 20 six-second simulations per planner, with 2,048 rollouts per update.
+      comparisons:
+        - note: Reported mean cost 68.3 versus 9.7 for Signal-MPC.
+          label: MPPI
+        - note: Reported mean cost 133.1.
+          label: DIAL-MPC
+        - note: Reported mean cost 205.1.
+          label: CEM
+      evidence:
+        source: https://ai4ce.github.io/signal_mpc/
+        location: Results, Pushing a 30 kg box
+        checked: '2026-12-31'
+  performance_note: >-
+    The authors report that H1 walking at 256 rollouts adds 2.9 ms median planner latency over MPPI and
+    meets a 20 ms deadline; the inspected abstract does not specify the hardware.
+
+resources:
+  - id: project
+    kind: project
+    url: https://ai4ce.github.io/signal_mpc/
+    provenance: https://arxiv.org/abs/2612.47591
+    role: official
+    reachability: reachable
+    checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/abs/2612.47591
+      location: 'Comments: project page'
+      checked: '2026-12-31'
+resources_checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47591
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.47591v1
+      location: 'Sections III–IV: rollout dynamics and Signal-MPC'
+      checked: '2026-12-31'
+  resources:
+    evidence:
+      source: https://ai4ce.github.io/signal_mpc/
+      location: 'Header: project links'
+      checked: '2026-12-31'
+    status: partial
+    scope: [abstract, official_resources]
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47591v1
+      location: 'Sections III–IV: rollout dynamics and control parameterization'
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      - source: https://arxiv.org/abs/2612.47591
+        location: 'Abstract: walking, ablation and planner latency'
+        checked: '2026-12-31'
+      - source: https://ai4ce.github.io/signal_mpc/
+        location: 'Results: H1 box pushing'
+        checked: '2026-12-31'
+added: '2026-12-31'
