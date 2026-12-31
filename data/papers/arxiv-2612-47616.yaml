@@ -1,0 +1,224 @@
+id: arxiv-2612-47616
+title: Learning Motion Correspondence for Generative Line-Art Inbetweening
+short_title: Learning Motion Correspondence for Generative Line-Art Inbetweening
+authors: [Yinhan Zhang, Xuyi Yang, Haoran Mo, Yue Ma, Zeyu Wang, Anyi Rao]
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47616'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  SketchInbetween generates line-art inbetweens using predicted, endpoint-constrained point trajectories
+  to guide feature transport and sparse video attention.
+abstract: >-
+  Generating intermediate frames from keyframes can reduce the manual workload of hand-drawn animation,
+  but it requires preserving clean lines during the transition to support downstream applications. Sparse
+  line structures make reliable endpoint correspondence challenging, and even correctly matched endpoints
+  leave the motion trajectories. We present SketchInbetween, a generative line-art inbetweening framework
+  that uses the video synthesis objective to train its sparse point trajectory predictor, helping preserve
+  fine strokes and contour continuity across intermediate frames. An endpoint-constrained trajectory predictor
+  separates point matching from trajectory shape, using aligned shape supervision and a shared latent
+  variable to produce multiple plausible motions. To reduce the cost of dense spatiotemporal attention
+  while retaining interactions between corresponding regions across frames, we introduce motion sparse
+  attention, which uses the same trajectories to prioritize motion-linked block pairs within a fixed attention
+  budget. On our synthetic benchmark, SketchInbetween reduces Chamfer Distance by 61% relative to the
+  next-best method and achieves the highest camera consistency. It also reduces attention calculation
+  by 50% without lowering the quality on the ML240 benchmark.
+contributions:
+  - >-
+    Predicts coordinated point trajectories with endpoint-preserving motion curves and a shared motion
+    latent.
+  - >-
+    Jointly trains trajectory prediction and frame generation using bidirectional feature transport and
+    synthesis feedback.
+  - >-
+    Uses trajectory-linked blocks to prioritize sparse attention during video generation.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [video]
+
+technical_details:
+  models:
+    - id: trajectory_predictor
+      roles: [generator]
+      architecture: >-
+        Predicts endpoint correspondences and sine-basis motion residuals coordinated by a shared motion
+        latent.
+      generates: [trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Sections 3 and 3.1
+        checked: '2026-12-31'
+    - id: video_generator
+      roles: [generator]
+      paradigm: [flow_matching]
+      base_models: [Wan-2.1-14B]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Sections 3.3 and 4.1
+        checked: '2026-12-31'
+  acceleration:
+    - note: >-
+        The reported configuration retains 50% of key blocks per query block; this is an attention-computation
+        reduction, not by itself an end-to-end speed claim.
+      models: [video_generator]
+      supported: true
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Sections 3.2 and 4.1
+        checked: '2026-12-31'
+      sparse_attention: >-
+        Trajectory-linked blocks are prioritized within a fixed attention budget; remaining blocks are
+        selected by feature similarity.
+  conditioning:
+    - target: video_generator
+      signal: trajectory
+      role: input
+      stages: [training, inference]
+      injection: >-
+        Predicted paths place blended endpoint features and select motion-linked attention blocks.
+      purpose: Guide intermediate line-art generation along predicted motion.
+      source_model: trajectory_predictor
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Sections 3, 3.2 and 3.3
+        checked: '2026-12-31'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          Joint training uses trajectory supervision and synthesis feedback; the paper states that predictor
+          parameters and generator LoRA parameters are updated.
+        id: joint_training
+        models: [trajectory_predictor, video_generator]
+        parameter_updates_by_model:
+          - model: video_generator
+            methods: [lora]
+            evidence:
+              source: https://arxiv.org/html/2612.47616v1
+              location: Section 3.3, equation 7 and accompanying text
+              checked: '2026-12-31'
+        evidence:
+          source: https://arxiv.org/html/2612.47616v1
+          location: Section 3.3
+          checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/html/2612.47616v1
+      location: Sections 3.1 and 3.3
+      checked: '2026-12-31'
+  datasets:
+    - id: ml240
+      name: MixamoLine240
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Section 4.1, Experimental Setup and Datasets
+        checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The authors report a scaled Chamfer distance of 21.73 versus 55.70 for FILM, the next-best method
+        on that metric.
+      suite: Synthetic Benchmark
+      task: Line-art inbetweening
+      role: used
+      models: [video_generator]
+      verification_scope: >-
+        Stroke alignment, structural and perceptual similarity, and video consistency against comparison
+        methods.
+      comparisons:
+        - label: FILM
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Section 4.2 and Table 1
+        checked: '2026-12-31'
+    - note: >-
+        The authors report scaled Chamfer distances of 46.13 for SketchInbetween and 23.87 for AnimeInbet;
+        SketchInbetween has higher reported subject consistency.
+      suite: ML240
+      task: Midpoint line-art interpolation
+      role: used
+      models: [video_generator]
+      datasets: [ml240]
+      verification_scope: >-
+        Reference-frame fidelity and cross-frame consistency on 100 test sequences at 720×720.
+      comparisons:
+        - label: AnimeInbet
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Sections 4.1–4.2 and Table 1
+        checked: '2026-12-31'
+    - note: >-
+        Both reported variants received higher mean ratings than the baselines, but none of the 135 comparisons
+        reached significance after Holm correction.
+      suite: User study
+      task: Perceptual assessment of line-art animation
+      role: used
+      verification_scope: >-
+        Line preservation, motion naturalness, 3D continuity, semantic correctness and overall quality.
+      evidence:
+        source: https://arxiv.org/html/2612.47616v1
+        location: Section 5, results and statistical analysis
+        checked: '2026-12-31'
+
+resources:
+  - id: project
+    kind: project
+    url: https://yinhan-zhang.github.io/sketchinbetween/
+    provenance: https://arxiv.org/html/2612.47616v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-31'
+    evidence:
+      source: https://yinhan-zhang.github.io/sketchinbetween/
+      location: Project overview and method sections
+      checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47616
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47616v1
+      location: Sections 1 and 3
+      checked: '2026-12-31'
+    note: >-
+      Included for trajectory-controlled visual generation; no taxonomy topic is proposed.
+  resources:
+    evidence:
+      source: https://yinhan-zhang.github.io/sketchinbetween/
+      location: Project page and GitHub link
+      checked: '2026-12-31'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Records selected model, conditioning, acceleration, training and dataset facts.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47616v1
+      location: Sections 3–4
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47616v1
+      location: Sections 4–5 and Tables 1–3
+      checked: '2026-12-31'
+added: '2026-12-31'
