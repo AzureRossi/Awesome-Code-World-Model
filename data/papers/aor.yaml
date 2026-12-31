@@ -1,0 +1,242 @@
+id: aor
+title: >-
+  AoR: Always-on Real-world Environments from Everyday Occupational Workflows
+short_title: >-
+  AoR: Always-on Real-world Environments from Everyday Occupational Workflows
+authors:
+  - Xukai Wang
+  - Xueyi Li
+  - Changtao Miao
+  - Zitian Zhang
+  - Ke Chen
+  - Tianle Song
+  - Yang Pang
+  - Wenjie Li
+  - Jiansheng Cai
+  - Yang Sun
+  - Yin Wu
+  - Zeyun Li
+  - Xiaoxue Zhai
+  - Lihong Wang
+  - Yinbo Gu
+  - Zun Deng
+  - Bo Zhang
+  - Zhe Li
+  - Ying Yan
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47814'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  AoR reconstructs resettable, shared-state workplace simulators from observed workflows and organizational
+  software assets, then uses them to train and evaluate work agents.
+abstract: >-
+  Work agents learn by interacting with environments, yet few reflect real workplaces. Existing methods
+  use static demonstrations by annotators, hand-built company simulations, model-generated environments,
+  or public files matched to expert-written workflows. Built outside operating organizations, these environments
+  can omit real roles, business systems, operational records, cross-role handovers and downstream review.
+  Front-line practitioners are experts in their own context, and expertise is distributed across everyday
+  work practices. We present AoR (Always-on Real-world Environments), an Environment First framework that
+  turns observed work into executable agent environments. First, under practitioner control, AoR captures
+  spoken coordination via a wearable badge (AoR-Badge) and software operations via a desktop probe (AoR-Probe)
+  during shifts, converting both offline into de-identified personal workflows. Second, a Work Environment
+  Graph (WEG) links workflows via observed cross-role handovers to model the organization and scope reconstruction.
+  Third, within this scope, AoR rebuilds software assets into a resettable shared-state simulator (AoR-Sim)
+  and uses a Tri-source Rubric Generator to derive reusable workflow criteria from system constraints,
+  professional standards and accepted or returned deliverables. AoR binds a WEG task subgraph and de-identified
+  real case records to AoR-Sim and these criteria, validating each instance through executability and
+  scoring checks and lightweight human-in-the-loop verification. Reusing workflows, simulators and rubric
+  templates shifts human effort from per-task authoring to environment construction so new cases yield
+  environments at scale. We aim to progressively reconstruct real-world work environments across domains
+  from everyday occupational workflows, enabling work agents to explore, learn continuously and support
+  human practice.
+contributions:
+  - >-
+    Combines practitioner-controlled speech and desktop capture into a cross-role Work Environment Graph
+    that scopes simulator reconstruction.
+  - >-
+    Rebuilds business functions in an isolated shared-state simulator and derives reusable evaluation
+    criteria from system rules, professional standards and observed handovers.
+  - >-
+    Reports medical environment construction, historical replay checks, agent evaluation and fine-tuning
+    on simulator trajectories.
+
+track:
+  primary: system
+  secondary: [benchmark]
+tasks:
+  - environment_construction
+  - software_reconstruction
+  - experience_generation
+  - supervision
+  - verification
+domains: [software]
+taxonomy:
+  - node: agent-environment-construction
+    reason: >-
+      AoR rebuilds role-scoped business tools over a shared, resettable state engine.
+  - node: computational-environment-recovery
+    reason: >-
+      Observed interactions and software assets inform reconstructed state transitions, which are checked
+      by historical replay.
+  - node: policy-evaluation
+    reason: >-
+      The medical environments evaluate agents using state checks and deliverable rubrics.
+  - node: agent-environments-curricula
+    reason: >-
+      Simulator interaction trajectories are used for supervised agent fine-tuning.
+
+technical_details:
+  world_states:
+    - note: >-
+        The shared state includes report statuses, review queues and document versions. Submitting a draft
+        updates its status and queues a review; snapshot reset restores the initial state.
+      id: medical_shared_state
+      scope: AoR-Sim hospital-system sandbox
+      representation: [explicit_state]
+      ownership: [simulator]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            Role-scoped tools expose permitted hospital records and operations; drafting and sign-off
+            permissions differ.
+          evidence:
+            source: https://arxiv.org/html/2612.47814v1
+            location: Section 4.3, Multi-System Medical Simulation
+            checked: '2026-12-31'
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.47814v1
+        location: Sections 4.3 and 5.2
+        checked: '2026-12-31'
+  simulation:
+    - world_states: [medical_shared_state]
+      engines: [AoR-Sim]
+      mechanism: >-
+        Role-scoped tools operate on one shared backend that atomically updates state, versions and queues
+        after checking preconditions.
+      constraints: >-
+        Report-version locks, role permissions, queue preconditions and release-gated visibility.
+      evidence:
+        source: https://arxiv.org/html/2612.47814v1
+        location: Sections 3.4 and 4.3
+        checked: '2026-12-31'
+  reconstruction:
+    - note: >-
+        Reconstruction combines observed speech and desktop interactions with organizational documentation,
+        schemas and permission configurations; the workflow graph scopes the functions to rebuild.
+      world_states: [medical_shared_state]
+      observations: [audio, image]
+      target: Scoped business-system interfaces and state-transition rules
+      evidence:
+        source: https://arxiv.org/html/2612.47814v1
+        location: Sections 3.2–3.4
+        checked: '2026-12-31'
+  code_usage:
+    - note: >-
+        The rebuilt backend executes role-scoped queries and state-changing operations.
+      role: environment
+      stages: [interaction]
+      world_state: medical_shared_state
+      evidence:
+        source: https://arxiv.org/html/2612.47814v1
+        location: Section 3.4, Service implementation and Unified interaction layer
+        checked: '2026-12-31'
+    - note: >-
+        Programmatic checks examine execution traces and final simulator state alongside semantic grading
+        of deliverables.
+      role: verifier
+      stages: [evaluation]
+      world_state: medical_shared_state
+      evidence:
+        source: https://arxiv.org/html/2612.47814v1
+        location: Section 3.5, Tri-source Rubric Generator
+        checked: '2026-12-31'
+  benchmarks:
+    - id: aor-medeval
+      name: AoR-MedEval
+      input: Held-out medical cases and role-scoped simulated hospital tools.
+      artifact: >-
+        Agent trajectories, resulting system states and professional deliverables.
+      checks: >-
+        Weighted state and semantic rubric checks, phase-wise success and end-to-end task success.
+      caveat: >-
+        The reported benchmark comprises 19 medical tasks; public access to the benchmark was not verified.
+      source: https://arxiv.org/html/2612.47814v1
+      scale:
+        - unit: tasks
+          scope: Held-out AoR-MedEval
+          purpose: evaluation
+          qualifier: exact
+          value: 19
+  evaluations:
+    - note: >-
+        The authors report Qwen3.6-27B task success rising from 10.53% to 57.89% after supervised fine-tuning
+        on AoR trajectories; the held-out benchmark contains 19 tasks.
+      suite: AoR-MedEval
+      split: Held out at patient case-group and material level.
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Clinical evidence retrieval, judgment, stateful system operation and cross-role delivery, assessed
+        with state checks and semantic rubrics.
+      evidence:
+        source: https://arxiv.org/html/2612.47814v1
+        location: Sections 5.1 and 5.3, Table 2
+        checked: '2026-12-31'
+    - note: >-
+        The authors report successful offline replay and reset checks in the isolated sandbox; these checks
+        do not establish fidelity for every possible intervention.
+      task: Simulator and evaluator verification
+      role: used
+      stages: [state_transition, system]
+      verification_scope: >-
+        Historical operation replay, queue and visibility transitions, snapshot restoration, permissions,
+        and defective or empty submissions.
+      evidence:
+        source: https://arxiv.org/html/2612.47814v1
+        location: Section 5.2, Simulation and Evaluator Verification
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47814
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47814v1
+      location: Sections 3.4, 4.3 and 5
+      checked: '2026-12-31'
+    note: >-
+      Classification covers the reconstructed simulator and demonstrated medical agent training and evaluation.
+  technical_details:
+    note: >-
+      Records the medical shared-state configuration, reconstruction, simulation and executable roles;
+      other configurations were not exhaustively reviewed.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47814v1
+      location: Sections 3.2–3.5 and 4.3
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47814v1
+      location: Sections 5.1–5.3 and Table 2
+      checked: '2026-12-31'
+    note: >-
+      Covers the held-out medical benchmark and simulator verification, not every reported comparison
+      or phase result.
+added: '2026-12-31'
