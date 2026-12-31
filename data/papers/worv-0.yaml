@@ -1,0 +1,199 @@
+id: worv-0
+title: >-
+  WoRV-0: Native Robot Control with Memory and Reasoning from Simulated Demonstrations
+short_title: >-
+  WoRV-0: Native Robot Control with Memory and Reasoning from Simulated Demonstrations
+authors:
+  - Suhwan Choi
+  - Jaeyoon Jung
+  - Seonghu Jeon
+  - Woojin Cheong
+  - MinSeo Kim
+  - Tongmin Kim
+  - Jin Hyeon Kim
+  - Junsu Kim
+  - Kyochul Jang
+  - Junhyeok Choi
+  - Hyunkoo Lee
+  - Seungryong Kim
+  - Youngjae Yu
+  - Sunghwan Hong
+  - Yunsung Lee
+institutions: [MAUM.AI, Seoul National University, KAIST, ETH Zurich]
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.47164'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  WoRV-0 trains a robot-control vision-language model on simulated expert demonstrations that record observations,
+  memory, reasoning and timed motion commands.
+abstract: >-
+  Frontier vision-language models (VLMs) can control robots through their native text interface even on
+  tasks that require memory and reasoning. On RoboMME, zero-shot success reaches 92.1% for GPT-6 Astra
+  but only 2.6-18.5% for the three open-weight robot control VLMs we evaluate. We introduce WoRV-0, a
+  compact 9B VLM trained in simulation to remember, reason and act. It remembers evidence that is no longer
+  visible, infers rules from the outcomes of its actions and controls the robot through Adaptive Keypose,
+  a text-based action representation that specifies how to move and when to request feedback. Our data
+  engine provides supervision for all three abilities by recording what an expert observes, remembers
+  and decides throughout each demonstration. After just 401 H200 GPU-hours of supervised robot training
+  on 26K simulated demonstrations, a single checkpoint achieves 93.1% success on RoboMME, scores 33.8
+  on the Mind2Act World Clean validation split and reaches 71.5% success on LIBERO-PRO. WoRV-0 uses about
+  1/82 of the robot training GPU-hours and 1/84 of the model time per LIBERO-PRO episode reported for
+  PEAR. Our model weights, code, and data are available at https://worv-ai.github.io/worv-0
+contributions:
+  - >-
+    Generates demonstrations with reactive experts that record memory updates, inferences, plans and actions
+    as evidence becomes available.
+  - >-
+    Introduces Adaptive Keypose, a text representation combining gripper-pose sequences, motion timing
+    and the next observation deadline.
+  - >-
+    Trains one 9B checkpoint across simulated manipulation tasks requiring memory and reasoning.
+
+track:
+  primary: method
+tasks: [supervision, experience_generation]
+domains: [embodied]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Reactive experts use simulator state to generate temporally grounded supervision for a robot-control
+      policy.
+
+technical_details:
+  world_states:
+    - note: >-
+        The reactive expert can query simulator poses, joint states and contacts; the executor translates
+        its commands into joint movements.
+      id: demonstration_simulation
+      scope: >-
+        Simulated robot-manipulation environments used to generate expert demonstrations.
+      representation: [explicit_state]
+      ownership: [simulator]
+      observability:
+        - observer: policy
+          access: partial
+          scope: >-
+            The policy receives images, gripper poses and openings, command feedback and conversation
+            history.
+          evidence:
+            source: https://arxiv.org/html/2612.47164v1
+            location: Sections 3.1 and 4.1, What the policy can observe
+            checked: '2026-12-31'
+      evidence:
+        source: https://arxiv.org/html/2612.47164v1
+        location: Sections 3.1 and 4.1
+        checked: '2026-12-31'
+  models:
+    - note: >-
+        The decoder writes memory, reasoning and robot commands without a separate action head.
+      id: worv-0
+      roles: [policy]
+      name: WoRV-0
+      base_models: [Qwen3.5-9B]
+      generates: [text]
+      evidence:
+        source: https://worv-ai.github.io/worv-0/
+        location: Model
+        checked: '2026-12-31'
+  code_usage:
+    - note: >-
+        Reactive behavior-tree experts act in simulated environments; recorded commands are replayed to
+        check intended task outcomes.
+      id: simulated_experts
+      role: environment
+      stages: [training]
+      world_state: demonstration_simulation
+      evidence:
+        source: https://arxiv.org/html/2612.47164v1
+        location: Section 4.1, Generating Expert Demonstrations
+        checked: '2026-12-31'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          First stage trains WoRV-0-Base on embodied reasoning from images and video.
+        id: embodied_reasoning
+        models: [worv-0]
+        methods: [supervised_learning]
+        evidence:
+          source: https://worv-ai.github.io/worv-0/
+          location: Training
+          checked: '2026-12-31'
+      - note: >-
+          Joint training uses 26K simulated demonstrations across 84 tasks, interleaved with visual reasoning
+          examples. The authors report 401 H200 GPU-hours for this stage.
+        id: joint_robot_training
+        models: [worv-0]
+        methods: [supervised_learning]
+        evidence:
+          source: https://arxiv.org/html/2612.47164v1
+          location: Introduction, Contributions; Sections 4.1–4.2
+          checked: '2026-12-31'
+  evaluations:
+    - note: Authors report 93.1% episode success.
+      suite: RoboMME
+      split: test
+      role: used
+      models: [worv-0]
+      evidence:
+        source: https://arxiv.org/html/2612.47164v1
+        location: Introduction, Contributions
+        checked: '2026-12-31'
+    - note: Authors report an overall score of 33.8 and 56.7 on Mind.
+      suite: Mind2Act World
+      split: Clean validation
+      role: used
+      models: [worv-0]
+      evidence:
+        source: https://arxiv.org/html/2612.47164v1
+        location: Introduction, Contributions
+        checked: '2026-12-31'
+    - note: >-
+        Authors report 71.5% success and an average of 6.78 seconds of model time per episode.
+      suite: LIBERO-PRO
+      role: used
+      models: [worv-0]
+      evidence:
+        source: https://arxiv.org/html/2612.47164v1
+        location: Introduction, Contributions
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47164
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47164v1
+      location: Introduction and Section 4.1
+      checked: '2026-12-31'
+  technical_details:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.47164v1
+        location: Sections 3.1 and 4.1–4.2
+        checked: '2026-12-31'
+      - source: https://worv-ai.github.io/worv-0/
+        location: Model and Training
+        checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47164v1
+      location: Introduction, Contributions
+      checked: '2026-12-31'
+    note: >-
+      Records headline author-reported results, not a complete review of experimental protocols or comparisons.
+added: '2026-12-31'
