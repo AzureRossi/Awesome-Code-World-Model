@@ -1,0 +1,87 @@
+id: arxiv-2612-47825
+title: Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
+short_title: Raster-Free View Synthesis with Point-Anchored Geometric Embeddings
+authors: [Daeyeon Kim, Jinhyeok Kim, Sunghyun Cho]
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47825'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RaViS synthesizes novel views by using estimated 3D geometry to guide transformer attention rather than
+  rasterizing it into the output image.
+abstract: >-
+  Geometry foundation models (GFMs) such as VGGT estimate camera poses and depth from multi-view images
+  in a single forward pass, and recent feed-forward novel-view synthesis (NVS) methods build on this geometry
+  by rasterizing it into the target view. However, the estimated geometry inevitably contains small errors,
+  and rasterization turns them directly into visible artifacts, such as objects appearing as overlapping
+  copies. We propose RaViS, a raster-free view synthesis model built on a simple principle of attending
+  to the geometry rather than rasterizing it. RaViS synthesizes the target view with a transformer and
+  uses the estimated geometry only to tell attention how image patches are related in 3D. To this end,
+  we introduce a point-anchored geometric embedding that places each patch at its own estimated 3D point,
+  so that attention between two patches depends on their relative 3D position and camera rotation. Since
+  the geometry only steers attention and is never rasterized, its errors are not copied into the image
+  as structural artifacts such as overlapping copies or holes. To further inject 3D structure and semantics,
+  we feed the synthesis transformer with the latent features that the GFM already computes while estimating
+  the geometry. Using only GFM-estimated camera poses, RaViS outperforms prior feed-forward methods on
+  RealEstate10K and DL3DV and in zero-shot generalization. On RealEstate10K, it even outperforms similarly
+  sized baselines that have access to ground-truth camera poses.
+contributions:
+  - >-
+    A synthesis transformer uses point-anchored embeddings to relate image patches by estimated relative
+    3D position and camera rotation.
+  - >-
+    The model combines geometry and appearance features from a frozen geometry foundation model with camera-ray
+    embeddings.
+  - >-
+    The authors report improvements over evaluated baselines on RealEstate10K and DL3DV and in zero-shot
+    tests on three other datasets.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [physical]
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47825
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47825v1
+      location: Introduction and Section 3
+      checked: '2026-12-31'
+    note: >-
+      Included as geometry-controlled view synthesis; no taxonomy placement is asserted.
+  technical_details:
+    note: >-
+      Frozen VGGT-Omega predicts depth and cameras. Depth is unprojected into scene point maps; projected
+      context points provide approximate target-patch anchors, with camera-center fallback for missing
+      points. PAGE injects relative geometry into each self-attention layer. A trainable DPT decoder and
+      synthesis transformer use GFM features; output target tokens are decoded into RGB.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47825v1
+      location: Sections 3.1–3.3
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47825v1
+      location: Sections 4.1–4.3 and Tables 1–6
+      checked: '2026-12-31'
+    note: >-
+      On DL3DV with four context views, the authors report 19.15 dB PSNR for RaViS versus 17.52 dB for
+      the strongest retrained baseline. They also test zero-shot transfer and geometric perturbations.
+      RealEstate10K uses official baseline checkpoints, while DL3DV baselines are retrained.
+added: '2026-12-31'
