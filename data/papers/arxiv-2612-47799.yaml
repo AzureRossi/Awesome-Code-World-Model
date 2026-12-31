@@ -1,0 +1,147 @@
+id: arxiv-2612-47799
+title: >-
+  What Must an Agent Know Before Switching Tools? Certified Recovery after Partial Batch Execution
+short_title: >-
+  What Must an Agent Know Before Switching Tools? Certified Recovery after Partial Batch Execution
+authors: [Jiapeng Li]
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47799'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  ATOS-K0 models possible partially completed tool effects and synthesizes certified recovery plans that
+  avoid duplicates when switching tools.
+abstract: >-
+  When an agent's batch tool call times out after partial execution and the original endpoint becomes
+  unavailable, the agent must replan across alternative tools whose deduplication scope, granularity,
+  and side effects may differ. We study the exact observation and contract requirements for safe cross-tool
+  recovery so that every authorized effect occurs at most once on every prefix and exactly once at termination
+  across all histories consistent with post-failure evidence. Relative to an adapter-supplied completion
+  boundary and contract model, fallback actions map to disjoint unconditional-append ($U$) and cross-history
+  idempotent-guard ($G$) sets over a belief set $B \subseteq 2^E$. While conditional recovery is an instance
+  of strong planning under partial observability, we prove a necessary and sufficient per-effect projection
+  criterion showing that fixed write-plan validity depends on $B$ solely through $(L(B), H(B)) = (\bigcap_{w\in
+  B} w, \bigcup_{w\in B} w)$: safe recovery need not identify the exact failure history, and leaf write
+  search collapses the ambient $2^{2^{|E|}}$-element belief lattice to at most $3^{|E|}$ pairs while eliminating
+  $O(|B|)$ per-edge world simulation, though pairwise compatibility fails to imply group recoverability
+  under mixed $(U, G)$ contracts. We pair our synthesizer (ATOS-K0) with a zero-shared-code verifier for
+  policy trees and bounded refutation DAGs inside a contract-conditional SQLite WAL runtime. Across black-box
+  probes, a native git update-ref benchmark, a 288-cell grid, 120 sealed task families, and 291 live LLM
+  calls (gpt-5.3-codex, grok-4.7) over 24 cases, ATOS-K0 certifies 100% of solvable instances with 0%
+  duplicates, beats a guard-aware early-stopping baseline by +8.3% (95% CI: [4.2%, 13.3%]), runs 11.4x
+  faster at $n=8$, and shows $(U, G)$ normalization drives +14.6% (95% CI: [5.2%, 25.0%]) of LLM open-loop
+  gain.
+contributions:
+  - >-
+    Characterizes when a fixed recovery plan is safe across all observation-compatible effect histories,
+    using their intersection and union.
+  - >-
+    Synthesizes conditional recovery policies and bounded impossibility certificates, with an independently
+    implemented verifier and contract-conditional runtime.
+
+track:
+  primary: method
+  secondary: [system]
+tasks: [planning, executable_verification]
+domains: [software]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      Searches modeled effect histories to choose conditional recovery reads and writes.
+
+technical_details:
+  world_states:
+    - note: >-
+        Each candidate state identifies completed authorized effects. Fallback writes can add effects
+        unconditionally or through cross-history idempotent guards; reads distinguish compatible histories.
+      id: effect_histories
+      scope: Candidate post-failure states in the recovery planning model.
+      representation: [symbolic_state]
+      evidence:
+        source: https://arxiv.org/html/2612.47799v1
+        location: Introduction, ATOS-K0 overview and worked batch-send example
+        checked: '2026-12-31'
+  simulation:
+    - world_states: [effect_histories]
+      mechanism: >-
+        Recovery search reasons over effect-state transitions under normalized unconditional-append and
+        idempotent-guard contracts. The intersection–union reduction replaces per-edge enumeration for
+        fixed write-plan feasibility.
+      constraints: >-
+        Safety is conditional on the supplied tool contracts and completion boundary.
+      evidence:
+        source: https://arxiv.org/html/2612.47799v1
+        location: Introduction, contributions and explicit non-claims
+        checked: '2026-12-31'
+  code_usage:
+    - note: Synthesizes a conditional recovery policy or a bounded refutation.
+      id: recovery_synthesizer
+      role: solver
+      stages: [inference]
+      origin: authored
+      world_state: effect_histories
+      evidence:
+        source: https://arxiv.org/html/2612.47799v1
+        location: Introduction, ATOS-K0 overview
+        checked: '2026-12-31'
+    - note: >-
+        A zero-shared-code verifier checks policy trees and bounded refutation DAGs.
+      id: certificate_verifier
+      role: verifier
+      stages: [inference]
+      origin: authored
+      evidence:
+        source: https://arxiv.org/html/2612.47799v1
+        location: Introduction, contributions and explicit non-claims
+        checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The reported evaluation also includes a 288-cell grid, 120 sealed random task families and 291
+        live LLM calls across 24 cases.
+      task: Cross-tool recovery after partial batch execution
+      role: used
+      verification_scope: >-
+        Recovery certification and duplicate effects under the tested contracts; also native git recovery
+        and contract probes.
+      comparisons:
+        - note: >-
+            The authors report an 8.3 percentage-point improvement on constrained composite families.
+          label: B5+ guard-aware early-stopping baseline
+      evidence:
+        source: https://arxiv.org/html/2612.47799v1
+        location: Abstract and Introduction, evaluation contribution
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47799
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47799v1
+      location: Abstract and Introduction
+      checked: '2026-12-31'
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47799v1
+      location: Introduction, ATOS-K0 overview and contributions
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47799v1
+      location: Abstract and Introduction, evaluation contribution
+      checked: '2026-12-31'
+added: '2026-12-31'
