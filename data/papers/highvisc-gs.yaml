@@ -1,0 +1,172 @@
+id: highvisc-gs
+title: >-
+  HighVisc-GS: Physics-Aware Simulation of Highly Viscous Materials with 3D Gaussian Splatting
+short_title: >-
+  HighVisc-GS: Physics-Aware Simulation of Highly Viscous Materials with 3D Gaussian Splatting
+authors: [Yidan Fan, Yihan Cao, Renjiao Yi, Kai Xu, Chenyang Zhu]
+institutions: [National University of Defense Technology, Chinese Academy of Sciences]
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47900'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  HighVisc-GS simulates state-dependent deformation of viscous materials with an implicit material-point
+  solver and uses the resulting particle motion to animate reconstructed 3D Gaussians.
+abstract: >-
+  3D Gaussian Splatting (3DGS) is moving from static reconstruction toward interactive physical simulation,
+  yet visually realistic results are not physically correct. This gap is particularly evident for high-viscosity
+  materials such as honey and dough, which are common in daily life and industry. Their flow and large
+  deformation under external actions, together with state-dependent material properties, make accurate
+  dynamic prediction challenging for existing methods. To this end, we present HighVisc-GS, a physics-aware
+  3DGS framework for high-viscosity materials. At its core, a shared reference configuration unifies physical
+  simulation and Gaussian appearance updates. For physical simulation, a reference-anchored implicit material
+  point method (MPM) solver preserves material connectivity under large deformation, supporting stable
+  and accurate dynamic prediction across actions and physical states. For Gaussian appearance, adaptive
+  splitting in the same reference configuration creates particle-driven rendering primitives, maintaining
+  visual continuity during deformation. Quantitative physical verification shows that our simulations
+  agree with analytical references and outperform existing Gaussian simulation methods. Using independently
+  measured material properties, HighVisc-GS also closely follows measured fluid spreading in a real-world
+  experiment.
+contributions:
+  - >-
+    A reference-anchored implicit material point method preserves material connectivity during large deformation
+    and incorporates state-dependent rheology.
+  - >-
+    Adaptive Gaussian splitting in the shared reference configuration produces particle-driven rendering
+    primitives.
+  - >-
+    Physical checks compare simulated stresses and motion with analytical solutions and measured honey
+    spreading.
+
+track:
+  primary: method
+tasks: [simulation_authoring, state_execution, observation_rendering]
+domains: [physical]
+
+technical_details:
+  world_states:
+    - id: viscous_material_state
+      scope: >-
+        Simulated material particles and their evolving deformation under tool actions and gravity.
+      representation: [geometry, physical_parameters]
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://highvisc-gs.github.io/
+        location: >-
+          Method and results: shared reference configuration and simulated materials under tool actions
+          and gravity
+        checked: '2026-12-31'
+  simulation:
+    - world_states: [viscous_material_state]
+      solvers: [Reference-anchored implicit material point method]
+      mechanism: >-
+        Fixed reference-space particle-to-grid neighborhoods preserve connectivity; deformation-gradient
+        mappings account for evolving deformation, and implicit viscosity supports high-viscosity dynamics.
+      parameters: Rheological properties vary continuously with physical state.
+      evidence:
+        source: https://arxiv.org/html/2612.47900v1
+        location: >-
+          Section 1, description of the proposed solver and state-dependent rheology
+        checked: '2026-12-31'
+  code_usage:
+    - note: >-
+        The solver advances material deformation, which drives Gaussian appearance updates.
+      id: material_solver
+      role: solver
+      stages: [inference]
+      world_state: viscous_material_state
+      evidence:
+        source: https://arxiv.org/html/2612.47900v1
+        location: Section 1, solver and Gaussian appearance descriptions
+        checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The authors report agreement with analytical references and comparisons with Gaussian simulation
+        methods.
+      task: Physical verification against analytical solutions
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        Constitutive stresses and macroscopic motion, including honey Trouton ratios, dough extensional
+        viscosity, Oldroyd-B extension and gravity-driven spreading.
+      comparisons:
+        - label: PhysGaussian
+      evidence:
+        source: https://highvisc-gs.github.io/
+        location: Physical verification and comparison sections
+        checked: '2026-12-31'
+    - note: >-
+        The project page reports maximum front-radius errors of 3.7% for the isothermal case and 3.5%
+        for the cooling case.
+      task: Real-world honey spreading
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        Simulated front radius compared with honey spreading on glass using independently measured viscosity
+        and density, under isothermal and cooling conditions.
+      evidence:
+        source: https://highvisc-gs.github.io/
+        location: 'Physical verification: real-world honey spreading'
+        checked: '2026-12-31'
+
+resources:
+  - id: project
+    kind: project
+    url: https://highvisc-gs.github.io/
+    provenance: https://arxiv.org/html/2612.47900v1
+    role: official
+    reachability: reachable
+    checked: '2026-12-31'
+    evidence:
+      source: https://arxiv.org/html/2612.47900v1
+      location: Author and affiliation block, project page link
+      checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47900
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text, official_resources]
+    evidence:
+      source: https://arxiv.org/html/2612.47900v1
+      location: Abstract and Section 1
+      checked: '2026-12-31'
+    note: >-
+      Tasks and primary track are supported; no narrower taxonomy placement is asserted.
+  resources:
+    evidence:
+      source: https://highvisc-gs.github.io/
+      location: Header and resource links
+      checked: '2026-12-31'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Records the material state, solver and its executable role; other technical modules were not exhaustively
+      reviewed.
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      source: https://highvisc-gs.github.io/
+      location: Method and physical verification
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [abstract, official_resources]
+    evidence:
+      source: https://highvisc-gs.github.io/
+      location: Physical verification, comparison and ablation sections
+      checked: '2026-12-31'
+    note: >-
+      Records analytical and real-world physical checks, not the full comparison and ablation protocol.
+added: '2026-12-31'
