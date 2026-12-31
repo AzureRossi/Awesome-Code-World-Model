@@ -1,0 +1,166 @@
+id: computational-design-of-visuotactile-lattices
+title: Computational Design of Visuotactile Lattices
+short_title: Computational Design of Visuotactile Lattices
+authors:
+  - Zhiyong He
+  - Chun Yuan
+  - Zixuan Lu
+  - Yanjia Huang
+  - Dewen Guo
+  - Chenfanfu Jiang
+  - Yin Yang
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47772'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  A lattice simulator and inverse solver recover contact forces from camera-tracked deformations, while
+  topology optimization designs printable tactile sensors for more accurate force sensing.
+abstract: >-
+  Tactile sensing is essential for contact-rich robotic tasks, yet high performance and low-cost fabrication
+  remain difficult to reconcile. Electrical and magnetic sensors can be cheaper, but they often provide
+  limited force sensing or suffer from interference. Vision-based sensors recover rich contact forces
+  from a deforming gel or skin, but the small deformation demands precise, costly fabrication of the soft
+  layer and optics. We present a system for the computational design of visuotactile lattices, 3D printed
+  in one piece for accurate force sensing without embedded electronics, magnets or specialized fabrication.
+  Our key observation is that a lattice converts small strut strains into motions large enough for an
+  ordinary camera to track. Each junction ball's motion comes from many deforming struts, so local printing
+  errors matter less and a low-cost printer suffices. A contact force reaches the cameras only through
+  the deformation of the whole lattice, so the lattice geometry decides how accurately the force can be
+  recovered. To simulate such lattices efficiently, we model the struts as nonlinear Timoshenko beams
+  supporting large rotations and condense each solid junction into a superelement that keeps the motion
+  of its ball. Built on this simulator, our inverse solver uses Sparse Gauss-Newton to recover per-ball
+  contact forces from the observed ball motions, and our optimizer tailors the lattice geometry by topology
+  optimization to minimize the error of the recovered forces or to achieve a prescribed motion. The optimizer
+  also selects ball colors that the cameras can track reliably in the given scene. Experiments show that
+  our simulator matches a mesh-converged solid finite element model, our inverse solver reliably recovers
+  forces on simulated and printed lattices, and our optimized designs are more robust to measurement noise
+  or realize prescribed motions.
+contributions:
+  - >-
+    Combines nonlinear beam struts with condensed solid junctions to simulate lattice deformation under
+    load.
+  - >-
+    Recovers per-ball contact forces from tracked motion using a regularized sparse Gauss–Newton inverse
+    solve.
+  - >-
+    Optimizes lattice geometry and ball colors for force recovery or prescribed motion, then evaluates
+    printed sensors.
+
+track:
+  primary: system
+tasks: [system_identification]
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Fits contact forces in an executable physical model to observed lattice deformation.
+
+technical_details:
+  simulation:
+    - mechanism: >-
+        A quasi-static lattice equilibrium model combines nonlinear Timoshenko beams for struts with condensed
+        solid finite-element junction superelements.
+      constraints: Specified balls are clamped; loads are applied at balls.
+      evidence:
+        source: https://arxiv.org/html/2612.47772v1
+        location: Section 3 and Algorithm 1
+        checked: '2026-12-31'
+  reconstruction:
+    - observations: [video]
+      target: >-
+        Three-dimensional contact forces on touchable, unclamped lattice balls.
+      parameter_estimation: >-
+        Camera-tracked ball displacements are compared with simulated equilibrium displacements, weighted
+        by measurement precision.
+      optimization: >-
+        Sparse Gauss–Newton with a smoothness and force-magnitude prior; each accepted iterate is checked
+        by a forward equilibrium solve.
+      methods: [parameter_fitting]
+      evidence:
+        source: https://arxiv.org/html/2612.47772v1
+        location: Section 4, Equations 9–14 and Algorithm 2
+        checked: '2026-12-31'
+  code_usage:
+    - note: >-
+        The simulator and inverse solver are implemented in C++, with system solves on the GPU.
+      role: solver
+      stages: [inference]
+      languages: [C++, CUDA]
+      evidence:
+        source: https://arxiv.org/html/2612.47772v1
+        location: Section 6, Experimental Results, implementation paragraph
+        checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The authors report displacement errors within 2.2% for finite lattices and effective Young’s modulus
+        errors within 1.9% for the relaxed model.
+      task: Forward lattice simulation
+      role: used
+      stages: [state_transition]
+      verification_scope: >-
+        Compares junction displacements and effective elastic moduli against solid finite-element reference
+        solutions across four lattice cell types.
+      comparisons:
+        - label: Solid finite-element model extrapolated to mesh convergence
+      evidence:
+        source: https://arxiv.org/html/2612.47772v1
+        location: Section 6.1 and Table 1
+        checked: '2026-12-31'
+    - note: >-
+        The authors report median total-force error of 2.4% for the unoptimized lattice and 0.9% for both
+        optimized prints; median center-of-pressure error fell from 3.3 mm to 1.5 mm or less.
+      task: Force recovery on printed lattices
+      role: used
+      stages: [system]
+      verification_scope: >-
+        After calibration, tests three printed lattices on 27 loads using stack weight and position as
+        references for total force and center of pressure.
+      evidence:
+        source: https://arxiv.org/html/2612.47772v1
+        location: Section 6.4, printed-lattice test procedure and Figure 17 results
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47772
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47772v1
+      location: Figure 1 and Section 4
+      checked: '2026-12-31'
+    note: >-
+      Classification focuses on simulator-based contact-force identification.
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.47772v1
+        location: Sections 3–4
+        checked: '2026-12-31'
+      - source: https://arxiv.org/html/2612.47772v1
+        location: Section 6, implementation paragraph
+        checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      - source: https://arxiv.org/html/2612.47772v1
+        location: Section 6.1 and Table 1
+        checked: '2026-12-31'
+      - source: https://arxiv.org/html/2612.47772v1
+        location: Section 6.4 and Figure 17
+        checked: '2026-12-31'
+    note: >-
+      Records selected forward-simulation and printed-sensor experiments, not the complete evaluation.
+added: '2026-12-31'
