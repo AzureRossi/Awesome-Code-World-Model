@@ -1,0 +1,165 @@
+id: arxiv-2612-47764
+title: >-
+  Fine-grained Safety-Critical Event Generation via a Vision-as-Inverse Graphics pipeline with Verifiable
+  Feedback
+short_title: >-
+  Fine-grained Safety-Critical Event Generation via a Vision-as-Inverse Graphics pipeline with Verifiable
+  Feedback
+authors:
+  - Raahim Arbaz
+  - Walid Khalid
+  - Muhammad Ibrahim Khalid
+  - Daneyal Rafique
+  - Irtaza Khalid
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47764'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  An agent reconstructs a 3D scene from a frame, generates and checks paired event and look-alike motions,
+  and renders labelled videos for training safety-event detectors.
+abstract: >-
+  Deployment of physical AI in settings like autonomous driving, warehouse automation and surgical robotics,
+  face safety-critical scenarios that manifest in the long-tail and are rarely encountered, yet incredibly
+  costly when they occur. Synthesizing such rare, out-of-distribution data is one way to mitigate failure
+  modes that arise when models meet them. Towards that end, we present a novel rare-event synthesis technique
+  that preserves fine-grained features via a novel 2D-to-3D video generation pipeline, reconstructing
+  scene geometry and key features in a domain-agnostic manner. Further, building on recent advances in
+  fine-grained segmentation and Vision-as-Inverse-Graphics (VIG) via coding agents with verifiable feedback
+  as code and physics engine simulations, we construct realistic, controllable rare events that match
+  or outperform state-of-the-art baselines including zero-shot/fine-tuned text-to video diffusion and
+  vanilla VIG approaches at qualitative macro (e.g. FVD) and micro-level (e.g. DINOv3 patch-MMD) visual
+  metrics whilst retaining realism in terms of physics constraint violations and outperforming downstream
+  classifiers trained on these synthetic data.
+contributions:
+  - >-
+    Generates paired rare-event and look-alike clips from a start frame and textual descriptions.
+  - >-
+    Uses agent-authored 3D checks to label and time events and guide motion refinement.
+  - >-
+    Evaluates synthetic-data-trained detectors on real falls, operating-room breaches and push-versus-pat
+    videos.
+
+track:
+  primary: method
+tasks:
+  - scene_construction
+  - visual_reconstruction
+  - controlled_rendering
+  - supervision
+domains: [physical, video]
+taxonomy:
+  - node: scene-asset-programs
+    reason: The agent assembles and edits a 3D scene and motion using code.
+  - node: inverse-graphics
+    reason: A start frame is lifted into an editable 3D scene.
+  - node: program-derived-supervision
+    reason: >-
+      Checks on the 3D scene and motion supply event labels and times for detector training.
+
+technical_details:
+  reconstruction:
+    - observations: [image]
+      target: >-
+        An estimated metric 3D scene containing the camera, floor, relevant objects and people.
+      geometry: >-
+        MoGe-2 point maps and instance segmentation support scene assembly; people can be fitted as SOMA
+        body meshes.
+      methods: [inverse_graphics, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.47764v1
+        location: Section 3, Metric 3D scene
+        checked: '2026-12-31'
+  code_usage:
+    - note: Agent-authored code assembles the scene and can move objects.
+      id: scene_code
+      role: scene
+      stages: [construction]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.47764v1
+        location: Section 3, Metric 3D scene and Motion synthesis
+        checked: '2026-12-31'
+    - note: >-
+        The check reads scene and motion measurements to produce a label, event onset and offset; it does
+        not read the final photoreal video.
+      id: event_check
+      role: verifier
+      stages: [construction]
+      origin: generated
+      evidence:
+        source: https://arxiv.org/html/2612.47764v1
+        location: Section 3, Measuring the event in 3D and Rendering and outputs
+        checked: '2026-12-31'
+  agentic_construction:
+    strategy: [single_agent]
+    feedback: [execution, visual, physical]
+    execution_environment: A sandbox without internet access, using a code-render-inspect loop.
+    refinement: >-
+      Failed measurements guide changes to motion, placement, timing or scene. A wrong check may be corrected
+      if the agent explains the error and reruns it on earlier attempts.
+    evidence:
+      source: https://arxiv.org/html/2612.47764v1
+      location: Section 3, Problem setup and Verifiable feedback
+      checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The authors report a clear AUROC lead over external generated-data baselines on both falls tests,
+        but margins in the operating-room and push tests are within noise. Real falls training performs
+        better in the wild.
+      task: Train event detectors on generated clips and test them on real videos.
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Falls, operating-room sterility breaches including near misses, and push versus pat; AUROC and
+        balanced accuracy.
+      evidence:
+        source: https://arxiv.org/html/2612.47764v1
+        location: Sections 4.1–4.2 and Table 1
+        checked: '2026-12-31'
+    - note: >-
+        The authors report comparable micro-quality to external baselines, while macro quality is behind
+        them in the operating room. Label validation is small and partly author-annotated.
+      task: Assess generated clip quality and event-label agreement.
+      role: used
+      stages: [rendering, system]
+      verification_scope: >-
+        Macro video quality, local patch quality, prompt agreement and sampled visible faults.
+      evidence:
+        source: https://arxiv.org/html/2612.47764v1
+        location: Section 4.2, Table 3, Fine-grained quality and Limitations
+        checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47764
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47764v1
+      location: Sections 3–4
+      checked: '2026-12-31'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47764v1
+      location: Section 3, Method
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47764v1
+      location: Sections 4.1–4.2 and Tables 1–3
+      checked: '2026-12-31'
+added: '2026-12-31'
