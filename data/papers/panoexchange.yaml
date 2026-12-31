@@ -1,0 +1,232 @@
+id: panoexchange
+title: >-
+  PanoExchange: Consistent Multi-Agent World Modeling with a Shared Panoramic State
+short_title: >-
+  PanoExchange: Consistent Multi-Agent World Modeling with a Shared Panoramic State
+authors:
+  - Haowen Sun
+  - Yiwei Zhang
+  - Ruian Zeng
+  - Yanran Zhang
+  - Wenzhao Zheng
+  - Jie Zhou
+  - Yap-Peng Tan
+  - Jiwen Lu
+
+publications:
+  - type: preprint
+    date: '2026-12-29'
+    updated: '2026-12-29'
+    arxiv: '2612.47118'
+    version: v1
+published: '2026-12-29'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PanoExchange jointly generates a shared panoramic video and multiple agents’ perspective videos, using
+  geometry-guided feature exchange to improve cross-view consistency.
+abstract: >-
+  Multi-agent world models aim to generate consistent observations of a shared, evolving environment from
+  different viewpoints. However, the limited coverage of individual perspective views makes it difficult
+  to maintain global consistency across agents even when individual predictions are plausible. Our key
+  insight is to reformulate multi-agent generation as joint prediction of an explicit shared scene state
+  and the agents' observations. We use panoramic video since it provides context in all viewing directions
+  while retaining the 2D frame structure used by pretrained video generators. Based on this insight, we
+  present PanoExchange, a two-stage framework for joint panoramic and perspective video generation. We
+  first use depth-guided scene alignment to project the initial observations into a sparse panorama and
+  complete it to initialize the shared panoramic state. During joint generation, we propose PanoExchange
+  Attention for bidirectional feature exchange based on geometry-guided token correspondences, allowing
+  the perspective streams to contribute local evidence and retrieve evolving panoramic context. We further
+  construct the PanoXAgent dataset through an agentic pipeline, pairing synchronized perspective and panoramic
+  videos with camera poses, actions, and text annotations across three levels of camera motion. Quantitative
+  and qualitative results demonstrate the effectiveness of PanoExchange in generating high-quality multi-agent
+  videos with improved consistency in jointly visible regions.
+contributions:
+  - >-
+    Initializes a shared panorama by projecting depth-aligned initial views and completing unobserved
+    regions.
+  - >-
+    Exchanges features bidirectionally between panoramic and perspective streams using geometry-guided
+    token correspondences.
+  - >-
+    Constructs PanoXAgent, a synchronized panoramic and perspective video dataset with three levels of
+    camera motion.
+
+track:
+  primary: method
+  secondary: [dataset]
+tasks: [controlled_rendering]
+domains: [video]
+
+technical_details:
+  models:
+    - id: perspective-dit
+      roles: [generator]
+      architecture: >-
+        Camera-controlled diffusion transformer shared across perspective streams
+      base_models: [Wan2.2-Fun Camera Control]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.47118v1
+        location: Sections 3.3 and 5.1, Generation pipeline and Implementation details
+        checked: '2026-12-31'
+    - id: panoramic-dit
+      roles: [generator]
+      architecture: Panoramic diffusion transformer
+      base_models: [Wan 2.2 TI2V-5B]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.47118v1
+        location: Sections 3.3 and 5.1, Generation pipeline and Implementation details
+        checked: '2026-12-31'
+  conditioning:
+    - target: perspective-dit
+      signal: latent
+      role: input
+      stages: [inference]
+      injection_methods: [cross_attention]
+      injection: >-
+        PanoExchange Attention exchanges hidden features at geometry-guided corresponding token locations
+        during joint denoising.
+      purpose: Share panoramic scene context with perspective streams.
+      source_model: panoramic-dit
+      evidence:
+        source: https://arxiv.org/html/2612.47118v1
+        location: >-
+          Section 3.3, Geometry-guided token correspondence and PanoExchange Attention
+        checked: '2026-12-31'
+    - target: panoramic-dit
+      signal: latent
+      role: input
+      stages: [inference]
+      injection_methods: [cross_attention]
+      injection: >-
+        PanoExchange Attention updates panoramic features using corresponding features from visible perspective
+        views.
+      purpose: Share local perspective evidence with the panoramic stream.
+      source_model: perspective-dit
+      evidence:
+        source: https://arxiv.org/html/2612.47118v1
+        location: Section 3.3, PanoExchange Attention
+        checked: '2026-12-31'
+  datasets:
+    - id: panoxagent
+      name: PanoXAgent
+      origin: new
+      scale:
+        - unit: samples
+          scope: Training set
+          purpose: training
+          evidence:
+            source: https://arxiv.org/html/2612.47118v1
+            location: Section 5.1, Datasets
+            checked: '2026-12-31'
+          qualifier: exact
+          value: 21690
+      purpose: [training, evaluation]
+      modalities: [video, camera, trajectory, action, text]
+      annotations: [Camera poses, Actions derived from camera trajectories, Text captions]
+      evidence:
+        source: https://arxiv.org/html/2612.47118v1
+        location: Section 4, Dataset Construction
+        checked: '2026-12-31'
+      note: >-
+        Cases are sampled from CARLA and SimWorld and rendered with synchronized perspective cameras and
+        a panoramic rig. The linked dataset package was not inspected, so release coverage and access
+        are not established.
+  evaluations:
+    - note: >-
+        Authors report that PanoExchange leads the compared methods on all five video-quality metrics
+        at each two-agent motion level. For L3, PSNR is 18.20 dB versus 16.87 dB for Gamma-World. Baseline
+        checkpoints were fine-tuned on PanoXAgent.
+      suite: PanoXAgent
+      task: Multi-agent video fidelity and cross-view consistency
+      role: used
+      datasets: [panoxagent]
+      stages: [system]
+      verification_scope: >-
+        Two-agent perspective video quality over 533 test cases at three camera-motion levels; additional
+        three- and four-agent cases; jointly visible-region fidelity and reprojection consistency using
+        ground-truth geometry.
+      comparisons:
+        - label: MultiWorld
+          result_source: rerun
+        - label: Solaris
+          result_source: rerun
+        - label: Gamma-World, bidirectional
+          result_source: rerun
+      evidence:
+        source: https://arxiv.org/html/2612.47118v1
+        location: Sections 5.1–5.2 and Tables 1–3
+        checked: '2026-12-31'
+
+resources:
+  - id: project
+    kind: project
+    url: https://haowensun-me.github.io/panoexchange/
+    provenance: https://arxiv.org/abs/2612.47118
+    role: official
+    reachability: reachable
+    checked: '2026-12-31'
+    evidence:
+      - source: https://arxiv.org/abs/2612.47118
+        location: Comments, Project Page link
+        checked: '2026-12-31'
+      - source: https://haowensun-me.github.io/panoexchange/
+        location: Header, author list and Paper, Code and Dataset links
+        checked: '2026-12-31'
+    note: >-
+      The project page links to code and a dataset; those linked artifacts were not inspected.
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47118
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.47118
+      location: Title, authors and submission history
+      checked: '2026-12-31'
+    note: The supplied preprint record is preserved.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47118v1
+      location: Sections 3.1–3.3 and 4
+      checked: '2026-12-31'
+    note: >-
+      Visual-generation scope is supported; no more specific taxonomy placement was established.
+  resources:
+    evidence:
+      source: https://haowensun-me.github.io/panoexchange/
+      location: Header links and PanoXAgent Dataset
+      checked: '2026-12-31'
+    note: >-
+      The project page was inspected, but its linked code and dataset packages were not.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    note: >-
+      Records the joint-generation models, cross-stream conditioning and dataset; training and state-maintenance
+      details are incomplete.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47118v1
+      location: Sections 3.2–3.3, 4 and 5.1
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47118v1
+      location: Sections 5.1–5.2 and Tables 1–3
+      checked: '2026-12-31'
+    note: >-
+      Records the principal comparison and verification scope; ablations and all numerical results are
+      not exhaustively captured.
+added: '2026-12-31'
