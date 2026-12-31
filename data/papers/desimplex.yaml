@@ -1,0 +1,144 @@
+id: desimplex
+title: >-
+  DeSimplex: Uncertainty-Aware Runtime Assurance Architecture for Learning-Enabled Autonomy
+short_title: >-
+  DeSimplex: Uncertainty-Aware Runtime Assurance Architecture for Learning-Enabled Autonomy
+authors:
+  - Ran Tao
+  - Minkyung Kim
+  - Xiangyu Zeng
+  - Keisuke Ogawa
+  - Henry Che
+  - Shenlong Wang
+  - Xiaofeng Wang
+  - Naira Hovakimyan
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.47515'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  DeSimplex uses predicted robot trajectories and an uncertainty-aware obstacle map to supervise learned
+  actions, switching to a conservative controller when safe recovery is at risk.
+abstract: >-
+  Learning-enabled autonomy achieves strong empirical performance but can violate safety constraints under
+  uncertainty in real-world. We present Data-enabled Simplex (DeSimplex), a runtime assurance architecture
+  that supervises a learned policy with an uncertainty-aware autonomy stack. Within this stack, chance-constrained
+  planning accounts for perception uncertainty through a belief calibrated from data, while robust control
+  handles bounded disturbances in the dynamics. Feasibility of the resulting optimization problem provides
+  a safety certificate for the stack's next control input and defines the region in which the stack can
+  take over. The decision logic allows the learned policy to operate beyond this conservative region when
+  a safe return can be certified, and a safety margin governs when the policy may resume control after
+  an intervention. Under the stated assumptions, we prove that DeSimplex preserves recoverability and
+  satisfies a prescribed collision-risk bound at each step without requiring a safety proof for the learned
+  policy. In simulation and hardware experiments on ground navigation, aerial navigation, and contact-rich
+  manipulation, DeSimplex reduced the rate of collisions or external flight-safety interventions by 86-100%
+  relative to the learned policy alone. Mean completion time on successful trials was 12-51% shorter than
+  with the uncertainty-aware stack alone.
+contributions:
+  - >-
+    Combines learned autonomy with a perception, planning and control stack that supplies feasibility-based
+    safety certificates.
+  - >-
+    Uses recoverability checks and a safety margin to govern intervention and return to the learned policy.
+  - >-
+    Evaluates safety and task completion against learned-policy-only and assurance-stack-only baselines
+    in simulation and on hardware.
+
+track:
+  primary: method
+tasks: [planning, verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      The runtime monitor and backup planner use predicted action consequences to select control inputs.
+
+technical_details:
+  world_states:
+    - note: >-
+        Depth rays update cell occupancy log odds at 10 Hz; the planner holds the map fixed during each
+        solve and avoids inflated occupied and unobserved cells.
+      id: quadrotor_occupancy_map
+      scope: >-
+        World-fixed occupancy grid used by the quadrotor high-assurance planner in simulation and hardware.
+      representation: [program_variables]
+      ownership: [program]
+      evidence:
+        source: https://arxiv.org/html/2612.47515v1
+        location: Section VII-B.2, Perception and uncertainty calibration
+        checked: '2026-12-31'
+  models:
+    - note: >-
+        Plans nominal trajectories under a known dynamics model, obstacle belief and tightened constraints.
+        The experiments approximate the optimization using sampling-based planning.
+      id: high_assurance_planner
+      roles: [planner]
+      name: High-Assurance Autonomy
+      evidence:
+        source: https://arxiv.org/html/2612.47515v1
+        location: Sections V-B and VII, Shared protocol
+        checked: '2026-12-31'
+  evaluations:
+    - note: >-
+        The authors report 86–100% fewer collisions or external flight-safety interventions than HPA only
+        and 12–51% shorter mean completion times on successful trials than HAA only. Successful-trial
+        averages can involve different subsets.
+      task: Ground navigation, aerial navigation and contact-rich manipulation
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Matched-scenario simulation and hardware trials measure task completion, collisions or external
+        flight-safety interventions, timeouts and successful-trial completion time.
+      comparisons:
+        - note: Executes the same learned policy without DeSimplex supervision.
+          label: HPA only
+        - note: Uses the uncertainty-aware autonomy stack throughout.
+          label: HAA only
+      evidence:
+        - source: https://arxiv.org/abs/2612.47515
+          location: Abstract
+          checked: '2026-12-31'
+        - source: https://arxiv.org/html/2612.47515v1
+          location: Section VII, Shared protocol and Metrics
+          checked: '2026-12-31'
+
+verification:
+  basis: primary_abstract
+  checked: '2026-12-31'
+  source: https://arxiv.org/abs/2612.47515
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.47515
+      location: Title, authors and submission history
+      checked: '2026-12-31'
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47515v1
+      location: Sections III–V and VII
+      checked: '2026-12-31'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47515v1
+      location: Sections V-B and VII-B.2
+      checked: '2026-12-31'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.47515v1
+      location: Section VII, Shared protocol, Metrics and VII-A.5–6
+      checked: '2026-12-31'
+added: '2026-12-31'
