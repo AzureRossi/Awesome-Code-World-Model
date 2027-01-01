@@ -1,0 +1,168 @@
+id: arxiv-2612-49710
+title: Forecasting Car-Following Dynamics from Naturalistic Driving Logs
+short_title: Forecasting Car-Following Dynamics from Naturalistic Driving Logs
+authors:
+  - Jingxin Yang
+  - Suyang Chen
+  - Chuheng Wei
+  - Yuechen Guo
+  - Chaoyun Yang
+  - Yuhang Wang
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.49710'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  K-FB forecasts car-following trajectories from driving logs by combining recurrent forcing predictions
+  with constrained kinematic integration and state feedback.
+abstract: >-
+  Forecasting car-following dynamics, how a car's speed and following distance evolve over the next few
+  seconds, requires capturing multi-rate onboard signals while respecting basic motion physics. Standard
+  sequence models flatten ego, lead, and lane streams together and predict future states independently,
+  leading to short-horizon jumps and physically inconsistent trajectories. We propose K-FB, which encodes
+  each stream separately, exchanges messages across recurrent cells to predict longitudinal forcing, advances
+  the trajectory via exact kinematic equations, and feeds the predicted state back at every step. Scored
+  at raw observation times before any intervention or disengagement, ablations separate two complementary
+  gains: stream-grouped coupling already beats a capacity-matched monolithic GRU by +7.3 skill points
+  over 3 s in open loop, while closed-loop state feedback turns open-loop integration drift (-3.2 points)
+  into a +6.3-point gain over unconstrained feedback. Across 62 unseen drivers, K-FB gains +10.7 points
+  over the direct GRU and +8.3 over unconstrained feedback, transfers zero-shot to manual following, and
+  retains accuracy at only 25% training scale.
+contributions:
+  - >-
+    Encodes asynchronous ego, lead and lane streams separately and couples recurrent forcing predictions
+    through message passing.
+  - >-
+    Combines a constrained kinematic integrator with predicted-state feedback, and separates their effects
+    in a factorial ablation.
+  - >-
+    Evaluates forecasts on driver-disjoint assisted and manual following data, including unseen drivers
+    and reduced training data.
+
+track:
+  primary: method
+tasks: [system_identification, state_execution]
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Learns and tests an executable, physically constrained transition model against observed vehicle
+      trajectories.
+
+technical_details:
+  world_states:
+    - note: >-
+        The rolled-out predicted state is fed back to the recurrent forcing cells; this is forecast feedback,
+        not an interactive driving deployment.
+      id: car_following_state
+      scope: >-
+        Offline K-FB forecast rollout; an 11-dimensional state includes ego speed and acceleration, lead
+        distance, relative velocity, lead acceleration and six auxiliary lateral/lane states.
+      representation: [program_variables]
+      models: [k_fb]
+      dynamics: [learned, physics]
+      interaction: [offline]
+      evidence:
+        source: https://arxiv.org/html/2612.49710v1
+        location: >-
+          Section 4, Coupled state and constrained integrator and equation 2; Appendix 0.A.1
+        checked: '2027-01-01'
+  simulation:
+    - models: [k_fb]
+      world_states: [car_following_state]
+      mechanism: >-
+        Recurrent cells predict ego jerk and lead forcing; a 0.2-second constrained kinematic integrator
+        advances the longitudinal state.
+      constraints: >-
+        Nonnegative ego speed, bounded jerk, a constant-speed fallback for invalid initial lead acceleration,
+        and lead freeze at distances of 0.5 m or less.
+      evidence:
+        source: https://arxiv.org/html/2612.49710v1
+        location: Section 4, Coupled state and constrained integrator, equation 1
+        checked: '2027-01-01'
+  models:
+    - id: k_fb
+      roles: [world_model]
+      name: K-FB
+      architecture: >-
+        Stream-grouped GRU encoders initialize three message-coupled recurrent rollout cells that predict
+        forcing for a constrained kinematic integrator.
+      generates: [state, trajectory]
+      autoregressive: true
+      causal: true
+      evidence:
+        source: https://arxiv.org/html/2612.49710v1
+        location: Section 4, Stream-grouped encoding and message-coupled rollout
+        checked: '2027-01-01'
+  evaluations:
+    - note: >-
+        Skill is measured relative to holding the origin state; reported results are author measurements.
+      task: Short-horizon car-following forecast validation
+      split: >-
+        Five driver-disjoint development folds; separate unseen assisted and manual driver cohorts.
+      role: used
+      models: [k_fb]
+      stages: [state_transition]
+      verification_scope: >-
+        Forecasts are scored against native-time observations before control transitions, including speed,
+        acceleration, distance and relative velocity. Experiments also test manual following, reduced
+        training data and input dropout.
+      comparisons:
+        - note: >-
+            On 62 unseen assisted drivers, the authors report a 10.7-point gain in 3-second composite
+            skill.
+          label: Direct GRU
+        - note: The authors report an 8.3-point gain on the unseen assisted cohort.
+          label: Free-FB
+          kind: ablation
+        - note: On development data, K-FB gains 5.6 points at 3 seconds.
+          label: K-Open
+          kind: ablation
+        - note: The authors report a 1.6-point development gain at 3 seconds.
+          label: IDM-Resid
+      evidence:
+        source: https://arxiv.org/html/2612.49710v1
+        location: Sections 3 and 5; Tables 2–3 and Figure 4
+        checked: '2027-01-01'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-01'
+  source: https://arxiv.org/abs/2612.49710
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49710v1
+      location: Sections 1, 4 and 6
+      checked: '2027-01-01'
+    note: >-
+      Classified as understanding through validation of a constrained transition model, not as a demonstrated
+      planning application.
+  technical_details:
+    note: >-
+      Recorded the principal forecast state, transition mechanism and model; other technical modules remain
+      unrecorded.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49710v1
+      location: Section 4 and Appendix 0.A.1
+      checked: '2027-01-01'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49710v1
+      location: Sections 3 and 5, Tables 2–3
+      checked: '2027-01-01'
+    note: >-
+      Recorded the main forecast protocol and selected comparisons, not every cohort or ablation.
+added: '2027-01-01'
