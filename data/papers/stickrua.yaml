@@ -1,0 +1,181 @@
+id: stickrua
+title: 'StickRUA: From Mind to Humanoid Motion with Stick Figures'
+short_title: 'StickRUA: From Mind to Humanoid Motion with Stick Figures'
+authors:
+  - Liang Qin
+  - Haolin Song
+  - Sen Xu
+  - Delong Li
+  - Min Wang
+  - Wengang Zhou
+  - Zhihui Peng
+  - Houqiang Li
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50021'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  StickRUA trains a humanoid controller using simulated and learned dynamics, then executes agent-authored
+  stick-figure motion programs with task-specific tracking feedback.
+abstract: >-
+  Robot-use agents bring pretrained reasoning to embodied tasks, yet directing the whole body of a humanoid
+  remains challenging. Task-level commands leave the coordination of body parts underspecified, while
+  joint control requires responses to balance and contact disturbances at rates beyond current reasoning
+  models. We present StickRUA, a framework that lets a reasoning agent (System~2) program whole-body motion
+  directly from language and onboard observations. The agent queries scene geometry, writes synchronized
+  trajectories for the head, pelvis, wrists, and ankles of a stick figure, and uses the observed outcome
+  of each stage to generate the next motion. A unified policy, StickMimic (System~0), learns to execute
+  these programs by preserving all six trajectories while adapting tracking feedback to the physical demands
+  of precise interaction, highly dynamic motion, and terrain traversal. Across six task categories, StickRUA
+  achieves 91.9\% success in simulation compared with 56.8\% for the strongest baseline, and 83.1\% on
+  a physical humanoid. Project~page: stickrua.github.io.
+contributions:
+  - >-
+    A reasoning agent generates synchronized trajectories for six body targets and revises later stages
+    using observed outcomes.
+  - >-
+    StickMimic combines the trajectories with condition-dependent feedback for precise, dynamic and terrain-adaptive
+    execution.
+  - >-
+    A differentiable dynamics model supports policy training through imagined rollouts.
+
+track:
+  primary: method
+tasks: [experience_generation]
+domains: [embodied, physical]
+taxonomy:
+  - node: learning-executable-worlds
+    reason: >-
+      Simulator sequences train a dynamics model whose imagined rollouts are used to optimize a humanoid
+      motion-tracking policy.
+
+technical_details:
+  world_states:
+    - note: >-
+        The rollout uses physical state and contact estimates; predicted torso pose selects the next local
+        terrain query.
+      id: imagined-training-state
+      scope: Differentiable imagined rollouts used to train StickMimic
+      representation: [explicit_state]
+      models: [training-dynamics]
+      dynamics: [learned]
+      evidence:
+        source: https://arxiv.org/html/2612.50021
+        location: Section 3.2, Training across tracking conditions, equations 8–10
+        checked: '2027-01-01'
+  simulation:
+    - note: >-
+        The simulation evaluation uses a Unitree G1; a separately trained policy is used on AGIBOT X2
+        hardware.
+      engines: [MuJoCo]
+      evidence:
+        source: https://arxiv.org/html/2612.50021
+        location: Section 4.1, Benchmark and evaluation
+        checked: '2027-01-01'
+  models:
+    - note: >-
+        Encodes all six reference trajectories and produces joint targets with tracking-condition-dependent
+        feedback.
+      id: stickmimic
+      roles: [policy]
+      name: StickMimic
+      generates: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.50021
+        location: Section 3.2, Motion encoding and conditioned tracking
+        checked: '2027-01-01'
+    - note: >-
+        Differentiable dynamics model predicts physical state and contact estimates during training rollouts;
+        it is not described as the deployed robot controller.
+      id: training-dynamics
+      roles: [world_model]
+      evidence:
+        source: https://arxiv.org/html/2612.50021
+        location: Section 3.2, Training across tracking conditions
+        checked: '2027-01-01'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          The dynamics model is fit on eight-step simulator sequences; the policy is optimized through
+          imagined rollouts with condition-specific rewards and critics.
+        id: policy-and-dynamics-training
+        models: [stickmimic, training-dynamics]
+        methods: [reinforcement_learning]
+        evidence:
+          source: https://arxiv.org/html/2612.50021
+          location: Section 3.2, Training across tracking conditions
+          checked: '2027-01-01'
+    evidence:
+      source: https://arxiv.org/html/2612.50021
+      location: Section 3.2, Training across tracking conditions
+      checked: '2027-01-01'
+  evaluations:
+    - note: >-
+        The authors report five trials for each of 180 instruction–scene pairs, with small initial-position
+        and heading perturbations.
+      task: Six categories of humanoid instruction following in simulation
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Experts check all predefined task-specific success criteria, including every stage of composite
+        tasks.
+      comparisons:
+        - note: 'Strongest reported overall baseline: 56.8% versus 91.9% for StickRUA.'
+          label: RUA + ScaleBFM
+      evidence:
+        source: https://arxiv.org/html/2612.50021
+        location: Sections 4.1–4.2 and Table 1
+        checked: '2027-01-01'
+    - note: >-
+        The authors report 83.1% overall success, with 30 instructions per category tested twice.
+      task: Six categories of humanoid instruction following on hardware
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Autonomous completion against task-specific criteria; safety stops and human interventions count
+        as failures.
+      evidence:
+        source: https://arxiv.org/html/2612.50021
+        location: Sections 4.1 and 4.4, Table 3
+        checked: '2027-01-01'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-01'
+  source: https://arxiv.org/abs/2612.50021
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50021
+      location: Sections 3.2 and 4.1
+      checked: '2027-01-01'
+    note: Classification focuses on simulation-supported policy learning.
+  technical_details:
+    note: >-
+      Records the training dynamics, policy and simulation setting; detailed data and release coverage
+      remain uncollected.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50021
+      location: Sections 3.1–3.2 and 4.1
+      checked: '2027-01-01'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50021
+      location: Sections 4.1–4.4 and Tables 1–3
+      checked: '2027-01-01'
+    note: >-
+      Records the principal simulation and hardware results, not every baseline or ablation.
+added: '2027-01-01'
