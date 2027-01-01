@@ -1,0 +1,164 @@
+id: stagedraft
+title: >-
+  StageDraft: A Stage-Wise Planning-Guided 2D Drafting Framework for Physical Video Generation
+short_title: >-
+  StageDraft: A Stage-Wise Planning-Guided 2D Drafting Framework for Physical Video Generation
+authors:
+  - Shuhuai Wang
+  - Jingtong Zhao
+  - Jiang Liu
+  - Han Fang
+  - Zhiyu Lin
+  - Ruizhi Chen
+  - Hao Sun
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.49567'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  StageDraft uses a generated 2D drawing program and stage-wise event descriptions to guide physical video
+  generation toward more observable interactions.
+abstract: >-
+  Physical video generation aims to depict how objects interact and how those interactions change their
+  motion or state. Even when motion looks plausible, poor framing or brief occlusion can hide the onset
+  of contact or deformation. We propose StageDraft, a 2D draft-guided framework that makes physical events
+  easier to observe. In image-plane spatial planning, we ask a language model to draw the subject and
+  its reference from a fixed view that keeps the interaction visible. Stage-wise event planning infers
+  the response from the prompt and describes the initial state, interaction, and outcome. The model generates
+  the drawing program and descriptions together. Both use the same subject, reference object, and event
+  sequence, so we can check each stage of the draft against its description. Our observability-guided
+  compensation module compares sampled frames with these descriptions. It preserves more contour detail
+  during harder-to-see stages while keeping the mean weight fixed and adds framing or timing cues as needed.
+  The frozen MiniMax-H3 model generates the full video from the adjusted draft and prompt in one pass.
+  Extensive experiments on two benchmarks demonstrate the effectiveness of StageDraft for physical video
+  generation. StageDraft achieves a pass rate of 91.64% on the VBench-2.0 physics subset and scores 0.80
+  on PhyGenBench.
+contributions:
+  - >-
+    Jointly generates a fixed-view drawing program and descriptions of the initial state, interaction
+    and outcome.
+  - >-
+    Adjusts the draft and adds framing or timing cues to improve the visibility of physical events.
+  - Reports results on the VBench-2.0 physics subset and PhyGenBench.
+
+track:
+  primary: method
+tasks: [controlled_rendering]
+domains: [physical, video]
+taxonomy:
+  - node: video-planning-previsualization
+    reason: >-
+      A program-generated draft is checked against event descriptions before guiding video synthesis.
+
+technical_details:
+  models:
+    - note: A language model generates the drawing program and stage descriptions.
+      id: planner
+      roles: [planner]
+      evidence:
+        source: https://arxiv.org/abs/2612.49567
+        location: Abstract, image-plane spatial planning and stage-wise event planning
+        checked: '2027-01-01'
+    - note: >-
+        Generates the full video from the adjusted draft and prompt in one pass.
+      id: minimax_h3
+      roles: [generator]
+      name: MiniMax-H3
+      frozen: true
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/abs/2612.49567
+        location: Abstract, final generation model
+        checked: '2027-01-01'
+  proxies:
+    - note: >-
+        The adjusted draft guides the final video generator; the abstract does not specify its exact input
+        packaging.
+      id: draft
+      source: program
+      representation: Fixed-view 2D draft of the subject and reference object
+      model: planner
+      evidence:
+        source: https://arxiv.org/abs/2612.49567
+        location: Abstract, drawing program and observability-guided compensation
+        checked: '2027-01-01'
+  conditioning:
+    - note: The prompt accompanies the adjusted draft.
+      target: minimax_h3
+      signal: text
+      role: input
+      stages: [inference]
+      evidence:
+        source: https://arxiv.org/abs/2612.49567
+        location: Abstract, final generation model
+        checked: '2027-01-01'
+  code_usage:
+    - note: >-
+        The language model generates a drawing program alongside stage descriptions.
+      role: proxy
+      stages: [construction]
+      origin: generated
+      model: planner
+      proxy: draft
+      evidence:
+        source: https://arxiv.org/abs/2612.49567
+        location: Abstract, image-plane spatial planning
+        checked: '2027-01-01'
+  evaluations:
+    - note: Authors report a 91.64% pass rate.
+      suite: VBench-2.0
+      task: Physics subset
+      role: used
+      evidence:
+        source: https://arxiv.org/abs/2612.49567
+        location: Abstract, benchmark results
+        checked: '2027-01-01'
+    - note: Authors report a score of 0.80.
+      suite: PhyGenBench
+      role: used
+      evidence:
+        source: https://arxiv.org/abs/2612.49567
+        location: Abstract, benchmark results
+        checked: '2027-01-01'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-01'
+  source: https://arxiv.org/abs/2612.49567
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49567
+      location: Title, authors and submission history
+      checked: '2027-01-01'
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49567
+      location: Abstract, method and benchmark summary
+      checked: '2027-01-01'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49567
+      location: Abstract, planning, compensation and generation
+      checked: '2027-01-01'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49567
+      location: Abstract, benchmark results
+      checked: '2027-01-01'
+    note: Only the reported aggregate results were inspected.
+added: '2027-01-01'
