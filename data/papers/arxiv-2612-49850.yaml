@@ -1,0 +1,145 @@
+id: arxiv-2612-49850
+title: What Can a Robot Teach Itself in Simulation Between Real-World Trials?
+short_title: What Can a Robot Teach Itself in Simulation Between Real-World Trials?
+authors: [Jie Lu, Wei Bai]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.49850'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Language-model agents use simulated block-assembly failures to revise a robot controller, then test
+  the revised programs on unfamiliar structures and a physical robot.
+abstract: |-
+  Once a robot passes every routine test, what should it practice next? We gave language model agents a working block assembly controller and a physics simulator calibrated from routine robot motions. Between physical trials, the agents designed new structures, examined simulated failures, and revised the code without demonstrations.
+    In six independent runs, agents designed overhangs that balanced when complete but had no stable layer-by-layer build order at the specified positions. In every run, the first such test coincided with the first round-end program allowing an early counterweight; revised programs also added relative placement adjustments within tolerance. On unfamiliar structures at risk of collapse, the six frozen programs completed 15/24 builds versus 0/28 for the starting controller and programs developed on preset or random tasks. In matched reruns on three structures, disabling early counterweighting or relative placement adjustments cut success from 16/18 to 0/18. Two revised programs ran unchanged on a physical robot arm without a language model, completing 7/12 at-risk builds versus 0/6 for the starting controller. All six control builds succeeded.
+contributions:
+  - >-
+    An agent-driven practice process designs block structures, examines simulated failures and revises
+    controller code without demonstrations.
+  - >-
+    The authors test frozen revised controllers on unfamiliar at-risk structures, in matched ablations
+    and on a physical robot arm.
+
+track:
+  primary: method
+tasks: [experience_generation, verification]
+domains: [physical, embodied]
+taxonomy:
+  - node: agent-environments-curricula
+    reason: >-
+      Agents design structures to practice and improve the controller using simulated failures.
+  - node: policy-evaluation
+    reason: >-
+      Simulated builds expose failures of the external block-assembly controller.
+
+technical_details:
+  world_states:
+    - id: block_simulation
+      scope: >-
+        Simulated block assembly and structural stability during controller trials.
+      ownership: [simulator]
+      dynamics: [physics]
+      evidence:
+        source: https://arxiv.org/abs/2612.49850
+        location: Abstract, first paragraph
+        checked: '2027-01-01'
+  simulation:
+    - world_states: [block_simulation]
+      mechanism: >-
+        A physics simulator calibrated from routine robot motions is used to test proposed block structures
+        and controller behavior.
+      evidence:
+        source: https://arxiv.org/abs/2612.49850
+        location: Abstract, first paragraph
+        checked: '2027-01-01'
+  agentic_construction:
+    note: >-
+      The revised program is the block-assembly controller, not the simulator.
+    feedback: [execution]
+    execution_environment: A physics simulator calibrated from routine robot motions.
+    refinement: >-
+      Agents design new structures, examine simulated failures and revise controller code without demonstrations.
+    evidence:
+      source: https://arxiv.org/abs/2612.49850
+      location: Abstract, first paragraph
+      checked: '2027-01-01'
+  evaluations:
+    - note: >-
+        The six revised programs completed 15/24 builds, as reported by the authors.
+      task: Build unfamiliar structures at risk of collapse
+      role: used
+      stages: [downstream]
+      generalization: [new_tasks]
+      verification_scope: >-
+        Completion of unfamiliar at-risk builds using frozen revised controllers, compared with the starting
+        controller and programs developed on preset or random tasks.
+      comparisons:
+        - note: The abstract reports their combined result as 0/28 builds.
+          label: Starting controller and programs developed on preset or random tasks
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.49850
+        location: Abstract, second paragraph
+        checked: '2027-01-01'
+    - task: Matched reruns on three structures
+      role: used
+      stages: [downstream]
+      verification_scope: Ablate early counterweighting or relative placement adjustments.
+      comparisons:
+        - note: The abstract reports success falling from 16/18 to 0/18.
+          label: Disabling early counterweighting or relative placement adjustments
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/abs/2612.49850
+        location: Abstract, second paragraph
+        checked: '2027-01-01'
+    - note: The authors report that all six control builds succeeded.
+      task: Physical robot-arm assembly of at-risk structures
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Two revised programs ran unchanged without a language model; the starting controller and control
+        builds were also tested.
+      comparisons:
+        - note: >-
+            The revised programs completed 7/12 at-risk builds versus 0/6 for the starting controller.
+          label: Starting controller
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/abs/2612.49850
+        location: Abstract, second paragraph
+        checked: '2027-01-01'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-01'
+  source: https://arxiv.org/abs/2612.49850
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49850
+      location: Abstract
+      checked: '2027-01-01'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49850
+      location: Abstract
+      checked: '2027-01-01'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49850
+      location: Abstract, second paragraph
+      checked: '2027-01-01'
+added: '2027-01-01'
