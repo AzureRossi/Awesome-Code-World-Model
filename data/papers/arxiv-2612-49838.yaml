@@ -1,0 +1,70 @@
+id: arxiv-2612-49838
+title: Learning Shared Continuous Dynamics from Unpaired Population Snapshots
+short_title: Learning Shared Continuous Dynamics from Unpaired Population Snapshots
+authors: [Mengxi Gao, Zhengyang Han, Changfeng Sun, Liang Han]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.49838'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  MM-LD learns a shared continuous stochastic transition from unpaired population snapshots and uses it
+  to predict populations and track cells.
+abstract: >-
+  Evolving systems are often observed only as ordered, unpaired groups across stages, without tracking
+  individuals or knowing the spacing between stages. Comparing samples across stages mixes evolution with
+  individual differences, yet the same transition acts repeatedly across groups. We propose Multi-Marginal
+  Latent Dynamics (MM-LD), which learns shared coordinates where nonlinear evolution follows one linear
+  stochastic process. Its closed-form transitions score candidate matches, estimate relative intervals
+  from stage order, and predict states at any interval. Each intermediate group guides the coordinates
+  from both sides. We chain soft matches through these groups into a maximum-entropy path distribution
+  and fit one shared drift over short and long spans. Without true pairs, candidate averaging pulls mean
+  predictions inward. Sampling from the learned transitions retains spread around each mean to predict
+  populations, whereas bidirectional fitting limits shrinkage when advancing individuals or linking candidates.
+  Across applications, MM-LD recovers interval ordering and long-range paths from stage order on rotating
+  digits, ages unseen faces without age or identity classifier losses, segments and tracks dense cells
+  in unlabeled videos, and predicts held-out populations on three single-cell benchmarks.
+contributions:
+  - >-
+    Fits a shared linear stochastic process in learned coordinates, estimating relative stage intervals
+    and chaining soft matches across multiple spans.
+  - >-
+    Uses a shared position-and-shape transition to score cell correspondences while jointly training a
+    microscopy segmentation head.
+  - >-
+    In the authors’ held-out population experiments, forward transition sampling improved MMD² over forward
+    mean predictions on EB and CITE-seq.
+
+track:
+  primary: method
+tasks: [system_identification]
+domains: [physical]
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-01'
+  source: https://arxiv.org/abs/2612.49838
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49838v1
+      location: Sections 3.1 and 4.3
+      checked: '2027-01-01'
+      note: >-
+        The learned transition is fitted to observations and used for cell tracking.
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49838v1
+      location: Sections 4.3–4.4, Tables 4 and 6
+      checked: '2027-01-01'
+      note: Cell tracking and held-out population comparisons are author-reported.
+added: '2027-01-01'
