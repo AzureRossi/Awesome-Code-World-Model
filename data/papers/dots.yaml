@@ -1,0 +1,127 @@
+id: dots
+title: >-
+  DOTS: Demonstration-Guided Humanoid Obstacle Course Traversal from Single-Obstacle Motions
+short_title: >-
+  DOTS: Demonstration-Guided Humanoid Obstacle Course Traversal from Single-Obstacle Motions
+authors:
+  - Haecheol Park
+  - Hyunho Noh
+  - Jaehong Kim
+  - Kamin Lee
+  - Hyoeun Kim
+  - Beomjoon Kim
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.49972'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  DOTS uses demonstration-guided reinforcement learning to train a humanoid policy that adapts and connects
+  maneuvers across obstacle courses.
+abstract: >-
+  Humanoid robots need to adapt and connect whole-body movements to traverse a sequence of obstacles in
+  environments designed for humans. To learn these movements, existing methods use reinforcement learning
+  to track human reference motions. However, the demonstrated movements may no longer be appropriate when
+  obstacle geometries or arrangements change. In such cases, tracking-based methods often require additional
+  motion data that are difficult to generate or labor-intensive to collect. We present DOTS, which learns
+  to adapt and connect whole-body movements from a small set of human motion clips without additional
+  data collection or augmentation. The clips demonstrate each maneuver at a single obstacle geometry and
+  contain no examples of transitions between obstacles. To learn these transitions and adapt each maneuver
+  to new geometries, DOTS trains a single policy via off-policy reinforcement learning, using the clips
+  to guide exploration and encourage humanlike motion without requiring the policy to track a fixed trajectory.
+  We compare DOTS with three state-of-the-art baselines, all using the same five human motion clips retargeted
+  to the Unitree G1 as source data. On simulated ten-obstacle courses with geometries and arrangements
+  not covered by these clips, DOTS achieves a success rate of 91.57%, compared with near-zero success
+  rates for the baselines. This result shows that DOTS can reliably adapt maneuvers to new geometries
+  and connect them in sequence even when each maneuver is demonstrated separately.
+contributions:
+  - >-
+    Trains one policy to adapt and connect separately demonstrated maneuvers without tracking a fixed
+    trajectory.
+  - >-
+    Evaluates traversal on simulated courses with obstacle geometries and arrangements not covered by
+    the demonstrations.
+
+track:
+  primary: method
+tasks: [verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: policy-evaluation
+    reason: >-
+      Simulated obstacle courses are used to evaluate the learned humanoid policy and compare it with
+      three baselines.
+
+technical_details:
+  models:
+    - note: A single policy learns to connect and adapt whole-body maneuvers.
+      id: dots_policy
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/abs/2612.49972
+        location: Abstract
+        checked: '2027-01-01'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          Off-policy reinforcement learning uses motion clips to guide exploration and encourage humanlike
+          motion, without fixed-trajectory tracking.
+        id: policy_training
+        models: [dots_policy]
+        methods: [reinforcement_learning]
+        evidence:
+          source: https://arxiv.org/abs/2612.49972
+          location: Abstract
+          checked: '2027-01-01'
+    evidence:
+      source: https://arxiv.org/abs/2612.49972
+      location: Abstract
+      checked: '2027-01-01'
+  evaluations:
+    - note: >-
+        The authors report 91.57% success for DOTS and near-zero success for three baselines; all use
+        the same five motion clips retargeted to the Unitree G1.
+      task: Humanoid traversal of simulated ten-obstacle courses
+      role: used
+      models: [dots_policy]
+      stages: [downstream]
+      verification_scope: >-
+        Course traversal success on geometries and arrangements not covered by the source motion clips.
+      evidence:
+        source: https://arxiv.org/abs/2612.49972
+        location: Abstract
+        checked: '2027-01-01'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-01'
+  source: https://arxiv.org/abs/2612.49972
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49972
+      location: Abstract
+      checked: '2027-01-01'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49972
+      location: Abstract
+      checked: '2027-01-01'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49972
+      location: Abstract
+      checked: '2027-01-01'
+added: '2027-01-01'
