@@ -1,0 +1,186 @@
+id: driveopd
+title: >-
+  DriveOPD: Multi-Teacher On-Policy Distillation for Closed-Loop Autonomous Driving
+short_title: >-
+  DriveOPD: Multi-Teacher On-Policy Distillation for Closed-Loop Autonomous Driving
+authors:
+  - Yubing Gao
+  - Rui Cai
+  - Qifeng Li
+  - Zhiliu Liu
+  - Xinyan Chen
+  - Sizhuo Zhou
+  - Neng Zhang
+  - Hang Xu
+  - Xiaosong Jia
+  - Junchi Yan
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.49845'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  DriveOPD trains specialized driving policies with structured exploration, then distills them into a
+  single planner using closed-loop student rollouts and expert supervision.
+abstract: >-
+  Combining the complementary strengths of multiple driving experts trained via reinforcement learning
+  (RL) offers an appealing route to a unified planner with strong closed-loop performance. However, inefficient
+  exploration complicates expert training, while distribution shifts hinder closed-loop capability transfer.
+  We propose DriveOPD, an efficient framework that enables specialized policy improvement and closed-loop
+  capability consolidation for flow-matching planners. DriveOPD introduces structured exploration in second-order-difference
+  space, inducing temporally correlated trajectory perturbations for efficient RL. Using this strategy,
+  we first train specialized experts on scenario subsets identified by distinct failure modes. Their complementary
+  capabilities are then distilled into a unified student planner through closed-loop multi-teacher on-policy
+  distillation (OPD). Experts supervise the student at both the environment states induced by its driving
+  decisions and the intermediate flow states visited during trajectory generation. Efficient optimization
+  is achieved through single-point flow approximation for RL and local velocity-field matching for OPD,
+  without backpropagating through full flow integration. Experiments on nuPlan and interPlan demonstrate
+  state-of-the-art planning performance, with DriveOPD outperforming the strongest prior methods by 4.84/2.28
+  points (NR/R) on Test14-hard and 3.41/7.09 points on interPlan10/Full.
+contributions:
+  - >-
+    Introduces temporally correlated trajectory exploration in second-order-difference space for reinforcement
+    learning.
+  - >-
+    Trains failure-mode specialists and distills their complementary capabilities at student-visited environment
+    and flow states.
+  - >-
+    Uses single-point flow approximation and local velocity-field matching to avoid backpropagation through
+    full flow integration.
+
+track:
+  primary: method
+tasks: [experience_generation, supervision, verification]
+domains: [physical, embodied]
+taxonomy:
+  - node: learning-executable-worlds
+    reason: >-
+      Closed-loop driving environments supply policy-training feedback and student-visited states for
+      distillation.
+  - node: policy-evaluation
+    reason: >-
+      The authors evaluate the resulting driving planner in closed-loop benchmark scenarios.
+
+technical_details:
+  world_states:
+    - note: >-
+        Student driving decisions affect later environment states, where the corresponding expert provides
+        supervision.
+      id: driving_rollout_state
+      scope: >-
+        Closed-loop driving rollouts used for policy training and distillation.
+      interaction: [closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2612.49845v1
+        location: >-
+          Section 1, discussion of student-induced environment states and method overview
+        checked: '2027-01-01'
+  models:
+    - note: >-
+        Specialists are trained on scenario subsets categorized by closed-loop failure mode.
+      id: specialist_experts
+      roles: [teacher, policy, planner]
+      architecture: Flow-matching driving planners
+      evidence:
+        source: https://arxiv.org/html/2612.49845v1
+        location: Abstract and Section 1, method overview
+        checked: '2027-01-01'
+    - id: student_planner
+      roles: [student, policy, planner]
+      architecture: Flow-matching driving planner
+      generates: [trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.49845v1
+        location: Abstract and Section 1, method overview
+        checked: '2027-01-01'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          Structured exploration in second-order-difference space produces temporally coherent trajectory
+          variations.
+        id: specialist_rl
+        models: [specialist_experts]
+        methods: [reinforcement_learning]
+        evidence:
+          source: https://arxiv.org/html/2612.49845v1
+          location: Section 1, method overview
+          checked: '2027-01-01'
+      - note: >-
+          The student performs closed-loop rollouts; the relevant expert supervises intermediate flow
+          states at student-visited environment states.
+        id: student_distillation
+        models: [specialist_experts, student_planner]
+        methods: [distillation]
+        evidence:
+          source: https://arxiv.org/html/2612.49845v1
+          location: Section 1, method overview
+          checked: '2027-01-01'
+  evaluations:
+    - note: >-
+        The authors report improvements of 4.84 and 2.28 points in NR and R over the strongest prior methods.
+      suite: nuPlan
+      split: Test14-hard
+      role: used
+      models: [student_planner]
+      verification_scope: Closed-loop driving-planning performance.
+      comparisons:
+        - note: >-
+            The authors report gains of 1.84 and 2.82 points in NR and R, respectively.
+          label: Joint RL generalist
+          kind: ablation
+      evidence:
+        source: https://arxiv.org/html/2612.49845v1
+        location: Abstract and Section 1, results summary
+        checked: '2027-01-01'
+    - note: >-
+        The authors report improvements of 3.41 and 7.09 points on interPlan10 and Full, respectively,
+        over the strongest prior methods.
+      suite: interPlan
+      split: interPlan10 and Full
+      role: used
+      models: [student_planner]
+      verification_scope: Closed-loop driving-planning performance.
+      evidence:
+        source: https://arxiv.org/html/2612.49845v1
+        location: Abstract and Section 1, results summary
+        checked: '2027-01-01'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-01'
+  source: https://arxiv.org/abs/2612.49845
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49845v1
+      location: Abstract and Section 1
+      checked: '2027-01-01'
+    note: >-
+      Based on the abstract and introduction; later full-text sections were not inspected.
+  technical_details:
+    note: >-
+      Records the rollout contract, model roles and training stages described in the abstract and introduction.
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49845v1
+      location: Abstract and Section 1
+      checked: '2027-01-01'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49845v1
+      location: Abstract and Section 1, results summary
+      checked: '2027-01-01'
+    note: >-
+      Records author-reported summaries only; detailed protocols and comparison tables were not inspected.
+added: '2027-01-01'
