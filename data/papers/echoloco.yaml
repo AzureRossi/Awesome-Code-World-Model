@@ -1,0 +1,199 @@
+id: echoloco
+title: >-
+  EchoLoco: Adapting Kinematic Motion Planners to Pre-Trained Humanoid Whole-Body Controllers
+short_title: >-
+  EchoLoco: Adapting Kinematic Motion Planners to Pre-Trained Humanoid Whole-Body Controllers
+authors:
+  - Siyuan Fan
+  - Weijie Dong
+  - Lijuan Ma
+  - Xuefeng Lu
+  - Fei Shi
+  - Ling Liu
+  - He Wang
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50194'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  EchoLoco learns a tracker-specific model of humanoid displacement and uses it for odometry and command-correction
+  training, adapting a shared motion planner without retraining the planner or tracker.
+abstract: >-
+  Pairing a kinematic motion planner trained on human motion data with a pre-trained whole-body tracking
+  controller, or tracker, gives humanoids natural gaits, but the tracker does not execute the plan exactly.
+  Their tracking errors accumulate into drift and differ between trackers. Existing remedies fine-tune
+  the planner or the tracker with reinforcement learning (RL) in simulation for every new tracker, or
+  rely on external localization. We present EchoLoco, which adapts a single planner to a given tracker
+  without modifying either network. The planner is conditioned on the remaining heading and a bounded
+  pose error and is trained on kinematic data alone, enabling natural pivot turns to a target angle and
+  drift recovery at the commanded speed. For each tracker, an execution model learned from short simulation
+  rollouts predicts the realized planar displacement from the queued reference and joint-state feedback.
+  It serves as proprioceptive odometry at deployment and supplies gradients to train a command correction
+  policy that rescales the planner's input command. Across three trackers in simulation, EchoLoco reduces
+  translational drift by 54% to 76% relative to odometry from the planned kinematic reference and attains
+  the lowest translational drift among all compared methods, including RL fine-tuning of the planner or
+  the tracker, without new simulation rollouts. On the tracker with the strongest yaw under-tracking,
+  it reduces turn heading error by 42% relative to ground-truth pose feedback. Onboard a Unitree G1, it
+  runs in real time and reduces drift relative to open-loop and inertial odometry baselines.
+contributions:
+  - >-
+    A shared, goal-conditioned kinematic planner accepts remaining heading and bounded pose error.
+  - >-
+    A tracker-specific execution model predicts planar displacement from reference motion and joint feedback,
+    providing deployment odometry.
+  - >-
+    A correction policy is trained through the planner and execution model without new simulation rollouts,
+    while keeping the planner and tracker fixed.
+
+track:
+  primary: method
+tasks: [system_identification, planning, supervision]
+domains: [embodied, physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Fits a reduced-order model of each tracker and robot from observed simulation rollouts.
+  - node: learning-executable-worlds
+    reason: >-
+      Differentiates through the learned execution model to train a command-correction policy.
+
+technical_details:
+  world_states:
+    - note: >-
+        Estimated displacement updates remaining heading or pose error; the tracker executes the resulting
+        reference on the robot.
+      id: local_pose_estimate
+      scope: >-
+        Deployment-time local target, estimated pose error and remaining heading used by the planner;
+        this is an estimate, not the robot's full physical state.
+      representation: [program_variables]
+      ownership: [program]
+      models: [execution_model]
+      dynamics: [learned]
+      interaction: [closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2612.50194v1
+        location: Sections III-B–III-C, goal conditioning and asynchronous inference
+        checked: '2027-01-02'
+  models:
+    - note: >-
+        Generates full-body kinematic references from reference history, a committed prefix and a goal-conditioned
+        command.
+      id: planner
+      roles: [planner]
+      architecture: Diffusion Transformer trained with flow matching
+      evidence:
+        source: https://arxiv.org/html/2612.50194v1
+        location: Section III-B, goal-conditioned motion planner
+        checked: '2027-01-02'
+    - note: >-
+        Predicts a 0.2-second planar displacement; joint feedback is used for odometry, while the reference
+        branch supplies gradients for correction-policy training.
+      id: execution_model
+      roles: [world_model]
+      architecture: Ensemble combining dilated convolutions and self-attention
+      evidence:
+        source: https://arxiv.org/html/2612.50194v1
+        location: Section III-C, architecture and proprioceptive odometry
+        checked: '2027-01-02'
+    - note: Produces command gains to compensate tracker-specific execution error.
+      id: correction_policy
+      roles: [policy]
+      evidence:
+        source: https://arxiv.org/html/2612.50194v1
+        location: Section III-D, command correction policy
+        checked: '2027-01-02'
+  training:
+    status: trained
+    stages:
+      - note: Trains the shared planner on kinematic motion data.
+        id: planner_training
+        models: [planner]
+        evidence:
+          source: https://arxiv.org/html/2612.50194v1
+          location: Figure 2 and sections III-A–III-B
+          checked: '2027-01-02'
+      - note: >-
+          Fits a separate execution model for each tracker using short simulation rollouts.
+        id: execution_model_training
+        models: [execution_model]
+        evidence:
+          source: https://arxiv.org/html/2612.50194v1
+          location: Figure 2 and section III-C
+          checked: '2027-01-02'
+      - note: >-
+          Trains the correction policy by differentiating through the frozen planner and execution model,
+          without new rollouts.
+        id: correction_training
+        models: [planner, execution_model, correction_policy]
+        parameter_updates_by_model:
+          - model: planner
+            methods: [frozen]
+          - model: execution_model
+            methods: [frozen]
+        evidence:
+          source: https://arxiv.org/html/2612.50194v1
+          location: Figure 2 and section III-D, training
+          checked: '2027-01-02'
+    evidence:
+      source: https://arxiv.org/html/2612.50194v1
+      location: Figure 2, training overview
+      checked: '2027-01-02'
+  evaluations:
+    - note: >-
+        The authors report 54–76% less translational drift than open-loop reference odometry across the
+        three simulated trackers. The comparison does not imply the best result on every reported metric.
+      task: Humanoid locomotion tracking with three pre-trained controllers
+      role: used
+      stages: [system, downstream]
+      verification_scope: >-
+        Held-out simulated turns, omnidirectional and arc walking, stops and walk-turn-walk sequences;
+        the paper also reports onboard Unitree G1 experiments.
+      comparisons:
+        - label: Open loop with kinematic-reference odometry
+        - label: InEKF
+        - label: TLIO
+        - label: ASAP
+        - label: DPPO
+        - label: Privileged ground-truth pose without correction
+      evidence:
+        - source: https://arxiv.org/html/2612.50194v1
+          location: Section IV-A and Table II
+          checked: '2027-01-02'
+        - source: https://arxiv.org/abs/2612.50194
+          location: Abstract
+          checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50194
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50194v1
+      location: Sections I and III-C–III-D
+      checked: '2027-01-02'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50194v1
+      location: Figure 2 and sections III-B–III-D
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50194v1
+      location: Section IV-A and Table II
+      checked: '2027-01-02'
+added: '2027-01-02'
