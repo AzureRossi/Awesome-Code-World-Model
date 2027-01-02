@@ -1,0 +1,168 @@
+id: arxiv-2612-50116
+title: >-
+  Learning transferable aerodynamic laws across heterogeneous flapping-wing platforms: from simulation
+  to a dynamically scaled robotic wing
+short_title: >-
+  Learning transferable aerodynamic laws across heterogeneous flapping-wing platforms: from simulation
+  to a dynamically scaled robotic wing
+authors: [Haichuan Li]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50116'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Transfers an aerodynamic force predictor from simulation to flapping-wing robots by sharing a learned
+  law while adapting platform-specific inputs and output scales.
+abstract: >-
+  Model-based control, estimation and design of flapping-wing robots require instantaneous aerodynamic
+  force models, yet identifying one on a new platform demands intrusive force measurement in a controlled
+  fluid, so experimental data are scarce where simulation is abundant. We study how to transfer a force
+  model from simulation to a physical platform that shares the governing physics but differs in geometry,
+  fluid medium, flapping frequency (${\sim}100\times$) and observable state. We first show, without any
+  learned model, that a simulated wing in air and a dynamically scaled robotic wing in mineral oil obey
+  a common non-dimensional normal-force law (shape $R^2 = 0.95$ after absorbing one scalar). We then propose
+  a predictor that represents kinematics in stroke phase and factorises into a domain-private input map,
+  a shared law operator and a domain-private two-parameter output scale. Calibrating only the two scalars
+  gives $R^2 = 0.76$ on the target; fine-tuning on $128$ target trajectories gives $0.96$, against $0.87$
+  for target-only training, on every seed and budget. On a second platform, a water-tank wing with fixed
+  kinematics, fine-tuning gains up to $0.13$ over target-only training. We prove that feature-distribution
+  alignment, the dominant adaptation paradigm, conflicts with law sharing whenever the domains induce
+  different response distributions, and derive a Wasserstein lower bound on the resulting law distortion.
+  Across $105$ models of an alignment sweep, distortion stays above the floor the bound predicts, and
+  the bound separates penalties that reduce the Wasserstein distance between representations from those
+  that do not. Folding the angle of attack to its magnitude, by contrast, defeats every transfer method
+  tested.
+contributions:
+  - >-
+    Factors the predictor into platform-specific input maps, a shared law operator and platform-specific
+    two-parameter output scales.
+  - >-
+    Reports transfer from simulated air to a dynamically scaled robotic wing in mineral oil, and tests
+    fine-tuning on a second water-tank platform.
+  - >-
+    Derives a lower bound relating feature-distribution alignment to distortion of a shared law.
+
+track:
+  primary: method
+tasks: [system_identification]
+domains: [physical, embodied]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      The paper identifies and tests a force law against measurements from physical wings.
+
+technical_details:
+  reconstruction:
+    - models: [force-predictor]
+      target: Transferable aerodynamic force law for flapping wings
+      parameter_estimation: >-
+        Target adaptation includes calibration of two output-scale parameters or fine-tuning on target
+        trajectories.
+      evidence:
+        source: https://arxiv.org/abs/2612.50116
+        location: Abstract, transfer and calibration results
+        checked: '2027-01-02'
+  models:
+    - note: >-
+        Predicts instantaneous aerodynamic force; the abstract does not establish a closed-loop simulator
+        or demonstrated controller integration.
+      id: force-predictor
+      architecture: >-
+        Stroke-phase kinematics pass through a domain-private input map, a shared law operator and a domain-private
+        two-parameter output scale.
+      evidence:
+        source: https://arxiv.org/abs/2612.50116
+        location: Abstract, predictor description
+        checked: '2027-01-02'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          The abstract reports an experiment using 128 target trajectories; it does not specify which
+          parameters were updated.
+        id: target-finetuning
+        models: [force-predictor]
+        kind: finetuning
+        evidence:
+          source: https://arxiv.org/abs/2612.50116
+          location: Abstract, fine-tuning result
+          checked: '2027-01-02'
+    evidence:
+      source: https://arxiv.org/abs/2612.50116
+      location: Abstract, learned predictor and fine-tuning
+      checked: '2027-01-02'
+  evaluations:
+    - note: Authors report R² of 0.76 when calibrating only the two scalars.
+      task: >-
+        Transfer aerodynamic force prediction from a simulated wing in air to a dynamically scaled robotic
+        wing in mineral oil
+      role: used
+      models: [force-predictor]
+      verification_scope: >-
+        Force prediction after two-scalar calibration and after fine-tuning on target trajectories.
+      comparisons:
+        - note: >-
+            Authors report R² of 0.96 for fine-tuning on 128 target trajectories versus 0.87 for target-only
+            training.
+          label: Target-only training
+          evidence:
+            source: https://arxiv.org/abs/2612.50116
+            location: Abstract, target-platform results
+            checked: '2027-01-02'
+      evidence:
+        source: https://arxiv.org/abs/2612.50116
+        location: Abstract, target-platform results
+        checked: '2027-01-02'
+    - task: Transfer to a water-tank wing with fixed kinematics
+      role: used
+      models: [force-predictor]
+      verification_scope: >-
+        Fine-tuned force prediction compared with target-only training on a second platform.
+      comparisons:
+        - note: Authors report fine-tuning gains of up to 0.13.
+          label: Target-only training
+          evidence:
+            source: https://arxiv.org/abs/2612.50116
+            location: Abstract, second-platform result
+            checked: '2027-01-02'
+      evidence:
+        source: https://arxiv.org/abs/2612.50116
+        location: Abstract, second-platform result
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50116
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.50116
+      location: Abstract
+      checked: '2027-01-02'
+    note: >-
+      The abstract supports system identification; proposed control and design uses are not established
+      as demonstrated applications.
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.50116
+      location: Abstract, predictor architecture and adaptation
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.50116
+      location: Abstract, transfer results on two platforms
+      checked: '2027-01-02'
+added: '2027-01-02'
