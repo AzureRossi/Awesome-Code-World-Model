@@ -1,0 +1,169 @@
+id: arxiv-2612-51061
+title: >-
+  Evolving Physics Simulators via Next-Frame Prediction with Agent Swarms
+short_title: >-
+  Evolving Physics Simulators via Next-Frame Prediction with Agent Swarms
+authors: [Lunjun Zhang, Jimmy Ba]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.51061'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  Agent swarms rewrite a physics simulator using next-frame prediction error from robot videos, then use
+  the evolved simulator for robot control.
+abstract: >-
+  Humans develop a mechanistic model of the physical world through interpretable theories, and improve
+  them with data using the scientific method. Video world models also improve with data, but store their
+  knowledge in weights rather than verifiable symbolic laws. How can a physics simulator, which expresses
+  such laws in code, learn from data as well? We show that a physics simulator can be evolved by minimizing
+  next-frame prediction error on real-world robot videos, with agent swarms in place of gradient descent.
+  The agents reconstruct a 3D world from past frames, unroll the robot's next actions, and rewrite the
+  simulator's source code, physics included. After nearly 10,000 agent hours, the evolved simulator and
+  its real-to-sim codebase significantly outperform Cosmos 3 Super (64B) on a held-out validation set,
+  in pixel metrics and AI judge preference. The agents built new solvers for physics beyond MuJoCo and
+  Newton, and the simulator outperforms both on the validation set and 16 of 20 published lab experiments.
+  Finally, across 40 robot tasks in our evolved simulator, including humanoid whole-body control, frontier
+  LLMs can already outperform vision-language-action (VLA) and world-action models (WAM) in model-free
+  control, and by even more in model-based control. From pixels to physics to control, next-frame prediction
+  can evolve a mechanistic world model that science can verify and robots can use. Website: https://www.cs.toronto.edu/~lunjun/evolving-physics-simulators/
+contributions:
+  - >-
+    Uses agent swarms and next-frame prediction error to revise simulator source code and reconstruct
+    robot scenes.
+  - >-
+    Reports comparisons against video and physics simulators, including published laboratory experiments.
+  - >-
+    Uses the evolved simulator to compare model-free and model-based robot control approaches.
+
+track:
+  primary: method
+tasks: [simulation_authoring, system_identification, visual_reconstruction]
+domains: [physical, embodied]
+taxonomy:
+  - node: scientific-engineering-simulation
+    reason: >-
+      Agents develop physics solvers, which are compared against existing simulators and lab experiments.
+  - node: real-to-sim-identification
+    reason: >-
+      The method reconstructs 3D worlds from robot videos and improves executable physics against next-frame
+      observations.
+  - node: policy-evaluation
+    reason: >-
+      The evolved simulator is used to compare control approaches across robot tasks.
+
+technical_details:
+  simulation:
+    - mechanism: >-
+        Agent-rewritten simulator code includes physics and new solvers; reconstructed worlds are rolled
+        forward under robot actions.
+      evidence:
+        source: https://arxiv.org/abs/2612.51061
+        location: Abstract, simulator evolution and solver description
+        checked: '2027-01-02'
+  reconstruction:
+    - observations: [video]
+      target: 3D worlds reconstructed from past frames of real-world robot videos
+      evidence:
+        source: https://arxiv.org/abs/2612.51061
+        location: Abstract, description of reconstruction and action unrolling
+        checked: '2027-01-02'
+  code_usage:
+    - note: >-
+        Agents rewrite simulator source code, including physics, and build new solvers.
+      role: solver
+      stages: [construction]
+      origin: edited
+      evidence:
+        source: https://arxiv.org/abs/2612.51061
+        location: Abstract, simulator source code and new solvers
+        checked: '2027-01-02'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [visual]
+    refinement: >-
+      Agent swarms evolve the simulator by minimizing next-frame prediction error on real-world robot
+      videos.
+    evidence:
+      source: https://arxiv.org/abs/2612.51061
+      location: Abstract, next-frame prediction and agent swarms
+      checked: '2027-01-02'
+  evaluations:
+    - note: >-
+        The authors report that their system significantly outperforms the comparison on both measures.
+      task: Held-out robot-video next-frame prediction
+      split: Held-out validation set
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Pixel metrics and AI-judge preference for the evolved simulator and real-to-sim codebase.
+      comparisons:
+        - label: Cosmos 3 Super (64B)
+      evidence:
+        source: https://arxiv.org/abs/2612.51061
+        location: Abstract, held-out validation comparison
+        checked: '2027-01-02'
+    - note: >-
+        The authors report outperforming both simulators on validation and in 16 of 20 published lab experiments.
+      task: Physics simulator validation
+      role: used
+      stages: [system]
+      verification_scope: Held-out validation and 20 published laboratory experiments.
+      comparisons:
+        - label: MuJoCo
+        - label: Newton
+      evidence:
+        source: https://arxiv.org/abs/2612.51061
+        location: Abstract, physics solver comparison
+        checked: '2027-01-02'
+    - note: >-
+        The authors report that frontier LLMs outperform vision-language-action and world-action models,
+        with a larger advantage in model-based control.
+      task: Robot control across 40 simulated tasks
+      role: used
+      stages: [downstream]
+      verification_scope: >-
+        Model-free and model-based control, including humanoid whole-body control.
+      evidence:
+        source: https://arxiv.org/abs/2612.51061
+        location: Abstract, 40 robot tasks and control comparisons
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.51061
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.51061
+      location: Abstract
+      checked: '2027-01-02'
+    note: >-
+      Classification is based on the abstract; detailed methods were not inspected.
+  technical_details:
+    note: >-
+      State representation, solver internals and agent implementation remain unverified.
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.51061
+      location: Abstract
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.51061
+      location: Abstract, validation, lab experiments and robot control
+      checked: '2027-01-02'
+    note: >-
+      Reported outcomes are abstract-level claims; detailed protocols and results were not inspected.
+added: '2027-01-02'
