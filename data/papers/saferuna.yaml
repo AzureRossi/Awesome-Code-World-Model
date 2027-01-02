@@ -1,0 +1,147 @@
+id: saferuna
+title: >-
+  SafeRuna: A Benchmark for Safe Robot Motion Execution under Dynamic Human Intrusions
+short_title: >-
+  SafeRuna: A Benchmark for Safe Robot Motion Execution under Dynamic Human Intrusions
+authors:
+  - Sen Peng
+  - Xin Ma
+  - Hu Li
+  - Yue Cheng
+  - Junfan Lin
+  - Hui Li
+  - Runhao Zeng
+  - Jianqiang Li
+  - Changxin Huang
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50642'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  SafeRuna benchmarks humanoid motion policies in MuJoCo under human and object intrusions, scoring both
+  collision-free execution and preservation of prescribed motions.
+abstract: >-
+  Executing prescribed whole-body motions in environments shared with people requires humanoid robots
+  to ensure human safety while preserving the intended motion as much as possible. Adjustments to avoid
+  immediate contact may introduce subsequent risks to nearby individuals or compromise motion continuity.
+  We introduce SafeRuna, a MuJoCo benchmark for evaluating safe humanoid motion execution under dynamic
+  human intrusions. SafeRuna uses prescribed motions as a common reference for identifying potential human-robot
+  conflicts and assessing motion preservation. Across seven public venues, the benchmark combines six
+  whole-body motions spanning arm extensions, trunk rotations, and low stances with five interaction types
+  involving human and object intrusions. We construct four challenge conditions by varying intrusion behavior
+  under both open and spatially constrained layouts, enabling controlled analysis of their individual
+  and combined effects on robot safety. We assess safety through Success Rate (SR), defined as the proportion
+  of episodes with neither external collisions nor non-foot ground contact. To quantify motion preservation
+  under safety constraints, we introduce Success weighted by Reference Tracking (SRT). Unsafe episodes
+  receive zero credit, while safe episodes are scored according to the product of spatial trajectory consistency
+  and tracking quality. Tracking quality is determined by the lower of two scores measuring pose and motion
+  consistency over the full motion and its final segment. Across the eight combinations of two methods
+  (PPO and SuperMimic) and four challenge conditions, SR ranges from 31.8% to 47.6%, and SRT from 12.4
+  to 22.9. For both methods, changes in intrusion behavior lead to greater reductions in SR than spatial
+  restrictions alone.
+contributions:
+  - >-
+    Defines four challenge conditions combining intrusion behavior and spatial constraints across seven
+    venues, six reference motions and five interaction types.
+  - >-
+    Introduces Success weighted by Reference Tracking, which gives unsafe episodes zero credit and scores
+    safe episodes for trajectory and motion consistency.
+  - Evaluates PPO and SuperMimic across the four challenge conditions.
+
+track:
+  primary: benchmark
+tasks: [verification]
+domains: [embodied, physical]
+taxonomy:
+  - node: policy-evaluation
+    reason: >-
+      Simulated motion episodes test the safety and reference tracking of humanoid control methods.
+
+technical_details:
+  simulation:
+    - note: >-
+        Simulates humanoid motion execution in scenarios with human and object intrusions.
+      engines: [MuJoCo]
+      evidence:
+        source: https://arxiv.org/abs/2612.50642
+        location: Abstract
+        checked: '2027-01-02'
+  benchmarks:
+    - taxonomy:
+        - node: benchmarks-applications
+          reason: >-
+            The benchmark evaluates robot motion methods using simulated episode outcomes.
+      id: saferuna
+      name: SafeRuna
+      input: >-
+        Prescribed whole-body motions and human or object intrusion scenarios under open or spatially
+        constrained layouts.
+      artifact: Humanoid motion execution methods evaluated in MuJoCo episodes.
+      checks: >-
+        Success Rate requires neither external collisions nor non-foot ground contact. Success weighted
+        by Reference Tracking assigns zero to unsafe episodes and scores safe episodes for spatial trajectory
+        consistency and tracking quality.
+      caveat: >-
+        The inspected abstract does not specify the complete policy observation and action interfaces.
+      source: https://arxiv.org/abs/2612.50642
+      reference_basis: >-
+        Prescribed whole-body motions serve as the reference for conflict identification and motion preservation.
+  evaluations:
+    - suite: SafeRuna
+      task: Safe humanoid motion execution under dynamic intrusions
+      role: used
+      verification_scope: >-
+        Safety and reference-motion preservation across four intrusion and spatial-constraint conditions.
+      comparisons:
+        - label: PPO
+          evidence:
+            source: https://arxiv.org/abs/2612.50642
+            location: Abstract, final sentences
+            checked: '2027-01-02'
+        - label: SuperMimic
+          evidence:
+            source: https://arxiv.org/abs/2612.50642
+            location: Abstract, final sentences
+            checked: '2027-01-02'
+      evidence:
+        source: https://arxiv.org/abs/2612.50642
+        location: Abstract, final sentences
+        checked: '2027-01-02'
+  performance_note: >-
+    The authors report Success Rate of 31.8%–47.6% and SRT of 12.4–22.9 across the eight method-condition
+    combinations. For both methods, changes in intrusion behavior reduced Success Rate more than spatial
+    restrictions alone.
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50642
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.50642
+      location: Abstract
+      checked: '2027-01-02'
+  technical_details:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.50642
+      location: Abstract, benchmark and metric descriptions
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.50642
+      location: Abstract, final sentences
+      checked: '2027-01-02'
+added: '2027-01-02'
