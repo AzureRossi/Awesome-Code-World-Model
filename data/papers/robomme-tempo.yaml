@@ -1,0 +1,148 @@
+id: robomme-tempo
+title: >-
+  RoboMME-Tempo: Benchmarking and Mitigating Temporal Shortcuts in Robotic Memory
+short_title: >-
+  RoboMME-Tempo: Benchmarking and Mitigating Temporal Shortcuts in Robotic Memory
+authors: [Xuji Zhang]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50651'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  RoboMME-Tempo tests robotic manipulation policies under controlled timing shifts and proposes graph-based
+  task memory to reduce reliance on elapsed time.
+abstract: >-
+  Memory-augmented robotic policies perform well on standard manipulation benchmarks, yet their ability
+  to maintain task memory under varying execution tempos remains limited. To quantify this behavior, we
+  introduce RoboMME-Tempo, a simulated benchmark spanning 16 RoboMME tasks across 17 controlled timing
+  conditions that varies execution cadence while preserving task event order and scripted progression,
+  enabling direct tests of event memory against temporal shortcuts. Evaluating eight manipulation systems
+  reveals severe degradation in leading time-indexed policies under tempo shifts, whereas filtering or
+  retiming perturbed memory inputs recovers most of the lost accuracy and an oracle reference stays stable,
+  pointing to the memory interface as a primary failure source. Diagnostic probes further show that (i)
+  time-indexed memory relies heavily on clock-reading shortcuts, and (ii) elongated execution horizons
+  evict early task evidence from fixed-capacity history buffers. To address both mechanisms, we propose
+  Time-Decoupled State Graph (TDSG), which represents memory as a discrete node on a task state graph
+  rather than a time-indexed buffer and advances state transitions with a two-frame visual judge receiving
+  no timestamps or video clips. On RoboMME-Tempo, TDSG lifts the time-indexed $π_{0.5}$ baseline (FrameSamp+Modul)
+  from 31.86% to 64.39% (retaining 97.7% of its standard-tempo success), while also raising standard 800-episode
+  RoboMME success from 46.38% to 67.13%.
+contributions:
+  - >-
+    Introduces a benchmark wrapping 16 RoboMME manipulation tasks in 17 standard and perturbed timing
+    conditions.
+  - >-
+    Diagnoses clock-reading shortcuts and loss of early evidence from fixed-capacity history buffers.
+  - >-
+    Proposes Time-Decoupled State Graph memory, using a discrete task-state node and a two-frame visual
+    transition judge.
+
+track:
+  primary: benchmark
+  secondary: [method]
+tasks: [verification]
+domains: [embodied]
+taxonomy:
+  - node: policy-evaluation
+    reason: >-
+      Simulated manipulation episodes test whether external policies complete history-dependent tasks
+      under timing perturbations.
+
+technical_details:
+  memory:
+    - note: >-
+        This is policy-side task memory, not the simulator's authoritative physical state.
+      representation: A discrete current node on a task state graph.
+      content: >-
+        Task progress, with a stored node-entry snapshot used by the transition judge.
+      update: >-
+        A visual judge compares the current image with the node-entry snapshot to judge transitions; it
+        receives no timestamps or video clips.
+      evidence:
+        source: https://arxiv.org/html/2612.50651v1
+        location: >-
+          Abstract and Section 2.1, comparison of TDSG with recent-history methods
+        checked: '2027-01-02'
+  benchmarks:
+    - id: robomme-tempo
+      name: RoboMME-Tempo
+      input: >-
+        Robot manipulation tasks and policy actions under standard cadence, waits, speed changes, stutters
+        and a combined shift.
+      artifact: >-
+        A memory-augmented robotic manipulation policy evaluated in simulated RoboMME tasks.
+      checks: >-
+        Task success and temporal robustness across 16 tasks and 17 timing conditions; scripted task progression
+        is synchronized with executed action progress.
+      caveat: >-
+        The study uses simulated tabletop tasks; it does not report physical-robot evaluation.
+      source: https://arxiv.org/html/2612.50651v1
+      scale:
+        - unit: tasks
+          qualifier: exact
+          value: 16
+        - unit: episodes
+          scope: Rollouts per model across 17 timing conditions
+          qualifier: exact
+          value: 5440
+  evaluations:
+    - suite: RoboMME-Tempo
+      task: >-
+        History-dependent simulated robotic manipulation under execution-tempo changes
+      role: used
+      verification_scope: >-
+        Measures task success across waiting, speed scaling, stuttering and combined perturbations; also
+        checks replay solvability and protocol invariants.
+      comparisons:
+        - note: >-
+            Authors report 31.86% perturbed-condition success, compared with 64.39% for TDSG.
+          label: π0.5 FrameSamp+Modul
+          evidence:
+            source: https://arxiv.org/abs/2612.50651
+            location: Abstract
+            checked: '2027-01-02'
+      evidence:
+        source: https://arxiv.org/html/2612.50651v1
+        location: Sections 3.1–3.3 and 7
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50651
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.50651
+      location: Title, author and submission history
+      checked: '2027-01-02'
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50651v1
+      location: Abstract and Sections 3.1–3.3
+      checked: '2027-01-02'
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50651v1
+      location: Abstract, Sections 2.1 and 3.1–3.3
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50651v1
+      location: Abstract and Sections 3.3 and 7
+      checked: '2027-01-02'
+added: '2027-01-02'
