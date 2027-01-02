@@ -1,0 +1,154 @@
+id: autostriking
+title: >-
+  AutoStriking: Agile and Autonomous Robot Tennis with Onboard Perception
+short_title: >-
+  AutoStriking: Agile and Autonomous Robot Tennis with Onboard Perception
+authors: [Pengfei Guo, He Kong]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50881'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  AutoStriking trains a legged robot tennis policy with simulation-derived swing and return rewards and
+  trajectory supervision, then evaluates consecutive returns in closed-loop simulation.
+abstract: >-
+  A robot playing tennis must judge incoming shots while moving, even as its motion changes what it can
+  observe and which strokes remain feasible on the next shot. We present AutoStriking, a legged manipulation
+  system that learns to sustain rallies without a prescribed stroke for each shot. Two task rewards evaluate
+  the swing and the outgoing ball. A generalized impact time lets us score alignment and normal closing
+  speed for both hits and near misses. On contact, we compute a generalized return trajectory to score
+  clearance and landing position even when the net stops the ball. We train a detection encoder jointly
+  for trajectory prediction and whole-body control. At execution time we remove the prediction head. The
+  policy generates whole-body actions directly from shared features of the detection history and the robot's
+  own state. In closed-loop simulation with modeled onboard sensing, a virtual opponent selects baseline
+  shots predicted to be reachable from the robot's position. In the main experiment, two independently
+  trained policies returned 80.0% and 86.8% of incoming shots in bounds. With the same budget of 10,000
+  iterations, removing trajectory supervision reduced these rates to 19.3% and 33.1%. The full policies
+  achieved 89 pairs of consecutive in-bounds returns with at least 2 m of net horizontal base displacement
+  on each stroke.
+contributions:
+  - >-
+    Scores hits and near misses at a generalized impact time and estimates return quality even when the
+    net blocks the ball.
+  - >-
+    Jointly trains a detection-history encoder for trajectory prediction and whole-body control; the prediction
+    head is removed at execution.
+  - >-
+    Evaluates consecutive returns with robot and ball state carried across strokes in simulation.
+
+track:
+  primary: method
+tasks: [supervision, experience_generation]
+domains: [embodied, physical]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      Simulated swing and ball trajectories provide training rewards and prediction supervision.
+  - node: policy-evaluation
+    reason: >-
+      Closed-loop simulated rallies test the trained robot policy against a virtual opponent.
+
+technical_details:
+  world_states:
+    - note: >-
+        Whole-body joint targets change the robot's motion and racket stroke; each stroke influences the
+        next rally state.
+      id: rally_state
+      scope: >-
+        Closed-loop simulated tennis rally, including the robot state and ball trajectory across strokes.
+      interaction: [closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2612.50881v1
+        location: Abstract and Introduction, including the three contributions
+        checked: '2027-01-02'
+  models:
+    - note: >-
+        Maps detection-history features and robot state to whole-body joint targets without producing
+        an explicit trajectory forecast at execution.
+      id: control_policy
+      roles: [policy]
+      generates: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.50881v1
+        location: Abstract and Introduction, contribution 2
+        checked: '2027-01-02'
+    - note: >-
+        Shared detection-history representation trained for trajectory prediction and control.
+      id: detection_encoder
+      roles: [encoder]
+      evidence:
+        source: https://arxiv.org/abs/2612.50881
+        location: Abstract
+        checked: '2027-01-02'
+  training:
+    note: >-
+      Task rewards evaluate the swing and outgoing ball; future-trajectory prediction supervises the detection
+      encoder.
+    status: trained
+    evidence:
+      source: https://arxiv.org/abs/2612.50881
+      location: Abstract
+      checked: '2027-01-02'
+  evaluations:
+    - note: >-
+        The authors report 89 pairs of consecutive in-bounds returns with at least 2 m of net horizontal
+        base displacement on each stroke.
+      task: Closed-loop autonomous tennis rallying with modeled onboard sensing
+      role: used
+      models: [control_policy]
+      verification_scope: >-
+        In-bounds returns and consecutive returns after substantial robot base displacement against reachable
+        baseline shots selected by a virtual opponent.
+      comparisons:
+        - note: >-
+            At the same 10,000-iteration budget, two policies achieved 19.3% and 33.1% in-bounds returns,
+            compared with 80.0% and 86.8% for the full policies.
+          label: Without trajectory supervision
+          kind: ablation
+          evidence:
+            source: https://arxiv.org/abs/2612.50881
+            location: Abstract
+            checked: '2027-01-02'
+      evidence:
+        source: https://arxiv.org/abs/2612.50881
+        location: Abstract
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50881
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50881v1
+      location: Abstract and Introduction
+      checked: '2027-01-02'
+  technical_details:
+    note: >-
+      Records selected state, model and training distinctions; detailed implementation was not fully inspected.
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50881v1
+      location: Abstract and Introduction
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/abs/2612.50881
+      location: Abstract
+      checked: '2027-01-02'
+    note: >-
+      Records the main author-reported simulation result and trajectory-supervision ablation, not the
+      complete evaluation protocol.
+added: '2027-01-02'
