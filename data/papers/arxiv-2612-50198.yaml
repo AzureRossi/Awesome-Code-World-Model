@@ -1,0 +1,170 @@
+id: arxiv-2612-50198
+title: Superhuman AI for real-world multiplayer poker
+short_title: Superhuman AI for real-world multiplayer poker
+authors: [Boning Li, Longbo Huang]
+institutions: [Tsinghua University]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50198'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  AlphaBelief uses a self-play-trained value network and real-time poker game-tree search to choose actions
+  across changing stacks and rules.
+abstract: >-
+  Poker is a popular game and a long-standing artificial intelligence benchmark for imperfect-information
+  games. Earlier systems defeated top professionals at multiplayer poker only at a fixed setting of stacks
+  and rules, whereas real tables vary in both. We introduce AlphaBelief, the first artificial intelligence
+  to beat top professionals at multiplayer poker with varying stacks and rules. AlphaBelief uses one model
+  trained solely by self-play on one server without human game data, computing every decision in real
+  time at the table. Over 12,000 hands across three rule variants with stacks redrawn every hand, two
+  top-100 professionals each faced five AlphaBelief copies and together lost an estimated $97 \pm 38$
+  milli-big-blinds per hand. A single self-play model with real-time search thus supports superhuman play
+  across changing multiplayer poker tables. Website: https://www.alphabelief.com; Code: https://github.com/lbn187/AlphaBelief.
+contributions:
+  - >-
+    Trains one belief-conditioned value network across varied poker tables using intermediate beliefs
+    harvested from self-play solves.
+  - >-
+    Uses pruned, parallel depth-limited search to select actions within the match decision limit.
+  - >-
+    Reports matches against two professionals across three rule variants and varying starting stacks.
+
+track:
+  primary: method
+tasks: [planning]
+domains: [games]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      Search evaluates possible poker continuations to select a real-table action.
+
+technical_details:
+  world_states:
+    - note: >-
+        A search situation includes the public table state and beliefs over players' private hands. Candidate
+        actions lead to subsequent situations; the resulting tree is solved to choose an action.
+      id: poker_search_state
+      scope: Depth-limited poker subgames during self-play and real-time decisions.
+      representation: [symbolic_state]
+      evidence:
+        source: https://arxiv.org/html/2612.50198v1
+        location: Sections 5–6 and Figure 4
+        checked: '2027-01-02'
+  simulation:
+    - world_states: [poker_search_state]
+      solvers: [Counterfactual regret minimization]
+      mechanism: >-
+        Builds and solves a depth-limited game tree; the value network estimates payoffs at leaf situations.
+        Unexpected opponent bet sizes are inserted into an updated tree.
+      evidence:
+        source: https://arxiv.org/html/2612.50198v1
+        location: Section 6
+        checked: '2027-01-02'
+  models:
+    - note: >-
+        Takes the rule, table situation and players' beliefs and predicts a hand-value vector for each
+        player.
+      id: belief_value_network
+      roles: [critic]
+      evidence:
+        source: https://arxiv.org/html/2612.50198v1
+        location: Section 4
+        checked: '2027-01-02'
+  code_usage:
+    - note: >-
+        Solves depth-limited poker subgames during self-play and before real-table decisions.
+      id: subgame_solver
+      role: solver
+      stages: [training, inference]
+      world_state: poker_search_state
+      evidence:
+        source: https://arxiv.org/html/2612.50198v1
+        location: Sections 5–6
+        checked: '2027-01-02'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          Self-play solves harvest intermediate belief states; a fixed continuation strategy supplies
+          approximate targets, augmented by suit permutations and chip rescaling. The network trains on
+          stored examples without human game data.
+        id: self_play
+        models: [belief_value_network]
+        evidence:
+          source: https://arxiv.org/html/2612.50198v1
+          location: Sections 4–5 and Figure 3
+          checked: '2027-01-02'
+    evidence:
+      source: https://arxiv.org/html/2612.50198v1
+      location: Sections 4–5
+      checked: '2027-01-02'
+  evaluations:
+    - note: >-
+        The authors report a pooled AIVAT-adjusted professional loss of 97 ± 38 milli-big-blinds per hand,
+        where the uncertainty is one standard error, over 12,000 hands. Each professional's loss equals
+        the combined winnings of the five copies.
+      task: Six-player poker matches against professionals
+      role: used
+      models: [belief_value_network]
+      stages: [downstream]
+      verification_scope: >-
+        Two professionals each played 2,000 hands under each of three ante variants against five AlphaBelief
+        copies, with starting stacks drawn from 5–200 big blinds.
+      evidence:
+        source: https://arxiv.org/html/2612.50198v1
+        location: Section 7 and Figure 5
+        checked: '2027-01-02'
+
+resources:
+  - id: project
+    kind: project
+    url: https://www.alphabelief.com
+    provenance: https://arxiv.org/abs/2612.50198
+    role: official
+    reachability: reachable
+    checked: '2027-01-02'
+    evidence:
+      source: https://www.alphabelief.com
+      location: Overview and paper sections
+      checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50198
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50198v1
+      location: Sections 4–7
+      checked: '2027-01-02'
+  resources:
+    evidence:
+      source: https://github.com/lbn187/AlphaBelief
+      location: README, repository contents
+      checked: '2027-01-02'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50198v1
+      location: Sections 4–6 and Figures 3–4
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50198v1
+      location: Section 7 and Figure 5
+      checked: '2027-01-02'
+added: '2027-01-02'
