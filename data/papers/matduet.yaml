@@ -1,0 +1,210 @@
+id: matduet
+title: >-
+  MatDuet: Agentic Procedural Material Extraction from Generative Video Models
+short_title: >-
+  MatDuet: Agentic Procedural Material Extraction from Generative Video Models
+authors: [Chong Zeng, Xuanda Yang, Lvmin Zhang, Miloš Hašan, Maneesh Agrawala]
+institutions: [Stanford University, 'University of California, San Diego', NVIDIA]
+
+publications:
+  - type: preprint
+    date: '2026-12-30'
+    updated: '2026-12-30'
+    arxiv: '2612.49288'
+    version: v1
+published: '2026-12-30'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  MatDuet reconstructs editable Blender material programs from images or text by alternating agent-written
+  shader revisions with differentiable parameter fitting and render-based feedback.
+abstract: >-
+  Procedural materials are editable programs that generate surface appearance at arbitrary resolution,
+  but authoring them requires substantial expertise. Generating them automatically is a challenging problem
+  that involves both discrete program design and continuous parameter fitting. We introduce MatDuet, which
+  generates executable procedural shader programs from an image of a material and/or a text prompt. In
+  our full pipeline, a finetuned video generator acts as a "virtual gonioreflectometer", converting the
+  image or text prompt into an 81-frame sequence under prescribed illuminations and viewpoints. From this
+  sequence, we select six frontal relightings and six oblique views that instantiate a plausible target
+  material. MatDuet then alternates discrete and continuous optimization. A coding agent writes an executable
+  Blender program and declares its continuous parameters, which a differentiable renderer fits to the
+  virtual gonioreflectometer relightings while holding the program fixed. The resulting program, its rendered
+  images, matching scores, and visual critique are fed back to the coding agent, allowing fitting residuals
+  to guide subsequent program revisions. The output is resolution-independent Blender source code whose
+  structure and parameters remain available for rendering and editing. Across synthetic materials, authored
+  Blender and Substance materials, and real photographs, MatDuet reduces LPIPS by 9.3-26.1% relative to
+  the strongest baseline on each dataset. Ablations analyze input augmentation, agentic search, differentiable
+  refinement, and test-time scaling. Our code, data, and additional results are available at https://matduet-agent.github.io/.
+contributions:
+  - >-
+    Uses generated relightings and oblique views to provide a plausible multi-view target for material
+    reconstruction.
+  - >-
+    Interleaves shader-program synthesis, differentiable fitting of declared parameters, and visual critique
+    to produce editable Blender code.
+  - >-
+    Evaluates reconstructed materials against source renders or real photographs and reports ablations
+    of the pipeline.
+
+track:
+  primary: method
+tasks: [visual_reconstruction]
+taxonomy:
+  - node: inverse-graphics
+    reason: >-
+      The method recovers an executable material program whose renders approximate observed or generated
+      material appearances.
+
+technical_details:
+  reconstruction:
+    - observations: [image, video, text]
+      target: >-
+        Editable procedural Blender material program representing surface appearance.
+      parameter_estimation: >-
+        Declared continuous shader parameters are fitted against six generated frontal relightings; six
+        oblique views provide auxiliary evidence for the agent.
+      optimization: >-
+        Alternates coding-agent revisions with differentiable rendering and parameter fitting. Fitted
+        values are written back into the program, then Cycles renders are evaluated.
+      methods: [inverse_graphics, parameter_fitting, program_synthesis]
+      evidence:
+        source: https://arxiv.org/html/2612.49288v1
+        location: Sections 3.1–3.5
+        checked: '2027-01-02'
+  models:
+    - note: >-
+        An existing pretrained model, kept frozen during MatDuet's input augmentation, generates a plausible
+        81-frame material sequence.
+      id: videoneumat
+      roles: [generator]
+      name: VideoNeuMat video model
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.49288v1
+        location: Section 3.2
+        checked: '2027-01-02'
+  code_usage:
+    - note: >-
+        The generated function builds a material node graph; executing and rendering it produces the appearance
+        compared with target images.
+      id: material_program
+      role: hypothesis
+      stages: [construction, evaluation]
+      origin: generated
+      languages: [Python]
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/html/2612.49288v1
+        location: Sections 3.3–3.5
+        checked: '2027-01-02'
+  agentic_construction:
+    strategy: [multi_agent]
+    feedback: [execution, visual]
+    tools: [Blender Cycles, Differentiable rendering proxy]
+    refinement: >-
+      A writer revises the shader across rounds using rendered candidates, numerical scores and visual
+      critique. A fitted candidate is retained only if it passes validity checks and improves the six-light
+      Cycles LPIPS score.
+    evidence:
+      source: https://arxiv.org/html/2612.49288v1
+      location: Sections 3.1 and 3.3–3.5
+      checked: '2027-01-02'
+  evaluations:
+    - note: >-
+        The authors report 9.3–26.1% lower LPIPS than the strongest baseline on each of the four datasets.
+      task: >-
+        Compare rendered procedural materials with source-material renders or real photographs
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        MatSynth, Blender and Substance cases use source-material renders under six lights and six viewpoints;
+        real-image cases use the input photograph. Metrics include LPIPS and other appearance measures.
+      comparisons:
+        - label: Material Apprentice
+        - label: VLMaterial
+        - label: BlenderAlchemy
+        - label: VIGA
+      evidence:
+        - source: https://arxiv.org/html/2612.49288v1
+          location: >-
+            Section 4, Datasets, Inputs and evaluation targets, Baselines and Evaluation metrics
+          checked: '2027-01-02'
+        - source: https://github.com/iamNCJ/MatDuet
+          location: README, Paper results
+          checked: '2027-01-02'
+
+resources:
+  - id: project
+    kind: project
+    url: https://matduet-agent.github.io/
+    provenance: https://arxiv.org/abs/2612.49288
+    role: official
+    reachability: reachable
+    checked: '2027-01-02'
+    evidence:
+      source: https://matduet-agent.github.io/
+      location: Project page header and material gallery
+      checked: '2027-01-02'
+  - id: code
+    kind: code
+    url: https://github.com/iamNCJ/MatDuet
+    provenance: https://matduet-agent.github.io/
+    role: official
+    reachability: reachable
+    checked: '2027-01-02'
+    evidence:
+      source: https://github.com/iamNCJ/MatDuet
+      location: Repository About and README, Source and license
+      checked: '2027-01-02'
+    note: >-
+      Public repository identifies itself as the official code release; its README says VideoNeuMat and
+      model weights must be obtained from their respective publishers.
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.49288
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.49288
+      location: Title, authors and submission history
+      checked: '2027-01-02'
+    note: >-
+      Preserves the supplied preprint record; no additional publication record is proposed.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49288v1
+      location: Introduction and Sections 3.1–3.5
+      checked: '2027-01-02'
+  resources:
+    evidence:
+      source: https://github.com/iamNCJ/MatDuet
+      location: Repository file list and README, Source and license
+      checked: '2027-01-02'
+    note: >-
+      Project and code were inspected; dataset release and download access were not verified.
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.49288v1
+      location: Sections 3.1–3.5
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [full_text, official_resources]
+    evidence:
+      - source: https://arxiv.org/html/2612.49288v1
+        location: Section 4, Datasets through Evaluation metrics
+        checked: '2027-01-02'
+      - source: https://github.com/iamNCJ/MatDuet
+        location: README, Paper results
+        checked: '2027-01-02'
+added: '2027-01-02'
