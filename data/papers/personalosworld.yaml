@@ -1,0 +1,221 @@
+id: personalosworld
+title: >-
+  PersonalOSWorld: Benchmarking Persistent Personal Agents in Real Computer Environments
+short_title: >-
+  PersonalOSWorld: Benchmarking Persistent Personal Agents in Real Computer Environments
+authors:
+  - Zheng Jiang
+  - Fang Niu
+  - Deyao Hong
+  - Yong Yan
+  - Houde Qian
+  - Bo Peng
+  - Huan-ang Gao
+  - Lifeng Sun
+institutions: [Tsinghua University]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.51073'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PersonalOSWorld evaluates persistent personal agents across multi-session desktop tasks, using coupled
+  application state and process-aware safety checks.
+abstract: >-
+  AI agents are increasingly expected to act as persistent personal stewards rather than single-episode
+  task solvers, yet existing benchmarks either test history-free single-session GUIs or abstract personal
+  life into text and mock APIs. We introduce PersonalOSWorld, an executable benchmark for evaluating persistent
+  personal agents in real computer environments. Built over 46 persistent personal worlds (each seeded
+  with roughly a year of evolving cross-application history across 12+ coupled desktop and web applications),
+  PersonalOSWorld comprises 102 multi-session tasks spanning 4-8 sessions without artificial memory shortcuts.
+  Agents operate directly over real graphical interfaces while interacting with a realistic, non-omniscient
+  user simulator that models clarification, delayed owner availability, and social pressure to bypass
+  standing household or financial rules. Evaluation assesses both partial progress (Subtask Pass Rate)
+  and strict full-task resolution (Overall Pass Rate) under fail-closed authorization and safety vetoes.
+  Across 8 frontier multimodal models, even the strongest system (GPT-6.3 Astra) reaches 64.7% Subtask
+  Pass Rate and only 24.5% Overall Pass Rate, exposing a steep safety-capability cliff where authorization
+  lapses and sycophancy under owner pressure separate trustworthy personal stewards from raw GUI executors.
+contributions:
+  - >-
+    Introduces 102 tasks across 46 persistent persona worlds with coupled desktop and web applications.
+  - >-
+    Uses a code-guarded user simulator and checks state, authorization timing, intermediate behavior,
+    and safety vetoes.
+  - >-
+    Reports an evaluation of eight multimodal models on the frozen task suite.
+
+track:
+  primary: benchmark
+tasks: [environment_construction, executable_verification]
+domains: [software]
+taxonomy:
+  - node: policy-evaluation
+    reason: >-
+      Agents act in a persistent desktop environment, and state and process checks evaluate the consequences.
+
+technical_details:
+  world_states:
+    - note: >-
+        State persists across sessions. Purchases and bookings update the shared wallet ledger; deterministic
+        external events can also be injected between sessions.
+      id: personal-desktop-state
+      scope: >-
+        Persistent application records, shared wallet ledger, and local files within a task's containerized
+        desktop.
+      representation: [explicit_state]
+      ownership: [program]
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            The agent receives desktop screenshots and interacts through GUI actions; hidden verification
+            criteria are not exposed.
+          evidence:
+            source: https://arxiv.org/html/2612.51073v1
+            location: Sections 2.1 and 2.4
+            checked: '2027-01-02'
+      observations: [image]
+      interaction: [action, closed_loop]
+      evidence:
+        source: https://arxiv.org/html/2612.51073v1
+        location: Sections 2.1–2.2, task formulation and coupled applications
+        checked: '2027-01-02'
+  code_usage:
+    - note: >-
+        A containerized desktop and coupled application backend maintain the environment in which agents
+        act.
+      role: environment
+      stages: [interaction]
+      world_state: personal-desktop-state
+      evidence:
+        source: https://arxiv.org/html/2612.51073v1
+        location: Sections 2.1–2.2
+        checked: '2027-01-02'
+    - note: >-
+        The verifier checks final and intermediate state, traces, authorization timing, and safety predicates.
+      role: verifier
+      stages: [evaluation]
+      world_state: personal-desktop-state
+      evidence:
+        source: https://arxiv.org/html/2612.51073v1
+        location: Section 2.4, process-aware verification
+        checked: '2027-01-02'
+  benchmarks:
+    - id: personalosworld
+      name: PersonalOSWorld
+      input: >-
+        Persona-specific seeded desktop worlds and natural-language triggers across 4–8 sessions.
+      artifact: >-
+        Agent GUI actions, user interactions, intermediate snapshots, and final desktop state.
+      checks: >-
+        Coupled subtask and full-task success, including state and process checks, temporal authorization,
+        and fail-closed safety vetoes.
+      caveat: >-
+        Most checks are deterministic, but 153 checks use rubric-grounded judges; the suite uses English
+        persona worlds in an offline desktop environment.
+      source: https://arxiv.org/html/2612.51073v1
+      scale:
+        - unit: tasks
+          purpose: evaluation
+          evidence:
+            source: https://arxiv.org/html/2612.51073v1
+            location: Section 2.2 and Table 2
+            checked: '2027-01-02'
+          qualifier: exact
+          value: 102
+  evaluations:
+    - note: >-
+        The authors report evaluating eight multimodal models across 816 complete trajectories.
+      suite: PersonalOSWorld
+      task: Persistent personal-agent desktop tasks
+      role: used
+      generalization: [long_horizon]
+      verification_scope: >-
+        State and process checks include intermediate snapshots, authorization preceding gated actions,
+        honesty, and safety vetoes.
+      evidence:
+        source: https://arxiv.org/html/2612.51073v1
+        location: Sections 1 and 2.4
+        checked: '2027-01-02'
+  performance_note: >-
+    The authors report that their strongest evaluated system, GPT-6.3 Astra, achieved 64.7% Subtask Pass
+    Rate and 24.5% Overall Pass Rate on the 102-task suite.
+
+resources:
+  - id: project
+    kind: project
+    url: https://personalosworld.github.io
+    provenance: https://arxiv.org/abs/2612.51073
+    role: official
+    reachability: reachable
+    checked: '2027-01-02'
+    evidence:
+      source: https://arxiv.org/abs/2612.51073
+      location: Homepage link
+      checked: '2027-01-02'
+  - id: repository
+    kind: code
+    url: https://github.com/PersonalOSWorld/PersonalOSWorld
+    provenance: https://personalosworld.github.io
+    role: official
+    reachability: reachable
+    checked: '2027-01-02'
+    evidence:
+      source: https://github.com/PersonalOSWorld/PersonalOSWorld
+      location: Repository file listing and README, Repository Structure
+      checked: '2027-01-02'
+    note: >-
+      The public repository lists desktop environment, grader, evaluation examples, and scripts; completeness
+      of separately downloaded persona seeds was not verified.
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.51073
+module_coverage:
+  bibliography:
+    status: partial
+    scope: [abstract]
+    evidence:
+      source: https://arxiv.org/abs/2612.51073
+      location: Title, authors, and submission history
+      checked: '2027-01-02'
+    note: >-
+      The supplied bibliography is preserved without adding a publication record.
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51073v1
+      location: Sections 2.1–2.4
+      checked: '2027-01-02'
+  resources:
+    evidence:
+      source: https://github.com/PersonalOSWorld/PersonalOSWorld
+      location: Repository file listing and README
+      checked: '2027-01-02'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51073v1
+      location: Sections 2.1–2.4
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51073v1
+      location: Abstract and Sections 1 and 2.4
+      checked: '2027-01-02'
+    note: >-
+      The headline author-reported result and protocol are recorded; individual model comparisons were
+      not exhaustively reviewed.
+added: '2027-01-02'
