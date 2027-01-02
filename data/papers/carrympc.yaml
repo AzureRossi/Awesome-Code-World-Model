@@ -1,0 +1,170 @@
+id: carrympc
+title: >-
+  CarryMPC: CBF-Based Nonlinear MPC for Cooperative Humanoid Loco-Manipulation
+short_title: >-
+  CarryMPC: CBF-Based Nonlinear MPC for Cooperative Humanoid Loco-Manipulation
+authors: [Ruturaj S. Sambhus, Dohyeon Kim, Kaveh Akbari Hamed]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.51062'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  CarryMPC uses a grasp-preserving kinematic model in nonlinear model predictive control to coordinate
+  two humanoids carrying a payload around obstacles.
+abstract: >-
+  This paper presents CarryMPC, a nonlinear model predictive control (NMPC) framework based on control
+  barrier functions (CBFs) for cooperative loco-manipulation by two humanoid robots carrying a shared
+  payload with both hands. The robots and payload are modeled as a networked kinematic system with rigid
+  grasp constraints, which the proposed discrete-time model preserves exactly. Using only a payload reference,
+  a centralized NMPC coordinates the pelvis and hand motions of both robots, while CBFs promote obstacle
+  avoidance for the payload, hands, and bases, as well as feasible arm postures. Local reinforcement learning-based
+  whole-body controllers track the resulting commands. Experiments on two Unitree G1 humanoids demonstrate
+  undisturbed payload tracking with mean horizontal errors below 2.5 cm, recovery from strong pushes,
+  and transportation over, under, and around obstacles without a path planner. The NMPC achieves a success
+  rate of 75% over 20 random obstacle layouts in simulation, compared with 10% for a one-step CBF-based
+  quadratic program, with an 89% reduction in average RMS payload position error. Simulation ablation
+  studies show the role of the main CBF types and demonstrate robustness to unmodeled payloads of up to
+  8 kg and command delays of up to 200 ms. The formulation also extends to three humanoids in simulation.
+contributions:
+  - >-
+    A discrete-time networked kinematic model preserves rigid hand–payload grasp constraints under the
+    stated velocity constraints.
+  - >-
+    A centralized CBF-based nonlinear MPC plans pelvis and hand commands, which local reinforcement-learning-based
+    whole-body controllers track.
+  - >-
+    Hardware and simulation experiments assess tracking, obstacle avoidance, disturbances, and a one-step
+    CBF-QP comparison.
+
+track:
+  primary: method
+tasks: [planning]
+domains: [embodied, physical]
+taxonomy:
+  - node: planning-world-models
+    reason: >-
+      The controller predicts constrained robot and payload motion over a horizon to select commands for
+      cooperative transport.
+
+technical_details:
+  world_states:
+    - note: >-
+        The state contains planar pelvis configurations, hand poses and payload pose. Explicit kinematic
+        updates advance candidate trajectories; at each control step, hand states are reconstructed from
+        the measured payload pose.
+      id: mpc-predicted-state
+      scope: >-
+        Predicted state within the centralized MPC horizon for two humanoids and a shared payload.
+      representation: [program_variables]
+      ownership: [program]
+      dynamics: [script]
+      evidence:
+        source: https://arxiv.org/html/2612.51062v1
+        location: Sections II-B, II-C and IV-B, especially Remark 3
+        checked: '2027-01-02'
+  simulation:
+    - note: >-
+        This is the MPC's kinematic prediction model, not a claim that it simulates full robot dynamics
+        or contact.
+      world_states: [mpc-predicted-state]
+      mechanism: >-
+        The predictive model uses forward Euler updates for pelvis configuration and payload position,
+        rotation exponentials, and a correction for hand positions.
+      constraints: >-
+        Rigid grasp velocity constraints couple each hand to the payload; CBF constraints address clearance
+        and feasible hand postures.
+      evidence:
+        source: https://arxiv.org/html/2612.51062v1
+        location: Sections II-C, III and IV-B
+        checked: '2027-01-02'
+  models:
+    - note: >-
+        A local whole-body policy tracks pelvis and hand commands for each humanoid; joint-level PD controllers
+        track its joint-position targets.
+      id: whole-body-policy
+      roles: [policy]
+      architecture: >-
+        Multilayer perceptron with three hidden layers of 512, 256 and 128 neurons.
+      evidence:
+        source: https://arxiv.org/html/2612.51062v1
+        location: Section V-A, Policy and Reward Design
+        checked: '2027-01-02'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          PPO training in 4,096 parallel MuJoCo environments uses a five-stage reaching-to-walking curriculum
+          and randomized conditions.
+        id: policy-training
+        models: [whole-body-policy]
+        methods: [reinforcement_learning]
+        evidence:
+          source: https://arxiv.org/html/2612.51062v1
+          location: Section V-B, Training and Deployment
+          checked: '2027-01-02'
+  evaluations:
+    - note: >-
+        The authors report 15/20 successes for CarryMPC versus 2/20 for the CBF-QP. Average RMS payload
+        position error across all layouts was 0.36 versus 3.41 m; stopped trials retained their final
+        position while the reference continued.
+      task: Cooperative payload transport through random obstacle layouts
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Twenty MuJoCo layouts; success required reaching within 15 cm of the goal without contact or a
+        monitor stop.
+      comparisons:
+        - label: One-step CBF-QP
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.51062v1
+        location: Section VI-C, Comparison With a CBF-QP
+        checked: '2027-01-02'
+    - note: >-
+        The authors report mean horizontal errors below 2.5 cm in undisturbed tracking and no physical
+        collisions in the reported trials. Some CBF values became negative under imperfect tracking and
+        limited solver iterations.
+      task: Hardware payload tracking and obstacle avoidance
+      role: used
+      stages: [system]
+      verification_scope: >-
+        Two Unitree G1 humanoids carried a box in tracking, push-recovery, and static and dynamic obstacle
+        trials.
+      evidence:
+        source: https://arxiv.org/html/2612.51062v1
+        location: Sections VI-A and VI-B, including Table II and Obstacle Clearance
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.51062
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51062v1
+      location: Sections I-B, II and IV
+      checked: '2027-01-02'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51062v1
+      location: Sections II–V
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51062v1
+      location: Section VI, Experiments
+      checked: '2027-01-02'
+added: '2027-01-02'
