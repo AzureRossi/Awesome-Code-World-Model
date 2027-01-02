@@ -1,0 +1,131 @@
+id: prefixsplat
+title: >-
+  PrefixSplat: Shared Level of Detail for Multi-Camera Gaussian Splatting
+short_title: >-
+  PrefixSplat: Shared Level of Detail for Multi-Camera Gaussian Splatting
+authors: [Cosmin Bararu]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.51054'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  PrefixSplat selects camera-specific levels of detail from a shared 3D Gaussian scene, reducing rendering
+  cost while preserving detail for multi-camera sensor simulation.
+abstract: |-
+  PrefixSplat is a training-free level-of-detail algorithm for 3D Gaussian splatting. Its goal is to preserve more visible detail at the same rendering budget, using a single scene shared by many cameras, as in autonomous vehicles and drones.
+    Sensor simulation for driving, aerial autonomy, and robotics renders city-scale scenes through wide-angle and telephoto cameras at the same time. Many level-of-detail methods retrain each scene, store separate levels, or apply one scene-wide cutoff. PrefixSplat orders the original splats once per spatial block. Every camera reads from the start of a block and stops where it needs, so the longest request contains all shorter ones.
+    In four-camera tests, PrefixSplat lowered mean perceptual error relative to block-matched PRoGS in all nine combinations of three scenes and three lens groups at equal per-block counts. Sharing one range needed 25.7--29.8% fewer distinct original records than separate per-level copies. Across eight public scenes (57.2M splats), replacing eight fitted coarse splats with sixteen originals raised near-view error by 53--156%; a four-byte lower-convex-hull summary per block guides when upgrading pays off.
+    In offline tests at an equal tile limit, its color-and-coverage rule had lower mean error than screen density, discrete levels, and offline error curves in all 35 eligible conditions. Against screen density, the average reduction was 25.9% on standard scenes and 12.8% on cities. On one NVIDIA L40S at native resolution, one lightweight visibility pass lowered foreground error in all six multi-camera rigs against screen-density selection at matched GPU time (10.1% on average). Eleven synchronized native 4K cameras (91.2M pixels per step) ran at a median 51--52 FPS from one shared scene.
+contributions:
+  - >-
+    Orders original Gaussians within spatial blocks so cameras can render different-length prefixes from
+    one shared resident range.
+  - >-
+    Combines fitted coarse Gaussians, a compact per-block rate–distortion summary, and visibility-aware
+    selection to allocate detail.
+
+track:
+  primary: method
+tasks: [observation_rendering]
+domains: [physical, embodied]
+
+technical_details:
+  acceleration:
+    - note: >-
+        Original splats are ordered offline; each camera selects its own prefix online. A separately stored
+        fitted eight-Gaussian floor can be pinned alongside originals.
+      supported: true
+      techniques: [Shared per-block Gaussian prefixes, Per-camera level-of-detail selection]
+      evidence:
+        source: https://arxiv.org/html/2612.51054v1
+        location: Introduction and Algorithm 1
+        checked: '2027-01-02'
+  training:
+    note: >-
+      The level-of-detail algorithm operates on an existing Gaussian scene without retraining it; its
+      coarse representations are fitted offline.
+    status: training_free
+    evidence:
+      source: https://arxiv.org/html/2612.51054v1
+      location: Abstract and Algorithm 1
+      checked: '2027-01-02'
+  datasets:
+    - id: public-scenes
+      name: Eight public scenes
+      origin: existing
+      purpose: [evaluation]
+      evidence:
+        source: https://arxiv.org/abs/2612.51054
+        location: Abstract, fitted coarse-splat comparison
+        checked: '2027-01-02'
+      note: >-
+        The abstract reports 57.2 million splats across these scenes; this is used evaluation material,
+        not an identified author release.
+  evaluations:
+    - note: >-
+        The authors report lower mean perceptual error in all nine scene–lens combinations.
+      task: Perceptual error for shared multi-camera Gaussian rendering
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Four-camera comparisons at equal per-block counts across three scenes and three lens groups.
+      comparisons:
+        - label: Block-matched PRoGS
+      evidence:
+        source: https://arxiv.org/abs/2612.51054
+        location: Abstract, four-camera tests
+        checked: '2027-01-02'
+    - note: >-
+        The authors report lower foreground error in all six rigs, averaging 10.1% less error.
+      task: Visibility-aware level-of-detail selection
+      role: used
+      stages: [rendering]
+      verification_scope: >-
+        Native-resolution multi-camera rigs on one NVIDIA L40S, compared at matched GPU time.
+      comparisons:
+        - label: Screen-density selection
+      evidence:
+        source: https://arxiv.org/abs/2612.51054
+        location: Abstract, live visibility-pass tests
+        checked: '2027-01-02'
+  performance_note: >-
+    The authors report a median 51–52 FPS for eleven synchronized native 4K cameras rendering from one
+    shared scene on one NVIDIA L40S.
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.51054
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51054v1
+      location: Abstract, Introduction and Algorithm 1
+      checked: '2027-01-02'
+    note: >-
+      No supplied taxonomy node was a strong match for this rendering component.
+  technical_details:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51054v1
+      location: Abstract, Introduction and Algorithm 1
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.51054v1
+      location: Abstract and Table 1
+      checked: '2027-01-02'
+    note: >-
+      Selected experiments are recorded; the full evaluation is not exhaustively cataloged.
+added: '2027-01-02'
