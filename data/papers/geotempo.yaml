@@ -1,0 +1,230 @@
+id: geotempo
+title: >-
+  GeoTempo: Causal Equivariant Autoregressive Flows for Geometric Dynamics
+short_title: >-
+  GeoTempo: Causal Equivariant Autoregressive Flows for Geometric Dynamics
+authors: [Lingzhi Chen, Xin Xu]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50112'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  GeoTempo learns stochastic, SE(3)-equivariant geometric transitions from trajectory histories and tests
+  its molecular rollouts against reference dynamics and lithium-transport statistics.
+abstract: >-
+  Ab initio molecular dynamics (AIMD) reveals atomic-scale motion at a computational cost that limits
+  accessible timescales. Generative models offer a way to learn dynamics directly from trajectories, but
+  accurately reproducing the coordinated motion of interacting atoms over successive generation steps
+  remains challenging. We introduce GeoTempo, an SE(3)-equivariant autoregressive flow matching framework
+  that combines equivariant many-body interactions with joint causal spatiotemporal encoding to capture
+  how local atomic environments evolve together. During generation, node-wise equivariant attention (NEA)
+  uses the evolving configuration to combine current spatial features with each node's own history encoded
+  over a bounded rolling window. On both MD17 and MD22, GeoTempo reduces macro-average ADE and FDE by
+  over 60% relative to LaM-SLidE and GSE-Flow, respectively, and it achieves competitive performance on
+  CMU MoCap. In crystalline $β$-Li$_3$PS$_4$, its 20 ps rollouts reproduce key local structural features
+  and lithium-transport statistics observed in AIMD.
+contributions:
+  - >-
+    Combines equivariant many-body interactions with joint causal spatiotemporal encoding and node-wise
+    history attention.
+  - >-
+    Generates successive coordinate configurations using a bounded rolling history.
+  - >-
+    Evaluates molecular and human-motion forecasts and compares periodic-material rollout statistics with
+    held-out AIMD.
+
+track:
+  primary: method
+tasks: [system_identification, state_execution]
+domains: [physical]
+taxonomy:
+  - node: real-to-sim-identification
+    reason: >-
+      Learns an executable transition model from trajectory data and tests its predictions against held-out
+      dynamics.
+
+technical_details:
+  world_states:
+    - note: >-
+        The rollout appends each generated coordinate configuration to a bounded history and re-encodes
+        the retained window. The flow source is sampled from a Gaussian centered on the latest configuration.
+      id: coordinate_history
+      scope: Autoregressive molecular rollout
+      representation: [geometry]
+      ownership: [program]
+      models: [geotempo]
+      dynamics: [learned]
+      stochasticity: stochastic
+      interaction: [offline]
+      evidence:
+        source: https://arxiv.org/html/2612.50112v1
+        location: Sections 3.3–3.4, equivariance and rollout
+        checked: '2027-01-02'
+  models:
+    - id: geotempo
+      roles: [world_model, generator]
+      name: GeoTempo
+      architecture: >-
+        SE(3)-equivariant autoregressive flow matching with joint causal spatiotemporal encoding and node-wise
+        equivariant attention
+      generates: [geometry, trajectory]
+      autoregressive: true
+      causal: true
+      evidence:
+        source: https://arxiv.org/html/2612.50112v1
+        location: Abstract and sections 3.3–3.4
+        checked: '2027-01-02'
+  training:
+    note: >-
+      Conditional flow matching trains next-frame predictions over trajectory prefixes; conditioning coordinates
+      are perturbed during training.
+    status: trained
+    evidence:
+      source: https://arxiv.org/html/2612.50112v1
+      location: Section 3.4, Training
+      checked: '2027-01-02'
+  datasets:
+    - id: md17
+      name: MD17
+      origin: existing
+      modalities: [trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.50112v1
+        location: Section 4.1, Molecular Trajectory Forecasting
+        checked: '2027-01-02'
+    - id: md22
+      name: MD22
+      origin: existing
+      modalities: [trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.50112v1
+        location: Section 4.1, Molecular Trajectory Forecasting
+        checked: '2027-01-02'
+    - id: cmu-mocap
+      name: CMU MoCap
+      origin: existing
+      modalities: [trajectory]
+      evidence:
+        source: https://arxiv.org/html/2612.50112v1
+        location: Section 4.2, Human Motion Forecasting
+        checked: '2027-01-02'
+  evaluations:
+    - suite: MD17
+      role: used
+      models: [geotempo]
+      datasets: [md17]
+      stages: [state_transition]
+      verification_scope: >-
+        Average and final displacement errors for 20 predicted frames from 10 observed frames, at 5 fs
+        intervals.
+      comparisons:
+        - note: >-
+            The authors report macro-average ADE and FDE reductions of 63.4% and 60.4%, respectively.
+          label: LaM-SLidE
+          result_source: quoted
+      evidence:
+        source: https://arxiv.org/html/2612.50112v1
+        location: Table 1 and section 4.1
+        checked: '2027-01-02'
+    - task: Periodic β-Li3PS4 structural and lithium-transport evaluation
+      role: used
+      models: [geotempo]
+      stages: [state_transition]
+      verification_scope: >-
+        Three 20 ps rollouts of a 128-atom supercell at 700 K, compared with held-out AIMD using radial
+        distribution functions, lithium displacement and mean squared displacement.
+      comparisons:
+        - note: >-
+            The authors report 10 ps lithium mean squared displacement of 7.90 Å² for GeoTempo, 6.79 Å²
+            for AIMD and 13.10 Å² for MACE-MPA-0.
+          label: MACE-MPA-0
+          result_source: rerun
+      evidence:
+        source: https://arxiv.org/html/2612.50112v1
+        location: Section 4.3 and Table 4
+        checked: '2027-01-02'
+
+resources:
+  - id: geotempo-code
+    kind: code
+    url: https://github.com/SII-chenlz/GeoTempo
+    provenance: https://arxiv.org/abs/2612.50112
+    role: official
+    reachability: reachable
+    checked: '2027-01-02'
+    evidence:
+      source: https://github.com/SII-chenlz/GeoTempo
+      location: Repository file listing and README
+      checked: '2027-01-02'
+    note: >-
+      Public repository contains training and inference files; completeness relative to all paper experiments
+      was not established.
+components:
+  - id: training-code
+    kind: training
+    resource: geotempo-code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: geotempo-code
+      evidence:
+        source: https://github.com/SII-chenlz/GeoTempo
+        location: Repository file listing and README, Training
+        checked: '2027-01-02'
+  - id: inference-code
+    kind: inference
+    resource: geotempo-code
+    release:
+      released: true
+      coverage: unknown
+      access: public
+      resource: geotempo-code
+      evidence:
+        source: https://github.com/SII-chenlz/GeoTempo
+        location: Repository file listing, inference.py and inference.yaml
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50112
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50112v1
+      location: Sections 3.4 and 4.1–4.3
+      checked: '2027-01-02'
+  resources:
+    evidence:
+      source: https://github.com/SII-chenlz/GeoTempo
+      location: Repository file listing and README
+      checked: '2027-01-02'
+    status: partial
+    scope: [official_resources]
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50112v1
+      location: Sections 3.3–3.4 and 4.1–4.3
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50112v1
+      location: Tables 1 and 4; sections 4.1–4.3
+      checked: '2027-01-02'
+    note: >-
+      MD17 and the periodic-material experiment are recorded; MD22, CMU MoCap and ablations are not fully
+      structured.
+added: '2027-01-02'
