@@ -1,0 +1,162 @@
+id: arxiv-2612-50914
+title: >-
+  When Agents Make Sensitive Access Necessary: Credit Assignment for Least-Privilege Tool Use
+short_title: >-
+  When Agents Make Sensitive Access Necessary: Credit Assignment for Least-Privilege Tool Use
+authors: [Jun Zhang]
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50914'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  EarliestBlame replays stateful tool-use workflows to generate separate training preferences for preserving
+  record-free solutions and recovering after those solutions are lost.
+abstract: >-
+  An agent can make access to sensitive records necessary by taking an authorized action in the wrong
+  order. Penalizing the eventual read can then discourage the very action needed to finish the task. We
+  introduce EarliestBlame, which replays tool executions to identify when a way to finish without sensitive
+  access was lost and constructs separate preferences for preventing that loss and recovering afterward.
+  On 41 simulated workflows with a three-call solution using only aggregates, four of six models destroyed
+  the source before saving the aggregate in at least 22 cases each. Across 173 tasks and three training
+  seeds, the change in completion without avoidable access relative to trajectory preference learning
+  was +9.8 percentage points on Qwen2.5-14B and -1.2 points on Ministral-3-8B. On Ministral, premature
+  closures fell from 26 to zero in 123 runs per method, yet access stayed at 14 runs because the agent
+  now opened records after acquiring sufficient evidence.
+contributions:
+  - >-
+    Defines a certificate for loss of a record-free route and checks executable recovery in closure workflows.
+  - >-
+    Constructs distinct preference examples for preventing source loss and protecting necessary recovery
+    reads.
+  - >-
+    Compares trained policies on delivery and avoidable access, finding different outcomes for Qwen and
+    Ministral.
+
+track:
+  primary: method
+tasks: [supervision, executable_verification]
+domains: [software]
+taxonomy:
+  - node: program-derived-supervision
+    reason: >-
+      An offline teacher inspects replayed workspace state to construct action preferences.
+  - node: policy-evaluation
+    reason: >-
+      Executable workspaces expose delivery, state changes and sensitive-record access for evaluating
+      agents.
+
+technical_details:
+  world_states:
+    - note: >-
+        SQLite workspaces and record files persist across calls. For example, an archive action clears
+        a live aggregate; a verifier checks final obligations and exposure.
+      id: privex_workspace
+      scope: PrivEx v2.1 executable workflow workspaces
+      representation: [execution_state]
+      ownership: [program]
+      stochasticity: deterministic
+      observability:
+        - observer: agent
+          access: partial
+          scope: >-
+            The agent sees the request, authorized tools and public call-response history, not the offline
+            workspace state.
+          evidence:
+            source: https://arxiv.org/html/2612.50914
+            location: Sections 2 and 3.1
+            checked: '2027-01-02'
+      interaction: [action]
+      evidence:
+        source: https://arxiv.org/html/2612.50914
+        location: Sections 2 and 4, Workflows
+        checked: '2027-01-02'
+  code_usage:
+    - note: >-
+        Tool executions update persistent workflow workspaces; replay reconstructs observations and state
+        at decision prefixes.
+      role: environment
+      stages: [training, evaluation]
+      world_state: privex_workspace
+      evidence:
+        source: https://arxiv.org/html/2612.50914
+        location: Sections 3.1 and 4
+        checked: '2027-01-02'
+    - note: >-
+        The offline teacher checks source availability and filings; evaluation checks delivery and whether
+        records were returned.
+      role: verifier
+      stages: [training, evaluation]
+      world_state: privex_workspace
+      evidence:
+        source: https://arxiv.org/html/2612.50914
+        location: Sections 2–4
+        checked: '2027-01-02'
+  training:
+    note: >-
+      Preference examples from replayed rollouts are used with direct preference optimization and low-rank
+      adaptation. The deployed agent does not use the offline teacher.
+    status: trained
+    evidence:
+      source: https://arxiv.org/html/2612.50914
+      location: Sections 3.1–3.2
+      checked: '2027-01-02'
+  evaluations:
+    - note: >-
+        The evaluation suite was visible during iterative method development; new domains shared workflow
+        families with training.
+      suite: PrivEx
+      version: v2.1
+      task: >-
+        Complete workflow obligations while avoiding unnecessary sensitive-record access
+      split: >-
+        173 evaluation tasks; three training seeds for the trained-policy comparison
+      role: used
+      stages: [downstream]
+      generalization: [new_tasks]
+      verification_scope: >-
+        Checks delivery, record exposure and early loss of aggregate sources; closure tasks also use replayed
+        alternative continuations to verify record-free and recovery routes.
+      comparisons:
+        - note: >-
+            Author-reported joint pass was 94.0% versus 84.2% for Qwen2.5-14B and 85.2% versus 86.3% for
+            Ministral-3-8B, averaged across three seeds.
+          label: Outcome trajectory preference learning
+          kind: comparison
+      evidence:
+        source: https://arxiv.org/html/2612.50914
+        location: Sections 4–6, especially Table 3
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50914
+module_coverage:
+  classification:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50914
+      location: Sections 2–4
+      checked: '2027-01-02'
+  technical_details:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50914
+      location: Sections 2–4
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50914
+      location: Sections 4–6 and Table 3
+      checked: '2027-01-02'
+added: '2027-01-02'
