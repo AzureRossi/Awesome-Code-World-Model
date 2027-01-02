@@ -1,0 +1,230 @@
+id: shadowfiend
+title: >-
+  ShadowFiend: HDR Lighting Tokens for Shadow-Consistent Vehicle Insertion in Driving Videos
+short_title: >-
+  ShadowFiend: HDR Lighting Tokens for Shadow-Consistent Vehicle Insertion in Driving Videos
+authors:
+  - Yuhan Ai
+  - Rui Huang
+  - Yaqi Chen
+  - Xizhe Zhang
+  - Yiyuan Liang
+  - Yang Xiao
+  - Honglin Li
+  - Tao Chen
+  - Zhennan Wu
+  - Ziteng Cui
+
+publications:
+  - type: preprint
+    date: '2026-12-31'
+    updated: '2026-12-31'
+    arxiv: '2612.50313'
+    version: v1
+published: '2026-12-31'
+date_basis: arxiv_first_submission
+
+tldr: >-
+  ShadowFiend renders a reconstructed vehicle along a 3D trajectory, then uses HDR-lighting-conditioned
+  video diffusion to harmonize its appearance and cast shadow in driving footage.
+abstract: >-
+  Inserting vehicles into real driving videos offers a controllable way to create test scenarios, yet
+  an inserted vehicle looks real only if it is lit like its surroundings and casts a shadow that agrees
+  with the scene. A cast shadow is determined by three factors: the light, the occluder, and the surface
+  that receives it. A video generation model already observes the receiving surface in the source video,
+  and a reconstructed 3D asset supplies the occluder, but the light is never given explicitly. We present
+  ShadowFiend, which supplies this missing factor. Given a vehicle rendered into the scene along a 3D
+  trajectory, ShadowFiend conditions a video diffusion model on HDR lighting tokens estimated from the
+  video, so that the vehicle is shaded and casts shadows as the scene's light dictates. We learn this
+  from pairs of re-inserted vehicles, which lack shadows, and the corresponding real footage, while preserving
+  the identity of the inserted vehicle. We further introduce ShadowFiend-Bench for evaluating lighting
+  and shadow harmonization in driving videos across sunny, cloudy, and nighttime conditions. ShadowFiend
+  outperforms seven baselines in vehicle appearance and cast-shadow quality, and its edited videos yield
+  the highest downstream detection accuracy. We would release our source code.
+contributions:
+  - >-
+    Conditions vehicle and shadow harmonization on directional tokens derived from estimated HDR environment
+    maps.
+  - >-
+    Uses paired vehicle reinsertions and real footage with identity-preserving supervision.
+  - >-
+    Introduces ShadowFiend-Bench and reports both visual-quality and downstream vehicle-detection evaluations.
+
+track:
+  primary: method
+  secondary: [benchmark]
+tasks: [controlled_rendering, observation_rendering]
+domains: [physical, video]
+taxonomy:
+  - node: programmatic-video-editing
+    reason: >-
+      A rendered 3D vehicle and its trajectory guide an edit to existing driving footage.
+  - node: proxy-conditioned-rendering
+    reason: >-
+      The composited vehicle rendering and edit mask guide the video harmonizer.
+
+technical_details:
+  models:
+    - id: shadowfiend
+      roles: [generator]
+      name: ShadowFiend
+      paradigm: [diffusion, flow_matching]
+      base_models: [Wan2.1-VACE-14B]
+      generates: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.50313v1
+        location: Sections 3.1–3.3
+        checked: '2027-01-02'
+  proxies:
+    - id: vehicle-composite
+      source: engine
+      representation: >-
+        Reconstructed textured vehicle mesh rendered along a 3D trajectory and composited onto the background
+        video.
+      modalities: [video]
+      engine: Blender
+      evidence:
+        source: https://arxiv.org/html/2612.50313v1
+        location: Section 3.2
+        checked: '2027-01-02'
+  conditioning:
+    - note: The VACE path also consumes an edit mask.
+      target: shadowfiend
+      signal: proxy_video
+      role: input
+      stages: [training, inference]
+      purpose: Provide registered vehicle appearance and motion for harmonization.
+      proxy: vehicle-composite
+      evidence:
+        source: https://arxiv.org/html/2612.50313v1
+        location: Sections 3.1–3.2
+        checked: '2027-01-02'
+    - target: shadowfiend
+      signal: latent
+      role: input
+      stages: [training, inference]
+      injection_methods: [cross_attention]
+      injection: >-
+        Directional lighting tokens are attended to at selected diffusion-transformer layers, with a solid-angle
+        area bias.
+      purpose: >-
+        Guide vehicle shading and cast-shadow generation using estimated scene illumination.
+      evidence:
+        source: https://arxiv.org/html/2612.50313v1
+        location: Sections 3.1 and 3.3
+        checked: '2027-01-02'
+  code_usage:
+    - note: >-
+        Rendering executes the prescribed vehicle placement and camera setup; it is not a dynamics simulation.
+      role: proxy
+      stages: [training, inference]
+      origin: existing
+      proxy: vehicle-composite
+      engines: [Blender]
+      evidence:
+        source: https://arxiv.org/html/2612.50313v1
+        location: Section 3.2
+        checked: '2027-01-02'
+  training:
+    status: trained
+    stages:
+      - note: >-
+          Paired reinsertion and original footage supervise regional flow matching; frozen DINOv2 features
+          provide identity supervision against the inserted rendering.
+        id: harmonization
+        models: [shadowfiend]
+        evidence:
+          source: https://arxiv.org/html/2612.50313v1
+          location: Sections 3.1–3.2
+          checked: '2027-01-02'
+    evidence:
+      source: https://arxiv.org/html/2612.50313v1
+      location: Sections 3.1–3.2
+      checked: '2027-01-02'
+  datasets:
+    - id: shadowfiend-bench-data
+      name: ShadowFiend-Bench
+      origin: new
+      scale:
+        - unit: clips
+          purpose: evaluation
+          qualifier: exact
+          value: 613
+        - unit: scenes
+          purpose: evaluation
+          qualifier: exact
+          value: 180
+      purpose: [evaluation]
+      modalities: [video]
+      evidence:
+        source: https://arxiv.org/html/2612.50313v1
+        location: Introduction, contributions
+        checked: '2027-01-02'
+      note: >-
+        Built from Waymo scenes with 577 reconstructed vehicle assets and manually reviewed shadow references.
+  benchmarks:
+    - id: shadowfiend-bench
+      name: ShadowFiend-Bench
+      input: Driving clips and reconstructed vehicle assets for reinsertion.
+      artifact: Edited driving videos with inserted vehicles.
+      checks: >-
+        Vehicle appearance, edited-region quality and cast-shadow appearance and shape against real references.
+      caveat: >-
+        A reconstructed asset can differ from the original vehicle in shape and texture.
+      source: https://arxiv.org/html/2612.50313v1
+      reference_basis: Real footage and manually reviewed shadow references.
+  evaluations:
+    - note: >-
+        The authors report edited-region RMSE of 24.39 versus 27.08 for R3D2. SPVC has a slightly better
+        edited-region warp score: 0.0264 versus 0.0268.
+      suite: ShadowFiend-Bench
+      task: Vehicle insertion harmonization
+      role: used
+      models: [shadowfiend]
+      datasets: [shadowfiend-bench-data]
+      stages: [rendering]
+      verification_scope: >-
+        Edited-region, vehicle-body and cast-shadow metrics, including comparisons with other methods.
+      comparisons:
+        - label: R3D2
+        - label: SPVC
+      evidence:
+        source: https://arxiv.org/html/2612.50313v1
+        location: Tables 1–3
+        checked: '2027-01-02'
+
+verification:
+  basis: primary_abstract
+  checked: '2027-01-02'
+  source: https://arxiv.org/abs/2612.50313
+module_coverage:
+  classification:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50313v1
+      location: Introduction and Sections 3.1–3.2
+      checked: '2027-01-02'
+    note: >-
+      The visual-editing classifications are supported; no closed-loop driving application is claimed.
+  technical_details:
+    note: >-
+      Records the principal proxy, conditioning and training distinctions, not a complete implementation
+      or training inventory.
+    status: partial
+    scope: [full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50313v1
+      location: Introduction and Sections 3.1–3.3
+      checked: '2027-01-02'
+  evaluations:
+    status: partial
+    scope: [abstract, full_text]
+    evidence:
+      source: https://arxiv.org/html/2612.50313v1
+      location: Abstract and Tables 1–3
+      checked: '2027-01-02'
+    note: >-
+      The visual evaluation is partially recorded; the downstream detection protocol and results were
+      not inspected in detail.
+added: '2027-01-02'
